@@ -43,6 +43,8 @@ var painel_aberto := false
 var cortina: ColorRect
 var icones := {}
 var kit_ferr: Node3D
+var kit_rec: Node3D
+var paiol: HBoxContainer   # lenha, pedra, tábua, prego e corda (não ocupam a barra)
 
 func iniciar(j: Node) -> void:
 	jogo = j
@@ -58,9 +60,14 @@ func iniciar(j: Node) -> void:
 	tema.default_font = fonte
 	tema.default_font_size = 16
 	raiz.theme = tema
-	# relógio
-	var topo := _placa(raiz)
-	topo.position = Vector2(12, 12)
+	# relógio (e, embaixo, o paiol e a dica de teclas)
+	var coluna := VBoxContainer.new()
+	coluna.add_theme_constant_override("separation", 8)
+	coluna.position = Vector2(12, 12)
+	coluna.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	raiz.add_child(coluna)
+	var topo := _placa(coluna)
+	topo.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	var vb := VBoxContainer.new(); vb.add_theme_constant_override("separation", -6); topo.add_child(vb)
 	vb.add_child(_lbl("Pampa Days", 20, true))
 	relogio = _lbl("Verão, dia 1 · 08:00", 14)
@@ -68,6 +75,9 @@ func iniciar(j: Node) -> void:
 	lbl_pilas = _lbl("200 pilas", 15, true)
 	lbl_pilas.add_theme_color_override("font_color", OURO)
 	vb.add_child(lbl_pilas)
+	paiol = HBoxContainer.new()
+	paiol.add_theme_constant_override("separation", 6)
+	vb.add_child(paiol)
 	# nome da área
 	placa_zona = _placa(raiz)
 	placa_zona.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP, Control.PRESET_MODE_MINSIZE, 12)
@@ -87,8 +97,8 @@ func iniciar(j: Node) -> void:
 	_botao(bts, "−", "Afastar (-)", func(): jogo.set_zoom(jogo.zoom_u / 1.2))
 	_botao(bts, "+", "Aproximar (+)", func(): jogo.set_zoom(jogo.zoom_u * 1.2))
 	# dica de teclas
-	dica = _placa(raiz)
-	dica.position = Vector2(12, 104)
+	dica = _placa(coluna)
+	dica.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	var dl := _lbl("Andar: WASD · Correr: Shift · Usar: F\nItem: 1 a 0 ou Q · Ver área: E · Mapa: M · Hora: H", 13)
 	dica.add_child(dl)
 	dica.visible = not toque
@@ -149,6 +159,7 @@ func iniciar(j: Node) -> void:
 	p_corpo = VBoxContainer.new(); p_corpo.add_theme_constant_override("separation", 8); pv.add_child(p_corpo)
 	painel.visible = false
 	atualizar_barra()
+	atualizar_materiais()
 
 func _estilo(pad: int = 5) -> StyleBoxFlat:
 	var s := StyleBoxFlat.new()
@@ -269,7 +280,7 @@ func _desenhar_mapa() -> void:
 	var f := fonte_b
 	for z in m.zones:
 		var nome: String = z.nome
-		if nome.contains("Casinha") or nome.contains("Poço") or nome.contains("Caixa") or nome.contains("Saída") or nome.contains("Capão") or nome.contains("Primeiro"):
+		if nome.contains("Casinha") or nome.contains("Bancada") or nome.contains("Poço") or nome.contains("Caixa") or nome.contains("Saída") or nome.contains("Capão") or nome.contains("Primeiro"):
 			continue
 		var r: Array = z.ret
 		var centro := o + Vector2(r[0] + r[2] / 2.0, r[1] + r[3] / 2.0) * s
@@ -356,6 +367,9 @@ func atualizar_barra() -> void:
 		v.painel.add_theme_stylebox_override("panel", _estilo_vaga(i == jogo.sel))
 		v.icone.texture = icone(it.id) if it != null else null
 		v.qtd.text = str(it.n) if it != null and it.n > 1 else ""
+		if it != null and Itens.NIVEIS.has(it.id) and jogo.nivel_ferr(it.id) >= 2:
+			v.qtd.text = "aço"
+		v.qtd.add_theme_color_override("font_color", OURO if v.qtd.text == "aço" else CREME)
 		v.agua.visible = it != null and it.id == "balde"
 		if v.agua.visible:
 			v.agua.size.x = (tam - 12) * clampf(float(jogo.balde_agua) / Itens.BALDE_MAX, 0, 1)
@@ -366,7 +380,29 @@ func atualizar_barra() -> void:
 		var extra: String = Itens.ITENS[s.id].dica
 		if s.id == "balde":
 			extra = "%d de %d regadas · %s" % [jogo.balde_agua, Itens.BALDE_MAX, extra]
-		lbl_item.text = "%s: %s" % [Itens.nome(s.id), extra]
+		elif Itens.NIVEIS.has(s.id) and jogo.nivel_ferr(s.id) >= 2:
+			extra = "Corta qualquer toco ou tora" if s.id == "machado" else "Quebra qualquer pedra, até pedregulho"
+		lbl_item.text = "%s: %s" % [jogo.nome_item(s.id), extra]
+
+## Paiol: ícone e quantidade de cada material que o Juca tem.
+func atualizar_materiais() -> void:
+	if paiol == null:
+		return
+	for c in paiol.get_children():
+		paiol.remove_child(c)
+		c.queue_free()
+	for id in ["lenha", "pedra", "tabua", "prego", "corda"]:
+		var n: int = jogo.contar(id)
+		if n <= 0:
+			continue
+		var ic := TextureRect.new()
+		ic.texture = icone(id)
+		ic.custom_minimum_size = Vector2(24, 24)
+		ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		ic.tooltip_text = Itens.nome(id)
+		paiol.add_child(ic)
+		paiol.add_child(_lbl(str(n), 14, true))
 
 func aviso(t: String) -> void:
 	lbl_aviso.text = t
@@ -431,13 +467,22 @@ func _modelo_icone(n: Node3D, id: String) -> void:
 		"ferramenta":
 			if kit_ferr == null:
 				kit_ferr = (load("res://assets/modelos/ferramentas/ferramentas.glb") as PackedScene).instantiate()
-			var nome := "Pa" if id == "pa" else "Balde"
+			var nome: String = {"pa": "Pa", "balde": "Balde", "machado": "Machado", "picareta": "Picareta"}.get(id, "Martelo")
 			var src := kit_ferr.find_child(nome, true, false) as MeshInstance3D
 			var mi := MeshInstance3D.new()
 			mi.mesh = src.mesh
 			for k in src.get_surface_override_material_count():
 				mi.set_surface_override_material(k, src.get_surface_override_material(k))
-			mi.rotation = Vector3(0, 0, -0.5) if id == "pa" else Vector3.ZERO
+			mi.rotation = Vector3.ZERO if id == "balde" else Vector3(0, 0, -0.5)
+			n.add_child(mi)
+		"material":
+			if kit_rec == null:
+				kit_rec = (load("res://assets/modelos/conserto/recursos.glb") as PackedScene).instantiate()
+			var nome: String = {"lenha": "Lenha", "pedra": "Pedra", "tabua": "Tabua", "prego": "Prego", "corda": "Corda"}[id]
+			var src := kit_rec.find_child(nome, true, false) as MeshInstance3D
+			var mi := MeshInstance3D.new()
+			mi.mesh = src.mesh
+			mi.rotation = Vector3(0, .5, 0)
 			n.add_child(mi)
 		"colheita":
 			_fruto(n, id)
@@ -548,9 +593,91 @@ func abrir_loja() -> void:
 			var erro: String = jogo.comprar(id)
 			aviso_l.text = erro if erro != "" else "Comprou 1 saco de %s." % it.nome.to_lower()
 			atualizar_info.call())
+	var tm := _lbl("Materiais para consertos", 16, true)
+	tm.add_theme_color_override("font_color", OURO)
+	p_corpo.add_child(tm)
+	for id in Itens.MATERIAIS_LOJA:
+		var it: Dictionary = Itens.ITENS[id]
+		var lote: int = it.get("lote", 1)
+		var desc := Itens.plural(id, lote)
+		_linha_item(id, desc.substr(0, 1).to_upper() + desc.substr(1), "%d pilas · você tem %d" % [it.preco, jogo.contar(id)], "Comprar", func(info_l: Label):
+			var erro: String = jogo.comprar(id)
+			aviso_l.text = erro if erro != "" else "Comprou %s." % desc
+			info_l.text = "%d pilas · você tem %d" % [it.preco, jogo.contar(id)]
+			atualizar_info.call())
 	p_corpo.add_child(aviso_l)
 	var hb2 := HBoxContainer.new(); hb2.alignment = BoxContainer.ALIGNMENT_END
 	p_corpo.add_child(hb2)
+	_botao(hb2, "Fechar", "Fechar (Esc)", func(): fechar_painel())
+	_centralizar()
+
+## Linha de painel: ícone, título, texto miúdo (dourado) e um botão.
+## acao recebe o rótulo do texto miúdo, para atualizar. Devolve o botão.
+func _linha_item(id: String, titulo: String, sub: String, botao: String, acao: Callable) -> Button:
+	var hb := HBoxContainer.new(); hb.add_theme_constant_override("separation", 10)
+	p_corpo.add_child(hb)
+	var ic := TextureRect.new()
+	ic.texture = icone(id)
+	ic.custom_minimum_size = Vector2(48, 48)
+	ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	hb.add_child(ic)
+	var vb := VBoxContainer.new(); vb.add_theme_constant_override("separation", -4); vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hb.add_child(vb)
+	vb.add_child(_lbl(titulo, 16, true))
+	var d := _lbl(sub, 13)
+	d.add_theme_color_override("font_color", OURO)
+	d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	d.custom_minimum_size.x = 300
+	vb.add_child(d)
+	if botao == "":
+		return null
+	return _botao(hb, botao, botao, func(): acao.call(d))
+
+# ---------------------------------------------------------------- bancada do pai
+func abrir_bancada() -> void:
+	_limpar_painel("Bancada do pai")
+	_texto("A serra e o martelo do pai ainda servem: aqui a lenha dos tocos vira tábua para os consertos. Machado e picareta de aço, só com o ferreiro da cidade (em breve).", 15)
+	var aviso_l := _lbl("", 14)
+	aviso_l.add_theme_color_override("font_color", Color("#ffb08a"))
+	var serrar := func(n: int, info_l: Label):
+		var erro: String = jogo.serrar_tabuas(n)
+		aviso_l.text = erro
+		info_l.text = "1 feixe de lenha vira 1 tábua · lenha: %d · tábuas: %d" % [jogo.contar("lenha"), jogo.contar("tabua")]
+	var b1 := _linha_item("tabua", "Serrar tábuas", "1 feixe de lenha vira 1 tábua · lenha: %d · tábuas: %d" % [jogo.contar("lenha"), jogo.contar("tabua")],
+		"Serrar 1", func(l: Label): serrar.call(1, l))
+	var info_serra: Label = (b1.get_parent().get_child(1) as VBoxContainer).get_child(1)
+	_botao(b1.get_parent(), "Serrar 5", "Serrar 5", func(): serrar.call(5, info_serra))
+	p_corpo.add_child(aviso_l)
+	var hb2 := HBoxContainer.new(); hb2.alignment = BoxContainer.ALIGNMENT_END
+	p_corpo.add_child(hb2)
+	_botao(hb2, "Fechar", "Fechar (Esc)", func(): fechar_painel())
+	_centralizar()
+
+# ---------------------------------------------------------------- consertos
+func abrir_conserto(cid: String) -> void:
+	var c: Dictionary = Itens.CONSERTOS[cid]
+	_limpar_painel("Consertar " + ("a " if cid == "ponte" else "o ") + c.nome.to_lower())
+	var falta: String = jogo.obras.falta(c.custo)
+	for id in c.custo:
+		var tem: int = jogo.contar(id)
+		var precisa: int = c.custo[id]
+		var onde: String = {"tabua": "Serre lenha na bancada do pai ou compre na caixa de remessa.",
+			"prego": "Compre na caixa de remessa.", "corda": "Compre na caixa de remessa.",
+			"pedra": "Quebre as pedras da lavoura com a picareta.", "lenha": "Corte os tocos da lavoura com o machado."}.get(id, "")
+		_linha_item(id, "%s: %d de %d" % [Itens.nome(id), mini(tem, precisa), precisa], ("Pronto. " if tem >= precisa else "") + onde, "", Callable())
+	if cid == "ponte":
+		_texto("Com a ponte, a lavoura de lá abre: mais 52 sacos de semente.", 14)
+	var hb2 := HBoxContainer.new(); hb2.add_theme_constant_override("separation", 10); hb2.alignment = BoxContainer.ALIGNMENT_END
+	p_corpo.add_child(hb2)
+	if falta == "":
+		_botao(hb2, "Consertar", "Gasta o material e conserta", func():
+			fechar_painel()
+			jogo.fazer_conserto(cid))
+	else:
+		var l := _texto(falta + ".", 14)
+		l.add_theme_color_override("font_color", Color("#ffb08a"))
+		p_corpo.move_child(l, hb2.get_index())
 	_botao(hb2, "Fechar", "Fechar (Esc)", func(): fechar_painel())
 	_centralizar()
 

@@ -11,7 +11,6 @@ var molhado := {}    # Vector2i -> true
 var plantas := {}    # Vector2i -> {cultura, dias, estagio, no}
 var tiles := {}      # Vector2i -> MeshInstance3D
 var mato := {}       # Vector2i -> [[MultiMesh, índice], ...]
-var obst := {}       # Vector2i -> "toco" | "pedra"
 
 var malha_tile: ArrayMesh
 var mats := {}
@@ -20,8 +19,6 @@ func iniciar(j: Node) -> void:
 	jogo = j
 	_preparar_materiais()
 	_indexar_mato()
-	for o in jogo.mapa.get("obstaculos", []):
-		obst[Vector2i(int(floor(float(o[1]))), int(floor(float(o[2]))))] = o[0]
 	# o primeiro canteiro já vem afofado
 	for l in jogo.mapa.get("lavouras", []):
 		if l.get("arado", false):
@@ -49,6 +46,13 @@ func _preparar_materiais() -> void:
 	st.append_from(leira, 0, Transform3D(Basis(), Vector3(0, .025, -.25)))
 	st.append_from(leira, 0, Transform3D(Basis(), Vector3(0, .025, .25)))
 	st.commit(malha_tile)
+
+## A ponte abriu a lavoura de lá: o capim de lá também passa a sumir ao afofar.
+func reindexar_mato() -> void:
+	mato.clear()
+	_indexar_mato()
+	for q in arado:
+		mato.erase(q)
 
 ## Guarda quais cópias de capim e plantinhas ficam em cada quadrado de lavoura
 ## (para sumirem quando o Juca afofa a terra).
@@ -87,8 +91,10 @@ func esta_molhado(q: Vector2i) -> bool:
 func erro_arar(q: Vector2i) -> String:
 	if jogo.lavoura_em(q.x + .5, q.y + .5).is_empty():
 		return "Só dá para afofar a terra dentro da lavoura."
-	if obst.has(q):
-		return "Tem %s aqui. Tirar tocos e pedras vem na etapa de limpar o sítio." % ("um toco" if obst[q] == "toco" else "uma pedra")
+	if jogo.limpeza.tem(q):
+		var ob: Dictionary = jogo.limpeza.em(q)
+		var info: Dictionary = Itens.OBSTACULOS[ob.tipo]
+		return "Tem %s aqui: tire com %s primeiro." % [info.nome.to_lower(), "o machado" if info.ferramenta == "machado" else "a picareta"]
 	if arado.has(q):
 		return "Esta terra já está afofada."
 	return ""

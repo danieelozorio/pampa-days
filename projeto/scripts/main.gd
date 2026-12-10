@@ -65,12 +65,20 @@ var quadrado_sel := Vector2i(-1, -1)
 
 # roça, mochila, caixa de remessa e tempo
 const ROCA := preload("res://scripts/roca.gd")
+const LIMPEZA := preload("res://scripts/limpeza.gd")
+const OBRAS := preload("res://scripts/obras.gd")
 const PORTA_CASA := Vector2(26.5, 10.3)
 const POCO := Vector2(32.25, 9.75)
 const CAIXA := Vector2(51.5, 16.3)
 const HORA_DESMAIO := 26.0 * 60.0   # 2h da madrugada do dia seguinte
 const VAGAS := 10
 var roca: Node3D
+var limpeza: Node3D   # tocos e pedras da lavoura (limpeza.gd)
+var obras: Node3D     # bancada do pai, ponte e consertos (obras.gd)
+var niveis := {"machado": 1, "picareta": 1}
+## Lenha, pedra, tábua, prego e corda não ocupam a barra: ficam no "paiol"
+## (placa embaixo das pilas).
+var materiais := {}
 var pilas := 200
 var mochila: Array = []      # VAGAS posições: {"id", "n"} ou null
 var sel := 0
@@ -119,10 +127,18 @@ func _ready() -> void:
 	roca = ROCA.new()
 	roca.name = "Roca"
 	add_child(roca)
+	limpeza = LIMPEZA.new()
+	limpeza.name = "Limpeza"
+	add_child(limpeza)
+	limpeza.iniciar(self)
 	roca.iniciar(self)
+	obras = OBRAS.new()
+	obras.name = "Obras"
+	add_child(obras)
+	obras.iniciar(self)
 	sorteio.randomize()
 	mochila.resize(VAGAS)
-	for it in [["pa", 1], ["balde", 1], ["sem_cenoura", 4]]:
+	for it in [["pa", 1], ["balde", 1], ["machado", 1], ["picareta", 1], ["sem_cenoura", 4]]:
 		guardar(it[0], it[1])
 	_criar_chuva()
 	# na versão web, ?hora=18.5 no endereço começa o dia nessa hora (bom para testar a luz)
@@ -245,14 +261,7 @@ func _preparar_cenario() -> void:
 	for n in mundo.find_children("*", "Node3D", true, false):
 		if n is GeometryInstance3D or not n.has_meta("predio"):
 			continue
-		var p: Dictionary = predios[int(n.get_meta("predio"))]
-		for mi in n.find_children("*", "MeshInstance3D", true, false):
-			for i in (mi as MeshInstance3D).mesh.get_surface_count():
-				var nm: StandardMaterial3D = (mi as MeshInstance3D).mesh.surface_get_material(i).duplicate()
-				(mi as MeshInstance3D).set_surface_override_material(i, nm)
-				p.mats.append(nm)
-				if nm.get_meta("janela", false):
-					mats_janela.append(nm)
+		registrar_predio(n)
 	for mi in mundo.find_children("*", "MeshInstance3D", true, false):
 		if (mi as MeshInstance3D).material_override or not (mi as MeshInstance3D).mesh:
 			continue
@@ -284,6 +293,26 @@ func _preparar_cenario() -> void:
 	luz_casa.light_color = Color("#ffd36b"); luz_casa.omni_range = 9.0; luz_casa.omni_attenuation = 1.6
 	luz_casa.position = Vector3(26.5, 1.9, 9.4)
 	add_child(luz_casa)
+
+## Materiais próprios de um prédio (.glb com meta "predio"), para ficar transparente
+## quando o Juca passa atrás. Usado também quando um prédio consertado troca de modelo.
+func registrar_predio(n: Node) -> void:
+	var p: Dictionary = predios[int(n.get_meta("predio"))]
+	p.mats.clear()
+	for mi in n.find_children("*", "MeshInstance3D", true, false):
+		for i in (mi as MeshInstance3D).mesh.get_surface_count():
+			var nm: StandardMaterial3D = (mi as MeshInstance3D).mesh.surface_get_material(i).duplicate()
+			(mi as MeshInstance3D).set_surface_override_material(i, nm)
+			p.mats.append(nm)
+			if nm.get_meta("janela", false):
+				mats_janela.append(nm)
+
+## Marca células de colisão como sólidas (retângulo em metros).
+func marcar_solido(x0: float, z0: float, x1: float, z1: float) -> void:
+	for j in range(int(floor(z0 * 2)), int(ceil(z1 * 2))):
+		for i in range(int(floor(x0 * 2)), int(ceil(x1 * 2))):
+			if i >= 0 and j >= 0 and i < CW and j < CH:
+				colisao[j * CW + i] = 1
 
 func _cena(nome: String) -> Node3D:
 	return (load("res://cenas/personagens/%s.tscn" % nome) as PackedScene).instantiate()
@@ -367,7 +396,25 @@ func celula(x: float, z: float) -> int:
 	return colisao[j * CW + i]
 
 func hit(x: float, z: float) -> bool:
-	return x < .3 or z < .3 or x > MW - .3 or z > MH - .3 or celula(x, z) > 0
+	if x < .3 or z < .3 or x > MW - .3 or z > MH - .3:
+		return true
+	var c := celula(x, z)
+	if c == 0:
+		return limpeza != null and limpeza.bloqueia(x, z)
+	return not (c == 2 and _na_ponte(x, z))
+
+## Em cima de uma ponte inteira (a água embaixo não bloqueia).
+func _na_ponte(x: float, z: float) -> bool:
+	for b in mapa.bridges:
+		if b.get("quebrada", false):
+			continue
+		var dx: float = x - b.x
+		var dz: float = z - b.z
+		var s := dx * cos(b.a) + dz * sin(b.a)
+		var q := -dx * sin(b.a) + dz * cos(b.a)
+		if absf(s) < b.l / 2 and absf(q) < b.w / 2 - .12:
+			return true
+	return false
 
 func _ponte_quebrada() -> bool:
 	for b in mapa.bridges:
@@ -441,7 +488,7 @@ func zona_em(x: float, z: float) -> Array:
 	if best.is_empty():
 		for dd in [Vector2(0, .7), Vector2(.7, 0), Vector2(-.7, 0), Vector2(0, -.7)]:
 			if celula(x + dd.x, z + dd.y) == 2:
-				return ["Arroio", "O arroio corta a lavoura no meio. Com a ponte quebrada, o lado de lá fica fora de alcance.", "Juntar pedrinhas na beira"]
+				return ["Arroio", "O arroio corta a lavoura no meio. Com a ponte quebrada, o lado de lá fica fora de alcance." if _ponte_quebrada() else "O arroio corta a lavoura no meio. A ponte leva para o lado de lá.", "Encher o balde na beira"]
 	return best
 
 # ---------------------------------------------------------------- dia e noite
@@ -734,6 +781,10 @@ func _atualizar_cursor() -> void:
 	var fx := cos(float(pl.f))
 	var fz := -sin(float(pl.f))
 	var q := Vector2i(int(floor(pl.x + fx * .85)), int(floor(pl.z + fz * .85)))
+	# toco ou pedra na frente: o contorno marca o quadrado dele
+	var ob: Dictionary = limpeza.perto(pl.x + fx * .8, pl.z + fz * .8, .75)
+	if not ob.is_empty():
+		q = ob.q
 	if lavoura_em(q.x + .5, q.y + .5).is_empty():
 		quadrado_sel = Vector2i(-1, -1)
 		cursor.visible = false
@@ -743,7 +794,7 @@ func _atualizar_cursor() -> void:
 	cursor.position = Vector3(q.x + .5, .07, q.y + .5)
 	cursor.scale = Vector3.ONE * (1.0 + sin(tm * 5) * .03)
 	var it = mochila[sel]
-	_tamanho_cursor(3 if it != null and Itens.ITENS[it.id].tipo == "semente" else 1)
+	_tamanho_cursor(3 if it != null and Itens.ITENS[it.id].tipo == "semente" and not limpeza.tem(q) else 1)
 
 ## O contorno cobre 1 quadrado (ferramentas) ou 3 × 3 (saco de semente).
 func _tamanho_cursor(n: int) -> void:
@@ -836,11 +887,26 @@ func usar() -> void:
 			hud.atualizar_barra()
 			hud.aviso("Balde cheio: dá para regar %d quadrados." % Itens.BALDE_MAX))
 		return
+	# bancada do pai e consertos (ponte e construções)
+	var zn := zona_em(pl.x, pl.z)
+	if not zn.is_empty():
+		if zn[0] == obras.ZONA_BANCADA.nome:
+			hud.abrir_bancada()
+			return
+		var cid: String = obras.conserto_da_zona(zn[0])
+		if cid != "":
+			hud.abrir_conserto(cid)
+			return
 	var q := quadrado_sel
 	if q.x < 0:
-		if not _gesto_cenario():
-			if id == "pa" or id == "balde" or tipo == "semente":
-				hud.aviso("Chegue perto da lavoura: o quadrado da frente fica marcado.")
+		if id == "pa" or id == "balde" or tipo == "semente":
+			hud.aviso("Chegue perto da lavoura: o quadrado da frente fica marcado.")
+		elif id == "machado" or id == "picareta":
+			hud.aviso("Chegue perto de um toco ou de uma pedra da lavoura.")
+		return
+	# toco ou pedra: machado ou picareta
+	if limpeza.tem(q):
+		_golpear(limpeza.em(q), id)
 		return
 	# colher vem antes de tudo
 	if roca.pronta(q):
@@ -909,35 +975,122 @@ func _perto_da_agua() -> bool:
 			return true
 	return false
 
-## Gestos que ainda não mudam o cenário (tocos, pedras, ponte e consertos chegam
-## na etapa de limpar e consertar o sítio).
-func _gesto_cenario() -> bool:
-	var fx := cos(float(pl.f))
-	var fz := -sin(float(pl.f))
-	var px: float = pl.x + fx * .9
-	var pz: float = pl.z + fz * .9
-	for o in mapa.get("obstaculos", []):
-		if Vector2(float(o[1]) - px, float(o[2]) - pz).length() < 1.3:
-			return _acao("golpe", "Machado" if o[0] == "toco" else "Picareta")
-	var zn := zona_em(pl.x, pl.z)
-	if not zn.is_empty() and str(zn[0]) == "Ponte quebrada":
-		return _acao("serrar", "Serrote")
-	if not zn.is_empty() and str(zn[2]).begins_with("Consertar"):
-		return _acao("martelar", "Martelo")
-	return false
+## Um golpe de machado ou picareta num toco ou pedra. Nível 2 só com ferramenta de aço.
+func _golpear(ob: Dictionary, id: String) -> void:
+	var info: Dictionary = Itens.OBSTACULOS[ob.tipo]
+	var ferr: String = info.ferramenta
+	var nm: String = info.nome.to_lower()
+	if id != ferr:
+		var vaga := _vaga_de(ferr)
+		hud.aviso("Para tirar %s use %s%s." % [("esta " if ob.tipo == "tora" or ob.tipo == "pedra" else "este ") + nm,
+			"o machado" if ferr == "machado" else "a picareta", (" (tecla %d)" % ((vaga + 1) % 10)) if vaga >= 0 else ""])
+		return
+	var nv := nivel_ferr(ferr)
+	if int(info.nivel) > nv:
+		hud.aviso("%s é dur%s demais para %s. Só sai com %s de aço, que o ferreiro da cidade vai fazer (em breve)." % [
+			info.nome, "a" if ob.tipo == "tora" else "o", "o machado velho" if ferr == "machado" else "a picareta velha",
+			"o machado" if ferr == "machado" else "a picareta"])
+		return
+	if not cabe(info.item):
+		hud.aviso("A mochila está cheia.")
+		return
+	_acao("golpe", "Machado" if ferr == "machado" else "Picareta", func():
+		if limpeza.golpear(ob, nv):
+			guardar(info.item, int(info.n))
+			hud.aviso("+%s" % Itens.plural(info.item, int(info.n)))
+		else:
+			var f: int = limpeza.golpes_total(ob, nv) - int(ob.golpes)
+			hud.aviso("%s: mais %d golpe%s." % [info.nome, f, "" if f == 1 else "s"]))
+
+## Conserto pago no painel: o Juca martela e a construção volta.
+func fazer_conserto(cid: String) -> void:
+	var c: Dictionary = Itens.CONSERTOS[cid]
+	obras.pagar(c.custo)
+	hud.atualizar_barra()
+	_acao("martelar", "Martelo", func():
+		obras.consertar(cid)
+		hud.aviso(c.feito), 2.6)
+
+func serrar_tabuas(n: int) -> String:
+	var erro: String = obras.serrar(n)
+	if erro == "":
+		_acao("serrar", "Serrote")
+		hud.aviso("Serrou %s." % Itens.plural("tabua", n * Itens.TABUAS_POR_LENHA))
+	return erro
+
+## Melhoria para aço. Sem botão por enquanto: vai ser usada pelo ferreiro da cidade.
+func melhorar_ferramenta(ferr: String) -> String:
+	var erro: String = obras.melhorar(ferr)
+	if erro == "":
+		_acao("martelar", "Martelo")
+		hud.aviso("Machado de aço pronto! Agora corta tocos grandes e toras." if ferr == "machado" else "Picareta de aço pronta! Agora quebra pedregulhos.")
+	return erro
+
+## Nome do item com o nível da ferramenta ("Machado de aço").
+func nome_item(id: String) -> String:
+	if Itens.NIVEIS.has(id):
+		return Itens.NIVEIS[id][nivel_ferr(id) - 1]
+	return Itens.nome(id)
+
+func nivel_ferr(ferr: String) -> int:
+	return int(niveis.get(ferr, 1))
+
+func _vaga_de(id: String) -> int:
+	for i in VAGAS:
+		if mochila[i] != null and mochila[i].id == id:
+			return i
+	return -1
+
+## Quanto do item há na mochila (somando as vagas).
+func contar(id: String) -> int:
+	if _material(id):
+		return int(materiais.get(id, 0))
+	var n := 0
+	for v in mochila:
+		if v != null and v.id == id:
+			n += int(v.n)
+	return n
+
+## Tira n unidades do item da mochila (de quantas vagas precisar).
+func gastar(id: String, n: int) -> void:
+	if _material(id):
+		materiais[id] = maxi(0, int(materiais.get(id, 0)) - n)
+		hud.atualizar_materiais()
+		return
+	for i in VAGAS:
+		if n <= 0:
+			break
+		var v = mochila[i]
+		if v != null and v.id == id:
+			var t: int = mini(n, int(v.n))
+			v.n -= t
+			n -= t
+			if v.n <= 0:
+				mochila[i] = null
+	hud.atualizar_barra()
 
 # ---------------------------------------------------------------- mochila
 func escolher(i: int) -> void:
 	sel = clampi(i, 0, VAGAS - 1)
 	hud.atualizar_barra()
 
+static func _material(id: String) -> bool:
+	return Itens.ITENS.get(id, {}).get("tipo", "") == "material"
+
 func cabe(id: String) -> bool:
+	if _material(id):
+		return true
 	for v in mochila:
 		if v == null or (v.id == id and v.n < 99):
 			return true
 	return false
 
 func guardar(id: String, n: int) -> bool:
+	if _material(id):
+		materiais[id] = int(materiais.get(id, 0)) + n
+		if hud.has_method("atualizar_materiais"):
+			hud.atualizar_materiais()
+		return true
 	for v in mochila:
 		if v != null and v.id == id and Itens.ITENS[id].tipo != "ferramenta":
 			v.n += n
@@ -967,7 +1120,7 @@ func comprar(id: String) -> String:
 	if not cabe(id):
 		return "A mochila está cheia."
 	pilas -= preco
-	guardar(id, 1)
+	guardar(id, int(Itens.ITENS[id].get("lote", 1)))
 	return ""
 
 func na_caixa() -> int:
