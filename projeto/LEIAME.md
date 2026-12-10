@@ -10,6 +10,8 @@ Renderizador: Compatibility (roda no navegador e no editor web).
 
 ## Pastas
 - cenas/Main.tscn: cena principal (câmera, sol, ambiente, HUD).
+- scripts/sol.gd: o sol anda com a hora (nasce a leste às 6h, passa por cima pendendo ao norte, se põe a oeste às 19h; de noite a lua faz o mesmo caminho). Cores e força da luz por hora na tabela CORES. Regras: sol nunca abaixo de 20° (sombra no máximo ~2,7× a altura), sombra mais clara com sol baixo, luz suave só no Juca (camada 2). Ambiente é uma cor (no Compatibility o ambiente do céu não obedece a energia). A caixa da sombra acompanha a câmera em main.gd (_ajustar_camera). As chaves "keys" e "sunoff" do mapa.json não são mais usadas.
+- Para testar a luz na versão web: acrescente ?hora=18.5 ao endereço.
 - cenas/Mundo.tscn: o sítio do Dia 1 (croqui de 2026-12-09): construções largadas, lavouras com mato, arroio e ponte quebrada.
   É gerado por ferramentas/construir_sitio.gd a partir de ferramentas/cena_sitio.json (que sai do ../sitio/gerar.py).
   Peças repetidas (grama, cercas, tábuas) usam o nó InstanciasFixas (scripts/instancias.gd).
