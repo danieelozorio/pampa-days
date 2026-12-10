@@ -67,17 +67,18 @@ func _copias_do_kit() -> Array:
 			r.append([mmi.multimesh, i, t, String(n.name), mmi])
 	return r
 
-## Tipo pelo modelo desenhado: toras, as pedras grandes (Pedra2) e os tocos
-## maiores são nível 2 (mais ou menos um terço de tudo).
+## Tipo pelo modelo desenhado. Nível 2 são só as maiores toras e pedras grandes
+## (Pedra2): 6 no mapa, 3 de cada lado do arroio, para não trancar o jogador
+## enquanto o ferreiro não existe.
 func _tipo(base: String, c: Array) -> String:
 	if c.is_empty():
 		return base
 	var peca: String = c[3]
 	var esc: float = (c[2] as Transform3D).basis.get_scale().x
 	match peca:
-		"Tora": return "tora"
-		"Pedra2": return "pedregulho" if esc >= .95 else "pedra"
-		"Toco": return "toco_grande" if esc >= 1.0 else "toco"
+		"Tora": return "tora" if esc >= 1.05 else "tronco"
+		"Pedra2": return "pedregulho" if esc >= 1.085 else "pedra"
+		"Toco": return "toco"
 	return "pedra"
 
 ## Nível 2 sai do MultiMesh e vira uma peça própria, maior e de outra cor.

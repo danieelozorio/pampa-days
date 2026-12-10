@@ -637,7 +637,7 @@ func _linha_item(id: String, titulo: String, sub: String, botao: String, acao: C
 # ---------------------------------------------------------------- bancada do pai
 func abrir_bancada() -> void:
 	_limpar_painel("Bancada do pai")
-	_texto("A serra, o martelo e o rebolo do pai ainda servem. Aqui a lenha vira tábua e as ferramentas ficam de aço.", 15)
+	_texto("A serra e o martelo do pai ainda servem: aqui a lenha dos tocos vira tábua para os consertos. Machado e picareta de aço, só com o ferreiro da cidade (em breve).", 15)
 	var aviso_l := _lbl("", 14)
 	aviso_l.add_theme_color_override("font_color", Color("#ffb08a"))
 	var serrar := func(n: int, info_l: Label):
@@ -648,20 +648,6 @@ func abrir_bancada() -> void:
 		"Serrar 1", func(l: Label): serrar.call(1, l))
 	var info_serra: Label = (b1.get_parent().get_child(1) as VBoxContainer).get_child(1)
 	_botao(b1.get_parent(), "Serrar 5", "Serrar 5", func(): serrar.call(5, info_serra))
-	for ferr in ["machado", "picareta"]:
-		var m: Dictionary = Itens.MELHORIA[ferr]
-		var nome2: String = Itens.NIVEIS[ferr][1]
-		if jogo.nivel_ferr(ferr) >= 2:
-			_linha_item(ferr, nome2, "Pronto: já quebra o nível 2." if ferr == "machado" else "Pronta: já quebra o nível 2.", "", Callable())
-			continue
-		var custo := "%d pilas, %s" % [m.pilas, Itens.lista(m.itens)]
-		var quebra := "toco grande e tora" if ferr == "machado" else "pedregulho"
-		_linha_item(ferr, "Melhorar: " + nome2, "Quebra %s · custa %s" % [quebra, custo], "Melhorar", func(_l: Label):
-			var erro: String = jogo.melhorar_ferramenta(ferr)
-			if erro != "":
-				aviso_l.text = erro
-			else:
-				fechar_painel())
 	p_corpo.add_child(aviso_l)
 	var hb2 := HBoxContainer.new(); hb2.alignment = BoxContainer.ALIGNMENT_END
 	p_corpo.add_child(hb2)

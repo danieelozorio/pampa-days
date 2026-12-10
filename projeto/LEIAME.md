@@ -44,9 +44,9 @@ Arrastar na tela (toque ou mouse) também anda. No toque aparecem os botões Usa
 - Ainda não tem: salvar o jogo, energia, estação matando a lavoura.
 
 ## Limpar e consertar o sítio
-- Machado tira tocos (3 feixes de lenha); picareta quebra pedras (3 pedras). Dois golpes cada.
-- Nível 2, maiores e mais escuros: toco grande (6 lenha), tora (8 lenha) e pedregulho (8 pedras). Só saem com o machado de aço ou a picareta de aço; 3 golpes.
-- Bancada do pai (encostada na casa, lado oeste): serra 1 feixe de lenha em 1 tábua; melhora o machado (250 pilas, 10 pedras e 5 lenhas) e a picareta (250 pilas, 10 lenhas e 5 pedras). Ferramenta de aço também tira o nível 1 com um golpe só.
+- Machado tira tocos (3 feixes de lenha) e troncos (4); picareta quebra pedras (3 pedras). Dois golpes cada.
+- Nível 2, maiores e mais escuros: tora grande (8 lenha) e pedregulho (8 pedras). Só 6 no mapa (3 de cada lado do arroio), fora das trilhas. Só saem com o machado ou a picareta de aço, que vão ser feitos no ferreiro da cidade (ainda não existe; Itens.MELHORIA e main.melhorar_ferramenta já estão prontos para ele).
+- Bancada do pai (encostada na casa, lado oeste): serra 1 feixe de lenha em 1 tábua.
 - Lenha, pedra, tábua, prego e corda não ocupam a barra: aparecem embaixo das pilas. Tábua, prego (pacote de 10) e corda também se compram na caixa de remessa.
 - F perto da ponte ou de uma construção abre o conserto: ponte 12 tábuas, 20 pregos, 2 cordas (abre a lavoura de lá); galinheiro 10 tábuas, 15 pregos, 1 corda; chiqueiro 20 pedras, 4 tábuas, 10 pregos; estábulo 15 tábuas, 10 pedras, 20 pregos, 2 cordas; celeiro 25 tábuas, 20 pedras, 40 pregos, 2 cordas.
 - Construções consertadas ainda não têm bichos (próxima etapa). Tocos e pedras não voltam a nascer.

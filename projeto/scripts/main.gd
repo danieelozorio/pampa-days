@@ -987,8 +987,9 @@ func _golpear(ob: Dictionary, id: String) -> void:
 		return
 	var nv := nivel_ferr(ferr)
 	if int(info.nivel) > nv:
-		hud.aviso("%s é duro demais para %s. Melhore na bancada do pai, ao lado da casa." % [
-			info.nome, "o machado velho" if ferr == "machado" else "a picareta velha"])
+		hud.aviso("%s é dur%s demais para %s. Só sai com %s de aço, que o ferreiro da cidade vai fazer (em breve)." % [
+			info.nome, "a" if ob.tipo == "tora" else "o", "o machado velho" if ferr == "machado" else "a picareta velha",
+			"o machado" if ferr == "machado" else "a picareta"])
 		return
 	if not cabe(info.item):
 		hud.aviso("A mochila está cheia.")
@@ -1017,6 +1018,7 @@ func serrar_tabuas(n: int) -> String:
 		hud.aviso("Serrou %s." % Itens.plural("tabua", n * Itens.TABUAS_POR_LENHA))
 	return erro
 
+## Melhoria para aço. Sem botão por enquanto: vai ser usada pelo ferreiro da cidade.
 func melhorar_ferramenta(ferr: String) -> String:
 	var erro: String = obras.melhorar(ferr)
 	if erro == "":

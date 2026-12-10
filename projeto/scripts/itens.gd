@@ -5,7 +5,7 @@ class_name Itens
 const ITENS := {
 	"pa": {"nome": "Pá", "tipo": "ferramenta", "dica": "Afofa a terra de 1 quadrado da lavoura"},
 	"balde": {"nome": "Balde", "tipo": "ferramenta", "dica": "Rega 1 quadrado. Encha no poço ou no arroio"},
-	"machado": {"nome": "Machado", "tipo": "ferramenta", "dica": "Corta tocos e vira lenha. Toco grande e tora só com o machado de aço"},
+	"machado": {"nome": "Machado", "tipo": "ferramenta", "dica": "Corta tocos e troncos e vira lenha. Tora grande só com o machado de aço"},
 	"picareta": {"nome": "Picareta", "tipo": "ferramenta", "dica": "Quebra pedras. Pedregulho só com a picareta de aço"},
 	"lenha": {"nome": "Lenha", "um": "1 feixe de lenha", "varios": "%d feixes de lenha", "tipo": "material", "dica": "Vem dos tocos. Na bancada vira tábua"},
 	"pedra": {"nome": "Pedra", "um": "1 pedra", "varios": "%d pedras", "tipo": "material", "dica": "Vem das pedras da lavoura. Serve para consertar"},
@@ -33,8 +33,9 @@ const CULTURAS := {
 const SEMENTES_LOJA := ["sem_cenoura", "sem_milho", "sem_abobora"]
 const MATERIAIS_LOJA := ["tabua", "prego", "corda"]
 
-## Ferramentas que sobem de nível na bancada do pai (rebolo de afiar).
-## Nível 2 quebra os tocos grandes, as toras e os pedregulhos.
+## Ferramentas que sobem de nível no ferreiro (na cidade, ainda por fazer).
+## Nível 2 quebra as toras grandes e os pedregulhos. Até lá eles ficam na fazenda,
+## poucos e fora das trilhas, para não trancar o jogador.
 const NIVEIS := {"machado": ["Machado", "Machado de aço"], "picareta": ["Picareta", "Picareta de aço"]}
 const MELHORIA := {
 	"machado": {"pilas": 250, "itens": {"pedra": 10, "lenha": 5}},
@@ -45,8 +46,8 @@ const MELHORIA := {
 ## golpes: quantos golpes com a ferramenta do mesmo nível (a de aço tira 1 golpe).
 const OBSTACULOS := {
 	"toco": {"nome": "Toco", "nivel": 1, "ferramenta": "machado", "golpes": 2, "item": "lenha", "n": 3},
-	"toco_grande": {"nome": "Toco grande", "nivel": 2, "ferramenta": "machado", "golpes": 3, "item": "lenha", "n": 6},
-	"tora": {"nome": "Tora", "nivel": 2, "ferramenta": "machado", "golpes": 3, "item": "lenha", "n": 8},
+	"tronco": {"nome": "Tronco", "nivel": 1, "ferramenta": "machado", "golpes": 2, "item": "lenha", "n": 4},
+	"tora": {"nome": "Tora grande", "nivel": 2, "ferramenta": "machado", "golpes": 3, "item": "lenha", "n": 8},
 	"pedra": {"nome": "Pedra", "nivel": 1, "ferramenta": "picareta", "golpes": 2, "item": "pedra", "n": 3},
 	"pedregulho": {"nome": "Pedregulho", "nivel": 2, "ferramenta": "picareta", "golpes": 3, "item": "pedra", "n": 8},
 }
