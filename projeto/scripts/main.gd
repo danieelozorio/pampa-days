@@ -5,7 +5,9 @@ extends Node3D
 
 const PITCH := deg_to_rad(50.0)
 const YAW := deg_to_rad(18.0)
-const DIST := 80.0
+## Distância da câmera ao alvo. Ortográfica: não muda o tamanho na tela,
+## mas quanto mais perto, mais justa a caixa da sombra (e mais nítida).
+const DIST := 40.0
 const CY := cos(YAW)
 const SY := sin(YAW)
 ## Conversão das intensidades do three.js para a energia de luz do Godot
@@ -32,7 +34,8 @@ var zoom_u := 1.0
 var clock_m := 8.0 * 60.0
 var dia := 1
 var alvo := Vector3.ZERO
-var sun_off := Vector3.ZERO
+var sol: Node   # sol.gd: o sol anda com a hora e as sombras acompanham
+const SOL := preload("res://scripts/sol.gd")
 
 var keys := {}
 var joy := {"on": false, "sx": 0.0, "sy": 0.0, "dx": 0.0, "dy": 0.0}
@@ -104,12 +107,14 @@ func _ready() -> void:
 	colisao = mapa.colisao.to_ascii_buffer()
 	for i in colisao.size():
 		colisao[i] -= 48
-	var so: Array = mapa.sunoff
-	sun_off = Vector3(so[0], so[1], so[2])
 	pl.x = mapa.player.x; pl.z = mapa.player.z; pl.f = mapa.player.f
 	alvo = Vector3(pl.x, 0, pl.z)
 	_preparar_cenario()
 	_criar_personagens()
+	sol = SOL.new()
+	sol.name = "Ceu"
+	add_child(sol)
+	sol.iniciar(sol_luz, amb.environment, jogador, K_LUZ, K_AMB)
 	_criar_efeitos()
 	roca = ROCA.new()
 	roca.name = "Roca"
@@ -120,6 +125,11 @@ func _ready() -> void:
 	for it in [["pa", 1], ["balde", 1], ["sem_cenoura", 4]]:
 		guardar(it[0], it[1])
 	_criar_chuva()
+	# na versão web, ?hora=18.5 no endereço começa o dia nessa hora (bom para testar a luz)
+	if OS.has_feature("web"):
+		var q = JavaScriptBridge.eval("new URLSearchParams(location.search).get('hora')")
+		if q != null and str(q).is_valid_float():
+			clock_m = clampf(float(str(q)), 0.0, 25.9) * 60.0
 	get_viewport().size_changed.connect(_ajustar_camera)
 	_ajustar_camera()
 	hud.iniciar(self)
@@ -200,6 +210,11 @@ func _ajustar_camera() -> void:
 	else:
 		cam.keep_aspect = Camera3D.KEEP_WIDTH
 		cam.size = 26.0 / zoom_u
+	# a sombra cobre só o que a câmera vê: de um pouco antes do chão mais próximo
+	# (topo das árvores e casas) até o chão mais distante
+	var prof := _meia_altura() / tan(PITCH)
+	cam.near = maxf(1.0, DIST - prof - 10.0)
+	sol_luz.directional_shadow_max_distance = DIST + prof + 5.0
 
 func _meia_largura() -> float:
 	var s := get_viewport().get_visible_rect().size
@@ -431,22 +446,9 @@ func zona_em(x: float, z: float) -> Array:
 
 # ---------------------------------------------------------------- dia e noite
 func _luz_do_dia(h: float) -> void:
-	var K: Array = mapa.keys
-	var i := 0
-	while i < K.size() - 2 and K[i + 1][0] <= h:
-		i += 1
-	var a: Array = K[i]
-	var b: Array = K[i + 1]
-	var t := clampf((h - a[0]) / maxf(b[0] - a[0], 0.0001), 0, 1)
-	sol_luz.light_color = Color("#" + a[1]).lerp(Color("#" + b[1]), t)
-	sol_luz.light_energy = lerpf(a[2], b[2], t) * K_LUZ
-	var c_ceu := Color("#" + a[3]).lerp(Color("#" + b[3]), t)
-	var c_chao := Color("#" + a[4]).lerp(Color("#" + b[4]), t)
-	ceu.sky_top_color = c_ceu; ceu.sky_horizon_color = c_ceu
-	ceu.ground_bottom_color = c_chao; ceu.ground_horizon_color = c_chao
-	amb.environment.ambient_light_energy = lerpf(a[5], b[5], t) * K_AMB
-	var noite := 1.0 if (h < 5.8 or h > 19.2) else ((6.8 - h) if h < 6.8 else ((h - 18.4) / .8 if h > 18.4 else 0.0))
-	var n := minf(1.0, noite)
+	# sol, lua, céu, ambiente e sombras ficam em sol.gd
+	sol.atualizar(h, alvo, chuva)
+	var n: float = sol.noite
 	for m in mats_janela:
 		m.emission_energy_multiplier = n * 1.6
 	for l in lampioes:
@@ -454,11 +456,6 @@ func _luz_do_dia(h: float) -> void:
 		l.visible = n > 0
 	luz_casa.light_energy = n * 5.0 * K_LUZ
 	luz_casa.visible = n > 0
-	if chuva:
-		sol_luz.light_energy *= .45
-		var cinza := Color("#9aa3a8")
-		ceu.sky_top_color = ceu.sky_top_color.lerp(cinza, .6); ceu.sky_horizon_color = ceu.sky_top_color
-		amb.environment.ambient_light_energy *= .85
 	var env := amb.environment
 	env.background_color = Color("#3f571a").lerp(Color("#141c2e"), n * .8)
 	env.fog_light_color = Color("#cfe6ff").lerp(Color("#1B2A4A"), n)
@@ -531,7 +528,6 @@ func _process(delta: float) -> void:
 	alvo.z = MH / 2.0 if hd * 2 >= MH else clampf(alvo.z, hd - 2, MH - hd)
 	cam.position = alvo + Vector3(SY * cos(PITCH) * DIST, sin(PITCH) * DIST, CY * cos(PITCH) * DIST)
 	cam.look_at(alvo)
-	sol_luz.look_at_from_position(alvo + sun_off, alvo)
 	_transparencia_predios()
 
 func _ang(d: float) -> float:
@@ -788,6 +784,7 @@ func _preparar_ferramentas() -> void:
 		mi.visible = false
 		mao_ferr[String(mi.name)] = mi
 	kit.free()
+	sol.marcar_juca(mao)
 
 ## Toca um gesto com a ferramenta na mão; o efeito acontece no meio do gesto.
 func _acao(anim: String, ferramenta: String, efeito: Callable = Callable(), duracao: float = 0.0) -> bool:
