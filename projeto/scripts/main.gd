@@ -86,6 +86,15 @@ var balde_agua := Itens.BALDE_MAX
 var caixa := {}              # item -> quantidade (paga na manhã seguinte)
 var chuva := false
 var dormindo := false
+# energia do Juca: cada trabalho gasta (Itens.ENERGIA), dormir recupera, comer a colheita repõe um pouco
+const ENERGIA_MAX := 100.0
+const HORA_ACORDA := 6.0 * 60.0
+const HORA_ACORDA_DESMAIO := 9.0 * 60.0
+var energia := ENERGIA_MAX
+# salvar: sozinho a cada hora do jogo, ao dormir e quando a página fecha ou some
+var ultimo_salvo := ""
+var _hora_salva := -1
+var _js_salvar: JavaScriptObject
 var sorteio := RandomNumberGenerator.new()
 var chuva_fx: CPUParticles3D
 
@@ -138,9 +147,14 @@ func _ready() -> void:
 	obras.iniciar(self)
 	sorteio.randomize()
 	mochila.resize(VAGAS)
-	for it in [["pa", 1], ["balde", 1], ["machado", 1], ["picareta", 1], ["sem_cenoura", 4]]:
-		guardar(it[0], it[1])
+	var salvo := Salvar.ler()
+	if salvo.is_empty():
+		for it in [["pa", 1], ["balde", 1], ["machado", 1], ["picareta", 1], ["sem_cenoura", 4]]:
+			guardar(it[0], it[1])
+	else:
+		Salvar.aplicar(self, salvo)
 	_criar_chuva()
+	chuva_fx.emitting = chuva
 	# na versão web, ?hora=18.5 no endereço começa o dia nessa hora (bom para testar a luz)
 	if OS.has_feature("web"):
 		var q = JavaScriptBridge.eval("new URLSearchParams(location.search).get('hora')")
@@ -149,6 +163,75 @@ func _ready() -> void:
 	get_viewport().size_changed.connect(_ajustar_camera)
 	_ajustar_camera()
 	hud.iniciar(self)
+	_hora_salva = int(clock_m / 60.0)
+	_ligar_salvar_web()
+	if not salvo.is_empty():
+		ultimo_salvo = _quando()
+		hud.aviso("Bem-vindo de volta! O jogo continua de onde parou.")
+
+# ---------------------------------------------------------------- salvar
+func salvar() -> bool:
+	if dormindo:
+		return false
+	var ok := Salvar.gravar(self)
+	if ok:
+		ultimo_salvo = _quando()
+	return ok
+
+func _quando() -> String:
+	var dia_est := (dia - 1) % Itens.DIAS_ESTACAO + 1
+	return "%s, dia %d, %02d:%02d" % [estacao(), dia_est, int(clock_m / 60.0) % 24, int(fmod(clock_m, 60.0))]
+
+## No navegador: salva quando a aba some ou a página fecha (o localStorage grava na hora).
+func _ligar_salvar_web() -> void:
+	if not OS.has_feature("web"):
+		return
+	_js_salvar = JavaScriptBridge.create_callback(func(_a):
+		if is_inside_tree():
+			salvar())
+	JavaScriptBridge.get_interface("document").addEventListener("visibilitychange", _js_salvar)
+	JavaScriptBridge.get_interface("window").addEventListener("pagehide", _js_salvar)
+
+func _exit_tree() -> void:
+	if _js_salvar:
+		JavaScriptBridge.get_interface("document").removeEventListener("visibilitychange", _js_salvar)
+		JavaScriptBridge.get_interface("window").removeEventListener("pagehide", _js_salvar)
+		_js_salvar = null
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST and is_node_ready():
+		salvar()
+
+func comecar_de_novo() -> void:
+	Salvar.apagar()
+	get_tree().reload_current_scene()
+
+# ---------------------------------------------------------------- energia
+## Gasta a energia de um trabalho. Chegando a zero, o Juca desmaia.
+func cansar(trabalho: String, vezes: int = 1) -> void:
+	var antes := energia
+	energia = maxf(0.0, energia - float(Itens.ENERGIA[trabalho]) * vezes)
+	if energia <= 0.0:
+		hud.aviso("O Juca não aguenta mais...")
+		get_tree().create_timer(.9).timeout.connect(func(): dormir(true, true))
+	elif antes > 10.0 and energia <= 10.0:
+		hud.aviso("O Juca mal se aguenta em pé. Vá dormir ou coma alguma coisa.")
+	elif antes > 30.0 and energia <= 30.0:
+		hud.aviso("O Juca está ficando cansado.")
+
+## Comer uma colheita da mão: repõe energia.
+func _oferecer_comer(id: String) -> void:
+	var ganho: int = int(Itens.ITENS[id].get("energia", 0))
+	if energia >= ENERGIA_MAX:
+		hud.aviso("O Juca está sem fome: a energia está cheia.")
+		return
+	var nome := Itens.plural(id, 1)
+	hud.perguntar("Comer?", "Comer %s? Devolve %d de energia (você está com %d de %d)." % [nome, ganho, int(energia), int(ENERGIA_MAX)],
+		[["Comer", func():
+			tirar(sel, 1)
+			energia = minf(ENERGIA_MAX, energia + ganho)
+			_acao("interagir", "")
+			hud.aviso("Comeu %s. +%d de energia." % [nome, ganho])], ["Agora não", func(): pass]])
 
 # ---------------------------------------------------------------- teclado
 func _registrar_teclas() -> void:
@@ -457,6 +540,8 @@ func _mover(dt: float) -> void:
 	mx = ax; mz = az
 	correndo = Input.is_action_pressed("correr") or jl > 90
 	var sp := (6.0 if correndo else 3.6) * dt
+	if energia <= 10.0:
+		sp *= .7   # cansado, arrasta os pés
 	var nx: float = pl.x + mx * sp
 	var nz: float = pl.z + mz * sp
 	if _livre(nx, pl.z):
@@ -517,6 +602,9 @@ func _process(delta: float) -> void:
 		clock_m += dt * (3.0 if (hora >= 21 or hora < 5) else 1.0)
 		if clock_m >= HORA_DESMAIO:
 			dormir(true)
+		elif int(clock_m / 60.0) != _hora_salva:
+			_hora_salva = int(clock_m / 60.0)
+			salvar()
 	if not parado:
 		_mover(dt)
 		_animais(dt)
@@ -899,7 +987,9 @@ func usar() -> void:
 			return
 	var q := quadrado_sel
 	if q.x < 0:
-		if id == "pa" or id == "balde" or tipo == "semente":
+		if tipo == "colheita":
+			_oferecer_comer(id)
+		elif id == "pa" or id == "balde" or tipo == "semente":
 			hud.aviso("Chegue perto da lavoura: o quadrado da frente fica marcado.")
 		elif id == "machado" or id == "picareta":
 			hud.aviso("Chegue perto de um toco ou de uma pedra da lavoura.")
@@ -930,7 +1020,9 @@ func usar() -> void:
 			if erro != "":
 				hud.aviso(erro)
 				return
-			_acao("cavando", "Pa", func(): roca.arar(q))
+			_acao("cavando", "Pa", func():
+				roca.arar(q)
+				cansar("arar"))
 		"balde":
 			if balde_agua <= 0:
 				hud.aviso("O balde está vazio. Encha no poço ou no arroio.")
@@ -942,7 +1034,8 @@ func usar() -> void:
 				_acao("regar", "Balde", func():
 					if roca.regar(q):
 						balde_agua -= 1
-						hud.atualizar_barra())
+						hud.atualizar_barra()
+						cansar("regar"))
 		_:
 			if tipo == "semente":
 				var vagas: int = roca.vagas_saco(q)
@@ -954,7 +1047,10 @@ func usar() -> void:
 					var n: int = roca.plantar_saco(q, cult)
 					if n > 0:
 						tirar(sel, 1)
-						hud.aviso("Plantou %d pés de %s." % [n, Itens.CULTURAS[cult].nome.to_lower()]))
+						hud.aviso("Plantou %d pés de %s." % [n, Itens.CULTURAS[cult].nome.to_lower()])
+						cansar("plantar"))
+			elif tipo == "colheita":
+				_oferecer_comer(id)
 			elif roca.tem_planta(q):
 				hud.aviso(_estado_planta(q))
 			elif not roca.esta_arado(q):
@@ -995,12 +1091,14 @@ func _golpear(ob: Dictionary, id: String) -> void:
 		hud.aviso("A mochila está cheia.")
 		return
 	_acao("golpe", "Machado" if ferr == "machado" else "Picareta", func():
-		if limpeza.golpear(ob, nv):
+		var quebrou: bool = limpeza.golpear(ob, nv)
+		if quebrou:
 			guardar(info.item, int(info.n))
 			hud.aviso("+%s" % Itens.plural(info.item, int(info.n)))
 		else:
 			var f: int = limpeza.golpes_total(ob, nv) - int(ob.golpes)
-			hud.aviso("%s: mais %d golpe%s." % [info.nome, f, "" if f == 1 else "s"]))
+			hud.aviso("%s: mais %d golpe%s." % [info.nome, f, "" if f == 1 else "s"])
+		cansar("golpe"))
 
 ## Conserto pago no painel: o Juca martela e a construção volta.
 func fazer_conserto(cid: String) -> void:
@@ -1009,13 +1107,16 @@ func fazer_conserto(cid: String) -> void:
 	hud.atualizar_barra()
 	_acao("martelar", "Martelo", func():
 		obras.consertar(cid)
-		hud.aviso(c.feito), 2.6)
+		hud.aviso(c.feito)
+		cansar("conserto")
+		salvar(), 2.6)
 
 func serrar_tabuas(n: int) -> String:
 	var erro: String = obras.serrar(n)
 	if erro == "":
 		_acao("serrar", "Serrote")
 		hud.aviso("Serrou %s." % Itens.plural("tabua", n * Itens.TABUAS_POR_LENHA))
+		cansar("serrar", n)
 	return erro
 
 ## Melhoria para aço. Sem botão por enquanto: vai ser usada pelo ferreiro da cidade.
@@ -1130,17 +1231,32 @@ func na_caixa() -> int:
 	return t
 
 # ---------------------------------------------------------------- dormir e virar o dia
-func dormir(desmaiou: bool) -> void:
+## desmaiou: passou das 2h na rua ou (por_cansaco) a energia acabou.
+func dormir(desmaiou: bool, por_cansaco: bool = false) -> void:
 	if dormindo:
 		return
 	dormindo = true
 	pl.mv = false
-	hud.escurecer(func(): _virar_dia(desmaiou))
+	hud.escurecer(func(): _virar_dia(desmaiou, por_cansaco))
 
-func _virar_dia(desmaiou: bool) -> void:
+func _virar_dia(desmaiou: bool, por_cansaco: bool = false) -> void:
 	var linhas: Array = []
+	var acorda := HORA_ACORDA
 	if desmaiou:
-		linhas.append("O Juca ficou na rua até as 2h e caiu no sono. A mãe ajudou ele a chegar em casa.")
+		# o custo do desmaio: acorda tarde, às 9h, e só com metade da energia
+		if por_cansaco:
+			linhas.append("O Juca trabalhou até cair de cansaço. A mãe achou ele e levou para casa.")
+		else:
+			linhas.append("O Juca ficou na rua até as 2h e caiu no sono. A mãe ajudou ele a chegar em casa.")
+		linhas.append("Acordou só às 9h, ainda moído: metade da energia.")
+		energia = ENERGIA_MAX * .5
+		acorda = HORA_ACORDA_DESMAIO
+	elif clock_m > 24.0 * 60.0:
+		# dormiu depois da meia-noite: descansa menos
+		energia = ENERGIA_MAX - 25.0 * (clock_m - 24.0 * 60.0) / 120.0
+		linhas.append("Foi dormir tarde: acordou com %d de energia." % int(energia))
+	else:
+		energia = ENERGIA_MAX
 	var total := na_caixa()
 	if total > 0:
 		var itens: Array = []
@@ -1157,11 +1273,15 @@ func _virar_dia(desmaiou: bool) -> void:
 	if r.secas > 0:
 		linhas.append("1 pé ficou sem água ontem e não cresceu." if r.secas == 1 else "%d pés ficaram sem água ontem e não cresceram." % r.secas)
 	linhas.append("Hoje chove: a roça já amanhece molhada." if chuva else "Dia de sol: lembre de regar.")
-	clock_m = 6.0 * 60.0
+	clock_m = acorda
 	pl.x = PORTA_CASA.x; pl.z = PORTA_CASA.y + .9; pl.f = -PI / 2
 	jogador.rotation.y = pl.f
 	alvo = Vector3(pl.x, 0, pl.z)
 	chuva_fx.emitting = chuva
+	_hora_salva = int(clock_m / 60.0)
+	dormindo = false
+	salvar()   # o dia novo fica salvo antes do resumo da manhã
+	dormindo = true
 	hud.resumo_manha(linhas, func(): dormindo = false)
 
 func estacao() -> String:

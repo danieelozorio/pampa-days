@@ -45,6 +45,9 @@ var icones := {}
 var kit_ferr: Node3D
 var kit_rec: Node3D
 var paiol: HBoxContainer   # lenha, pedra, tábua, prego e corda (não ocupam a barra)
+var barra_energia: ColorRect
+var lbl_energia: Label
+const LARG_ENERGIA := 96.0
 
 func iniciar(j: Node) -> void:
 	jogo = j
@@ -75,6 +78,22 @@ func iniciar(j: Node) -> void:
 	lbl_pilas = _lbl("200 pilas", 15, true)
 	lbl_pilas.add_theme_color_override("font_color", OURO)
 	vb.add_child(lbl_pilas)
+	# energia: barra verde que amarela e avermelha quando o Juca cansa
+	var he := HBoxContainer.new(); he.add_theme_constant_override("separation", 6); vb.add_child(he)
+	he.add_child(_lbl("Energia", 13))
+	var fundo := ColorRect.new()
+	fundo.color = BORDA
+	fundo.custom_minimum_size = Vector2(LARG_ENERGIA + 4, 12)
+	fundo.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	fundo.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	he.add_child(fundo)
+	barra_energia = ColorRect.new()
+	barra_energia.position = Vector2(2, 2)
+	barra_energia.size = Vector2(LARG_ENERGIA, 8)
+	barra_energia.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	fundo.add_child(barra_energia)
+	lbl_energia = _lbl("100", 13, true)
+	he.add_child(lbl_energia)
 	paiol = HBoxContainer.new()
 	paiol.add_theme_constant_override("separation", 6)
 	vb.add_child(paiol)
@@ -92,6 +111,7 @@ func iniciar(j: Node) -> void:
 	bts.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, 12)
 	bts.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	raiz.add_child(bts)
+	_botao(bts, "Jogo", "Salvar ou começar de novo", func(): abrir_menu_jogo())
 	_botao(bts, "+3h", "Avançar 3 horas (H)", func(): jogo.avancar_hora())
 	_botao(bts, "Mapa", "Mapa (M)", func(): alternar_mapa())
 	_botao(bts, "−", "Afastar (-)", func(): jogo.set_zoom(jogo.zoom_u / 1.2))
@@ -217,6 +237,10 @@ func atualizar(zona: Array) -> void:
 	relogio.text = "%s, dia %d · %02d:%02d%s" % [jogo.estacao(), dia_est, hh, mm, " · chuva" if jogo.chuva else ""]
 	relogio.add_theme_color_override("font_color", Color("#ffb08a") if cm >= 24 * 60 else CREME)
 	lbl_pilas.text = "%d pilas" % jogo.pilas
+	var e: float = clampf(jogo.energia / jogo.ENERGIA_MAX, 0, 1)
+	barra_energia.size.x = LARG_ENERGIA * e
+	barra_energia.color = Color("#8fcf5a") if e > .3 else (Color("#f0c24a") if e > .1 else Color("#e06a4a"))
+	lbl_energia.text = str(int(ceil(jogo.energia)))
 	zona_atual = zona
 	var zn: String = zona[0] if not zona.is_empty() else ""
 	if zn != nome_zona:
@@ -679,6 +703,28 @@ func abrir_conserto(cid: String) -> void:
 		l.add_theme_color_override("font_color", Color("#ffb08a"))
 		p_corpo.move_child(l, hb2.get_index())
 	_botao(hb2, "Fechar", "Fechar (Esc)", func(): fechar_painel())
+	_centralizar()
+
+# ---------------------------------------------------------------- jogo salvo
+func abrir_menu_jogo() -> void:
+	_limpar_painel("Jogo")
+	var info := _texto("")
+	var atualizar_info := func():
+		info.text = "O jogo salva sozinho a cada hora do jogo, quando o Juca dorme e quando você fecha a página. Salvo por último: %s." % (
+			jogo.ultimo_salvo if jogo.ultimo_salvo != "" else "ainda não")
+	atualizar_info.call()
+	var aviso_l := _lbl("", 14)
+	aviso_l.add_theme_color_override("font_color", OURO)
+	p_corpo.add_child(aviso_l)
+	var hb := HBoxContainer.new(); hb.add_theme_constant_override("separation", 10); hb.alignment = BoxContainer.ALIGNMENT_END
+	p_corpo.add_child(hb)
+	_botao(hb, "Salvar agora", "Salvar agora", func():
+		aviso_l.text = "Salvo." if jogo.salvar() else "Não deu para salvar neste navegador."
+		atualizar_info.call())
+	_botao(hb, "Começar de novo", "Apaga o jogo salvo", func():
+		perguntar("Começar de novo?", "O jogo salvo é apagado e o Juca volta ao primeiro dia, com o sítio abandonado. Não dá para desfazer.",
+			[["Apagar e começar", func(): jogo.comecar_de_novo()], ["Cancelar", func(): pass]]))
+	_botao(hb, "Fechar", "Fechar (Esc)", func(): fechar_painel())
 	_centralizar()
 
 # ---------------------------------------------------------------- dormir
