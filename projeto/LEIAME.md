@@ -39,7 +39,7 @@ Arrastar na tela (toque ou mouse) também anda. No toque aparecem os botões Usa
 - Saco de semente: planta 3 × 3 em volta do quadrado marcado, só em terra afofada e livre. Cenoura 4 dias, milho 6, abóbora 9.
 - Balde: rega 1 quadrado, 12 regadas; enche no poço ou na beira do arroio. Só cresce o pé que foi regado no dia (ou com chuva).
 - Pé pronto: F colhe com qualquer item na mão.
-- Caixa de remessa: com a colheita escolhida, F põe tudo na caixa; paga na manhã seguinte. Sem colheita na mão, F abre o pedido de sementes (chega na hora).
+- Caixa de remessa: com a colheita ou o produto escolhido, F põe tudo na caixa; paga na manhã seguinte. Sem nada para vender na mão, F abre o pedido (sementes, materiais e bichos, chegam na hora).
 - Dia: começa às 6h (o primeiro às 8h). F na porta de casa dorme; às 2h o Juca cai no sono onde estiver. Estações de 28 dias; 20% de chance de chuva a partir do dia 3.
 - Salvar: scripts/salvar.gd grava sozinho (cada hora do jogo, ao dormir, ao fechar a página) em user://pampa_days.json e no localStorage; botão Jogo salva ou recomeça. Teste: ferramentas/teste_salvar.gd.
 - Energia (100): gastos em Itens.ENERGIA; dormir enche (menos depois da meia-noite); comer colheita com F repõe; desmaio (2h ou energia 0) acorda às 9h com metade.
@@ -51,6 +51,16 @@ Arrastar na tela (toque ou mouse) também anda. No toque aparecem os botões Usa
 - Bancada do pai (encostada na casa, lado oeste): serra 1 feixe de lenha em 1 tábua.
 - Lenha, pedra, tábua, prego e corda não ocupam a barra: aparecem embaixo das pilas. Tábua, prego (pacote de 10) e corda também se compram na caixa de remessa.
 - F perto da ponte ou de uma construção abre o conserto: ponte 12 tábuas, 20 pregos, 2 cordas (abre a lavoura de lá); galinheiro 10 tábuas, 15 pregos, 1 corda; chiqueiro 20 pedras, 4 tábuas, 10 pregos; estábulo 15 tábuas, 10 pedras, 20 pregos, 2 cordas; celeiro 25 tábuas, 20 pedras, 40 pregos, 2 cordas.
-- Construções consertadas ainda não têm bichos (próxima etapa). Tocos e pedras não voltam a nascer.
+- Tocos e pedras não voltam a nascer.
+
+## Bichos
+- scripts/bichos.gd. Comprar na caixa de remessa, aba Bichos (provisório, até existir a cidade). Só depois do conserto: galinha (300 pilas, até 4) no galinheiro, porco (700, até 3) no chiqueiro, vaca (1200, até 4) e ovelha (900, até 4) na mangueira do celeiro. Cada um ganha um nome (Mimosa, Pintada, Toicinho...).
+- Trato: pacote de 10 porções na caixa de remessa (40 pilas), guardado no paiol. F no cocho põe 1 porção por bicho daquele cercado. Sem trato, milho na mão vale 2 porções.
+- De noite cada bicho come 1 porção. Quem comeu amanhece com o produto: ovo (galinha, todo dia), leite (vaca, todo dia), cogumelo (porco fuça, a cada 2 dias), lã (ovelha, a cada 3 dias). Produto pronto aparece em cima do bicho; F pega. O que sobra no cocho estraga de noite.
+- F num bicho sem produto pronto: carinho (1 por dia, coração sobe). Amizade de 0 a 1000 (5 corações): carinho +15, comer +8, ficar sem trato −30, dia sem carinho −5. Com 700 ou mais, às vezes dá produto em dobro.
+- Ovo, leite e cogumelo se comem (F) para energia; tudo se vende na caixa de remessa.
+- Das 20h às 6h os bichos ficam dentro da construção.
+- Modelos provisórios do protótipo (cenas/personagens/Galinha, Porco, Vaca, Ovelha), reduzidos. Os do Tripo entram depois com esqueleto e animações, como o cavalo.
+- Teste: ferramentas/teste_bichos.gd (sem tela) e captura_bichos.gd (xvfb).
 
 Créditos dos modelos: Quaternius Stylized Nature MegaKit e Kenney Nature/Food kits (CC0).

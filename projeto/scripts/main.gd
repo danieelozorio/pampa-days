@@ -67,6 +67,7 @@ var quadrado_sel := Vector2i(-1, -1)
 const ROCA := preload("res://scripts/roca.gd")
 const LIMPEZA := preload("res://scripts/limpeza.gd")
 const OBRAS := preload("res://scripts/obras.gd")
+const BICHOS := preload("res://scripts/bichos.gd")
 const PORTA_CASA := Vector2(26.5, 10.3)
 const POCO := Vector2(32.25, 9.75)
 const CAIXA := Vector2(51.5, 16.3)
@@ -75,6 +76,7 @@ const VAGAS := 10
 var roca: Node3D
 var limpeza: Node3D   # tocos e pedras da lavoura (limpeza.gd)
 var obras: Node3D     # bancada do pai, ponte e consertos (obras.gd)
+var bichos: Node3D    # galinhas, porcos, vacas e ovelhas (bichos.gd)
 var niveis := {"machado": 1, "picareta": 1}
 ## Lenha, pedra, tábua, prego e corda não ocupam a barra: ficam no "paiol"
 ## (placa embaixo das pilas).
@@ -145,6 +147,10 @@ func _ready() -> void:
 	obras.name = "Obras"
 	add_child(obras)
 	obras.iniciar(self)
+	bichos = BICHOS.new()
+	bichos.name = "Bichos"
+	add_child(bichos)
+	bichos.iniciar(self)
 	sorteio.randomize()
 	mochila.resize(VAGAS)
 	var salvo := Salvar.ler()
@@ -226,12 +232,13 @@ func _oferecer_comer(id: String) -> void:
 		hud.aviso("O Juca está sem fome: a energia está cheia.")
 		return
 	var nome := Itens.plural(id, 1)
-	hud.perguntar("Comer?", "Comer %s? Devolve %d de energia (você está com %d de %d)." % [nome, ganho, int(energia), int(ENERGIA_MAX)],
-		[["Comer", func():
+	var v := "Beber" if id == "leite" else "Comer"
+	hud.perguntar(v + "?", "%s %s? Devolve %d de energia (você está com %d de %d)." % [v, nome, ganho, int(energia), int(ENERGIA_MAX)],
+		[[v, func():
 			tirar(sel, 1)
 			energia = minf(ENERGIA_MAX, energia + ganho)
 			_acao("interagir", "")
-			hud.aviso("Comeu %s. +%d de energia." % [nome, ganho])], ["Agora não", func(): pass]])
+			hud.aviso("%s %s. +%d de energia." % ["Bebeu" if v == "Beber" else "Comeu", nome, ganho])], ["Agora não", func(): pass]])
 
 # ---------------------------------------------------------------- teclado
 func _registrar_teclas() -> void:
@@ -568,6 +575,10 @@ func zona_em(x: float, z: float) -> Array:
 	for n in npcs:
 		if n.o.visible and Vector2(n.x - x, n.z - z).length() < 1.6:
 			return [n.n, FALAS[n.kind], "Conversar e fazer amizade"]
+	if bichos != null:
+		var b: Dictionary = bichos.bicho_perto(x, z)
+		if not b.is_empty():
+			return bichos.ficha(b)
 	if Vector2(pingo_s.x - x, pingo_s.z - z).length() < 1.2:
 		return ["Pingo", "O Pingo, cachorro da família, já velhinho. Vai atrás do Juca por perto da casa.", "Fazer carinho no Pingo"]
 	if best.is_empty():
@@ -950,7 +961,7 @@ func usar() -> void:
 	var pos := Vector2(pl.x, pl.z)
 	# caixa de remessa: vende o que está na mão, ou abre o pedido de sementes
 	if pos.distance_to(CAIXA) < 1.8:
-		if tipo == "colheita":
+		if tipo == "colheita" or tipo == "produto":
 			var n: int = it.n
 			caixa[id] = caixa.get(id, 0) + n
 			mochila[sel] = null
@@ -975,6 +986,25 @@ func usar() -> void:
 			hud.atualizar_barra()
 			hud.aviso("Balde cheio: dá para regar %d quadrados." % Itens.BALDE_MAX))
 		return
+	# bichos: produto pronto ou carinho; cocho: pôr trato
+	var fx := cos(float(pl.f)) * .45
+	var fz := -sin(float(pl.f)) * .45
+	var bicho: Dictionary = bichos.bicho_perto(pl.x + fx, pl.z + fz)
+	var cocho: String = bichos.cocho_perto(pl.x + fx, pl.z + fz)
+	if cocho != "" and not bicho.is_empty():
+		# o que estiver mais perto da frente do Juca
+		var dc: float = Vector2(pl.x + fx, pl.z + fz).distance_to(bichos.CERCADOS[cocho].cocho)
+		var db: float = Vector2(pl.x + fx, pl.z + fz).distance_to(Vector2(bicho.a.x, bicho.a.z))
+		if dc < .7 or dc < db:
+			bicho = {}
+		else:
+			cocho = ""
+	if not bicho.is_empty():
+		bichos.tratar(bicho)
+		return
+	if cocho != "":
+		bichos.encher(cocho)
+		return
 	# bancada do pai e consertos (ponte e construções)
 	var zn := zona_em(pl.x, pl.z)
 	if not zn.is_empty():
@@ -987,7 +1017,7 @@ func usar() -> void:
 			return
 	var q := quadrado_sel
 	if q.x < 0:
-		if tipo == "colheita":
+		if Itens.ITENS.get(id, {}).has("energia"):
 			_oferecer_comer(id)
 		elif id == "pa" or id == "balde" or tipo == "semente":
 			hud.aviso("Chegue perto da lavoura: o quadrado da frente fica marcado.")
@@ -1049,7 +1079,7 @@ func usar() -> void:
 						tirar(sel, 1)
 						hud.aviso("Plantou %d pés de %s." % [n, Itens.CULTURAS[cult].nome.to_lower()])
 						cansar("plantar"))
-			elif tipo == "colheita":
+			elif Itens.ITENS[id].has("energia"):
 				_oferecer_comer(id)
 			elif roca.tem_planta(q):
 				hud.aviso(_estado_planta(q))
@@ -1267,6 +1297,7 @@ func _virar_dia(desmaiou: bool, por_cansaco: bool = false) -> void:
 		caixa.clear()
 	dia += 1
 	chuva = dia > 2 and sorteio.randf() < .2
+	linhas.append_array(bichos.nova_manha())
 	var r: Dictionary = roca.nova_manha(chuva)
 	if r.prontas > 0:
 		linhas.append("%d pé%s pronto%s para colher." % [r.prontas, "" if r.prontas == 1 else "s", "" if r.prontas == 1 else "s"])

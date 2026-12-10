@@ -304,7 +304,7 @@ func _desenhar_mapa() -> void:
 	var f := fonte_b
 	for z in m.zones:
 		var nome: String = z.nome
-		if nome.contains("Casinha") or nome.contains("Bancada") or nome.contains("Poço") or nome.contains("Caixa") or nome.contains("Saída") or nome.contains("Capão") or nome.contains("Primeiro"):
+		if nome.contains("Casinha") or nome.contains("Bancada") or nome.contains("Poço") or nome.contains("Caixa") or nome.contains("Cocho") or nome.contains("Saída") or nome.contains("Capão") or nome.contains("Primeiro"):
 			continue
 		var r: Array = z.ret
 		var centro := o + Vector2(r[0] + r[2] / 2.0, r[1] + r[3] / 2.0) * s
@@ -415,7 +415,7 @@ func atualizar_materiais() -> void:
 	for c in paiol.get_children():
 		paiol.remove_child(c)
 		c.queue_free()
-	for id in ["lenha", "pedra", "tabua", "prego", "corda"]:
+	for id in ["lenha", "pedra", "tabua", "prego", "corda", "trato"]:
 		var n: int = jogo.contar(id)
 		if n <= 0:
 			continue
@@ -486,6 +486,12 @@ func icone(id: String) -> Texture2D:
 	return icones[id]
 
 func _modelo_icone(n: Node3D, id: String) -> void:
+	if id.begins_with("bicho_"):
+		var tipo_b := id.substr(6)
+		var o: Node3D = jogo._cena(jogo.CENAS_ANIMAIS[tipo_b])
+		o.rotation.y = -.5
+		n.add_child(o)
+		return
 	var tipo: String = Itens.ITENS[id].tipo
 	match tipo:
 		"ferramenta":
@@ -499,6 +505,15 @@ func _modelo_icone(n: Node3D, id: String) -> void:
 				mi.set_surface_override_material(k, src.get_surface_override_material(k))
 			mi.rotation = Vector3.ZERO if id == "balde" else Vector3(0, 0, -0.5)
 			n.add_child(mi)
+		"material" when id == "trato":
+			_saco(n, Color("#a9b56a"), Color("#7d8a45"))
+			var palha := MeshInstance3D.new()
+			var pm := BoxMesh.new(); pm.size = Vector3(.22, .1, .22)
+			palha.mesh = pm
+			palha.material_override = _mat(Color("#e2c068"))
+			palha.position.y = .56
+			palha.rotation.y = .6
+			n.add_child(palha)
 		"material":
 			if kit_rec == null:
 				kit_rec = (load("res://assets/modelos/conserto/recursos.glb") as PackedScene).instantiate()
@@ -510,28 +525,69 @@ func _modelo_icone(n: Node3D, id: String) -> void:
 			n.add_child(mi)
 		"colheita":
 			_fruto(n, id)
+		"produto":
+			_produto(n, id)
 		"semente":
-			var saco := MeshInstance3D.new()
-			var cm := CylinderMesh.new()
-			cm.top_radius = .2; cm.bottom_radius = .26; cm.height = .46
-			saco.mesh = cm
-			var m := StandardMaterial3D.new(); m.albedo_color = Color("#c9a26b"); m.roughness = 1
-			saco.material_override = m
-			saco.position.y = .23
-			n.add_child(saco)
-			var boca := MeshInstance3D.new()
-			var bm := CylinderMesh.new()
-			bm.top_radius = .14; bm.bottom_radius = .2; bm.height = .08
-			boca.mesh = bm
-			var m2 := StandardMaterial3D.new(); m2.albedo_color = Color("#9c7646"); m2.roughness = 1
-			boca.material_override = m2
-			boca.position.y = .5
-			n.add_child(boca)
+			_saco(n, Color("#c9a26b"), Color("#9c7646"))
 			var f := Node3D.new()
 			f.position = Vector3(.12, .25, .3)
 			f.scale = Vector3.ONE * .55
 			n.add_child(f)
 			_fruto(f, Itens.CULTURAS[Itens.ITENS[id].cultura].item)
+
+func _mat(c: Color) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = c
+	m.roughness = 1
+	return m
+
+func _peca(n: Node3D, malha: Mesh, cor: Color, pos: Vector3, esc: Vector3 = Vector3.ONE, rot: Vector3 = Vector3.ZERO) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	mi.mesh = malha
+	mi.material_override = _mat(cor)
+	mi.position = pos
+	mi.scale = esc
+	mi.rotation = rot
+	n.add_child(mi)
+	return mi
+
+func _saco(n: Node3D, cor: Color, cor_boca: Color) -> void:
+	var cm := CylinderMesh.new()
+	cm.top_radius = .2; cm.bottom_radius = .26; cm.height = .46
+	_peca(n, cm, cor, Vector3(0, .23, 0))
+	var bm := CylinderMesh.new()
+	bm.top_radius = .14; bm.bottom_radius = .2; bm.height = .08
+	_peca(n, bm, cor_boca, Vector3(0, .5, 0))
+
+## Produtos dos bichos (ícone e marca em cima do bicho), de formas simples.
+func _produto(n: Node3D, id: String) -> void:
+	var esf := SphereMesh.new(); esf.radius = .5; esf.height = 1.0
+	match id:
+		"ovo":
+			_peca(n, esf, Color("#f1e2c4"), Vector3(0, .3, 0), Vector3(.42, .56, .42))
+		"leite":
+			var corpo := CylinderMesh.new(); corpo.top_radius = .15; corpo.bottom_radius = .17; corpo.height = .42
+			_peca(n, corpo, Color("#f7f4ec"), Vector3(0, .21, 0))
+			var ombro := CylinderMesh.new(); ombro.top_radius = .07; ombro.bottom_radius = .15; ombro.height = .14
+			_peca(n, ombro, Color("#f7f4ec"), Vector3(0, .49, 0))
+			var tampa := CylinderMesh.new(); tampa.top_radius = .08; tampa.bottom_radius = .08; tampa.height = .07
+			_peca(n, tampa, Color("#3f7fb8"), Vector3(0, .59, 0))
+			var rot := CylinderMesh.new(); rot.top_radius = .172; rot.bottom_radius = .172; rot.height = .12
+			_peca(n, rot, Color("#3f7fb8"), Vector3(0, .2, 0))
+		"la":
+			_peca(n, esf, Color("#f3ecdc"), Vector3(0, .3, 0), Vector3(.6, .6, .6))
+			var anel := TorusMesh.new(); anel.inner_radius = .29; anel.outer_radius = .33
+			_peca(n, anel, Color("#d9ccb0"), Vector3(0, .3, 0), Vector3.ONE, Vector3(.5, 0, .3))
+			_peca(n, anel, Color("#d9ccb0"), Vector3(0, .3, 0), Vector3.ONE, Vector3(-.4, .8, 1.2))
+			var fio := CylinderMesh.new(); fio.top_radius = .02; fio.bottom_radius = .02; fio.height = .35
+			_peca(n, fio, Color("#e7dcc4"), Vector3(.3, .06, .1), Vector3.ONE, Vector3(0, 0, 1.3))
+		"cogumelo":
+			var pe := CylinderMesh.new(); pe.top_radius = .08; pe.bottom_radius = .11; pe.height = .3
+			_peca(n, pe, Color("#efe4cc"), Vector3(0, .15, 0))
+			_peca(n, esf, Color("#a0583a"), Vector3(0, .32, 0), Vector3(.5, .26, .5))
+			for k in 3:
+				var a := k * 2.1
+				_peca(n, esf, Color("#f3e9d2"), Vector3(cos(a) * .12, .42, sin(a) * .12), Vector3(.06, .03, .06))
 
 func _fruto(n: Node3D, id: String) -> void:
 	match id:
@@ -586,54 +642,70 @@ func perguntar(titulo: String, texto: String, botoes: Array) -> void:
 			acao.call())
 	_centralizar()
 
-func abrir_loja() -> void:
+func abrir_loja(aba: String = "sementes") -> void:
 	_limpar_painel("Caixa de remessa")
+	var abas := HBoxContainer.new(); abas.add_theme_constant_override("separation", 8)
+	p_corpo.add_child(abas)
+	for x in [["sementes", "Sementes"], ["materiais", "Materiais"], ["bichos", "Bichos"]]:
+		var bt := _botao(abas, x[1], x[1], func(): abrir_loja(x[0]))
+		if x[0] == aba:
+			var st: StyleBoxFlat = (bt.get_theme_stylebox("normal") as StyleBoxFlat).duplicate()
+			st.bg_color = LUZ_MADEIRA
+			st.border_color = OURO
+			bt.add_theme_stylebox_override("normal", st)
 	var info := _texto("")
 	var aviso_l := _lbl("", 14)
 	aviso_l.add_theme_color_override("font_color", Color("#ffb08a"))
+	aviso_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	aviso_l.custom_minimum_size.x = 430
 	var atualizar_info := func():
 		var t := "Você tem %d pilas." % jogo.pilas
 		if jogo.na_caixa() > 0:
 			t += " Na caixa para vender amanhã: %d pilas." % jogo.na_caixa()
-		info.text = t + "\nPara vender, escolha a colheita na barra e aperte F aqui. Sementes podem ser pedidas abaixo e chegam na hora."
+		info.text = t + "\nPara vender, escolha a colheita ou o produto na barra e aperte F aqui. O que você pede abaixo chega na hora."
 	atualizar_info.call()
-	for id in Itens.SEMENTES_LOJA:
-		var it: Dictionary = Itens.ITENS[id]
-		var hb := HBoxContainer.new(); hb.add_theme_constant_override("separation", 10)
-		p_corpo.add_child(hb)
-		var ic := TextureRect.new()
-		ic.texture = icone(id)
-		ic.custom_minimum_size = Vector2(48, 48)
-		ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		hb.add_child(ic)
-		var vb := VBoxContainer.new(); vb.add_theme_constant_override("separation", -4); vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		hb.add_child(vb)
-		vb.add_child(_lbl(it.nome, 16, true))
-		var d := _lbl("%s · %d pilas" % [it.dica, it.preco], 13)
-		d.add_theme_color_override("font_color", OURO)
-		vb.add_child(d)
-		_botao(hb, "Comprar", "Comprar 1 saco", func():
-			var erro: String = jogo.comprar(id)
-			aviso_l.text = erro if erro != "" else "Comprou 1 saco de %s." % it.nome.to_lower()
-			atualizar_info.call())
-	var tm := _lbl("Materiais para consertos", 16, true)
-	tm.add_theme_color_override("font_color", OURO)
-	p_corpo.add_child(tm)
-	for id in Itens.MATERIAIS_LOJA:
-		var it: Dictionary = Itens.ITENS[id]
-		var lote: int = it.get("lote", 1)
-		var desc := Itens.plural(id, lote)
-		_linha_item(id, desc.substr(0, 1).to_upper() + desc.substr(1), "%d pilas · você tem %d" % [it.preco, jogo.contar(id)], "Comprar", func(info_l: Label):
-			var erro: String = jogo.comprar(id)
-			aviso_l.text = erro if erro != "" else "Comprou %s." % desc
-			info_l.text = "%d pilas · você tem %d" % [it.preco, jogo.contar(id)]
-			atualizar_info.call())
+	match aba:
+		"sementes":
+			for id in Itens.SEMENTES_LOJA:
+				var it: Dictionary = Itens.ITENS[id]
+				_linha_item(id, it.nome, "%s · %d pilas" % [it.dica, it.preco], "Comprar", func(_l: Label):
+					var erro: String = jogo.comprar(id)
+					aviso_l.text = erro if erro != "" else "Comprou 1 saco de %s." % it.nome.to_lower()
+					atualizar_info.call())
+		"materiais":
+			for id in Itens.MATERIAIS_LOJA + ["trato"]:
+				_linha_lote(id, aviso_l, atualizar_info)
+		"bichos":
+			for tipo in Itens.BICHOS_LOJA:
+				var bi: Dictionary = Itens.BICHOS[tipo]
+				var sub := func() -> String:
+					var e: String = jogo.bichos.pode_comprar(tipo)
+					var t2 := "%d pilas · dá %s · tem %d de %d" % [bi.preco, Itens.nome(bi.produto).to_lower(), jogo.bichos.quantos(tipo), bi.vagas]
+					return t2 + ("\n" + e if e != "" and not e.begins_with("Faltam") else "")
+				var bt := _linha_item("bicho_" + tipo, bi.nome, sub.call(), "Comprar", func(l: Label):
+					var r: String = jogo.bichos.comprar(tipo)
+					aviso_l.text = r
+					l.text = sub.call()
+					atualizar_info.call())
+				bt.disabled = jogo.bichos.pode_comprar(tipo).begins_with("Conserte")
+			_linha_lote("trato", aviso_l, atualizar_info)
 	p_corpo.add_child(aviso_l)
 	var hb2 := HBoxContainer.new(); hb2.alignment = BoxContainer.ALIGNMENT_END
 	p_corpo.add_child(hb2)
 	_botao(hb2, "Fechar", "Fechar (Esc)", func(): fechar_painel())
 	_centralizar()
+
+## Linha de material vendido em lote (tábua, prego, corda, trato).
+func _linha_lote(id: String, aviso_l: Label, atualizar_info: Callable) -> void:
+	var it: Dictionary = Itens.ITENS[id]
+	var lote: int = it.get("lote", 1)
+	var desc := Itens.plural(id, lote)
+	var extra := " · 1 por bicho por dia" if id == "trato" else ""
+	_linha_item(id, desc.substr(0, 1).to_upper() + desc.substr(1), "%d pilas · você tem %d%s" % [it.preco, jogo.contar(id), extra], "Comprar", func(info_l: Label):
+		var erro: String = jogo.comprar(id)
+		aviso_l.text = erro if erro != "" else "Comprou %s." % desc
+		info_l.text = "%d pilas · você tem %d%s" % [it.preco, jogo.contar(id), extra]
+		atualizar_info.call())
 
 ## Linha de painel: ícone, título, texto miúdo (dourado) e um botão.
 ## acao recebe o rótulo do texto miúdo, para atualizar. Devolve o botão.

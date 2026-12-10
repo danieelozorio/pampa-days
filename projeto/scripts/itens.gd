@@ -21,7 +21,29 @@ const ITENS := {
 	"cenoura": {"nome": "Cenoura", "um": "1 cenoura", "varios": "%d cenouras", "tipo": "colheita", "venda": 18, "energia": 12, "dica": "Vende na caixa de remessa, ou coma (F) para recuperar energia"},
 	"milho": {"nome": "Milho", "um": "1 espiga de milho", "varios": "%d espigas de milho", "tipo": "colheita", "venda": 30, "energia": 20, "dica": "Vende na caixa de remessa, ou coma (F) para recuperar energia"},
 	"abobora": {"nome": "Abóbora", "um": "1 abóbora", "varios": "%d abóboras", "tipo": "colheita", "venda": 75, "energia": 45, "dica": "Vende na caixa de remessa, ou coma (F) para recuperar energia"},
+	"trato": {"nome": "Trato", "um": "1 porção de trato", "varios": "%d porções de trato", "tipo": "material", "preco": 40, "lote": 10,
+		"dica": "Ração dos bichos: 1 porção por bicho por dia, no cocho. Pacote de 10"},
+	"ovo": {"nome": "Ovo", "um": "1 ovo", "varios": "%d ovos", "tipo": "produto", "venda": 30, "energia": 10, "dica": "Da galinha. Vende na caixa de remessa, ou coma (F)"},
+	"leite": {"nome": "Leite", "um": "1 garrafa de leite", "varios": "%d garrafas de leite", "tipo": "produto", "venda": 70, "energia": 20, "dica": "Da vaca. Vende na caixa de remessa, ou beba (F)"},
+	"la": {"nome": "Lã", "um": "1 novelo de lã", "varios": "%d novelos de lã", "tipo": "produto", "venda": 180, "dica": "Da ovelha, a cada 3 dias. Vende na caixa de remessa"},
+	"cogumelo": {"nome": "Cogumelo", "um": "1 cogumelo", "varios": "%d cogumelos", "tipo": "produto", "venda": 90, "energia": 15, "dica": "O porco fuça e acha no chiqueiro. Vende na caixa de remessa, ou coma (F)"},
 }
+
+## Bichos. casa: conserto que libera o bicho; cercado: onde ele anda (bichos.gd).
+## produto a cada N dias, se comeu no cocho na véspera. vagas: quantos cabem.
+const BICHOS := {
+	"galinha": {"nome": "Galinha", "casa": "galinheiro", "cercado": "galinheiro", "preco": 300, "vagas": 4, "produto": "ovo", "a_cada": 1,
+		"acao": "Pegar o ovo", "nomes": ["Pintada", "Carijó", "Ruiva", "Branquinha", "Penosa", "Cocó"]},
+	"porco": {"nome": "Porco", "casa": "chiqueiro", "cercado": "chiqueiro", "preco": 700, "vagas": 3, "produto": "cogumelo", "a_cada": 2,
+		"acao": "Pegar o cogumelo", "nomes": ["Toicinho", "Rosinha", "Bolota", "Fuça", "Linguiça"]},
+	"vaca": {"nome": "Vaca", "casa": "celeiro", "cercado": "mangueira", "preco": 1200, "vagas": 4, "produto": "leite", "a_cada": 1,
+		"acao": "Tirar o leite", "nomes": ["Mimosa", "Malhada", "Estrela", "Pitanga", "Jabuticaba", "Faceira"]},
+	"ovelha": {"nome": "Ovelha", "casa": "celeiro", "cercado": "mangueira", "preco": 900, "vagas": 4, "produto": "la", "a_cada": 3,
+		"acao": "Tosquiar", "nomes": ["Lanuda", "Nuvem", "Merina", "Chimarrita", "Algodão", "Floquinho"]},
+}
+## Amizade de 0 a 1000 (5 corações de 200). Quanto cada coisa muda por dia.
+const AMIZADE := {"carinho": 15, "comeu": 8, "fome": -30, "max": 1000}
+const BICHOS_LOJA := ["galinha", "porco", "ovelha", "vaca"]
 
 ## dias: dias regados até ficar pronta. item: o que a colheita rende.
 const CULTURAS := {
@@ -32,7 +54,7 @@ const CULTURAS := {
 
 ## Energia do Juca (cheia = 100). Quanto cada ação gasta.
 ## Colher, encher o balde, vender e andar não gastam.
-const ENERGIA := {"arar": 2, "regar": 1, "plantar": 1, "golpe": 2, "serrar": 1, "conserto": 15}
+const ENERGIA := {"arar": 2, "regar": 1, "plantar": 1, "golpe": 2, "serrar": 1, "conserto": 15, "trato": 1, "tirar": 1}
 
 const SEMENTES_LOJA := ["sem_cenoura", "sem_milho", "sem_abobora"]
 const MATERIAIS_LOJA := ["tabua", "prego", "corda"]
@@ -83,10 +105,10 @@ const ZONAS_CONSERTADAS := {
 	"Ponte quebrada": ["Ponte", "A ponte de madeira com tábuas e corrimão novos. Leva para a lavoura de lá.", "Atravessar o arroio"],
 	"Lavoura de lá": ["Lavoura de lá", "Do outro lado do arroio, tomada pelo capim, com tocos e pedras. Limpando tudo, cabem 52 sacos de semente.", "Limpar o mato e abrir canteiros"],
 	"Saída sul": ["Saída sul", "Porteira fechada com corrente. A estrada do sul ainda não tem para onde levar.", "Em breve"],
-	"Galinheiro": ["Galinheiro", "Galinheiro caiado, consertado: telhado sem goteira, portinhola e tela no lugar.", "Ter galinhas (em breve)"],
-	"Chiqueiro": ["Chiqueiro", "Abrigo de pedra com muro fechado e telhado de zinco novo.", "Criar porcos (em breve)"],
-	"Celeiro": ["Celeiro", "Celeiro vermelho consertado, portão no trilho e telhado inteiro.", "Criar vacas e ovelhas (em breve)"],
-	"Mangueira": ["Mangueira", "O curral do celeiro, pronto para receber os bichos.", "Soltar vacas e ovelhas (em breve)"],
+	"Galinheiro": ["Galinheiro", "Galinheiro caiado, consertado: telhado sem goteira, portinhola e tela no lugar.", "Ter galinhas (compre na caixa de remessa)"],
+	"Chiqueiro": ["Chiqueiro", "Abrigo de pedra com muro fechado e telhado de zinco novo.", "Criar porcos (compre na caixa de remessa)"],
+	"Celeiro": ["Celeiro", "Celeiro vermelho consertado, portão no trilho e telhado inteiro.", "Criar vacas e ovelhas (compre na caixa de remessa)"],
+	"Mangueira": ["Mangueira", "O curral do celeiro, pronto para receber os bichos.", "As vacas e as ovelhas pastam aqui. O cocho fica no canto"],
 	"Estábulo": ["Estábulo", "Estábulo de uma baia com porta nova e telhado inteiro.", "Abrigar o cavalo"],
 	"Piquete": ["Piquete", "O piquete do cavalo, junto do estábulo.", "Soltar o cavalo"],
 }
