@@ -86,3 +86,10 @@ config_import.py de novo devolve as peças para o mat_pintado e desliga o relevo
 - Porco: scripts/porco/porco_rig.py, o esqueleto de quadrúpede da ovelha medido para o porco (pernas curtinhas, cabeça sem pescoço). Pelagem única "rosa" (a cor do Tripo, um pouco mais saturada no jogo).
 - Ovelha: endireitar.py gira a cabeça (que vinha torta para o lado) 66° e alisa a emenda antes de pintar. Ordem: base → alinhar → endireitar → pintar → ovelha.py. A ovelha ganhou a animação "olhar" (vira a cabeça e volta), que o jogo toca de vez em quando quando ela está parada (main.gd, _animais; vale para todo bicho que tiver "olhar").
 - Prévias: previas/galinha_pelagens.png, galinha_animacoes.png, porco_animacoes.png.
+
+## Cachorros: Pingo e pastor alemão (2026-12-10)
+- Origem: "cachorro 3d modelo.glb" (o Pingo, já com cor), "pastor alemão filhote.glb" (com cor) e "pastor alemao adulto.glb" (sem cor), do Tripo.
+- Pingo e filhote: otimizar_ia.py (5 mil triângulos, cor assada, --img FORA), galinha/girar.py com 0° (já olham para -Y) e escala: Pingo 0,5 m, filhote 0,45 m.
+- Adulto: caes/base_adulto.py (0,8 m, reduz para 6,5 mil faces) e caes/pintar_adulto.py, que pinta preto e castanho pela posição 3D (sela, máscara do focinho, testa, orelhas, rabo) e pelas peças soltas do modelo (coleira vermelha, placa dourada, olhos, língua, unhas).
+- caes/cao_rig.py: esqueleto de quadrúpede da ovelha com medidas por cachorro (CAES: adulto, pingo, filhote); animações parado (abana o rabo), pastar (fareja), olhar, andar e galope. caes/pernas.py mede onde ficam as patas.
+- No jogo: assets/modelos/animais/cao_pingo|cao_filhote|cao_pastor (.glb + .png), cenas Pingo, PastorFilhote, PastorAdulto. Prévias: previas/caes_animacoes.png, cao_pastor_pintado.png, cao_pastor_animacoes.png.

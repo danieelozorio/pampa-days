@@ -49,8 +49,7 @@ var correndo := false
 # NPCs, animais e bichos soltos
 var npcs: Array = []
 var animais: Array = []
-var pingo: Node3D
-var pingo_s := {"x": 32.6, "z": 7.4, "f": 0.0, "casa": Vector2(31.8, 7.0)}
+var caes: Node   # Pingo e o pastor alemão (scripts/caes.gd)
 var fumacas: Array = []
 var folhas: Array = []
 var borboletas: Array = []
@@ -68,6 +67,7 @@ const ROCA := preload("res://scripts/roca.gd")
 const LIMPEZA := preload("res://scripts/limpeza.gd")
 const OBRAS := preload("res://scripts/obras.gd")
 const BICHOS := preload("res://scripts/bichos.gd")
+const CAES := preload("res://scripts/caes.gd")
 const PORTA_CASA := Vector2(26.5, 10.3)
 const POCO := Vector2(32.25, 9.75)
 const CAIXA := Vector2(51.5, 16.3)
@@ -151,6 +151,10 @@ func _ready() -> void:
 	bichos.name = "Bichos"
 	add_child(bichos)
 	bichos.iniciar(self)
+	caes = CAES.new()
+	caes.name = "Caes"
+	add_child(caes)
+	caes.iniciar(self)
 	sorteio.randomize()
 	mochila.resize(VAGAS)
 	var salvo := Salvar.ler()
@@ -425,7 +429,6 @@ func _criar_personagens() -> void:
 		add_child(o)
 		o.rotation.y = a.face
 		animais.append({"o": o, "type": a.type, "b": a.b, "x": a.x, "z": a.z, "tx": 0.0, "tz": 0.0, "w": a.w, "ph": a.ph, "face": a.face, "isca": null, "pernas": _pernas(o), "anim": o.find_child("AnimationPlayer", true, false)})
-	pingo = _cena("Pingo"); add_child(pingo)
 
 ## Troca uma cor do modelo (usado para variar a cor das galinhas).
 func _pintar(o: Node, de: Color, para: Color) -> void:
@@ -579,8 +582,10 @@ func zona_em(x: float, z: float) -> Array:
 		var b: Dictionary = bichos.bicho_perto(x, z)
 		if not b.is_empty():
 			return bichos.ficha(b)
-	if Vector2(pingo_s.x - x, pingo_s.z - z).length() < 1.2:
-		return ["Pingo", "O Pingo, cachorro da família, já velhinho. Vai atrás do Juca por perto da casa.", "Fazer carinho no Pingo"]
+	if caes != null:
+		var c: Dictionary = caes.cao_perto(x, z)
+		if not c.is_empty():
+			return caes.ficha(c)
 	if best.is_empty():
 		for dd in [Vector2(0, .7), Vector2(.7, 0), Vector2(-.7, 0), Vector2(0, -.7)]:
 			if celula(x + dd.x, z + dd.y) == 2:
@@ -632,7 +637,7 @@ func _process(delta: float) -> void:
 			for n in mao_ferr:
 				mao_ferr[n].visible = false
 	_animar_jogador(pl.mv, correndo)
-	_cachorro(dt)
+	caes.atualizar(dt)
 	# água: a textura corre pelo uv1_offset (v invertido)
 	mat_arroio.uv1_offset.y = 1.0 + tm * .125
 	for i in roupas.size():
@@ -698,37 +703,6 @@ func _andar(o: Node3D, mv: bool, sp: float = 10.0) -> void:
 	o.get_node("PernaD").rotation.z = -s * .6
 	o.get_node("BracoE").rotation.z = -s * .5
 	o.get_node("BracoD").rotation.z = s * .5
-
-func _cachorro(dt: float) -> void:
-	var casa: Vector2 = pingo_s.casa
-	var dp := Vector2(pl.x - casa.x, pl.z - casa.y).length()
-	var dd := Vector2(pl.x - pingo_s.x, pl.z - pingo_s.z).length()
-	var tem := false
-	var tx := 0.0
-	var tz := 0.0
-	if dp < 7 and dd > 1.3:
-		tx = pl.x - 1; tz = pl.z + .4; tem = true
-	elif dp >= 7:
-		tx = casa.x + 1; tz = casa.y + .6; tem = true
-	var mv := false
-	if tem:
-		var dx: float = tx - pingo_s.x
-		var dz: float = tz - pingo_s.z
-		var d := Vector2(dx, dz).length()
-		if d > .15:
-			var s := minf(d, 4 * dt)
-			var nx: float = pingo_s.x + dx / d * s
-			var nz: float = pingo_s.z + dz / d * s
-			if not hit(nx, nz):
-				pingo_s.x = nx; pingo_s.z = nz
-			pingo_s.f = atan2(-dz, dx)
-			mv = true
-	pingo.position = Vector3(pingo_s.x, deck_y(pingo_s.x, pingo_s.z), pingo_s.z)
-	pingo.rotation.y = pingo_s.f
-	var pernas := _pernas(pingo)
-	for i in pernas.size():
-		pernas[i].rotation.z = sin(tm * 14 + i * PI) * .5 if mv else 0.0
-	pingo.get_node("Rabo").rotation.x = sin(tm * (16 if mv else 8)) * .5
 
 func _animais(dt: float) -> void:
 	for a in animais:
@@ -998,6 +972,10 @@ func usar() -> void:
 	# bichos: produto pronto ou carinho; cocho: pôr trato
 	var fx := cos(float(pl.f)) * .45
 	var fz := -sin(float(pl.f)) * .45
+	var cao: Dictionary = caes.cao_perto(pl.x + fx, pl.z + fz)
+	if not cao.is_empty():
+		caes.carinho(cao)
+		return
 	var bicho: Dictionary = bichos.bicho_perto(pl.x + fx, pl.z + fz)
 	var cocho: String = bichos.cocho_perto(pl.x + fx, pl.z + fz)
 	if cocho != "" and not bicho.is_empty():
@@ -1307,6 +1285,7 @@ func _virar_dia(desmaiou: bool, por_cansaco: bool = false) -> void:
 	dia += 1
 	chuva = dia > 2 and sorteio.randf() < .2
 	linhas.append_array(bichos.nova_manha())
+	linhas.append_array(caes.nova_manha(dia))
 	var r: Dictionary = roca.nova_manha(chuva)
 	if r.prontas > 0:
 		linhas.append("%d pé%s pronto%s para colher." % [r.prontas, "" if r.prontas == 1 else "s", "" if r.prontas == 1 else "s"])

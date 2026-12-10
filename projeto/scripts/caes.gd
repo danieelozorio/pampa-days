@@ -1,0 +1,203 @@
+extends Node
+## Cachorros do sítio. O Pingo é o cachorro da família, já velhinho: segue o Juca
+## perto de casa. O pastor alemão chega filhote no começo do jogo e vira adulto
+## quando a amizade chega a 5 corações (carinho todo dia por mais de um ano).
+## Modelos do Tripo com esqueleto (blender/scripts/caes); a textura vai por cima.
+
+const TEX := {"Pingo": "cao_pingo", "PastorFilhote": "cao_filhote", "PastorAdulto": "cao_pastor"}
+## Carinho por dia. 5 corações = 1000 de amizade: 125 dias de carinho, mais que
+## um ano do jogo (4 estações de 28 dias = 112 dias).
+const CARINHO := 8
+const CORACAO := 200
+const CRESCE := 1000
+## Manhã do dia em que o filhote aparece no sítio.
+const DIA_CHEGADA := 3
+const NOME_PASTOR := "Guri"
+const CASA_PINGO := Vector2(31.8, 7.0)
+const CASA_PASTOR := Vector2(33.6, 9.2)
+
+var jogo: Node
+var caes: Array = []   # {id, nome, cena, o, anim, x, z, f, amizade, carinho, casa, ph, w, tx, tz}
+static var _mats := {}
+
+func iniciar(j: Node) -> void:
+	jogo = j
+	_criar("pingo", "Pingo", "Pingo", {"x": 32.6, "z": 7.4})
+
+func _material(cena: String) -> StandardMaterial3D:
+	if not _mats.has(cena):
+		var m := StandardMaterial3D.new()
+		m.albedo_texture = load("res://assets/modelos/animais/%s.png" % TEX[cena])
+		m.roughness = .92
+		_mats[cena] = m
+	return _mats[cena]
+
+func _vestir(c: Dictionary) -> void:
+	if c.o != null:
+		c.o.queue_free()
+	var o: Node3D = jogo._cena(c.cena)
+	for mi in o.find_children("*", "MeshInstance3D", true, false):
+		(mi as MeshInstance3D).material_override = _material(c.cena)
+	jogo.add_child(o)
+	c.o = o
+	c.anim = o.find_child("AnimationPlayer", true, false)
+	_tamanho(c)
+
+## O filhote vai crescendo aos poucos até virar adulto.
+func _tamanho(c: Dictionary) -> void:
+	if c.cena == "PastorFilhote":
+		c.o.scale = Vector3.ONE * (1.0 + .3 * float(c.amizade) / CRESCE)
+	else:
+		c.o.scale = Vector3.ONE
+
+func _criar(id: String, nome: String, cena: String, d: Dictionary) -> Dictionary:
+	var casa: Vector2 = CASA_PINGO if id == "pingo" else CASA_PASTOR
+	var c := {"id": id, "nome": nome, "cena": cena, "o": null, "anim": null,
+		"x": float(d.get("x", casa.x + 1)), "z": float(d.get("z", casa.y + .6)), "f": float(d.get("f", 0.0)),
+		"amizade": int(d.get("amizade", 0)), "carinho": bool(d.get("carinho", false)),
+		"casa": casa, "ph": randf() * 6, "w": 0.0, "tx": casa.x, "tz": casa.y, "ot": 0.0}
+	caes.append(c)
+	_vestir(c)
+	return c
+
+func pastor() -> Dictionary:
+	for c in caes:
+		if c.id == "pastor":
+			return c
+	return {}
+
+# ---------------------------------------------------------------- andar
+func atualizar(dt: float) -> void:
+	for c in caes:
+		_andar(c, dt)
+
+func _andar(c: Dictionary, dt: float) -> void:
+	var pl: Dictionary = jogo.pl
+	var casa: Vector2 = c.casa
+	var filhote: bool = c.cena == "PastorFilhote"
+	var dp := Vector2(pl.x - casa.x, pl.z - casa.y).length()
+	var dd := Vector2(pl.x - c.x, pl.z - c.z).length()
+	# o Pingo fica perto de casa; o pastor vai mais longe atrás do Juca
+	var alcance := 7.0 if c.id == "pingo" else 14.0
+	var lado := -1.0 if c.id == "pingo" else 1.0
+	var tem := false
+	var tx := 0.0
+	var tz := 0.0
+	if dp < alcance and dd > 1.3:
+		tx = pl.x + lado; tz = pl.z + .4; tem = true
+	elif dp >= alcance:
+		tx = casa.x + 1; tz = casa.y + .6; tem = true
+	elif filhote:
+		# filhote não para quieto: dá voltinhas perto do Juca
+		c.w -= dt
+		if c.w <= 0:
+			c.w = randf_range(2, 5)
+			c.tx = pl.x + randf_range(-1.6, 1.6); c.tz = pl.z + randf_range(-1.2, 1.4)
+		tx = c.tx; tz = c.tz; tem = true
+	var mv := false
+	var corre := false
+	if tem:
+		var dx: float = tx - c.x
+		var dz: float = tz - c.z
+		var d := Vector2(dx, dz).length()
+		if d > .15:
+			corre = d > 3.0 and c.id != "pingo"
+			var vel := 4.0 if c.id == "pingo" else (5.5 if corre else 2.6)
+			var s := minf(d, vel * dt)
+			var nx: float = c.x + dx / d * s
+			var nz: float = c.z + dz / d * s
+			if not jogo.hit(nx, nz):
+				c.x = nx; c.z = nz
+			c.f = atan2(-dz, dx)
+			mv = true
+	var o: Node3D = c.o
+	o.position = Vector3(c.x, jogo.deck_y(c.x, c.z), c.z)
+	o.rotation.y += jogo._ang(c.f - o.rotation.y) * minf(1, dt * 8)
+	if c.anim == null:
+		return
+	var nome := "parado"
+	if mv:
+		nome = "galope" if corre or c.id == "pingo" else "andar"
+	elif sin(jogo.tm * .3 + c.ph) > .4:
+		nome = "pastar"   # fareja o chão
+	if c.ot > 0:
+		c.ot -= dt
+		if not mv:
+			nome = "olhar"
+	elif nome == "parado" and randf() < dt * .1 and c.anim.has_animation("olhar"):
+		c.ot = c.anim.get_animation("olhar").length
+		nome = "olhar"
+	if c.anim.current_animation != nome:
+		c.anim.play(nome, .25)
+
+# ---------------------------------------------------------------- carinho
+func cao_perto(x: float, z: float) -> Dictionary:
+	var melhor := {}
+	var dm := 1.1
+	for c in caes:
+		var d := Vector2(c.x - x, c.z - z).length()
+		if d < dm:
+			dm = d; melhor = c
+	return melhor
+
+func coracoes(c: Dictionary) -> int:
+	return int(c.amizade) / CORACAO
+
+func carinho(c: Dictionary) -> void:
+	if c.carinho:
+		jogo.hud.aviso("%s já ganhou carinho hoje. Amanhã tem mais." % c.nome)
+		return
+	jogo._acao("interagir", "", func():
+		c.carinho = true
+		c.amizade = mini(CRESCE, int(c.amizade) + CARINHO)
+		_tamanho(c)
+		jogo.bichos._soltar_coracao(c.o.position)
+		jogo.hud.aviso("%s abanou o rabo." % c.nome))
+
+func ficha(c: Dictionary) -> Array:
+	var txt := ""
+	match c.cena:
+		"Pingo":
+			txt = "O Pingo, cachorro da família, já velhinho. Vai atrás do Juca por perto da casa."
+		"PastorFilhote":
+			txt = "%s, filhote de pastor alemão. Cresce com carinho: vira adulto com 5 corações." % c.nome
+		_:
+			txt = "%s, pastor alemão adulto. Cuida do sítio e vai atrás do Juca." % c.nome
+	txt += " Amizade: %d de 5 corações. %s" % [coracoes(c), "Já ganhou carinho hoje." if c.carinho else "Ainda não ganhou carinho hoje."]
+	return [c.nome, txt, "Fazer carinho (F)" if not c.carinho else "Já ganhou carinho hoje"]
+
+# ---------------------------------------------------------------- dia
+## Virada do dia (dia já é o novo): carinho zera, o filhote chega e cresce.
+func nova_manha(dia: int) -> Array:
+	var linhas: Array = []
+	for c in caes:
+		c.carinho = false
+	var p := pastor()
+	if p.is_empty() and dia >= DIA_CHEGADA:
+		_criar("pastor", NOME_PASTOR, "PastorFilhote", {})
+		linhas.append("Um filhote de pastor alemão apareceu no sítio e não quis mais ir embora. A mãe deixou ficar: o nome dele é %s." % NOME_PASTOR)
+	elif not p.is_empty() and p.cena == "PastorFilhote" and int(p.amizade) >= CRESCE:
+		p.cena = "PastorAdulto"
+		_vestir(p)
+		linhas.append("O %s cresceu: virou um pastor alemão adulto!" % p.nome)
+	return linhas
+
+# ---------------------------------------------------------------- salvar
+func coletar() -> Array:
+	var r: Array = []
+	for c in caes:
+		r.append({"id": c.id, "nome": c.nome, "cena": c.cena, "x": c.x, "z": c.z, "f": c.f,
+			"amizade": c.amizade, "carinho": c.carinho})
+	return r
+
+func restaurar(lista: Array) -> void:
+	for c in caes:
+		if c.o != null:
+			c.o.queue_free()
+	caes.clear()
+	for d in lista:
+		if TEX.has(str(d.get("cena", ""))):
+			_criar(str(d.id), str(d.nome), str(d.cena), d)
+	if caes.is_empty() or caes[0].id != "pingo":
+		var p := _criar("pingo", "Pingo", "Pingo", {"x": 32.6, "z": 7.4})
+		caes.erase(p); caes.push_front(p)
