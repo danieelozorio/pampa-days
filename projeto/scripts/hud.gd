@@ -28,6 +28,21 @@ var f_jogo: Label
 var tela_mapa: Control
 var desenho_mapa: Control
 var btn_ver: Button
+var lbl_pilas: Label
+# barra de itens, avisos e painéis
+var raiz: Control
+var vagas: Array = []        # {painel, icone, qtd, agua}
+var lbl_item: Label
+var placa_aviso: PanelContainer
+var lbl_aviso: Label
+var tw_aviso: Tween
+var painel: PanelContainer
+var p_titulo: Label
+var p_corpo: VBoxContainer
+var painel_aberto := false
+var cortina: ColorRect
+var icones := {}
+var kit_ferr: Node3D
 
 func iniciar(j: Node) -> void:
 	jogo = j
@@ -35,7 +50,7 @@ func iniciar(j: Node) -> void:
 	var base: FontFile = load("res://assets/fontes/Baloo2.ttf")
 	fonte = FontVariation.new(); fonte.base_font = base; fonte.variation_opentype = {"wght": 500}
 	fonte_b = FontVariation.new(); fonte_b.base_font = base; fonte_b.variation_opentype = {"wght": 700}
-	var raiz := Control.new()
+	raiz = Control.new()
 	raiz.set_anchors_preset(Control.PRESET_FULL_RECT)
 	raiz.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(raiz)
@@ -48,8 +63,11 @@ func iniciar(j: Node) -> void:
 	topo.position = Vector2(12, 12)
 	var vb := VBoxContainer.new(); vb.add_theme_constant_override("separation", -6); topo.add_child(vb)
 	vb.add_child(_lbl("Pampa Days", 20, true))
-	relogio = _lbl("Dia 1 · Verão · 08:00", 14)
+	relogio = _lbl("Verão, dia 1 · 08:00", 14)
 	vb.add_child(relogio)
+	lbl_pilas = _lbl("200 pilas", 15, true)
+	lbl_pilas.add_theme_color_override("font_color", OURO)
+	vb.add_child(lbl_pilas)
 	# nome da área
 	placa_zona = _placa(raiz)
 	placa_zona.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP, Control.PRESET_MODE_MINSIZE, 12)
@@ -70,9 +88,9 @@ func iniciar(j: Node) -> void:
 	_botao(bts, "+", "Aproximar (+)", func(): jogo.set_zoom(jogo.zoom_u * 1.2))
 	# dica de teclas
 	dica = _placa(raiz)
-	dica.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT, Control.PRESET_MODE_MINSIZE, 12)
-	dica.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	dica.add_child(_lbl("Andar: WASD ou setas · Correr: Shift · Ver área: E · Ferramenta: F · Mapa: M · Hora: H", 14))
+	dica.position = Vector2(12, 104)
+	var dl := _lbl("Andar: WASD · Correr: Shift · Usar: F\nItem: 1 a 0 ou Q · Ver área: E · Mapa: M · Hora: H", 13)
+	dica.add_child(dl)
 	dica.visible = not toque
 	# ficha da área
 	ficha = _placa(raiz, 12)
@@ -95,6 +113,14 @@ func iniciar(j: Node) -> void:
 	btn_ver.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	btn_ver.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	btn_ver.visible = toque
+	var btn_usar := _botao(raiz, "Usar", "Usar (F)", func(): jogo.usar())
+	btn_usar.custom_minimum_size = Vector2(76, 76)
+	btn_usar.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT, Control.PRESET_MODE_MINSIZE, 18)
+	btn_usar.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	btn_usar.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	btn_usar.position.y -= 84
+	btn_usar.visible = toque
+	_criar_barra()
 	# mapa
 	tela_mapa = ColorRect.new()
 	(tela_mapa as ColorRect).color = Color(18 / 255.0, 26 / 255.0, 10 / 255.0, .86)
@@ -107,6 +133,22 @@ func iniciar(j: Node) -> void:
 	desenho_mapa.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	desenho_mapa.draw.connect(_desenhar_mapa)
 	tela_mapa.add_child(desenho_mapa)
+	# cortina (dormir) e painel por cima de tudo
+	cortina = ColorRect.new()
+	cortina.color = Color("#0d0a12")
+	cortina.set_anchors_preset(Control.PRESET_FULL_RECT)
+	cortina.modulate.a = 0
+	cortina.visible = false
+	raiz.add_child(cortina)
+	painel = _placa(raiz, 14)
+	painel.mouse_filter = Control.MOUSE_FILTER_STOP
+	painel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	painel.custom_minimum_size.x = 460
+	var pv := VBoxContainer.new(); pv.add_theme_constant_override("separation", 8); painel.add_child(pv)
+	p_titulo = _lbl("", 24, true); pv.add_child(p_titulo)
+	p_corpo = VBoxContainer.new(); p_corpo.add_theme_constant_override("separation", 8); pv.add_child(p_corpo)
+	painel.visible = false
+	atualizar_barra()
 
 func _estilo(pad: int = 5) -> StyleBoxFlat:
 	var s := StyleBoxFlat.new()
@@ -160,7 +202,10 @@ func atualizar(zona: Array) -> void:
 	var cm: float = jogo.clock_m
 	var hh := int(floor(cm / 60)) % 24
 	var mm := int(floor(fmod(cm, 60) / 10)) * 10
-	relogio.text = "Dia %d · Verão · %02d:%02d" % [jogo.dia, hh, mm]
+	var dia_est := (int(jogo.dia) - 1) % Itens.DIAS_ESTACAO + 1
+	relogio.text = "%s, dia %d · %02d:%02d%s" % [jogo.estacao(), dia_est, hh, mm, " · chuva" if jogo.chuva else ""]
+	relogio.add_theme_color_override("font_color", Color("#ffb08a") if cm >= 24 * 60 else CREME)
+	lbl_pilas.text = "%d pilas" % jogo.pilas
 	zona_atual = zona
 	var zn: String = zona[0] if not zona.is_empty() else ""
 	if zn != nome_zona:
@@ -235,3 +280,295 @@ func _desenhar_mapa() -> void:
 	var aviso := "Toque ou aperte M para voltar"
 	var aw := fonte.get_string_size(aviso, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
 	c.draw_string(fonte, Vector2((tam.x - aw) / 2, o.y + H + 30), aviso, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, CREME)
+
+# ---------------------------------------------------------------- barra de itens
+func _criar_barra() -> void:
+	var caixa_b := VBoxContainer.new()
+	caixa_b.add_theme_constant_override("separation", 4)
+	caixa_b.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, 10)
+	caixa_b.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	caixa_b.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	caixa_b.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	raiz.add_child(caixa_b)
+	placa_aviso = _placa(caixa_b, 6)
+	placa_aviso.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	lbl_aviso = _lbl("", 15)
+	lbl_aviso.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	placa_aviso.add_child(lbl_aviso)
+	placa_aviso.modulate.a = 0
+	lbl_item = _lbl("", 14, true)
+	lbl_item.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lbl_item.add_theme_color_override("font_outline_color", Color(0.12, 0.08, 0.04))
+	lbl_item.add_theme_constant_override("outline_size", 5)
+	caixa_b.add_child(lbl_item)
+	var barra := _placa(caixa_b, 4)
+	barra.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	var hb := HBoxContainer.new(); hb.add_theme_constant_override("separation", 4); barra.add_child(hb)
+	var tam := 50 if toque else 56
+	for i in jogo.mochila.size():
+		var pv := Panel.new()
+		pv.custom_minimum_size = Vector2(tam, tam)
+		pv.mouse_filter = Control.MOUSE_FILTER_STOP
+		pv.gui_input.connect(func(ev): if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT: jogo.escolher(i))
+		hb.add_child(pv)
+		var ic := TextureRect.new()
+		ic.set_anchors_preset(Control.PRESET_FULL_RECT)
+		ic.offset_left = 3; ic.offset_top = 3; ic.offset_right = -3; ic.offset_bottom = -3
+		ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		pv.add_child(ic)
+		var num := _lbl(str((i + 1) % 10), 11)
+		num.position = Vector2(4, -2)
+		num.add_theme_color_override("font_color", Color(CREME, .55))
+		pv.add_child(num)
+		var qt := _lbl("", 14, true)
+		qt.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+		qt.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+		qt.grow_vertical = Control.GROW_DIRECTION_BEGIN
+		qt.offset_right = -4; qt.offset_bottom = 2
+		qt.add_theme_color_override("font_outline_color", Color(0.12, 0.08, 0.04))
+		qt.add_theme_constant_override("outline_size", 4)
+		pv.add_child(qt)
+		var ag := ColorRect.new()
+		ag.color = Color("#6fc3e8")
+		ag.position = Vector2(6, tam - 8)
+		ag.size = Vector2(tam - 12, 4)
+		ag.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		pv.add_child(ag)
+		vagas.append({"painel": pv, "icone": ic, "qtd": qt, "agua": ag})
+
+func _estilo_vaga(escolhida: bool) -> StyleBoxFlat:
+	var s := StyleBoxFlat.new()
+	s.bg_color = LUZ_MADEIRA if escolhida else Color("#3a2416")
+	s.border_color = OURO if escolhida else BORDA
+	s.set_border_width_all(3 if escolhida else 2)
+	s.set_corner_radius_all(8)
+	return s
+
+func atualizar_barra() -> void:
+	if vagas.is_empty():
+		return
+	var tam: float = vagas[0].painel.custom_minimum_size.x
+	for i in vagas.size():
+		var v: Dictionary = vagas[i]
+		var it = jogo.mochila[i]
+		v.painel.add_theme_stylebox_override("panel", _estilo_vaga(i == jogo.sel))
+		v.icone.texture = icone(it.id) if it != null else null
+		v.qtd.text = str(it.n) if it != null and it.n > 1 else ""
+		v.agua.visible = it != null and it.id == "balde"
+		if v.agua.visible:
+			v.agua.size.x = (tam - 12) * clampf(float(jogo.balde_agua) / Itens.BALDE_MAX, 0, 1)
+	var s = jogo.mochila[jogo.sel]
+	if s == null:
+		lbl_item.text = ""
+	else:
+		var extra: String = Itens.ITENS[s.id].dica
+		if s.id == "balde":
+			extra = "%d de %d regadas · %s" % [jogo.balde_agua, Itens.BALDE_MAX, extra]
+		lbl_item.text = "%s: %s" % [Itens.nome(s.id), extra]
+
+func aviso(t: String) -> void:
+	lbl_aviso.text = t
+	if tw_aviso:
+		tw_aviso.kill()
+	placa_aviso.modulate.a = 1
+	tw_aviso = create_tween()
+	tw_aviso.tween_interval(3.2)
+	tw_aviso.tween_property(placa_aviso, "modulate:a", 0.0, .5)
+
+# ---------------------------------------------------------------- ícones (renderizados uma vez)
+func icone(id: String) -> Texture2D:
+	if icones.has(id):
+		return icones[id]
+	var vp := SubViewport.new()
+	vp.size = Vector2i(96, 96)
+	vp.transparent_bg = true
+	vp.own_world_3d = true
+	vp.render_target_update_mode = SubViewport.UPDATE_ONCE
+	add_child(vp)
+	var cena := Node3D.new()
+	vp.add_child(cena)
+	var modelo := Node3D.new()
+	cena.add_child(modelo)
+	_modelo_icone(modelo, id)
+	var caixa_a := AABB()
+	var primeiro := true
+	for mi in modelo.find_children("*", "MeshInstance3D", true, false):
+		var t: Transform3D = (mi as Node3D).transform
+		var p := (mi as Node3D).get_parent()
+		while p != modelo and p != null:
+			t = (p as Node3D).transform * t
+			p = p.get_parent()
+		t = modelo.transform * t
+		var bb: AABB = t * (mi as MeshInstance3D).mesh.get_aabb()
+		caixa_a = bb if primeiro else caixa_a.merge(bb)
+		primeiro = false
+	var c := caixa_a.get_center()
+	var cam := Camera3D.new()
+	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
+	cam.size = maxf(caixa_a.size.length() * .82, .1)
+	cena.add_child(cam)
+	cam.look_at_from_position(c + Vector3(.55, .7, 1.0).normalized() * 10.0, c)
+	var sol := DirectionalLight3D.new()
+	cena.add_child(sol)
+	sol.look_at_from_position(c + Vector3(.6, 1.2, .9), c)
+	sol.light_energy = .9
+	var amb := WorldEnvironment.new()
+	var env := Environment.new()
+	env.background_mode = Environment.BG_CLEAR_COLOR
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color.WHITE
+	env.ambient_light_energy = .55
+	amb.environment = env
+	cena.add_child(amb)
+	icones[id] = vp.get_texture()
+	return icones[id]
+
+func _modelo_icone(n: Node3D, id: String) -> void:
+	var tipo: String = Itens.ITENS[id].tipo
+	match tipo:
+		"ferramenta":
+			if kit_ferr == null:
+				kit_ferr = (load("res://assets/modelos/ferramentas/ferramentas.glb") as PackedScene).instantiate()
+			var nome := "Pa" if id == "pa" else "Balde"
+			var src := kit_ferr.find_child(nome, true, false) as MeshInstance3D
+			var mi := MeshInstance3D.new()
+			mi.mesh = src.mesh
+			for k in src.get_surface_override_material_count():
+				mi.set_surface_override_material(k, src.get_surface_override_material(k))
+			mi.rotation = Vector3(0, 0, -0.5) if id == "pa" else Vector3.ZERO
+			n.add_child(mi)
+		"colheita":
+			_fruto(n, id)
+		"semente":
+			var saco := MeshInstance3D.new()
+			var cm := CylinderMesh.new()
+			cm.top_radius = .2; cm.bottom_radius = .26; cm.height = .46
+			saco.mesh = cm
+			var m := StandardMaterial3D.new(); m.albedo_color = Color("#c9a26b"); m.roughness = 1
+			saco.material_override = m
+			saco.position.y = .23
+			n.add_child(saco)
+			var boca := MeshInstance3D.new()
+			var bm := CylinderMesh.new()
+			bm.top_radius = .14; bm.bottom_radius = .2; bm.height = .08
+			boca.mesh = bm
+			var m2 := StandardMaterial3D.new(); m2.albedo_color = Color("#9c7646"); m2.roughness = 1
+			boca.material_override = m2
+			boca.position.y = .5
+			n.add_child(boca)
+			var f := Node3D.new()
+			f.position = Vector3(.12, .25, .3)
+			f.scale = Vector3.ONE * .55
+			n.add_child(f)
+			_fruto(f, Itens.CULTURAS[Itens.ITENS[id].cultura].item)
+
+func _fruto(n: Node3D, id: String) -> void:
+	match id:
+		"cenoura":
+			var c := Node3D.new()
+			c.rotation = Vector3(0, 0, -1.2)
+			c.position.y = .1
+			n.add_child(c)
+			jogo.roca.montar_cultura(c, "cenoura", 2)
+		"milho", "abobora":
+			var mi := MeshInstance3D.new()
+			mi.mesh = load("res://assets/malhas/malha_%s.res" % ("corn" if id == "milho" else "pumpkin"))
+			mi.material_override = load("res://assets/materiais/mat_bancafeira_apple.tres")
+			n.add_child(mi)
+
+# ---------------------------------------------------------------- painéis
+func _limpar_painel(titulo: String) -> void:
+	for c in p_corpo.get_children():
+		p_corpo.remove_child(c)
+		c.queue_free()
+	p_titulo.text = titulo
+	painel.visible = true
+	painel_aberto = true
+	fechar_ficha()
+
+func _texto(t: String, tam: int = 16) -> Label:
+	var l := _lbl(t, tam)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.custom_minimum_size.x = 430
+	p_corpo.add_child(l)
+	return l
+
+func _centralizar() -> void:
+	painel.reset_size()
+	await get_tree().process_frame
+	painel.reset_size()
+	painel.position = (raiz.size - painel.size) / 2
+
+func fechar_painel() -> void:
+	painel.visible = false
+	painel_aberto = false
+
+func perguntar(titulo: String, texto: String, botoes: Array) -> void:
+	_limpar_painel(titulo)
+	_texto(texto)
+	var hb := HBoxContainer.new(); hb.add_theme_constant_override("separation", 10); hb.alignment = BoxContainer.ALIGNMENT_END
+	p_corpo.add_child(hb)
+	for b in botoes:
+		var acao: Callable = b[1]
+		_botao(hb, b[0], b[0], func():
+			fechar_painel()
+			acao.call())
+	_centralizar()
+
+func abrir_loja() -> void:
+	_limpar_painel("Caixa de remessa")
+	var info := _texto("")
+	var aviso_l := _lbl("", 14)
+	aviso_l.add_theme_color_override("font_color", Color("#ffb08a"))
+	var atualizar_info := func():
+		var t := "Você tem %d pilas." % jogo.pilas
+		if jogo.na_caixa() > 0:
+			t += " Na caixa para vender amanhã: %d pilas." % jogo.na_caixa()
+		info.text = t + "\nPara vender, escolha a colheita na barra e aperte F aqui. Sementes podem ser pedidas abaixo e chegam na hora."
+	atualizar_info.call()
+	for id in Itens.SEMENTES_LOJA:
+		var it: Dictionary = Itens.ITENS[id]
+		var hb := HBoxContainer.new(); hb.add_theme_constant_override("separation", 10)
+		p_corpo.add_child(hb)
+		var ic := TextureRect.new()
+		ic.texture = icone(id)
+		ic.custom_minimum_size = Vector2(48, 48)
+		ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		hb.add_child(ic)
+		var vb := VBoxContainer.new(); vb.add_theme_constant_override("separation", -4); vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		hb.add_child(vb)
+		vb.add_child(_lbl(it.nome, 16, true))
+		var d := _lbl("%s · %d pilas" % [it.dica, it.preco], 13)
+		d.add_theme_color_override("font_color", OURO)
+		vb.add_child(d)
+		_botao(hb, "Comprar", "Comprar 1 saco", func():
+			var erro: String = jogo.comprar(id)
+			aviso_l.text = erro if erro != "" else "Comprou 1 saco de %s." % it.nome.to_lower()
+			atualizar_info.call())
+	p_corpo.add_child(aviso_l)
+	var hb2 := HBoxContainer.new(); hb2.alignment = BoxContainer.ALIGNMENT_END
+	p_corpo.add_child(hb2)
+	_botao(hb2, "Fechar", "Fechar (Esc)", func(): fechar_painel())
+	_centralizar()
+
+# ---------------------------------------------------------------- dormir
+func escurecer(depois: Callable) -> void:
+	fechar_painel()
+	cortina.visible = true
+	cortina.mouse_filter = Control.MOUSE_FILTER_STOP
+	var tw := create_tween()
+	tw.tween_property(cortina, "modulate:a", 1.0, .8)
+	tw.tween_interval(.4)
+	tw.tween_callback(depois)
+
+func resumo_manha(linhas: Array, fim: Callable) -> void:
+	var dia_est := (int(jogo.dia) - 1) % Itens.DIAS_ESTACAO + 1
+	perguntar("%s, dia %d" % [jogo.estacao(), dia_est], "\n".join(linhas), [["Bom dia!", func():
+		var tw := create_tween()
+		tw.tween_property(cortina, "modulate:a", 0.0, .7)
+		tw.tween_callback(func():
+			cortina.visible = false
+			fim.call())]])

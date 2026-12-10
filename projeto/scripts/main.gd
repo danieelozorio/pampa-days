@@ -56,7 +56,27 @@ var boia: Node3D
 var linha: Node3D
 # quadrado da lavoura na frente do Juca (grade de 1 m; um saco de semente cobre 3 × 3)
 var cursor: Node3D
+var barras_cursor: Array = []
+var tam_cursor := 1
 var quadrado_sel := Vector2i(-1, -1)
+
+# roça, mochila, caixa de remessa e tempo
+const ROCA := preload("res://scripts/roca.gd")
+const PORTA_CASA := Vector2(26.5, 10.3)
+const POCO := Vector2(32.25, 9.75)
+const CAIXA := Vector2(51.5, 16.3)
+const HORA_DESMAIO := 26.0 * 60.0   # 2h da madrugada do dia seguinte
+const VAGAS := 10
+var roca: Node3D
+var pilas := 200
+var mochila: Array = []      # VAGAS posições: {"id", "n"} ou null
+var sel := 0
+var balde_agua := Itens.BALDE_MAX
+var caixa := {}              # item -> quantidade (paga na manhã seguinte)
+var chuva := false
+var dormindo := false
+var sorteio := RandomNumberGenerator.new()
+var chuva_fx: CPUParticles3D
 
 # luzes da noite e materiais animados
 var mats_janela: Array = []
@@ -91,6 +111,15 @@ func _ready() -> void:
 	_preparar_cenario()
 	_criar_personagens()
 	_criar_efeitos()
+	roca = ROCA.new()
+	roca.name = "Roca"
+	add_child(roca)
+	roca.iniciar(self)
+	sorteio.randomize()
+	mochila.resize(VAGAS)
+	for it in [["pa", 1], ["balde", 1], ["sem_cenoura", 4]]:
+		guardar(it[0], it[1])
+	_criar_chuva()
 	get_viewport().size_changed.connect(_ajustar_camera)
 	_ajustar_camera()
 	hud.iniciar(self)
@@ -100,7 +129,7 @@ func _registrar_teclas() -> void:
 	var mapa_teclas := {
 		"cima": [KEY_W, KEY_UP], "baixo": [KEY_S, KEY_DOWN], "esquerda": [KEY_A, KEY_LEFT], "direita": [KEY_D, KEY_RIGHT],
 		"correr": [KEY_SHIFT], "ver_area": [KEY_E, KEY_SPACE, KEY_ENTER], "mapa": [KEY_M], "hora": [KEY_H],
-		"fechar": [KEY_ESCAPE], "usar": [KEY_F], "aproximar": [KEY_EQUAL, KEY_PLUS, KEY_KP_ADD], "afastar": [KEY_MINUS, KEY_KP_SUBTRACT]}
+		"fechar": [KEY_ESCAPE], "usar": [KEY_F], "proximo": [KEY_Q, KEY_TAB], "aproximar": [KEY_EQUAL, KEY_PLUS, KEY_KP_ADD], "afastar": [KEY_MINUS, KEY_KP_SUBTRACT]}
 	for acao in mapa_teclas:
 		if not InputMap.has_action(acao):
 			InputMap.add_action(acao)
@@ -108,16 +137,33 @@ func _registrar_teclas() -> void:
 				var ev := InputEventKey.new()
 				ev.physical_keycode = k
 				InputMap.action_add_event(acao, ev)
+	for i in VAGAS:
+		var a := "vaga%d" % i
+		if not InputMap.has_action(a):
+			InputMap.add_action(a)
+			var ev := InputEventKey.new()
+			ev.physical_keycode = KEY_1 + i if i < 9 else KEY_0
+			InputMap.action_add_event(a, ev)
 
 func _unhandled_input(ev: InputEvent) -> void:
-	if ev.is_action_pressed("ver_area"):
+	if hud.painel_aberto or dormindo:
+		if ev.is_action_pressed("fechar") and hud.painel_aberto:
+			hud.fechar_painel()
+		return
+	for i in VAGAS:
+		if ev.is_action_pressed("vaga%d" % i):
+			escolher(i)
+			return
+	if ev.is_action_pressed("proximo"):
+		escolher((sel + 1) % VAGAS)
+	elif ev.is_action_pressed("ver_area"):
 		hud.alternar_ficha()
 	elif ev.is_action_pressed("mapa"):
 		hud.alternar_mapa()
 	elif ev.is_action_pressed("hora"):
 		avancar_hora()
 	elif ev.is_action_pressed("usar"):
-		_usar_ferramenta()
+		usar()
 	elif ev.is_action_pressed("fechar"):
 		hud.fechar_ficha()
 		if hud.mapa_aberto:
@@ -408,6 +454,11 @@ func _luz_do_dia(h: float) -> void:
 		l.visible = n > 0
 	luz_casa.light_energy = n * 5.0 * K_LUZ
 	luz_casa.visible = n > 0
+	if chuva:
+		sol_luz.light_energy *= .45
+		var cinza := Color("#9aa3a8")
+		ceu.sky_top_color = ceu.sky_top_color.lerp(cinza, .6); ceu.sky_horizon_color = ceu.sky_top_color
+		amb.environment.ambient_light_energy *= .85
 	var env := amb.environment
 	env.background_color = Color("#3f571a").lerp(Color("#141c2e"), n * .8)
 	env.fog_light_color = Color("#cfe6ff").lerp(Color("#1B2A4A"), n)
@@ -417,10 +468,12 @@ func _process(delta: float) -> void:
 	var dt := minf(.05, delta)
 	tm += dt
 	var hora := fmod(clock_m / 60.0, 24.0)
-	clock_m += dt * (3.0 if (hora >= 21 or hora < 5) else 1.0)
-	if clock_m >= 1440:
-		clock_m -= 1440; dia += 1
-	if not hud.mapa_aberto:
+	var parado: bool = hud.mapa_aberto or hud.painel_aberto or dormindo
+	if not parado:
+		clock_m += dt * (3.0 if (hora >= 21 or hora < 5) else 1.0)
+		if clock_m >= HORA_DESMAIO:
+			dormir(true)
+	if not parado:
 		_mover(dt)
 		_animais(dt)
 		_npcs(dt, fmod(clock_m / 60.0, 24.0))
@@ -429,6 +482,9 @@ func _process(delta: float) -> void:
 	jogador.rotation.y += _ang(pl.f - jogador.rotation.y) * minf(1, dt * 12)
 	if acao_t > 0:
 		acao_t -= dt
+		if acao_meio >= 0 and acao_t <= acao_meio:
+			acao_meio = -1.0
+			acao_efeito.call()
 		if acao_t <= 0:
 			for n in mao_ferr:
 				mao_ferr[n].visible = false
@@ -463,6 +519,8 @@ func _process(delta: float) -> void:
 		var w := sin(tm * 18 + f.o) * .9
 		f.w1.rotation.x = w; f.w2.rotation.x = -w
 	_atualizar_cursor()
+	if chuva_fx.emitting:
+		chuva_fx.position = Vector3(alvo.x, 9.0, alvo.z + 2.0)
 	hud.atualizar(zona_em(pl.x, pl.z))
 	# câmera e sol seguem o jogador
 	alvo.x += (pl.x - alvo.x) * minf(1, dt * 6)
@@ -664,6 +722,7 @@ func _criar_cursor() -> void:
 		b.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		b.position = [Vector3(0, 0, -.465), Vector3(0, 0, .465), Vector3(-.465, 0, 0), Vector3(.465, 0, 0)][i]
 		cursor.add_child(b)
+		barras_cursor.append(b)
 	cursor.visible = false
 	add_child(cursor)
 
@@ -684,9 +743,22 @@ func _atualizar_cursor() -> void:
 		cursor.visible = false
 		return
 	quadrado_sel = q
-	cursor.visible = true
-	cursor.position = Vector3(q.x + .5, .05, q.y + .5)
+	cursor.visible = acao_t <= 0
+	cursor.position = Vector3(q.x + .5, .07, q.y + .5)
 	cursor.scale = Vector3.ONE * (1.0 + sin(tm * 5) * .03)
+	var it = mochila[sel]
+	_tamanho_cursor(3 if it != null and Itens.ITENS[it.id].tipo == "semente" else 1)
+
+## O contorno cobre 1 quadrado (ferramentas) ou 3 × 3 (saco de semente).
+func _tamanho_cursor(n: int) -> void:
+	if n == tam_cursor:
+		return
+	tam_cursor = n
+	var h := n / 2.0 - .035
+	for i in 4:
+		var b: MeshInstance3D = barras_cursor[i]
+		(b.mesh as BoxMesh).size = Vector3(float(n), .03, .07) if i < 2 else Vector3(.07, .03, float(n))
+		b.position = [Vector3(0, 0, -h), Vector3(0, 0, h), Vector3(-h, 0, 0), Vector3(h, 0, 0)][i]
 
 # ---------------------------------------------------------------- ferramentas
 ## Ferramentas na mão do Juca (KayKit RPG Tools Bits, CC0; blender/scripts/ferramentas.py).
@@ -694,6 +766,8 @@ func _atualizar_cursor() -> void:
 const FERRAMENTAS_GLB := "res://assets/modelos/ferramentas/ferramentas.glb"
 var mao_ferr := {}
 var acao_t := 0.0
+var acao_meio := -1.0
+var acao_efeito := Callable()
 
 func _preparar_ferramentas() -> void:
 	var esq := jogador.find_children("*", "Skeleton3D", true, false)
@@ -715,36 +789,253 @@ func _preparar_ferramentas() -> void:
 		mao_ferr[String(mi.name)] = mi
 	kit.free()
 
-## Escolhe a ferramenta pela situação na frente do Juca e toca a animação.
-## (Só o gesto por enquanto: tirar toco, quebrar pedra e consertar entram com o ciclo da roça.)
-func _usar_ferramenta() -> void:
-	if acao_t > 0 or anim_jogador == null or mao_ferr.is_empty():
+## Toca um gesto com a ferramenta na mão; o efeito acontece no meio do gesto.
+func _acao(anim: String, ferramenta: String, efeito: Callable = Callable(), duracao: float = 0.0) -> bool:
+	if acao_t > 0 or anim_jogador == null or not anim_jogador.has_animation(anim):
+		if efeito.is_valid():
+			efeito.call()
+		return false
+	for n in mao_ferr:
+		mao_ferr[n].visible = n == ferramenta
+	var a := anim_jogador.get_animation(anim)
+	acao_t = duracao if duracao > 0 else (a.length if a.loop_mode == Animation.LOOP_NONE else a.length * maxf(1.0, ceil(1.8 / a.length)))
+	acao_efeito = efeito
+	acao_meio = acao_t * .45 if efeito.is_valid() else -1.0
+	anim_jogador.play(anim, 0.15)
+	return true
+
+## Tecla F (ou botão Usar): faz o que cabe no lugar, com o item escolhido na barra.
+func usar() -> void:
+	if acao_t > 0 or dormindo or hud.painel_aberto:
 		return
+	var it = mochila[sel]
+	var id: String = it.id if it != null else ""
+	var tipo: String = Itens.ITENS[id].tipo if id != "" else ""
+	var pos := Vector2(pl.x, pl.z)
+	# caixa de remessa: vende o que está na mão, ou abre o pedido de sementes
+	if pos.distance_to(CAIXA) < 1.8:
+		if tipo == "colheita":
+			var n: int = it.n
+			caixa[id] = caixa.get(id, 0) + n
+			mochila[sel] = null
+			hud.atualizar_barra()
+			_acao("interagir", "")
+			hud.aviso("Pôs %s na caixa. Amanhã cedo chegam %d pilas." % [Itens.plural(id, n), n * int(Itens.ITENS[id].venda)])
+		else:
+			hud.abrir_loja()
+		return
+	# porta de casa: dormir
+	if pos.distance_to(PORTA_CASA) < 1.4:
+		hud.perguntar("Dormir?", "O dia termina e a roça cresce durante a noite. O que estiver na caixa de remessa é pago de manhã.",
+			[["Dormir", func(): dormir(false)], ["Ainda não", func(): pass]])
+		return
+	# balde: enche no poço ou no arroio
+	if id == "balde" and (pos.distance_to(POCO) < 1.8 or _perto_da_agua()):
+		if balde_agua >= Itens.BALDE_MAX:
+			hud.aviso("O balde já está cheio.")
+			return
+		_acao("usar_item", "Balde", func():
+			balde_agua = Itens.BALDE_MAX
+			hud.atualizar_barra()
+			hud.aviso("Balde cheio: dá para regar %d quadrados." % Itens.BALDE_MAX))
+		return
+	var q := quadrado_sel
+	if q.x < 0:
+		if not _gesto_cenario():
+			if id == "pa" or id == "balde" or tipo == "semente":
+				hud.aviso("Chegue perto da lavoura: o quadrado da frente fica marcado.")
+		return
+	# colher vem antes de tudo
+	if roca.pronta(q):
+		var cult: String = roca.plantas[q].cultura
+		var item: String = Itens.CULTURAS[cult].item
+		if not cabe(item):
+			hud.aviso("A mochila está cheia.")
+			return
+		_acao("colher", "", func():
+			var r: String = roca.colher(q)
+			if r != "":
+				guardar(r, 1)
+				hud.aviso("+1 %s" % Itens.nome(r).to_lower()))
+		return
+	match id:
+		"pa":
+			if roca.tem_planta(q):
+				hud.aviso(_estado_planta(q))
+				return
+			var erro: String = roca.erro_arar(q)
+			if erro != "":
+				hud.aviso(erro)
+				return
+			_acao("cavando", "Pa", func(): roca.arar(q))
+		"balde":
+			if balde_agua <= 0:
+				hud.aviso("O balde está vazio. Encha no poço ou no arroio.")
+			elif not roca.esta_arado(q):
+				hud.aviso("Primeiro afofe a terra com a pá.")
+			elif roca.esta_molhado(q):
+				hud.aviso("Esta terra já está molhada hoje.")
+			else:
+				_acao("regar", "Balde", func():
+					if roca.regar(q):
+						balde_agua -= 1
+						hud.atualizar_barra())
+		_:
+			if tipo == "semente":
+				var vagas: int = roca.vagas_saco(q)
+				if vagas == 0:
+					hud.aviso("O saco cobre 3 × 3: precisa de terra afofada e livre em volta do quadrado.")
+					return
+				var cult: String = Itens.ITENS[id].cultura
+				_acao("jogar", "", func():
+					var n: int = roca.plantar_saco(q, cult)
+					if n > 0:
+						tirar(sel, 1)
+						hud.aviso("Plantou %d pés de %s." % [n, Itens.CULTURAS[cult].nome.to_lower()]))
+			elif roca.tem_planta(q):
+				hud.aviso(_estado_planta(q))
+			elif not roca.esta_arado(q):
+				hud.aviso("Escolha a pá na barra (tecla 1) para afofar a terra.")
+			else:
+				hud.aviso("Escolha um saco de semente na barra para plantar aqui.")
+
+func _estado_planta(q: Vector2i) -> String:
+	var p: Dictionary = roca.plantas[q]
+	var c: Dictionary = Itens.CULTURAS[p.cultura]
+	var falta: int = int(c.dias) - int(p.dias)
+	var agua := "Já foi regada hoje." if roca.esta_molhado(q) else "Precisa de água hoje."
+	return "%s: falta%s %d dia%s regado%s. %s" % [c.nome, "" if falta == 1 else "m", falta, "" if falta == 1 else "s", "" if falta == 1 else "s", agua]
+
+func _perto_da_agua() -> bool:
+	for dd in [Vector2(0, .9), Vector2(.9, 0), Vector2(-.9, 0), Vector2(0, -.9), Vector2(0, 1.4)]:
+		if celula(pl.x + dd.x, pl.z + dd.y) == 2:
+			return true
+	return false
+
+## Gestos que ainda não mudam o cenário (tocos, pedras, ponte e consertos chegam
+## na etapa de limpar e consertar o sítio).
+func _gesto_cenario() -> bool:
 	var fx := cos(float(pl.f))
 	var fz := -sin(float(pl.f))
 	var px: float = pl.x + fx * .9
 	var pz: float = pl.z + fz * .9
-	var escolha := ["cavando", "Pa"]
-	var perto := 1.3
 	for o in mapa.get("obstaculos", []):
-		var d := Vector2(float(o[1]) - px, float(o[2]) - pz).length()
-		if d < perto:
-			perto = d
-			escolha = ["golpe", "Machado" if o[0] == "toco" else "Picareta"]
-	if perto >= 1.3:
-		var l := lavoura_em(px, pz)
-		if not l.is_empty():
-			escolha = ["regar", "Balde"] if l.get("arado", false) else ["cavando", "Pa"]
-		else:
-			var zn := zona_em(pl.x, pl.z)
-			if not zn.is_empty() and str(zn[0]) == "Ponte quebrada":
-				escolha = ["serrar", "Serrote"]
-			elif not zn.is_empty() and str(zn[2]).begins_with("Consertar"):
-				escolha = ["martelar", "Martelo"]
-	if not anim_jogador.has_animation(escolha[0]):
+		if Vector2(float(o[1]) - px, float(o[2]) - pz).length() < 1.3:
+			return _acao("golpe", "Machado" if o[0] == "toco" else "Picareta")
+	var zn := zona_em(pl.x, pl.z)
+	if not zn.is_empty() and str(zn[0]) == "Ponte quebrada":
+		return _acao("serrar", "Serrote")
+	if not zn.is_empty() and str(zn[2]).begins_with("Consertar"):
+		return _acao("martelar", "Martelo")
+	return false
+
+# ---------------------------------------------------------------- mochila
+func escolher(i: int) -> void:
+	sel = clampi(i, 0, VAGAS - 1)
+	hud.atualizar_barra()
+
+func cabe(id: String) -> bool:
+	for v in mochila:
+		if v == null or (v.id == id and v.n < 99):
+			return true
+	return false
+
+func guardar(id: String, n: int) -> bool:
+	for v in mochila:
+		if v != null and v.id == id and Itens.ITENS[id].tipo != "ferramenta":
+			v.n += n
+			if hud.has_method("atualizar_barra"):
+				hud.atualizar_barra()
+			return true
+	for i in VAGAS:
+		if mochila[i] == null:
+			mochila[i] = {"id": id, "n": n}
+			if hud.has_method("atualizar_barra"):
+				hud.atualizar_barra()
+			return true
+	return false
+
+func tirar(i: int, n: int) -> void:
+	if mochila[i] == null:
 		return
-	for n in mao_ferr:
-		mao_ferr[n].visible = n == escolha[1]
-	var a := anim_jogador.get_animation(escolha[0])
-	acao_t = a.length if a.loop_mode == Animation.LOOP_NONE else a.length * maxf(1.0, ceil(1.8 / a.length))
-	anim_jogador.play(escolha[0], 0.15)
+	mochila[i].n -= n
+	if mochila[i].n <= 0:
+		mochila[i] = null
+	hud.atualizar_barra()
+
+func comprar(id: String) -> String:
+	var preco: int = Itens.ITENS[id].preco
+	if pilas < preco:
+		return "Faltam %d pilas." % (preco - pilas)
+	if not cabe(id):
+		return "A mochila está cheia."
+	pilas -= preco
+	guardar(id, 1)
+	return ""
+
+func na_caixa() -> int:
+	var t := 0
+	for id in caixa:
+		t += int(caixa[id]) * int(Itens.ITENS[id].venda)
+	return t
+
+# ---------------------------------------------------------------- dormir e virar o dia
+func dormir(desmaiou: bool) -> void:
+	if dormindo:
+		return
+	dormindo = true
+	pl.mv = false
+	hud.escurecer(func(): _virar_dia(desmaiou))
+
+func _virar_dia(desmaiou: bool) -> void:
+	var linhas: Array = []
+	if desmaiou:
+		linhas.append("O Juca ficou na rua até as 2h e caiu no sono. A mãe ajudou ele a chegar em casa.")
+	var total := na_caixa()
+	if total > 0:
+		var itens: Array = []
+		for id in caixa:
+			itens.append(Itens.plural(id, int(caixa[id])))
+		linhas.append("Caixa de remessa: %s vendidos por %d pilas." % [", ".join(itens), total])
+		pilas += total
+		caixa.clear()
+	dia += 1
+	chuva = dia > 2 and sorteio.randf() < .2
+	var r: Dictionary = roca.nova_manha(chuva)
+	if r.prontas > 0:
+		linhas.append("%d pé%s pronto%s para colher." % [r.prontas, "" if r.prontas == 1 else "s", "" if r.prontas == 1 else "s"])
+	if r.secas > 0:
+		linhas.append("1 pé ficou sem água ontem e não cresceu." if r.secas == 1 else "%d pés ficaram sem água ontem e não cresceram." % r.secas)
+	linhas.append("Hoje chove: a roça já amanhece molhada." if chuva else "Dia de sol: lembre de regar.")
+	clock_m = 6.0 * 60.0
+	pl.x = PORTA_CASA.x; pl.z = PORTA_CASA.y + .9; pl.f = -PI / 2
+	jogador.rotation.y = pl.f
+	alvo = Vector3(pl.x, 0, pl.z)
+	chuva_fx.emitting = chuva
+	hud.resumo_manha(linhas, func(): dormindo = false)
+
+func estacao() -> String:
+	return Itens.ESTACOES[int((dia - 1) / Itens.DIAS_ESTACAO) % 4]
+
+func _criar_chuva() -> void:
+	chuva_fx = CPUParticles3D.new()
+	chuva_fx.amount = 900
+	chuva_fx.lifetime = .8
+	chuva_fx.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	chuva_fx.emission_box_extents = Vector3(22, .5, 18)
+	chuva_fx.direction = Vector3(.15, -1, 0)
+	chuva_fx.spread = 2.0
+	chuva_fx.gravity = Vector3.ZERO
+	chuva_fx.initial_velocity_min = 14.0
+	chuva_fx.initial_velocity_max = 16.0
+	var q := QuadMesh.new()
+	q.size = Vector2(.025, .45)
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.albedo_color = Color(.8, .88, 1.0, .45)
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_FIXED_Y
+	q.material = m
+	chuva_fx.mesh = q
+	chuva_fx.emitting = false
+	add_child(chuva_fx)
