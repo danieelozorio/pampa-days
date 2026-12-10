@@ -1,0 +1,28 @@
+; Pampa Days: A Southern Farm Life (Godot 4)
+config_version=5
+
+[application]
+
+config/name="Pampa Days"
+config/description="Jogo de fazenda cozy no pampa gaúcho."
+run/main_scene="res://cenas/Main.tscn"
+config/features=PackedStringArray("4.7", "GL Compatibility")
+
+[display]
+
+window/size/viewport_width=1280
+window/size/viewport_height=720
+
+[gui]
+
+theme/custom_font="res://assets/fontes/Baloo2.ttf"
+
+[rendering]
+
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+textures/vram_compression/import_etc2_astc=true
+anti_aliasing/quality/msaa_3d=2
+lights_and_shadows/directional_shadow/size=4096
+lights_and_shadows/directional_shadow/soft_shadow_filter_quality=2
+textures/default_filters/anisotropic_filtering_level=2

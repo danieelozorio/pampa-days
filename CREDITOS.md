@@ -1,0 +1,19 @@
+# Créditos e licenças
+
+## Código e modelos próprios
+Código, cenas, scripts do Blender e modelos modelados por script: © Ozório. Todos os direitos reservados (a definir).
+
+## Modelos gerados no Tripo AI (tripo3d.ai)
+Juca (jogador), cavalo, "kit misto" de natureza (árvores, tocos, pedras, arbustos) e o umbu velho
+partiram de modelos gerados no Tripo e foram reduzidos e retexturizados no Blender.
+Pelos termos do Tripo, modelos feitos no plano gratuito são públicos e licenciados como CC BY 4.0
+(exigem crédito: "Modelo gerado com Tripo AI"); nos planos pagos o uso comercial é privado e não exige crédito.
+Confira o plano usado antes de publicar o jogo.
+
+## Kits CC0 (domínio público, crédito opcional)
+- KayKit Character Animations, RPG Tools Bits e Resource Bits — Kay Lousberg (kaylousberg.com)
+- Kenney Building Kit, Nature Kit e Food Kit — Kenney (kenney.nl)
+- Stylized Nature MegaKit — Quaternius (quaternius.com)
+
+## Fonte
+Baloo 2 — Ek Type, SIL Open Font License 1.1 (projeto/assets/fontes/OFL.txt).

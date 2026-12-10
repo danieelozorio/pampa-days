@@ -1,0 +1,11 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/texturas/Grass.png" id="1_gm0dj"]
+
+[resource]
+resource_name = "mat_vegetacao_grass_common_short"
+cull_mode = 2
+albedo_texture = ExtResource("1_gm0dj")
+roughness = 0.9
+emission_enabled = true
+metadata/janela = false

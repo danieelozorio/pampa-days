@@ -1,0 +1,63 @@
+[gd_scene load_steps=8 format=3]
+
+[ext_resource type="Script" path="res://scripts/main.gd" id="1_main"]
+[ext_resource type="PackedScene" path="res://cenas/Mundo.tscn" id="2_mundo"]
+[ext_resource type="Script" path="res://scripts/hud.gd" id="3_hud"]
+
+[sub_resource type="ProceduralSkyMaterial" id="Ceu"]
+sky_top_color = Color(0.81, 0.9, 1, 1)
+sky_horizon_color = Color(0.81, 0.9, 1, 1)
+ground_bottom_color = Color(0.43, 0.5, 0.23, 1)
+ground_horizon_color = Color(0.43, 0.5, 0.23, 1)
+sun_angle_max = 0.0
+
+[sub_resource type="Sky" id="SkyRes"]
+sky_material = SubResource("Ceu")
+radiance_size = 0
+
+[sub_resource type="Environment" id="Env"]
+background_mode = 1
+background_color = Color(0.247, 0.341, 0.102, 1)
+sky = SubResource("SkyRes")
+ambient_light_source = 3
+ambient_light_energy = 0.366
+reflected_light_source = 1
+tonemap_mode = 0
+tonemap_exposure = 1.12
+fog_enabled = false
+fog_mode = 1
+fog_light_color = Color(0.81, 0.9, 1, 1)
+fog_density = 1.0
+fog_depth_begin = 60.0
+fog_depth_end = 140.0
+fog_depth_curve = 1.0
+adjustment_enabled = true
+adjustment_saturation = 0.85
+
+[node name="Main" type="Node3D"]
+script = ExtResource("1_main")
+
+[node name="Mundo" parent="." instance=ExtResource("2_mundo")]
+
+[node name="Ambiente" type="WorldEnvironment" parent="."]
+environment = SubResource("Env")
+
+[node name="Sol" type="DirectionalLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.5, 0.866, 0, -0.866, 0.5, 0, 40, 0)
+light_color = Color(1, 0.945, 0.84, 1)
+light_energy = 0.83
+shadow_enabled = true
+shadow_bias = 0.03
+shadow_normal_bias = 1.0
+directional_shadow_mode = 0
+directional_shadow_max_distance = 140.0
+
+[node name="Camera" type="Camera3D" parent="."]
+projection = 1
+keep_aspect = 0
+size = 26.0
+near = 1.0
+far = 300.0
+
+[node name="HUD" type="CanvasLayer" parent="."]
+script = ExtResource("3_hud")

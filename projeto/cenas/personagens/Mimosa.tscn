@@ -1,0 +1,39 @@
+[gd_scene format=3]
+
+[ext_resource type="Material" path="res://assets/materiais/mat_personagens_8e8e8e.tres" id="1_p5s70"]
+[ext_resource type="ArrayMesh" path="res://assets/malhas/malha_esfera.res" id="2_t8gqm"]
+[ext_resource type="Material" path="res://assets/materiais/mat_personagens_7a7a7a.tres" id="3_rodmo"]
+[ext_resource type="ArrayMesh" path="res://assets/malhas/malha_cone.res" id="4_drs23"]
+[ext_resource type="ArrayMesh" path="res://assets/malhas/malha_catavento.res" id="5_s3o8e"]
+
+[node name="Mimosa" type="Node3D" unique_id=100515810]
+
+[node name="Peca" type="MeshInstance3D" parent="." unique_id=597236671]
+transform = Transform3D(0.55, 0, 0, 0, 0.26, 0, 0, 0, 0.4, 0, 0.15, 0)
+material_override = ExtResource("1_p5s70")
+mesh = ExtResource("2_t8gqm")
+metadata/mat_uuid = "ecd3c4dd-06b8-4bd8-a3f6-59f655843f31"
+
+[node name="Peca2" type="MeshInstance3D" parent="." unique_id=1121634025]
+transform = Transform3D(0.22, 0, 0, 0, 0.2, 0, 0, 0, 0.2, 0.25, 0.2, 0.06)
+material_override = ExtResource("1_p5s70")
+mesh = ExtResource("2_t8gqm")
+metadata/mat_uuid = "ecd3c4dd-06b8-4bd8-a3f6-59f655843f31"
+
+[node name="Peca3" type="MeshInstance3D" parent="." unique_id=585581210]
+transform = Transform3D(0.06, 0, 0, 0, 0.1, 0, 0, 0, 0.05, 0.27, 0.32, 0.13)
+material_override = ExtResource("3_rodmo")
+mesh = ExtResource("4_drs23")
+metadata/mat_uuid = "925e0201-ded2-4789-96fa-6f23b6376829"
+
+[node name="Peca4" type="MeshInstance3D" parent="." unique_id=1513998864]
+transform = Transform3D(0.06, 0, 0, 0, 0.1, 0, 0, 0, 0.05, 0.27, 0.32, -0.01)
+material_override = ExtResource("3_rodmo")
+mesh = ExtResource("4_drs23")
+metadata/mat_uuid = "925e0201-ded2-4789-96fa-6f23b6376829"
+
+[node name="Peca5" type="MeshInstance3D" parent="." unique_id=1483209003]
+transform = Transform3D(0.05, 0, 0, 0, 8.881784e-17, -0.05, 0, 0.4, 1.110223e-17, -0.15, 0.1, 0.2)
+material_override = ExtResource("1_p5s70")
+mesh = ExtResource("5_s3o8e")
+metadata/mat_uuid = "ecd3c4dd-06b8-4bd8-a3f6-59f655843f31"

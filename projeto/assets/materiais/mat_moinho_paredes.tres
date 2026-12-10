@@ -1,0 +1,13 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/texturas/tabuas.png" id="1_3hk63"]
+
+[resource]
+resource_name = "mat_moinho_paredes"
+albedo_color = Color(0.654902, 0.4627451, 0.28627452, 1)
+albedo_texture = ExtResource("1_3hk63")
+roughness = 0.9
+emission_enabled = true
+uv1_scale = Vector3(1.5, -1.3, 1)
+uv1_offset = Vector3(0, 1, 0)
+metadata/janela = false

@@ -1,0 +1,713 @@
+{
+ "fonte": "conceito-original.webp (1280x797), medido em 2026-12-09",
+ "metodo": "regiões filtradas por matiz/saturação, k-means em CIELAB, mediana de cada grupo, tons ordenados de claro para escuro",
+ "elementos": {
+  "grama": {
+   "nome": "Grama ao sol",
+   "grupo": "Chão",
+   "tons": [
+    "#96AF3E",
+    "#7F9831",
+    "#5B7125"
+   ],
+   "L": [
+    67.6,
+    59.2,
+    44.5
+   ],
+   "C": [
+    58.7,
+    54.7,
+    43.3
+   ],
+   "spec_dE": 7.2
+  },
+  "grama_sombra": {
+   "nome": "Grama na sombra",
+   "grupo": "Chão",
+   "tons": [
+    "#637B2C",
+    "#446129",
+    "#2D3E11"
+   ],
+   "L": [
+    48.3,
+    37.7,
+    23.8
+   ],
+   "C": [
+    44.5,
+    35.4,
+    29.0
+   ],
+   "spec_dE": 7.0
+  },
+  "terra": {
+   "nome": "Estrada de terra",
+   "grupo": "Chão",
+   "tons": [
+    "#D1B07A",
+    "#D9AA67",
+    "#AE8A4A"
+   ],
+   "L": [
+    73.6,
+    72.5,
+    59.6
+   ],
+   "C": [
+    32.4,
+    41.9,
+    39.5
+   ],
+   "spec_dE": 13.9
+  },
+  "patio": {
+   "nome": "Pátio de areia batida",
+   "grupo": "Chão",
+   "tons": [
+    "#D9C885",
+    "#B7A86D",
+    "#938752"
+   ],
+   "L": [
+    80.6,
+    68.9,
+    56.2
+   ],
+   "C": [
+    35.8,
+    32.6,
+    30.3
+   ],
+   "spec_dE": 9.3
+  },
+  "barranco": {
+   "nome": "Barranco e margem",
+   "grupo": "Chão",
+   "tons": [
+    "#A67C48",
+    "#7E5D3A",
+    "#3F2711"
+   ],
+   "L": [
+    55.1,
+    42.1,
+    18.1
+   ],
+   "C": [
+    35.9,
+    26.8,
+    20.7
+   ],
+   "spec_dE": 10.1
+  },
+  "solo": {
+   "nome": "Solo arado",
+   "grupo": "Lavoura",
+   "tons": [
+    "#6C4127",
+    "#592F1B",
+    "#411E0B"
+   ],
+   "L": [
+    32.1,
+    24.4,
+    15.9
+   ],
+   "C": [
+    28.4,
+    27.1,
+    24.5
+   ],
+   "spec_dE": 19.3
+  },
+  "arroio": {
+   "nome": "Água do arroio",
+   "grupo": "Água",
+   "tons": [
+    "#60A2B1",
+    "#518C9A",
+    "#243E41"
+   ],
+   "L": [
+    62.9,
+    54.9,
+    24.5
+   ],
+   "C": [
+    22.2,
+    20.4,
+    10.6
+   ],
+   "spec_dE": 13.4
+  },
+  "acude": {
+   "nome": "Água do açude",
+   "grupo": "Água",
+   "tons": [
+    "#529296",
+    "#418297",
+    "#3D6F73"
+   ],
+   "L": [
+    56.6,
+    51.1,
+    43.7
+   ],
+   "C": [
+    21.2,
+    22.8,
+    17.4
+   ],
+   "spec_dE": 11.2
+  },
+  "galpao": {
+   "nome": "Parede do galpão",
+   "grupo": "Construção",
+   "tons": [
+    "#643320",
+    "#542512",
+    "#4A281C"
+   ],
+   "L": [
+    27.2,
+    21.0,
+    20.3
+   ],
+   "C": [
+    29.6,
+    30.3,
+    20.7
+   ],
+   "spec_dE": 22.1
+  },
+  "arremate": {
+   "nome": "Arremate branco",
+   "grupo": "Construção",
+   "tons": [
+    "#A8A59B",
+    "#B3A28F",
+    "#9F927F"
+   ],
+   "L": [
+    67.7,
+    67.6,
+    61.2
+   ],
+   "C": [
+    5.6,
+    12.5,
+    11.9
+   ],
+   "spec_dE": 20.6
+  },
+  "telhado": {
+   "nome": "Telhado cinza",
+   "grupo": "Construção",
+   "tons": [
+    "#635C54",
+    "#4D473F",
+    "#3B3630"
+   ],
+   "L": [
+    39.5,
+    30.5,
+    22.9
+   ],
+   "C": [
+    5.8,
+    5.8,
+    4.7
+   ],
+   "spec_dE": 8.4
+  },
+  "tijolo": {
+   "nome": "Chaminé de tijolo",
+   "grupo": "Construção",
+   "tons": [
+    "#633427",
+    "#54271A",
+    "#46291F"
+   ],
+   "L": [
+    27.4,
+    21.6,
+    20.0
+   ],
+   "C": [
+    26.3,
+    26.7,
+    17.3
+   ],
+   "spec_dE": null
+  },
+  "madeira": {
+   "nome": "Madeira (ponte, cerca)",
+   "grupo": "Construção",
+   "tons": [
+    "#BA8A5B",
+    "#96663D",
+    "#5B391A"
+   ],
+   "L": [
+    61.1,
+    47.4,
+    27.4
+   ],
+   "C": [
+    34.6,
+    34.1,
+    27.7
+   ],
+   "spec_dE": 5.9
+  },
+  "pedra": {
+   "nome": "Pedra (muro, margem)",
+   "grupo": "Construção",
+   "tons": [
+    "#A4A596",
+    "#888773",
+    "#545647"
+   ],
+   "L": [
+    67.3,
+    55.9,
+    36.0
+   ],
+   "C": [
+    8.3,
+    11.4,
+    9.3
+   ],
+   "spec_dE": 7.9
+  },
+  "estufa": {
+   "nome": "Vidro da estufa",
+   "grupo": "Construção",
+   "tons": [
+    "#D9D7C1",
+    "#B5CAA6",
+    "#929E8E"
+   ],
+   "L": [
+    85.6,
+    78.9,
+    63.8
+   ],
+   "C": [
+    11.5,
+    20.7,
+    10.1
+   ],
+   "spec_dE": 15.2
+  },
+  "copa": {
+   "nome": "Copa de árvore",
+   "grupo": "Vegetação",
+   "tons": [
+    "#7F9B31",
+    "#4F6C21",
+    "#314A0D"
+   ],
+   "L": [
+    60.0,
+    42.0,
+    28.3
+   ],
+   "C": [
+    56.2,
+    43.8,
+    37.2
+   ],
+   "spec_dE": 8.2
+  },
+  "pinheiro": {
+   "nome": "Pinheiro",
+   "grupo": "Vegetação",
+   "tons": [
+    "#4A752D",
+    "#2B531D",
+    "#173A16"
+   ],
+   "L": [
+    44.8,
+    31.3,
+    21.1
+   ],
+   "C": [
+    44.7,
+    37.1,
+    28.3
+   ],
+   "spec_dE": 6.1
+  },
+  "tronco": {
+   "nome": "Tronco",
+   "grupo": "Vegetação",
+   "tons": [
+    "#654020",
+    "#4C2F16",
+    "#3B240C"
+   ],
+   "L": [
+    30.7,
+    22.4,
+    16.6
+   ],
+   "C": [
+    28.7,
+    23.6,
+    21.1
+   ],
+   "spec_dE": 13.9
+  },
+  "trigo": {
+   "nome": "Trigo",
+   "grupo": "Lavoura",
+   "tons": [
+    "#B69958",
+    "#9A7E40",
+    "#795C25"
+   ],
+   "L": [
+    64.5,
+    54.2,
+    41.0
+   ],
+   "C": [
+    38.0,
+    37.4,
+    35.7
+   ],
+   "spec_dE": 23.1
+  },
+  "abobora": {
+   "nome": "Abóbora",
+   "grupo": "Lavoura",
+   "tons": [
+    "#EB9C37",
+    "#D7791E",
+    "#964B16"
+   ],
+   "L": [
+    70.7,
+    60.1,
+    40.5
+   ],
+   "C": [
+    65.3,
+    67.8,
+    51.4
+   ],
+   "spec_dE": 8.1
+  },
+  "milho": {
+   "nome": "Milho e mudas",
+   "grupo": "Lavoura",
+   "tons": [
+    "#90A54B",
+    "#586E28",
+    "#243101"
+   ],
+   "L": [
+    64.4,
+    43.3,
+    18.2
+   ],
+   "C": [
+    48.5,
+    40.6,
+    28.7
+   ],
+   "spec_dE": 28.2
+  },
+  "repolho": {
+   "nome": "Repolho",
+   "grupo": "Lavoura",
+   "tons": [
+    "#8DA242",
+    "#5D7330",
+    "#2A4313"
+   ],
+   "L": [
+    63.3,
+    45.4,
+    25.4
+   ],
+   "C": [
+    51.3,
+    39.1,
+    31.8
+   ],
+   "spec_dE": 11.4
+  },
+  "girassol": {
+   "nome": "Girassol (pétala)",
+   "grupo": "Lavoura",
+   "tons": [
+    "#D1A029",
+    "#C69D3A",
+    "#9A751E"
+   ],
+   "L": [
+    68.6,
+    66.8,
+    51.5
+   ],
+   "C": [
+    64.3,
+    55.5,
+    50.4
+   ],
+   "spec_dE": 20.7
+  },
+  "girassol_miolo": {
+   "nome": "Girassol (miolo)",
+   "grupo": "Lavoura",
+   "tons": [
+    "#5F3200",
+    "#391505"
+   ],
+   "L": [
+    25.8,
+    12.1
+   ],
+   "C": [
+    39.9,
+    23.3
+   ],
+   "spec_dE": 31.2
+  },
+  "parreira": {
+   "nome": "Parreira (folha)",
+   "grupo": "Lavoura",
+   "tons": [
+    "#769532",
+    "#3E671E",
+    "#1C3F0B"
+   ],
+   "L": [
+    57.6,
+    39.3,
+    23.1
+   ],
+   "C": [
+    53.7,
+    45.0,
+    35.4
+   ],
+   "spec_dE": null
+  },
+  "uva": {
+   "nome": "Uva",
+   "grupo": "Lavoura",
+   "tons": [
+    "#7D5E7A",
+    "#62425C"
+   ],
+   "L": [
+    43.9,
+    32.4
+   ],
+   "C": [
+    20.8,
+    21.2
+   ],
+   "spec_dE": 29.1
+  },
+  "feno": {
+   "nome": "Feno",
+   "grupo": "Lavoura",
+   "tons": [
+    "#F0C44D",
+    "#C29B3C",
+    "#91681C"
+   ],
+   "L": [
+    81.0,
+    65.9,
+    47.0
+   ],
+   "C": [
+    63.4,
+    53.6,
+    47.2
+   ],
+   "spec_dE": 12.8
+  },
+  "carroca": {
+   "nome": "Carroça vermelha",
+   "grupo": "Acento",
+   "tons": [
+    "#C7442E",
+    "#73180E",
+    "#56190C"
+   ],
+   "L": [
+    47.6,
+    24.7,
+    18.8
+   ],
+   "C": [
+    65.4,
+    49.2,
+    36.0
+   ],
+   "spec_dE": null
+  },
+  "boia": {
+   "nome": "Boia / bote",
+   "grupo": "Acento",
+   "tons": [
+    "#EA5441",
+    "#AF2C29",
+    "#822B32"
+   ],
+   "L": [
+    56.4,
+    39.7,
+    31.0
+   ],
+   "C": [
+    70.6,
+    62.3,
+    41.0
+   ],
+   "spec_dE": null
+  },
+  "espantalho": {
+   "nome": "Espantalho (camisa)",
+   "grupo": "Acento",
+   "tons": [
+    "#3E6382",
+    "#214663"
+   ],
+   "L": [
+    40.5,
+    28.4
+   ],
+   "C": [
+    21.7,
+    21.2
+   ],
+   "spec_dE": null
+  },
+  "vapor": {
+   "nome": "Vapor e espuma (luz máxima)",
+   "grupo": "Luz",
+   "tons": [
+    "#F0F6F6",
+    "#CFD8D1",
+    "#ABACA2"
+   ],
+   "L": [
+    96.4,
+    85.5,
+    70.0
+   ],
+   "C": [
+    2.1,
+    4.9,
+    5.5
+   ],
+   "spec_dE": 5.7
+  },
+  "hud": {
+   "nome": "Placa do HUD",
+   "grupo": "Interface",
+   "tons": [
+    "#9E7B59",
+    "#774B2C",
+    "#684428"
+   ],
+   "L": [
+    54.2,
+    36.2,
+    32.3
+   ],
+   "C": [
+    25.4,
+    30.1,
+    26.1
+   ],
+   "spec_dE": 17.4
+  },
+  "hud_texto": {
+   "nome": "Texto do HUD",
+   "grupo": "Interface",
+   "tons": [
+    "#FDDFC3"
+   ],
+   "L": [
+    90.6
+   ],
+   "C": [
+    18.6
+   ],
+   "spec_dE": 8.3
+  }
+ },
+ "sombras": [
+  {
+   "nome": "Grama",
+   "sol": "#7F9831",
+   "sombra": "#446129",
+   "ratio": 37,
+   "dL": -21,
+   "dh": 11,
+   "dC": -19
+  },
+  {
+   "nome": "Areia do pátio",
+   "sol": "#D9C885",
+   "sombra": "#938752",
+   "ratio": 42,
+   "dL": -24,
+   "dh": 1,
+   "dC": -6
+  },
+  {
+   "nome": "Água do açude",
+   "sol": "#418297",
+   "sombra": "#3D6F73",
+   "ratio": 70,
+   "dL": -7,
+   "dh": -25,
+   "dC": -5
+  },
+  {
+   "nome": "Estrada de terra",
+   "sol": "#D9AA67",
+   "sombra": "#AE8A4A",
+   "ratio": 62,
+   "dL": -13,
+   "dh": 4,
+   "dC": -2
+  }
+ ],
+ "valores": {
+  "L_percentis_1_5_25_50_75_95_99": [
+   8.4,
+   14.9,
+   32.1,
+   51.5,
+   63.5,
+   75.4,
+   86.8
+  ],
+  "C_percentis_5_25_50_75_95": [
+   5.5,
+   21.6,
+   31.7,
+   45.0,
+   59.2
+  ]
+ },
+ "temperatura_pct": {
+  "quente": 40.8,
+  "verde": 35.0,
+  "fria": 11.7,
+  "neutra": 12.5
+ }
+}

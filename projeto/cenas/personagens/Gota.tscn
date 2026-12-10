@@ -1,0 +1,10 @@
+[gd_scene format=3]
+
+[ext_resource type="Material" path="res://assets/materiais/mat_personagens_d8f1ff.tres" id="1_4orra"]
+[ext_resource type="ArrayMesh" path="res://assets/malhas/malha_esfera.res" id="2_vykgi"]
+
+[node name="Gota" type="MeshInstance3D" unique_id=1163997099]
+material_override = ExtResource("1_4orra")
+cast_shadow = 0
+mesh = ExtResource("2_vykgi")
+metadata/mat_uuid = "b38243ba-6594-4d96-8104-53668c95c7a4"

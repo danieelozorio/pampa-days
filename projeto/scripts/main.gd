@@ -1,0 +1,750 @@
+extends Node3D
+## Pampa Days: laço principal do sítio.
+## Jogador, câmera, colisão, relógio e ciclo de dia/noite, NPCs, animais,
+## o quadrado marcado na lavoura e os pequenos movimentos do cenário (água, fumaça, roupas no varal).
+
+const PITCH := deg_to_rad(50.0)
+const YAW := deg_to_rad(18.0)
+const DIST := 80.0
+const CY := cos(YAW)
+const SY := sin(YAW)
+## Conversão das intensidades do three.js para a energia de luz do Godot
+## (calibrada comparando capturas das duas versões).
+const K_LUZ := 0.046
+const K_AMB := 0.084
+
+@onready var mundo: Node3D = $Mundo
+@onready var cam: Camera3D = $Camera
+@onready var sol_luz: DirectionalLight3D = $Sol
+@onready var amb: WorldEnvironment = $Ambiente
+@onready var hud: CanvasLayer = $HUD
+
+var mapa: Dictionary
+var MW := 64
+var MH := 36
+var CW := 128
+var CH := 72
+var colisao := PackedByteArray()
+
+var rng := RandomNumberGenerator.new()
+var tm := 0.0
+var zoom_u := 1.0
+var clock_m := 8.0 * 60.0
+var dia := 1
+var alvo := Vector3.ZERO
+var sun_off := Vector3.ZERO
+
+var keys := {}
+var joy := {"on": false, "sx": 0.0, "sy": 0.0, "dx": 0.0, "dy": 0.0}
+
+# jogador
+var pl := {"x": 33.0, "z": 9.2, "f": -PI / 2, "mv": false}
+var jogador: Node3D
+var anim_jogador: AnimationPlayer
+var correndo := false
+
+# NPCs, animais e bichos soltos
+var npcs: Array = []
+var animais: Array = []
+var pingo: Node3D
+var pingo_s := {"x": 32.6, "z": 7.4, "f": 0.0, "casa": Vector2(31.8, 7.0)}
+var fumacas: Array = []
+var folhas: Array = []
+var borboletas: Array = []
+var roupas: Array = []
+var boia: Node3D
+var linha: Node3D
+# quadrado da lavoura na frente do Juca (grade de 1 m; um saco de semente cobre 3 × 3)
+var cursor: Node3D
+var quadrado_sel := Vector2i(-1, -1)
+
+# luzes da noite e materiais animados
+var mats_janela: Array = []
+var lampioes: Array = []
+var luz_casa: OmniLight3D
+var mat_arroio: StandardMaterial3D
+var predios: Array = []   # {x,z,w,d,h,mats:[]}
+var ceu: ProceduralSkyMaterial
+
+const SPEED := {"vaca": .5, "porco": .6, "ovelha": .5, "galinha": 1.0, "pinto": .9, "cavalo": .9}
+const CENAS_ANIMAIS := {"vaca": "Vaca", "porco": "Porco", "ovelha": "Ovelha", "galinha": "Galinha", "pinto": "Pintinho", "cavalo": "Cavalo"}
+const CENAS_NPC := {"vendedor": "SeuBento", "colhedor": "DonaCida", "tratador": "Tonho", "pescador": "SeuLauro", "mae": "DonaCida"}
+const FALAS := {
+	"mae": "A mãe do Juca. Cuida da horta como dá e fica feliz cada vez que vê um pedaço do sítio voltar a funcionar.",
+	"vendedor": "O Seu Bento cuida da banca de feira das 7h às 18h e vende o que você deixar com ele.",
+	"colhedor": "A Dona Cida colhe as frutas do pomar com a escada e enche as caixas.",
+	"tratador": "O Tonho trata as galinhas: abre a porteira cedo e joga milho para elas.",
+	"pescador": "O Seu Lauro pesca no trapiche quase todo dia. Diz que o lambari morde mais no fim da tarde."}
+
+func _ready() -> void:
+	rng.seed = 1987
+	_registrar_teclas()
+	mapa = JSON.parse_string(FileAccess.get_file_as_string("res://dados/mapa.json"))
+	MW = int(mapa.largura); MH = int(mapa.altura); CW = MW * 2; CH = MH * 2
+	colisao = mapa.colisao.to_ascii_buffer()
+	for i in colisao.size():
+		colisao[i] -= 48
+	var so: Array = mapa.sunoff
+	sun_off = Vector3(so[0], so[1], so[2])
+	pl.x = mapa.player.x; pl.z = mapa.player.z; pl.f = mapa.player.f
+	alvo = Vector3(pl.x, 0, pl.z)
+	_preparar_cenario()
+	_criar_personagens()
+	_criar_efeitos()
+	get_viewport().size_changed.connect(_ajustar_camera)
+	_ajustar_camera()
+	hud.iniciar(self)
+
+# ---------------------------------------------------------------- teclado
+func _registrar_teclas() -> void:
+	var mapa_teclas := {
+		"cima": [KEY_W, KEY_UP], "baixo": [KEY_S, KEY_DOWN], "esquerda": [KEY_A, KEY_LEFT], "direita": [KEY_D, KEY_RIGHT],
+		"correr": [KEY_SHIFT], "ver_area": [KEY_E, KEY_SPACE, KEY_ENTER], "mapa": [KEY_M], "hora": [KEY_H],
+		"fechar": [KEY_ESCAPE], "usar": [KEY_F], "aproximar": [KEY_EQUAL, KEY_PLUS, KEY_KP_ADD], "afastar": [KEY_MINUS, KEY_KP_SUBTRACT]}
+	for acao in mapa_teclas:
+		if not InputMap.has_action(acao):
+			InputMap.add_action(acao)
+			for k in mapa_teclas[acao]:
+				var ev := InputEventKey.new()
+				ev.physical_keycode = k
+				InputMap.action_add_event(acao, ev)
+
+func _unhandled_input(ev: InputEvent) -> void:
+	if ev.is_action_pressed("ver_area"):
+		hud.alternar_ficha()
+	elif ev.is_action_pressed("mapa"):
+		hud.alternar_mapa()
+	elif ev.is_action_pressed("hora"):
+		avancar_hora()
+	elif ev.is_action_pressed("usar"):
+		_usar_ferramenta()
+	elif ev.is_action_pressed("fechar"):
+		hud.fechar_ficha()
+		if hud.mapa_aberto:
+			hud.alternar_mapa()
+	elif ev.is_action_pressed("aproximar"):
+		set_zoom(zoom_u * 1.15)
+	elif ev.is_action_pressed("afastar"):
+		set_zoom(zoom_u / 1.15)
+	elif ev is InputEventMouseButton:
+		if ev.button_index == MOUSE_BUTTON_WHEEL_UP and ev.pressed:
+			set_zoom(zoom_u * 1.1)
+		elif ev.button_index == MOUSE_BUTTON_WHEEL_DOWN and ev.pressed:
+			set_zoom(zoom_u / 1.1)
+		elif ev.button_index == MOUSE_BUTTON_LEFT:
+			# arrastar na tela funciona como um joystick (toque ou mouse)
+			joy.on = ev.pressed
+			joy.sx = ev.position.x; joy.sy = ev.position.y; joy.dx = 0.0; joy.dy = 0.0
+	elif ev is InputEventMouseMotion and joy.on:
+		joy.dx = ev.position.x - joy.sx
+		joy.dy = ev.position.y - joy.sy
+
+func avancar_hora() -> void:
+	clock_m += 180.0
+
+func set_zoom(z: float) -> void:
+	zoom_u = clampf(z, 0.5, 2.4)
+	_ajustar_camera()
+
+func _ajustar_camera() -> void:
+	var s := get_viewport().get_visible_rect().size
+	if s.x / s.y < 1.2:
+		cam.keep_aspect = Camera3D.KEEP_HEIGHT
+		cam.size = 16.0 / zoom_u
+	else:
+		cam.keep_aspect = Camera3D.KEEP_WIDTH
+		cam.size = 26.0 / zoom_u
+
+func _meia_largura() -> float:
+	var s := get_viewport().get_visible_rect().size
+	return cam.size / 2 if cam.keep_aspect == Camera3D.KEEP_WIDTH else cam.size / 2 * s.x / s.y
+
+func _meia_altura() -> float:
+	var s := get_viewport().get_visible_rect().size
+	return cam.size / 2 if cam.keep_aspect == Camera3D.KEEP_HEIGHT else cam.size / 2 * s.y / s.x
+
+# ---------------------------------------------------------------- cenário
+func _preparar_cenario() -> void:
+	ceu = amb.environment.sky.sky_material
+	for i in 5:
+		var r := mundo.find_child("Roupa%d" % i, true, false)
+		if r:
+			roupas.append(r)
+	mat_arroio = (mundo.find_child("Arroio", true, false) as GeometryInstance3D).material_override
+	# ponte: as tábuas novas só aparecem depois do conserto
+	var conserto := mundo.find_child("Conserto", true, false)
+	if conserto:
+		conserto.visible = not _ponte_quebrada()
+	# prédios: cada um ganha materiais próprios para ficar transparente
+	for b in mapa.buildings:
+		predios.append({"x": b.x, "z": b.z, "w": b.w, "d": b.d, "h": b.h, "mats": [], "fade": 1.0})
+	var vistos := {}
+	# modelos do Blender (.glb): o nó raiz tem o meta "predio"; cada superfície
+	# ganha uma cópia própria do material para poder ficar transparente
+	for n in mundo.find_children("*", "Node3D", true, false):
+		if n is GeometryInstance3D or not n.has_meta("predio"):
+			continue
+		var p: Dictionary = predios[int(n.get_meta("predio"))]
+		for mi in n.find_children("*", "MeshInstance3D", true, false):
+			for i in (mi as MeshInstance3D).mesh.get_surface_count():
+				var nm: StandardMaterial3D = (mi as MeshInstance3D).mesh.surface_get_material(i).duplicate()
+				(mi as MeshInstance3D).set_surface_override_material(i, nm)
+				p.mats.append(nm)
+				if nm.get_meta("janela", false):
+					mats_janela.append(nm)
+	for mi in mundo.find_children("*", "MeshInstance3D", true, false):
+		if (mi as MeshInstance3D).material_override or not (mi as MeshInstance3D).mesh:
+			continue
+		for i in (mi as MeshInstance3D).mesh.get_surface_count():
+			var sm := (mi as MeshInstance3D).get_surface_override_material(i)
+			if sm == null:
+				sm = (mi as MeshInstance3D).mesh.surface_get_material(i)
+			if sm and sm.get_meta("janela", false) and not vistos.has(sm) and not mats_janela.has(sm):
+				vistos[sm] = true
+				mats_janela.append(sm)
+	for n in mundo.find_children("*", "GeometryInstance3D", true, false):
+		var gi := n as GeometryInstance3D
+		var m := gi.material_override as StandardMaterial3D
+		if gi.has_meta("predio"):
+			var p: Dictionary = predios[int(gi.get_meta("predio"))]
+			var nm: StandardMaterial3D = m.duplicate()
+			gi.material_override = nm
+			p.mats.append(nm)
+		elif m and m.get_meta("janela", false) and not vistos.has(m):
+			vistos[m] = true
+			mats_janela.append(m)
+	for l in mapa.lamps:
+		var o := OmniLight3D.new()
+		o.light_color = Color("#ffd36b"); o.omni_range = 7.0; o.omni_attenuation = 1.6; o.light_energy = 0.0
+		o.position = Vector3(l[0], l[1], l[2])
+		add_child(o)
+		lampioes.append(o)
+	luz_casa = OmniLight3D.new()
+	luz_casa.light_color = Color("#ffd36b"); luz_casa.omni_range = 9.0; luz_casa.omni_attenuation = 1.6
+	luz_casa.position = Vector3(26.5, 1.9, 9.4)
+	add_child(luz_casa)
+
+func _cena(nome: String) -> Node3D:
+	return (load("res://cenas/personagens/%s.tscn" % nome) as PackedScene).instantiate()
+
+func _criar_personagens() -> void:
+	jogador = _cena("Jogador")
+	add_child(jogador)
+	for n in mapa.npcs:
+		var o := _cena(CENAS_NPC[n.kind])
+		add_child(o)
+		npcs.append({"n": n.n, "kind": n.kind, "o": o, "x": n.x, "z": n.z, "f": n.f, "t": 0.0, "i": 0})
+	boia = _cena("Boia"); add_child(boia)
+	linha = _cena("LinhaDePesca"); add_child(linha)
+	boia.visible = false; linha.visible = false
+	var cores_galinha := ["#fbf7ee", "#b8612f", "#c97a3c"]
+	for a in mapa.animals:
+		var o := _cena(CENAS_ANIMAIS[a.type])
+		if a.type == "galinha":
+			_pintar(o, Color("#fbf7ee"), Color(cores_galinha[rng.randi() % 3]))
+		add_child(o)
+		o.rotation.y = a.face
+		animais.append({"o": o, "type": a.type, "b": a.b, "x": a.x, "z": a.z, "tx": 0.0, "tz": 0.0, "w": a.w, "ph": a.ph, "face": a.face, "isca": null, "pernas": _pernas(o), "anim": o.find_child("AnimationPlayer", true, false)})
+	pingo = _cena("Pingo"); add_child(pingo)
+
+## Troca uma cor do modelo (usado para variar a cor das galinhas).
+func _pintar(o: Node, de: Color, para: Color) -> void:
+	for n in o.find_children("*", "GeometryInstance3D", true, false):
+		var m := (n as GeometryInstance3D).material_override as StandardMaterial3D
+		if m and m.albedo_color.is_equal_approx(de):
+			var nm: StandardMaterial3D = m.duplicate()
+			nm.albedo_color = para
+			n.material_override = nm
+
+func _pernas(o: Node) -> Array:
+	var r := []
+	for i in 4:
+		var p := o.find_child("Pata%d" % i, true, false)
+		if p:
+			r.append(p)
+	return r
+
+func _criar_efeitos() -> void:
+	for i in 14:
+		var f := _cena("Fumaca")
+		var gi := f as GeometryInstance3D
+		gi.material_override = gi.material_override.duplicate()
+		add_child(f)
+		fumacas.append({"m": f, "l": float(i) / 14.0 * 4.0})
+	_criar_cursor()
+	var atlas: Texture2D = load("res://assets/texturas/leaf_atlas.png")
+	for l in mapa.leaves:
+		var sp := Sprite3D.new()
+		sp.texture = atlas
+		sp.region_enabled = true
+		var fw := atlas.get_width() / 4.0
+		sp.region_rect = Rect2(fw * int(l.idx), 0, fw, atlas.get_height())
+		sp.pixel_size = .24 / fw
+		sp.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		sp.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
+		sp.alpha_scissor_threshold = .2
+		sp.shaded = false
+		sp.modulate = Color("#" + l.color)
+		sp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(sp)
+		folhas.append({"sp": sp, "t": l.t, "src": l.src, "o": l.o})
+	var cores_b := ["#F07F21", "#fff8e8", "#E3C030", "#F07F21"]
+	for f in mapa.flies:
+		var b := _cena("Borboleta")
+		_pintar(b, Color("#F07F21"), Color(cores_b[rng.randi() % 4]))
+		add_child(b)
+		borboletas.append({"g": b, "w1": b.find_child("AsaE"), "w2": b.find_child("AsaD"), "x": f.x, "z": f.z, "o": f.o})
+
+# ---------------------------------------------------------------- colisão
+func cell_of(x: float, z: float) -> int:
+	return int(floor(z * 2)) * CW + int(floor(x * 2))
+
+func celula(x: float, z: float) -> int:
+	var i := int(floor(x * 2)); var j := int(floor(z * 2))
+	if i < 0 or j < 0 or i >= CW or j >= CH:
+		return 0
+	return colisao[j * CW + i]
+
+func hit(x: float, z: float) -> bool:
+	return x < .3 or z < .3 or x > MW - .3 or z > MH - .3 or celula(x, z) > 0
+
+func _ponte_quebrada() -> bool:
+	for b in mapa.bridges:
+		if b.get("quebrada", false):
+			return true
+	return false
+
+## Altura do piso das pontes (0 fora delas). Ponte quebrada não tem piso.
+func deck_y(x: float, z: float) -> float:
+	for b in mapa.bridges:
+		if b.get("quebrada", false):
+			continue
+		var dx: float = x - b.x
+		var dz: float = z - b.z
+		var s := dx * cos(b.a) + dz * sin(b.a)
+		var q := -dx * sin(b.a) + dz * cos(b.a)
+		if absf(s) < b.l / 2 and absf(q) < b.w / 2:
+			return (.32 if b.has("deck") else .12 + .38 * cos(s / b.l * PI)) + .05
+	return 0.0
+
+func _mover(dt: float) -> void:
+	if acao_t > 0:
+		pl.mv = false
+		return
+	var mx := Input.get_axis("esquerda", "direita")
+	var mz := Input.get_axis("cima", "baixo")
+	mx = signf(mx); mz = signf(mz)
+	var jl := Vector2(joy.dx, joy.dy).length()
+	if joy.on and jl > 10:
+		mx = joy.dx; mz = joy.dy
+	var L := Vector2(mx, mz).length()
+	pl.mv = L > 0
+	if L == 0:
+		return
+	if hud.ficha_aberta:
+		hud.fechar_ficha()
+	mx /= L; mz /= L
+	var ax := mx * CY + mz * SY
+	var az := -mx * SY + mz * CY
+	mx = ax; mz = az
+	correndo = Input.is_action_pressed("correr") or jl > 90
+	var sp := (6.0 if correndo else 3.6) * dt
+	var nx: float = pl.x + mx * sp
+	var nz: float = pl.z + mz * sp
+	if _livre(nx, pl.z):
+		pl.x = nx
+	if _livre(pl.x, nz):
+		pl.z = nz
+	pl.f = atan2(-mz, mx)
+
+func _livre(x: float, z: float) -> bool:
+	var r := .28
+	return not hit(x - r, z - r * .6) and not hit(x + r, z - r * .6) and not hit(x - r, z + r * .6) and not hit(x + r, z + r * .6)
+
+# ---------------------------------------------------------------- zonas
+## Área onde o jogador está: [nome, descrição, "no jogo"] ou vazio.
+func zona_em(x: float, z: float) -> Array:
+	var best: Array = []
+	var ba := 1e9
+	for q in mapa.zones:
+		var r: Array = q.ret
+		var m := .7
+		if x > r[0] - m and x < r[0] + r[2] + m and z > r[1] - m and z < r[1] + r[3] + m and r[2] * r[3] < ba:
+			ba = r[2] * r[3]
+			best = [q.nome, q.descricao, q.no_jogo]
+	for n in npcs:
+		if n.o.visible and Vector2(n.x - x, n.z - z).length() < 1.6:
+			return [n.n, FALAS[n.kind], "Conversar e fazer amizade"]
+	if Vector2(pingo_s.x - x, pingo_s.z - z).length() < 1.2:
+		return ["Pingo", "O Pingo, cachorro da família, já velhinho. Vai atrás do Juca por perto da casa.", "Fazer carinho no Pingo"]
+	if best.is_empty():
+		for dd in [Vector2(0, .7), Vector2(.7, 0), Vector2(-.7, 0), Vector2(0, -.7)]:
+			if celula(x + dd.x, z + dd.y) == 2:
+				return ["Arroio", "O arroio corta a lavoura no meio. Com a ponte quebrada, o lado de lá fica fora de alcance.", "Juntar pedrinhas na beira"]
+	return best
+
+# ---------------------------------------------------------------- dia e noite
+func _luz_do_dia(h: float) -> void:
+	var K: Array = mapa.keys
+	var i := 0
+	while i < K.size() - 2 and K[i + 1][0] <= h:
+		i += 1
+	var a: Array = K[i]
+	var b: Array = K[i + 1]
+	var t := clampf((h - a[0]) / maxf(b[0] - a[0], 0.0001), 0, 1)
+	sol_luz.light_color = Color("#" + a[1]).lerp(Color("#" + b[1]), t)
+	sol_luz.light_energy = lerpf(a[2], b[2], t) * K_LUZ
+	var c_ceu := Color("#" + a[3]).lerp(Color("#" + b[3]), t)
+	var c_chao := Color("#" + a[4]).lerp(Color("#" + b[4]), t)
+	ceu.sky_top_color = c_ceu; ceu.sky_horizon_color = c_ceu
+	ceu.ground_bottom_color = c_chao; ceu.ground_horizon_color = c_chao
+	amb.environment.ambient_light_energy = lerpf(a[5], b[5], t) * K_AMB
+	var noite := 1.0 if (h < 5.8 or h > 19.2) else ((6.8 - h) if h < 6.8 else ((h - 18.4) / .8 if h > 18.4 else 0.0))
+	var n := minf(1.0, noite)
+	for m in mats_janela:
+		m.emission_energy_multiplier = n * 1.6
+	for l in lampioes:
+		l.light_energy = n * 6.0 * K_LUZ
+		l.visible = n > 0
+	luz_casa.light_energy = n * 5.0 * K_LUZ
+	luz_casa.visible = n > 0
+	var env := amb.environment
+	env.background_color = Color("#3f571a").lerp(Color("#141c2e"), n * .8)
+	env.fog_light_color = Color("#cfe6ff").lerp(Color("#1B2A4A"), n)
+
+# ---------------------------------------------------------------- laço
+func _process(delta: float) -> void:
+	var dt := minf(.05, delta)
+	tm += dt
+	var hora := fmod(clock_m / 60.0, 24.0)
+	clock_m += dt * (3.0 if (hora >= 21 or hora < 5) else 1.0)
+	if clock_m >= 1440:
+		clock_m -= 1440; dia += 1
+	if not hud.mapa_aberto:
+		_mover(dt)
+		_animais(dt)
+		_npcs(dt, fmod(clock_m / 60.0, 24.0))
+	_luz_do_dia(fmod(clock_m / 60.0, 24.0))
+	jogador.position = Vector3(pl.x, deck_y(pl.x, pl.z), pl.z)
+	jogador.rotation.y += _ang(pl.f - jogador.rotation.y) * minf(1, dt * 12)
+	if acao_t > 0:
+		acao_t -= dt
+		if acao_t <= 0:
+			for n in mao_ferr:
+				mao_ferr[n].visible = false
+	_animar_jogador(pl.mv, correndo)
+	_cachorro(dt)
+	# água: a textura corre pelo uv1_offset (v invertido)
+	mat_arroio.uv1_offset.y = 1.0 + tm * .125
+	for i in roupas.size():
+		roupas[i].rotation.x = sin(tm * 2 + i) * .18
+	for i in fumacas.size():
+		var s: Dictionary = fumacas[i]
+		s.l += dt
+		if s.l > 4:
+			s.l -= 4
+		var t: float = s.l / 4
+		s.m.position = Vector3(28.4 + t * 1.2 + sin(tm + i) * .1, 5.0 + t * 3, 5.4 - t * .6)
+		s.m.scale = Vector3.ONE * (.3 + t * .8)
+		(s.m.material_override as StandardMaterial3D).albedo_color.a = .55 * (1 - t)
+	var spots: Array = mapa.leafSpots
+	for l in folhas:
+		l.t += dt
+		if l.t > 9:
+			l.t = 0.0; l.src = spots[rng.randi() % spots.size()]; l.o = rng.randf() * 6
+		var q: float = l.t / 9
+		l.sp.position = Vector3(l.src[0] + sin(l.t * 1.4 + l.o) * .5 + q * 1.6, .05 + 3.3 * (1 - q) * (1 - q * .15), l.src[1] + .3 + q * .5)
+		l.sp.modulate.a = (1 - q) / .15 if q > .85 else minf(1, l.t * 2)
+	for f in borboletas:
+		var x: float = f.x + sin(tm * .5 + f.o) * 2
+		var z: float = f.z + sin(tm * .8 + f.o * 2) * 1.2
+		f.g.position = Vector3(x, .8 + sin(tm * 1.7 + f.o) * .3, z)
+		f.g.rotation.y = cos(tm * .5 + f.o)
+		var w := sin(tm * 18 + f.o) * .9
+		f.w1.rotation.x = w; f.w2.rotation.x = -w
+	_atualizar_cursor()
+	hud.atualizar(zona_em(pl.x, pl.z))
+	# câmera e sol seguem o jogador
+	alvo.x += (pl.x - alvo.x) * minf(1, dt * 6)
+	alvo.z += (pl.z - alvo.z) * minf(1, dt * 6)
+	var hw := _meia_largura()
+	var hd := _meia_altura() / sin(PITCH)
+	alvo.x = MW / 2.0 if hw * 2 >= MW else clampf(alvo.x, hw, MW - hw)
+	alvo.z = MH / 2.0 if hd * 2 >= MH else clampf(alvo.z, hd - 2, MH - hd)
+	cam.position = alvo + Vector3(SY * cos(PITCH) * DIST, sin(PITCH) * DIST, CY * cos(PITCH) * DIST)
+	cam.look_at(alvo)
+	sol_luz.look_at_from_position(alvo + sun_off, alvo)
+	_transparencia_predios()
+
+func _ang(d: float) -> float:
+	return fmod(d + PI * 3, PI * 2) - PI
+
+## Juca: animações feitas no Blender (parado, andar, correr)
+func _animar_jogador(mv: bool, corre: bool) -> void:
+	if anim_jogador == null:
+		anim_jogador = jogador.find_child("AnimationPlayer", true, false)
+		if anim_jogador == null:
+			return
+		_preparar_ferramentas()
+	if acao_t > 0:
+		return
+	var nome := ("correr" if corre else "andar") if mv else "parado"
+	if anim_jogador.current_animation != nome:
+		anim_jogador.play(nome, 0.15)
+
+func _andar(o: Node3D, mv: bool, sp: float = 10.0) -> void:
+	var s := sin(tm * sp) if mv else 0.0
+	o.get_node("PernaE").rotation.z = s * .6
+	o.get_node("PernaD").rotation.z = -s * .6
+	o.get_node("BracoE").rotation.z = -s * .5
+	o.get_node("BracoD").rotation.z = s * .5
+
+func _cachorro(dt: float) -> void:
+	var casa: Vector2 = pingo_s.casa
+	var dp := Vector2(pl.x - casa.x, pl.z - casa.y).length()
+	var dd := Vector2(pl.x - pingo_s.x, pl.z - pingo_s.z).length()
+	var tem := false
+	var tx := 0.0
+	var tz := 0.0
+	if dp < 7 and dd > 1.3:
+		tx = pl.x - 1; tz = pl.z + .4; tem = true
+	elif dp >= 7:
+		tx = casa.x + 1; tz = casa.y + .6; tem = true
+	var mv := false
+	if tem:
+		var dx: float = tx - pingo_s.x
+		var dz: float = tz - pingo_s.z
+		var d := Vector2(dx, dz).length()
+		if d > .15:
+			var s := minf(d, 4 * dt)
+			var nx: float = pingo_s.x + dx / d * s
+			var nz: float = pingo_s.z + dz / d * s
+			if not hit(nx, nz):
+				pingo_s.x = nx; pingo_s.z = nz
+			pingo_s.f = atan2(-dz, dx)
+			mv = true
+	pingo.position = Vector3(pingo_s.x, deck_y(pingo_s.x, pingo_s.z), pingo_s.z)
+	pingo.rotation.y = pingo_s.f
+	var pernas := _pernas(pingo)
+	for i in pernas.size():
+		pernas[i].rotation.z = sin(tm * 14 + i * PI) * .5 if mv else 0.0
+	pingo.get_node("Rabo").rotation.x = sin(tm * (16 if mv else 8)) * .5
+
+func _animais(dt: float) -> void:
+	for a in animais:
+		var moving := false
+		var b: Array = a.b
+		if a.w > 0:
+			a.w -= dt
+			if a.w <= 0:
+				a.tx = rng.randf_range(b[0] + .8, b[2] - .8)
+				a.tz = rng.randf_range(b[1] + .8, b[3] - .6)
+				if a.isca != null and rng.randf() < .7:
+					a.tx = a.isca[0] + rng.randf_range(-1, 1)
+					a.tz = a.isca[1] + rng.randf_range(-.8, .2)
+		else:
+			var dx: float = a.tx - a.x
+			var dz: float = a.tz - a.z
+			var d := Vector2(dx, dz).length()
+			if d < .08:
+				a.w = rng.randf_range(1, 6 if a.type == "vaca" else 3)
+			else:
+				var s := minf(d, SPEED[a.type] * dt)
+				a.x += dx / d * s; a.z += dz / d * s
+				a.face = atan2(-dz, dx)
+				moving = true
+		var o: Node3D = a.o
+		o.position = Vector3(a.x, 0, a.z)
+		o.rotation.y += _ang(a.face - o.rotation.y) * minf(1, dt * 6)
+		for i in a.pernas.size():
+			a.pernas[i].rotation.z = sin(tm * 10 + i * PI) * .4 if moving else 0.0
+		if a.anim != null:
+			# bicho com esqueleto (cavalo): anda, fica parado ou pasta
+			var nome_a := "andar" if moving else ("pastar" if sin(tm * .25 + a.ph) > 0 else "parado")
+			if a.anim.current_animation != nome_a:
+				a.anim.play(nome_a, 0.3)
+		if not moving and (a.type == "galinha" or a.type == "pinto"):
+			o.rotation.z = maxf(0, sin(tm * 3 + a.ph)) * -.3
+
+func _passo(n: Dictionary, tx: float, tz: float, dt: float, sp: float) -> bool:
+	var dx: float = tx - n.x
+	var dz: float = tz - n.z
+	var d := Vector2(dx, dz).length()
+	if d < .05:
+		return true
+	var s := minf(d, sp * dt)
+	n.x += dx / d * s; n.z += dz / d * s
+	n.f = atan2(-dz, dx)
+	return false
+
+func _npcs(dt: float, hora: float) -> void:
+	var paradas: Array = mapa.orchardStops
+	for n in npcs:
+		var mv := false
+		var trabalho := hora >= 7 and hora < 18.5
+		var o: Node3D = n.o
+		match n.kind:
+			"mae":
+				# de dia na horta, de noite dentro de casa
+				o.visible = hora >= 6.5 and hora < 19
+				n.f = PI / 2
+				o.get_node("BracoD").rotation.x = sin(tm * 1.6) * .25 - .6
+			"vendedor":
+				o.visible = trabalho
+				n.f = PI + sin(tm * .5) * .5
+				o.get_node("BracoD").rotation.x = maxf(0, sin(tm * 2)) * -.8
+			"colhedor":
+				o.visible = trabalho
+				if n.t > 0:
+					n.t -= dt
+					var r := sin(tm * 4) * .4 - 1.2
+					o.get_node("BracoE").rotation.x = r; o.get_node("BracoD").rotation.x = r
+				else:
+					var s: Array = paradas[n.i]
+					mv = true
+					o.get_node("BracoE").rotation.x = 0; o.get_node("BracoD").rotation.x = 0
+					if _passo(n, s[0], s[1], dt, 1.4):
+						n.t = rng.randf_range(6, 10)
+						n.i = (n.i + 1 + rng.randi() % 2) % paradas.size()
+						n.f = PI / 2
+			"tratador":
+				o.visible = trabalho
+				var tx := 55.0 + (int(floor(tm / 9)) % 3) * 2.0
+				mv = not _passo(n, tx, 21.1, dt, 1.2)
+				if not mv:
+					n.f = PI / 2
+					o.get_node("BracoD").rotation.x = -1.4 if sin(tm * 5) > 0 else 0.0
+				for a in animais:
+					if a.type == "galinha" or a.type == "pinto":
+						a.isca = null if mv else [n.x, 20.0]
+			"pescador":
+				o.visible = hora >= 6 and hora < 20
+				var cyc := fmod(tm, 20.0)
+				var by := .05 + sin(tm * 3) * .03 - (.08 if cyc > 18 else 0.0)
+				boia.position = Vector3(n.x - 2.3, by, n.z + .2)
+				boia.visible = o.visible
+				var topo := Vector3(n.x - 1.25, 2.1, n.z)
+				var dir := boia.position - topo
+				var q := Quaternion(Vector3.UP, dir.normalized())
+				linha.transform = Transform3D(Basis(q) * Basis.from_scale(Vector3(.012, dir.length(), .012)), (topo + boia.position) / 2)
+				linha.visible = o.visible
+		_andar(o, mv)
+		o.position = Vector3(n.x, .2 if n.kind == "pescador" else deck_y(n.x, n.z), n.z)
+		o.rotation.y = n.f
+
+func _transparencia_predios() -> void:
+	for b in predios:
+		var cx: float = b.x + b.w / 2
+		var cz: float = b.z + b.d / 2
+		var rx: float = (pl.x - cx) * CY - (pl.z - cz) * SY
+		var rz: float = (pl.x - cx) * SY + (pl.z - cz) * CY
+		var hw: float = (b.w * CY + b.d * SY) / 2
+		var top: float = -b.d / 2 - b.h * .84
+		var atras: bool = absf(rx) < hw + .6 and rz < -b.d / 2 + .6 and rz > top + .3
+		var f := .35 if atras else 1.0
+		if f != b.fade:
+			b.fade = f
+			for m in b.mats:
+				m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA if f < 1 else BaseMaterial3D.TRANSPARENCY_DISABLED
+				m.albedo_color.a = f
+
+# ---------------------------------------------------------------- grade da lavoura
+## Contorno de 1 × 1 m que marca o quadrado na frente do Juca.
+func _criar_cursor() -> void:
+	cursor = Node3D.new()
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.albedo_color = Color("#fbefd5")
+	for i in 4:
+		var b := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = Vector3(1.0, .03, .07) if i < 2 else Vector3(.07, .03, 1.0)
+		b.mesh = bm
+		b.material_override = m
+		b.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		b.position = [Vector3(0, 0, -.465), Vector3(0, 0, .465), Vector3(-.465, 0, 0), Vector3(.465, 0, 0)][i]
+		cursor.add_child(b)
+	cursor.visible = false
+	add_child(cursor)
+
+## Lavoura (não bloqueada) que contém o ponto, ou vazio.
+func lavoura_em(x: float, z: float) -> Dictionary:
+	for l in mapa.get("lavouras", []):
+		var r: Array = l.r
+		if not l.bloqueada and x >= r[0] and x < r[0] + r[2] and z >= r[1] and z < r[1] + r[3]:
+			return l
+	return {}
+
+func _atualizar_cursor() -> void:
+	var fx := cos(float(pl.f))
+	var fz := -sin(float(pl.f))
+	var q := Vector2i(int(floor(pl.x + fx * .85)), int(floor(pl.z + fz * .85)))
+	if lavoura_em(q.x + .5, q.y + .5).is_empty():
+		quadrado_sel = Vector2i(-1, -1)
+		cursor.visible = false
+		return
+	quadrado_sel = q
+	cursor.visible = true
+	cursor.position = Vector3(q.x + .5, .05, q.y + .5)
+	cursor.scale = Vector3.ONE * (1.0 + sin(tm * 5) * .03)
+
+# ---------------------------------------------------------------- ferramentas
+## Ferramentas na mão do Juca (KayKit RPG Tools Bits, CC0; blender/scripts/ferramentas.py).
+## Ficam presas no osso handslot.r e só aparecem durante a ação (tecla F).
+const FERRAMENTAS_GLB := "res://assets/modelos/ferramentas/ferramentas.glb"
+var mao_ferr := {}
+var acao_t := 0.0
+
+func _preparar_ferramentas() -> void:
+	var esq := jogador.find_children("*", "Skeleton3D", true, false)
+	if esq.is_empty():
+		return
+	var mao := BoneAttachment3D.new()
+	mao.name = "MaoDireita"
+	mao.bone_name = "handslot.r"
+	esq[0].add_child(mao)
+	var kit := (load(FERRAMENTAS_GLB) as PackedScene).instantiate()
+	for mi in kit.find_children("*", "MeshInstance3D", true, false):
+		var t: Transform3D = (mi as Node3D).global_transform if mi.is_inside_tree() else (mi as Node3D).transform
+		mi.get_parent().remove_child(mi)
+		mao.add_child(mi)
+		# O Godot mantém os eixos locais do osso como no Blender, mas a malha vem
+		# convertida para Y para cima: o cabo (Y do glTF) tem que ir no Z do osso.
+		(mi as Node3D).transform = Transform3D(Basis(Vector3.RIGHT, PI / 2), Vector3.ZERO) * t
+		mi.visible = false
+		mao_ferr[String(mi.name)] = mi
+	kit.free()
+
+## Escolhe a ferramenta pela situação na frente do Juca e toca a animação.
+## (Só o gesto por enquanto: tirar toco, quebrar pedra e consertar entram com o ciclo da roça.)
+func _usar_ferramenta() -> void:
+	if acao_t > 0 or anim_jogador == null or mao_ferr.is_empty():
+		return
+	var fx := cos(float(pl.f))
+	var fz := -sin(float(pl.f))
+	var px: float = pl.x + fx * .9
+	var pz: float = pl.z + fz * .9
+	var escolha := ["cavando", "Pa"]
+	var perto := 1.3
+	for o in mapa.get("obstaculos", []):
+		var d := Vector2(float(o[1]) - px, float(o[2]) - pz).length()
+		if d < perto:
+			perto = d
+			escolha = ["golpe", "Machado" if o[0] == "toco" else "Picareta"]
+	if perto >= 1.3:
+		var l := lavoura_em(px, pz)
+		if not l.is_empty():
+			escolha = ["regar", "Balde"] if l.get("arado", false) else ["cavando", "Pa"]
+		else:
+			var zn := zona_em(pl.x, pl.z)
+			if not zn.is_empty() and str(zn[0]) == "Ponte quebrada":
+				escolha = ["serrar", "Serrote"]
+			elif not zn.is_empty() and str(zn[2]).begins_with("Consertar"):
+				escolha = ["martelar", "Martelo"]
+	if not anim_jogador.has_animation(escolha[0]):
+		return
+	for n in mao_ferr:
+		mao_ferr[n].visible = n == escolha[1]
+	var a := anim_jogador.get_animation(escolha[0])
+	acao_t = a.length if a.loop_mode == Animation.LOOP_NONE else a.length * maxf(1.0, ceil(1.8 / a.length))
+	anim_jogador.play(escolha[0], 0.15)

@@ -1,0 +1,46 @@
+[gd_scene format=3]
+
+[ext_resource type="Material" path="res://assets/materiais/mat_personagens_f7d64a.tres" id="1_qruan"]
+[ext_resource type="ArrayMesh" path="res://assets/malhas/malha_esfera.res" id="2_q4tey"]
+[ext_resource type="Material" path="res://assets/materiais/mat_personagens_f2a93b.tres" id="3_p8w6y"]
+[ext_resource type="ArrayMesh" path="res://assets/malhas/malha_cone.res" id="4_h1ckl"]
+[ext_resource type="Material" path="res://assets/materiais/mat_personagens_pata0.tres" id="5_7vx40"]
+[ext_resource type="ArrayMesh" path="res://assets/malhas/malha_paredes.res" id="6_gogk1"]
+
+[node name="Pintinho" type="Node3D" unique_id=1048237238]
+
+[node name="Peca" type="MeshInstance3D" parent="." unique_id=1681156880]
+transform = Transform3D(0.231, 0, 0, 0, 0.198, 0, 0, 0, 0.176, 0, 0.154, 0)
+material_override = ExtResource("1_qruan")
+mesh = ExtResource("2_q4tey")
+metadata/mat_uuid = "b708b3fd-035c-45e3-9738-c5c17f68aed8"
+
+[node name="Peca2" type="MeshInstance3D" parent="." unique_id=1263162276]
+transform = Transform3D(0.11, 0, 0, 0, 0.121, 0, 0, 0, 0.11, 0.099, 0.264, 0)
+material_override = ExtResource("1_qruan")
+mesh = ExtResource("2_q4tey")
+metadata/mat_uuid = "b708b3fd-035c-45e3-9738-c5c17f68aed8"
+
+[node name="Peca3" type="MeshInstance3D" parent="." unique_id=701771377]
+transform = Transform3D(7.327472e-18, 0.055, 0, -0.033, 1.2212453e-17, 0, 0, 0, 0.033, 0.165, 0.264, 0)
+material_override = ExtResource("3_p8w6y")
+mesh = ExtResource("4_h1ckl")
+metadata/mat_uuid = "a34901f8-8418-4972-8938-344c5d820c18"
+
+[node name="Peca4" type="MeshInstance3D" parent="." unique_id=1950501664]
+transform = Transform3D(0.051282823, -0.10770745, 0, 0.06462447, 0.08547137, 0, 0, 0, 0.0825, -0.132, 0.209, 0)
+material_override = ExtResource("1_qruan")
+mesh = ExtResource("4_h1ckl")
+metadata/mat_uuid = "b708b3fd-035c-45e3-9738-c5c17f68aed8"
+
+[node name="Pata0" type="MeshInstance3D" parent="." unique_id=244124707]
+transform = Transform3D(0.03, 0, 0, 0, 0.066, 0, 0, 0, 0.03, 0, 0.033, 0.05)
+material_override = ExtResource("5_7vx40")
+mesh = ExtResource("6_gogk1")
+metadata/mat_uuid = "6018cbf1-9554-49ed-b83d-4cc62fbbef0b"
+
+[node name="Pata1" type="MeshInstance3D" parent="." unique_id=1270556076]
+transform = Transform3D(0.03, 0, 0, 0, 0.066, 0, 0, 0, 0.03, 0, 0.033, -0.05)
+material_override = ExtResource("5_7vx40")
+mesh = ExtResource("6_gogk1")
+metadata/mat_uuid = "6018cbf1-9554-49ed-b83d-4cc62fbbef0b"

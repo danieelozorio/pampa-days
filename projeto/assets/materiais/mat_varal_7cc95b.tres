@@ -1,0 +1,13 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/texturas/pintura.png" id="1_ehaxr"]
+
+[resource]
+resource_name = "mat_varal_7cc95b"
+albedo_color = Color(0.4862745, 0.7882353, 0.35686275, 1)
+albedo_texture = ExtResource("1_ehaxr")
+roughness = 0.9
+emission_enabled = true
+uv1_scale = Vector3(1, -1, 1)
+uv1_offset = Vector3(0, 1, 0)
+metadata/janela = false

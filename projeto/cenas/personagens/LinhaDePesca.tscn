@@ -1,0 +1,10 @@
+[gd_scene format=3]
+
+[ext_resource type="Material" path="res://assets/materiais/mat_personagens_eeeeee.tres" id="1_jhj5h"]
+[ext_resource type="ArrayMesh" path="res://assets/malhas/malha_catavento.res" id="2_ql8ql"]
+
+[node name="LinhaDePesca" type="MeshInstance3D" unique_id=1089819330]
+material_override = ExtResource("1_jhj5h")
+cast_shadow = 0
+mesh = ExtResource("2_ql8ql")
+metadata/mat_uuid = "9371246c-ed98-475e-b157-69acac1268ff"

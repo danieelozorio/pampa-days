@@ -1,0 +1,111 @@
+// Chão do sítio: grama com manchas grandes de cor, trilhas de terra com borda
+// irregular, terra batida sob as estruturas, lavouras e barranco do arroio.
+// A máscara (terreno_mascara.png) sai do mesmo layout que gera a colisão e a
+// grade de plantio (sitio/gerar.py), então o desenho nunca desalinha do jogo.
+//   R = trilhas (0,5 na borda, sobe até o centro)  G = 1 canteiro arado, 0,5 lavoura com mato
+//   B = desgaste / terra batida                    A = barranco do arroio
+// Cores: prancha de tons do conceito (pampa-days/arte/paleta-conceito.json).
+shader_type spatial;
+render_mode diffuse_lambert, specular_schlick_ggx;
+
+uniform sampler2D mascara : filter_linear, repeat_disable;
+uniform sampler2D ruido : filter_linear_mipmap, repeat_enable;
+uniform vec2 tamanho = vec2(56.0, 50.0);
+uniform float estrada_z = 14.5;      // a estrada principal corre de oeste a leste nesta linha
+uniform float relevo = 0.55;
+
+// grama
+uniform vec3 grama_quente : source_color = vec3(0.588, 0.686, 0.243);   // #96AF3E
+uniform vec3 grama : source_color = vec3(0.498, 0.596, 0.192);          // #7F9831
+uniform vec3 grama_fechada : source_color = vec3(0.388, 0.482, 0.173);  // #637B2C
+// terra
+uniform vec3 terra_centro : source_color = vec3(0.820, 0.690, 0.478);   // #D1B07A
+uniform vec3 terra_borda : source_color = vec3(0.682, 0.541, 0.290);    // #AE8A4A
+uniform vec3 terra_umida : source_color = vec3(0.494, 0.365, 0.227);    // #7E5D3A
+uniform vec3 batida : source_color = vec3(0.718, 0.659, 0.427);         // #B7A86D
+uniform vec3 solo : source_color = vec3(0.424, 0.255, 0.153);           // #6C4127
+uniform vec3 solo_sulco : source_color = vec3(0.255, 0.118, 0.043);     // #411E0B
+uniform vec3 mato : source_color = vec3(0.431, 0.478, 0.173);           // #6E7A2C
+uniform vec3 barranco : source_color = vec3(0.651, 0.486, 0.282);       // #A67C48
+
+varying vec3 wpos;
+
+void vertex() {
+	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+}
+
+float altura(vec2 p) {
+	return texture(ruido, p / 2.6).b * 0.6 + texture(ruido, p / 0.9).a * 0.4;
+}
+
+void fragment() {
+	vec2 p = wpos.xz;
+	vec4 m = texture(mascara, p / tamanho);
+	float n_grande = texture(ruido, p / 46.0).r;
+	float n_medio = texture(ruido, p / 11.0).g;
+	float n_fino = texture(ruido, p / 2.6).b;
+	float n_grao = texture(ruido, p / 0.9).a;
+
+	// ---- grama: manchas grandes quentes e fechadas, mais um grão miúdo
+	float manchas = smoothstep(0.25, 0.75, n_grande * 0.6 + n_medio * 0.4);
+	vec3 cor = mix(grama_fechada * 0.92, grama, smoothstep(0.0, 0.55, manchas));
+	cor = mix(cor, grama_quente, smoothstep(0.6, 1.0, manchas) * 0.85);
+	cor *= 0.9 + 0.16 * n_fino;
+	cor *= 0.96 + 0.08 * step(0.72, n_grao);
+
+	// ---- terra batida (pátios, currais, porteiras, pé das cercas): em retalhos
+	float des = m.b + (n_medio - 0.5) * 0.45 + (n_grao - 0.5) * 0.18;
+	float d_mix = smoothstep(0.32, 0.55, des);
+	vec3 c_batida = mix(terra_borda, batida, n_fino * 0.7) * (0.88 + 0.12 * n_grao);
+	float retalho = smoothstep(0.3, 0.6, n_fino * 0.7 + n_grao * 0.3 + m.b * 0.35);
+	cor = mix(cor, c_batida, d_mix * mix(0.35, 0.8, retalho));
+
+	// ---- barranco do arroio (a água cobre o leito)
+	float ba = smoothstep(0.15, 0.45, m.a + (n_fino - 0.5) * 0.3);
+	cor = mix(cor, mix(barranco, terra_umida, smoothstep(0.55, 0.9, m.a)), ba);
+
+	// ---- trilhas: borda roída pelo ruído, borda úmida e centro claro
+	float t = m.r + (n_fino - 0.5) * 0.2 + (n_medio - 0.5) * 0.12 + (n_grao - 0.5) * 0.09;
+	float trilha = smoothstep(0.47, 0.525, t);
+	float centro = smoothstep(0.52, 0.8, t);
+	vec3 c_terra = mix(terra_borda, terra_centro, centro);
+	c_terra = mix(terra_umida, c_terra, smoothstep(0.49, 0.56, t) * 0.75 + 0.25);
+	c_terra *= 0.93 + 0.12 * n_fino;
+	// pedrisco claro e escuro
+	c_terra = mix(c_terra, terra_centro * 1.08, step(0.86, n_grao) * 0.5);
+	c_terra = mix(c_terra, terra_umida, step(n_grao, 0.1) * 0.35);
+	// estrada principal: dois trilhos de roda gastos e um filete de grama rala no meio
+	float dz = abs(p.y - estrada_z);
+	float na_estrada = step(0.8, m.r) * step(dz, 0.85);
+	float trilho = 1.0 - smoothstep(0.08, 0.17, abs(dz - 0.42));
+	c_terra = mix(c_terra, terra_borda * (0.9 + 0.1 * n_grao), trilho * na_estrada * 0.8);
+	float filete = (1.0 - smoothstep(0.05, 0.22, dz + (n_fino - 0.5) * 0.16)) * na_estrada;
+	float falhas = smoothstep(0.42, 0.7, n_medio * 0.5 + n_fino * 0.5);
+	c_terra = mix(c_terra, mix(grama_fechada, grama, n_grao), filete * falhas * 0.55);
+	cor = mix(cor, c_terra, trilha);
+
+	// ---- lavouras: mato (0,5) e canteiro arado (1). Bordas retas = grade de 1 m.
+	float lav = step(0.25, m.g);
+	float arado = step(0.75, m.g);
+	vec3 c_mato = mix(mato, grama_fechada, n_medio) * (0.92 + 0.14 * n_fino);
+	c_mato = mix(c_mato, terra_umida, smoothstep(0.62, 0.8, n_fino) * 0.45);
+	float sulco = 0.5 + 0.5 * sin(p.y * 6.2832 * 2.0);
+	vec3 c_solo = mix(solo_sulco, solo, smoothstep(0.15, 0.75, sulco)) * (0.93 + 0.12 * n_grao);
+	vec3 c_lav = mix(c_mato, c_solo, arado);
+	cor = mix(cor, c_lav, lav);
+
+	ALBEDO = cor;
+	ROUGHNESS = 0.97;
+	SPECULAR = 0.25;
+
+	// ---- micro-relevo: normal a partir do ruído (mais forte na terra e no sulco)
+	float e = 0.06;
+	float h0 = altura(p);
+	float hx = altura(p + vec2(e, 0.0));
+	float hz = altura(p + vec2(0.0, e));
+	float k = relevo * (0.35 + 0.65 * max(trilha, max(d_mix, ba)));
+	vec3 nm = normalize(vec3(-(hx - h0) / e * k * 0.08, -(hz - h0) / e * k * 0.08, 1.0));
+	nm.y -= arado * lav * cos(p.y * 6.2832 * 2.0) * 0.35;
+	NORMAL_MAP = normalize(nm) * 0.5 + 0.5;
+	NORMAL_MAP_DEPTH = 1.0;
+}

@@ -1,0 +1,9 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[resource]
+resource_name = "mat_agua_arroiocorrenteza"
+transparency = 1
+albedo_color = Color(0.34117648, 0.58431375, 0.6627451, 0.5)
+roughness = 0.3
+emission_enabled = true
+metadata/janela = false

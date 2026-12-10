@@ -1,0 +1,10 @@
+[gd_scene format=3]
+
+[ext_resource type="Material" path="res://assets/materiais/mat_varal_e3402f.tres" id="1_35k7e"]
+[ext_resource type="ArrayMesh" path="res://assets/malhas/malha_esfera.res" id="2_wjhkv"]
+
+[node name="Boia" type="MeshInstance3D" unique_id=1930538622]
+material_override = ExtResource("1_35k7e")
+cast_shadow = 0
+mesh = ExtResource("2_wjhkv")
+metadata/mat_uuid = "3784d973-e9e9-4e6e-8ec9-c7d4db97dc5c"

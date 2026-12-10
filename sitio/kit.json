@@ -1,0 +1,904 @@
+{
+ "Margens/cilindro": [
+  {
+   "malha": "res://assets/malhas/malha_catavento.res",
+   "mat": "res://assets/materiais/mat_margens_cyl_paint.tres",
+   "cor": true,
+   "sombra": false,
+   "esc": 0.7,
+   "y": null
+  }
+ ],
+ "Margens/esfera": [
+  {
+   "malha": "res://assets/malhas/malha_esfera.res",
+   "mat": "res://assets/materiais/mat_margens_cyl_paint.tres",
+   "cor": true,
+   "sombra": false,
+   "esc": 0.22,
+   "y": null
+  },
+  {
+   "malha": "res://assets/malhas/malha_catavento.res",
+   "mat": "res://assets/materiais/mat_margens_cyl_paint.tres",
+   "cor": true,
+   "sombra": true,
+   "esc": 0.04,
+   "y": null
+  }
+ ],
+ "Margens/Rock_Medium_2": [
+  {
+   "malha": "res://assets/malhas/malha_rock_medium_2.res",
+   "mat": "res://assets/materiais/mat_margens_rock_medium_2.tres",
+   "cor": false,
+   "sombra": true,
+   "esc": 0.116,
+   "y": 0.0059031434
+  }
+ ],
+ "Margens/Rock_Medium_3": [
+  {
+   "malha": "res://assets/malhas/malha_rock_medium_3.res",
+   "mat": "res://assets/materiais/mat_margens_rock_medium_2.tres",
+   "cor": false,
+   "sombra": true,
+   "esc": 0.054,
+   "y": 0.017069682
+  }
+ ],
+ "Margens/Rock_Medium_1": [
+  {
+   "malha": "res://assets/malhas/malha_rock_medium_1.res",
+   "mat": "res://assets/materiais/mat_margens_rock_medium_2.tres",
+   "cor": false,
+   "sombra": true,
+   "esc": 0.053,
+   "y": 0.014345724
+  }
+ ],
+ "Margens/Pebble_Round_1": [
+  {
+   "malha": "res://assets/malhas/malha_pebble_round_1.res",
+   "mat": "res://assets/materiais/mat_margens_pebble_round_1.tres",
+   "cor": false,
+   "sombra": false,
+   "esc": 1.515,
+   "y": 0.011815798
+  }
+ ],
+ "Lavouras/caixa": [
+  {
+   "malha": "res://assets/malhas/malha_paredes.res",
+   "mat": "res://assets/materiais/mat_margens_cyl_paint.tres",
+   "cor": true,
+   "sombra": true,
+   "esc": 5.15,
+   "y": null
+  },
+  {
+   "malha": "res://assets/malhas/malha_paredes.res",
+   "mat": "res://assets/materiais/mat_casa_box_wood.tres",
+   "cor": true,
+   "sombra": true,
+   "esc": 0.12,
+   "y": null
+  }
+ ],
+ "Lavouras/esfera": [
+  {
+   "malha": "res://assets/malhas/malha_esfera.res",
+   "mat": "res://assets/materiais/mat_margens_cyl_paint.tres",
+   "cor": true,
+   "sombra": true,
+   "esc": 0.38,
+   "y": null
+  }
+ ],
+ "Lavouras/cilindro": [
+  {
+   "malha": "res://assets/malhas/malha_catavento.res",
+   "mat": "res://assets/materiais/mat_margens_cyl_paint.tres",
+   "cor": true,
+   "sombra": true,
+   "esc": 0.05,
+   "y": null
+  },
+  {
+   "malha": "res://assets/malhas/malha_paredes.res",
+   "mat": "res://assets/materiais/mat_margens_cyl_paint.tres",
+   "cor": true,
+   "sombra": false,
+   "esc": 0.25,
+   "y": null
+  }
+ ],
+ "Lavouras/esfera_baixa": [
+  {
+   "malha": "res://assets/malhas/malha_esfera_baixa.res",
+   "mat": "res://assets/materiais/mat_margens_cyl_paint.tres",
+   "cor": true,
+   "sombra": false,
+   "esc": 0.18,
+   "y": null
+  }
+ ],
+ "Lavouras/tufo": [
+  {
+   "malha": "res://assets/malhas/malha_tufo.res",
+   "mat": "res://assets/materiais/mat_margens_cyl_paint.tres",
+   "cor": true,
+   "sombra": false,
+   "esc": 0.12,
+   "y": null
+  }
+ ],
+ "Lavouras/crops_wheatStageB": [
+  {
+   "malha": "res://assets/malhas/malha_crops_wheatstageb.res",
+   "mat": "res://assets/materiais/mat_lavouras_crops_wheatstageb.tres",
+   "cor": false,
+   "sombra": true,
+   "esc": 1.32,
+   "y": 0.16601625
+  },
+  {
+   "malha": "res://assets/malhas/malha_crops_wheatstageb_2.res",
+   "mat": "res://assets/materiais/mat_lavouras_crops_wheatstageb_2.tres",
+   "cor": false,
+   "sombra": true,
+   "esc": 1.32,
+   "y": 0.16601625
+  }
+ ],
+ "Lavouras/crop_pumpkin": [
+  {
+   "malha": "res://assets/malhas/malha_crop_pumpkin.res",
+   "mat": "res://assets/materiais/mat_lavouras_crop_pumpkin.tres",
+   "cor": false,
+   "sombra": true,
+   "esc": 1.438,
+   "y": 0.17189288
+  },
+  {
+   "malha": "res://assets/malhas/malha_crop_pumpkin_2.res",
+   "mat": "res://assets/materiais/mat_lavouras_crop_pumpkin_2.tres",
+   "cor": false,
+   "sombra": true,
+   "esc": 1.438,
+   "y": 0.17189288
+  }
+ ],
+ "Lavouras/crops_cornStageD": [
+  {
+   "malha": "res://assets/malhas/malha_crops_cornstaged.res",
+   "mat": "res://assets/materiais/mat_lavouras_crop_pumpkin_2.tres",
+   "cor": false,
+   "sombra": true,
+   "esc": 1.091,
+   "y": 0.15456057
+  },
+  {
+   "malha": "res://assets/malhas/malha_crops_cornstaged_2.res",
+   "mat": "res://assets/materiais/mat_lavouras_crop_pumpkin_2.tres",
+   "cor": false,
+   "sombra": true,
+   "esc": 1.091,
+   "y": 0.15456057
+  },
+  {
+   "malha": "res://assets/malhas/malha_crops_cornstaged_3.res",
+   "mat": "res://assets/materiais/mat_lavouras_crops_cornstaged.tres",
+   "cor": false,
+   "sombra": true,
+   "esc": 1.091,
+   "y": 0.15456057
+  },
+  {
+   "malha": "res://assets/malhas/malha_crops_cornstaged_4.res",
+   "mat": "res://assets/materiais/mat_lavouras_crop_pumpkin_2.tres",
+   "cor": false,
+   "sombra": true,
+   "esc": 1.091,
+   "y": 0.15456057
+  },
+  {
+   "malha": "res://assets/malhas/malha_crops_cornstaged_5.res",
+   "mat": "res://assets/materiais/mat_lavouras_crops_cornstaged.tres",
+   "cor": false,
+   "sombra": true,
+   "esc": 1.091,
+   "y": 0.15456057
+  },
+  {
+   "malha": "res://assets/malhas/malha_crops_cornstaged_6.res",
+   "mat": "res://assets/materiais/mat_lavouras_crop_pumpkin_2.tres",
+   "cor": false,
+   "sombra": true,
+   "esc": 1.091,
+   "y": 0.15456057
+  },
+  {
+   "malha": "res://assets/malhas/malha_crops_cornstaged_7.res",
+   "mat": "res://assets/materiais/mat_lavouras_crops_cornstaged.tres",
+   "cor": false,
+   "sombra": true,
+   "esc": 1.091,
+   "y": 0.15456057
+  },
+  {
+   "malha": "res://assets/malhas/malha_crops_cornstaged_8.res",
+   "mat": "res://assets/materiais/mat_lavouras_crop_pumpkin_2.tres",
+   "cor": false,
+   "sombra": true,
+   "esc": 1.091,
+   "y": 0.15456057
+  },
+  {
+   "malha": "res://assets/malhas/malha_crops_cornstaged_9.res",
+   "mat": "res://assets/materiais/mat_lavouras_crops_cornstaged.tres",
+   "cor": false,
+   "sombra": true,
+   "esc": 1.091,
+   "y": 0.15456057
+  }
+ ],
+ "Lavouras/strawberry": [
+  {
+   "malha": "res://assets/malhas/malha_strawberry.res",
+   "mat": "res://assets/materiais/mat_bancafeira_apple.tres",
+   "cor": false,
+   "sombra": true,
+   "esc": 0.604,
+   "y": 0.16
+  }
+ ],
+ "Lavouras/cabbage": [
+  {
+   "malha": "res://assets/malhas/malha_cabbage.res",
+   "mat": "res://assets/materiais/mat_bancafeira_apple.tres",
+   "cor": false,
+   "sombra": true,
+   "esc": 1.106,
+   "y": 0.1
+  }
+ ],
+ "Lavouras/crop_carrot": [
+  {
+   "malha": "res://assets/malhas/malha_crop_carrot.res",
+   "mat": "res://assets/materiais/mat_lavouras_crop_pumpkin_2.tres",
+   "cor": false,
+   "sombra": true,
+   "esc": 0.613,
+   "y": 0.13067466
+  },
+  {
+   "malha": "res://assets/malhas/malha_crop_carrot_2.res",
+   "mat": "res://assets/materiais/mat_lavouras_crop_pumpkin.tres",
+   "cor": false,
+   "sombra": true,
+   "esc": 0.613,
+   "y": 0.13067466
+  }
+ ],
+ "Horta/esfera": [
+  {
+   "malha": "res://assets/malhas/malha_esfera.res",
+   "mat": "res://assets/materiais/mat_margens_cyl_paint.tres",
+   "cor": true,
+   "sombra": true,
+   "esc": 0.35,
+   "y": null
+  }
+ ],
+ "Horta/tufo": [
+  {
+   "malha": "res://assets/malhas/malha_tufo.res",
+   "mat": "res://assets/materiais/mat_margens_cyl_paint.tres",
+   "cor": true,
+   "sombra": true,
+   "esc": 0.12,
+   "y": null
+  }
+ ],
+ "Horta/tomato": [
+  {
+   "malha": "res://assets/malhas/malha_tomato.res",
+   "mat": "res://assets/materiais/mat_bancafeira_apple.tres",
+   "cor": false,
+   "sombra": true,
+   "esc": 0.911,
+   "y": 0.26
+  }
+ ],
+ "Arvores/cilindro": [
+  {
+   "malha": "res://assets/malhas/malha_catavento.res",
+   "mat": "res://assets/materiais/mat_margens_cyl_paint.tres",
+   "cor": true,
+   "sombra": true,
+   "esc": 0.231,
+   "y": null
+  },
+  {
+   "malha": "res://assets/malhas/malha_catavento.res",
+   "mat": "res://assets/materiais/mat_margens_cyl_paint.tres",
+   "cor": true,
+   "sombra": false,
+   "esc": 2.31,
+   "y": null
+  }
+ ],
+ "Arvores/Pine_2": [
+  {
+   "malha": "res://assets/malhas/malha_pine_2.res",
+   "mat": "res://assets/materiais/mat_arvores_pine_2.tres",
+   "cor": false,
+   "sombra": true,
+   "esc": 0.732,
+   "y": 0.17210378
+  },
+  {
+   "malha": "res://assets/malhas/malha_pine_2_2.res",
+   "mat": "res://assets/materiais/mat_arvores_pine_2_2.tres",
+   "cor": false,
+   "sombra": true,
+   "esc": 0.732,
+   "y": 0.17210378
+  }
+ ],
+ "Arvores/CommonTree_1": [
+  {
+   "malha": "res://assets/malhas/malha_commontree_1.res",
+   "mat": "res://assets/materiais/mat_arvores_pine_2.tres",
+   "cor": false,
+   "sombra": true,
+   "esc": 0.742,
+   "y": 0.18012111
+  },
+  {
+   "malha": "res://assets/malhas/malha_commontree_1_2.res",
+   "mat": "res://assets/materiais/mat_arvores_commontree_1.tres",
+   "cor": false,
+   "sombra": true,
+   "esc": 0.742,
+   "y": 0.18012111
+  }
+ ],
+ "Arvores/CommonTree_3": [
+  {
+   "malha": "res://assets/malhas/malha_commontree_3.res",
+   "mat": "res://assets/materiais/mat_arvores_pine_2.tres",
+   "cor": false,
+   "sombra": true,
+   "esc": 0.442,
+   "y": 0.10728117
+  },
+  {
+   "malha": "res://assets/malhas/malha_commontree_3_2.res",
+   "mat": "res://assets/materiais/mat_arvores_commontree_1.tres",
+   "cor": false,
+   "sombra": true,
+   "esc": 0.442,
+   "y": 0.10728117
+  }
+ ],
+ "Arvores/Pine_5": [
+  {
+   "malha": "res://assets/malhas/malha_pine_5.res",
+   "mat": "res://assets/materiais/mat_arvores_pine_2.tres",
+   "cor": false,
+   "sombra": true,
+   "esc": 0.619,
+   "y": 0.14551885
+  },
+  {
+   "malha": "res://assets/malhas/malha_pine_5_2.res",
+   "mat": "res://assets/materiais/mat_arvores_pine_2_2.tres",
+   "cor": false,
+   "sombra": true,
+   "esc": 0.619,
+   "y": 0.14551885
+  }
+ ],
+ "Arvores/Pine_1": [
+  {
+   "malha": "res://assets/malhas/malha_pine_1.res",
+   "mat": "res://assets/materiais/mat_arvores_pine_2.tres",
+   "cor": false,
+   "sombra": true,
+   "esc": 0.738,
+   "y": 0.17349908
+  },
+  {
+   "malha": "res://assets/malhas/malha_pine_1_2.res",
+   "mat": "res://assets/materiais/mat_arvores_pine_2_2.tres",
+   "cor": false,
+   "sombra": true,
+   "esc": 0.738,
+   "y": 0.17349908
+  }
+ ],
+ "Arvores/CommonTree_2": [
+  {
+   "malha": "res://assets/malhas/malha_commontree_2.res",
+   "mat": "res://assets/materiais/mat_arvores_pine_2.tres",
+   "cor": false,
+   "sombra": true,
+   "esc": 0.705,
+   "y": 0.17120789
+  },
+  {
+   "malha": "res://assets/malhas/malha_commontree_2_2.res",
+   "mat": "res://assets/materiais/mat_arvores_commontree_1.tres",
+   "cor": false,
+   "sombra": true,
+   "esc": 0.705,
+   "y": 0.17120789
+  }
+ ],
+ "Arvores/CommonTree_5": [
+  {
+   "malha": "res://assets/malhas/malha_commontree_5.res",
+   "mat": "res://assets/materiais/mat_arvores_pine_2.tres",
+   "cor": false,
+   "sombra": true,
+   "esc": 0.699,
+   "y": 0.16978906
+  },
+  {
+   "malha": "res://assets/malhas/malha_commontree_5_2.res",
+   "mat": "res://assets/materiais/mat_arvores_commontree_1.tres",
+   "cor": false,
+   "sombra": true,
+   "esc": 0.699,
+   "y": 0.16978906
+  }
+ ],
+ "Arvores/Pine_3": [
+  {
+   "malha": "res://assets/malhas/malha_pine_3.res",
+   "mat": "res://assets/materiais/mat_arvores_pine_2.tres",
+   "cor": false,
+   "sombra": true,
+   "esc": 0.73,
+   "y": 0.17173219
+  },
+  {
+   "malha": "res://assets/malhas/malha_pine_3_2.res",
+   "mat": "res://assets/materiais/mat_arvores_pine_2_2.tres",
+   "cor": false,
+   "sombra": true,
+   "esc": 0.73,
+   "y": 0.17173219
+  }
+ ],
+ "Arvores/CommonTree_4": [
+  {
+   "malha": "res://assets/malhas/malha_commontree_4.res",
+   "mat": "res://assets/materiais/mat_arvores_pine_2.tres",
+   "cor": false,
+   "sombra": true,
+   "esc": 0.519,
+   "y": 0.12603675
+  },
+  {
+   "malha": "res://assets/malhas/malha_commontree_4_2.res",
+   "mat": "res://assets/materiais/mat_arvores_commontree_1.tres",
+   "cor": false,
+   "sombra": true,
+   "esc": 0.519,
+   "y": 0.12603675
+  }
+ ],
+ "Pomar/cilindro": [
+  {
+   "malha": "res://assets/malhas/malha_catavento.res",
+   "mat": "res://assets/materiais/mat_margens_cyl_paint.tres",
+   "cor": true,
+   "sombra": true,
+   "esc": 0.255,
+   "y": null
+  }
+ ],
+ "Pomar/esfera": [
+  {
+   "malha": "res://assets/malhas/malha_esfera.res",
+   "mat": "res://assets/materiais/mat_margens_cyl_paint.tres",
+   "cor": true,
+   "sombra": true,
+   "esc": 2.04,
+   "y": null
+  }
+ ],
+ "Pomar/caixa": [
+  {
+   "malha": "res://assets/malhas/malha_paredes.res",
+   "mat": "res://assets/materiais/mat_casa_box_wood.tres",
+   "cor": true,
+   "sombra": true,
+   "esc": 0.5,
+   "y": null
+  },
+  {
+   "malha": "res://assets/malhas/malha_paredes.res",
+   "mat": "res://assets/materiais/mat_margens_cyl_paint.tres",
+   "cor": true,
+   "sombra": true,
+   "esc": 0.4,
+   "y": null
+  }
+ ],
+ "Pomar/orange": [
+  {
+   "malha": "res://assets/malhas/malha_orange.res",
+   "mat": "res://assets/materiais/mat_bancafeira_apple.tres",
+   "cor": false,
+   "sombra": true,
+   "esc": 1.22,
+   "y": 1.325
+  }
+ ],
+ "Pomar/apple": [
+  {
+   "malha": "res://assets/malhas/malha_apple.res",
+   "mat": "res://assets/materiais/mat_bancafeira_apple.tres",
+   "cor": false,
+   "sombra": true,
+   "esc": 1.069,
+   "y": 1.325
+  }
+ ],
+ "Pomar/pear": [
+  {
+   "malha": "res://assets/malhas/malha_pear.res",
+   "mat": "res://assets/materiais/mat_bancafeira_apple.tres",
+   "cor": false,
+   "sombra": true,
+   "esc": 0.753,
+   "y": 1.325
+  }
+ ],
+ "Vegetacao/Grass_Common_Short": [
+  {
+   "malha": "res://assets/malhas/malha_grass_common_short.res",
+   "mat": "res://assets/materiais/mat_vegetacao_grass_common_short.tres",
+   "cor": false,
+   "sombra": false,
+   "esc": 0.278,
+   "y": 0.0062236977
+  }
+ ],
+ "Vegetacao/Grass_Wispy_Short": [
+  {
+   "malha": "res://assets/malhas/malha_grass_wispy_short.res",
+   "mat": "res://assets/materiais/mat_vegetacao_grass_common_short.tres",
+   "cor": false,
+   "sombra": false,
+   "esc": 0.39,
+   "y": 0.033439625
+  }
+ ],
+ "Vegetacao/Clover_1": [
+  {
+   "malha": "res://assets/malhas/malha_clover_1.res",
+   "mat": "res://assets/materiais/mat_vegetacao_clover_1.tres",
+   "cor": false,
+   "sombra": false,
+   "esc": 0.312,
+   "y": 0.0039909147
+  }
+ ],
+ "Vegetacao/Flower_3_Group": [
+  {
+   "malha": "res://assets/malhas/malha_flower_3_group.res",
+   "mat": "res://assets/materiais/mat_vegetacao_clover_1.tres",
+   "cor": false,
+   "sombra": false,
+   "esc": 0.193,
+   "y": 0.0066743707
+  },
+  {
+   "malha": "res://assets/malhas/malha_flower_3_group_2.res",
+   "mat": "res://assets/materiais/mat_vegetacao_flower_3_group.tres",
+   "cor": false,
+   "sombra": false,
+   "esc": 0.193,
+   "y": 0.0066743707
+  }
+ ],
+ "Vegetacao/Flower_4_Group": [
+  {
+   "malha": "res://assets/malhas/malha_flower_4_group.res",
+   "mat": "res://assets/materiais/mat_vegetacao_clover_1.tres",
+   "cor": false,
+   "sombra": false,
+   "esc": 0.199,
+   "y": 0.011326421
+  },
+  {
+   "malha": "res://assets/malhas/malha_flower_4_group_2.res",
+   "mat": "res://assets/materiais/mat_vegetacao_flower_3_group.tres",
+   "cor": false,
+   "sombra": false,
+   "esc": 0.199,
+   "y": 0.011326421
+  }
+ ],
+ "Vegetacao/Pebble_Round_2": [
+  {
+   "malha": "res://assets/malhas/malha_pebble_round_2.res",
+   "mat": "res://assets/materiais/mat_margens_pebble_round_1.tres",
+   "cor": false,
+   "sombra": false,
+   "esc": 0.791,
+   "y": 0.0023570755
+  }
+ ],
+ "Vegetacao/Pebble_Round_3": [
+  {
+   "malha": "res://assets/malhas/malha_pebble_round_3.res",
+   "mat": "res://assets/materiais/mat_margens_pebble_round_1.tres",
+   "cor": false,
+   "sombra": false,
+   "esc": 1.078,
+   "y": 0.0018897662
+  }
+ ],
+ "Vegetacao/Pebble_Round_1": [
+  {
+   "malha": "res://assets/malhas/malha_pebble_round_1.res",
+   "mat": "res://assets/materiais/mat_margens_pebble_round_1.tres",
+   "cor": false,
+   "sombra": false,
+   "esc": 1.011,
+   "y": 0.00788707
+  }
+ ],
+ "Vegetacao/Rock_Medium_2": [
+  {
+   "malha": "res://assets/malhas/malha_rock_medium_2.res",
+   "mat": "res://assets/materiais/mat_margens_rock_medium_2.tres",
+   "cor": false,
+   "sombra": true,
+   "esc": 0.185,
+   "y": 0.009419116
+  }
+ ],
+ "Vegetacao/Rock_Medium_3": [
+  {
+   "malha": "res://assets/malhas/malha_rock_medium_3.res",
+   "mat": "res://assets/materiais/mat_margens_rock_medium_2.tres",
+   "cor": false,
+   "sombra": true,
+   "esc": 0.21,
+   "y": 0.066144995
+  }
+ ],
+ "Vegetacao/Rock_Medium_1": [
+  {
+   "malha": "res://assets/malhas/malha_rock_medium_1.res",
+   "mat": "res://assets/materiais/mat_margens_rock_medium_2.tres",
+   "cor": false,
+   "sombra": true,
+   "esc": 0.122,
+   "y": 0.033018626
+  }
+ ],
+ "Vegetacao/Bush_Common_Flowers": [
+  {
+   "malha": "res://assets/malhas/malha_bush_common_flowers.res",
+   "mat": "res://assets/materiais/mat_arvores_commontree_1.tres",
+   "cor": false,
+   "sombra": false,
+   "esc": 0.512,
+   "y": 0.12010936
+  },
+  {
+   "malha": "res://assets/malhas/malha_bush_common_flowers_2.res",
+   "mat": "res://assets/materiais/mat_vegetacao_flower_3_group.tres",
+   "cor": false,
+   "sombra": false,
+   "esc": 0.512,
+   "y": 0.12010936
+  }
+ ],
+ "Vegetacao/Fern_1": [
+  {
+   "malha": "res://assets/malhas/malha_fern_1.res",
+   "mat": "res://assets/materiais/mat_vegetacao_clover_1.tres",
+   "cor": false,
+   "sombra": true,
+   "esc": 0.572,
+   "y": 0.04421147
+  }
+ ],
+ "Vegetacao/Plant_1_Big": [
+  {
+   "malha": "res://assets/malhas/malha_plant_1_big.res",
+   "mat": "res://assets/materiais/mat_vegetacao_clover_1.tres",
+   "cor": false,
+   "sombra": true,
+   "esc": 0.196,
+   "y": 0.006850996
+  }
+ ],
+ "Vegetacao/Mushroom_Common": [
+  {
+   "malha": "res://assets/malhas/malha_mushroom_common.res",
+   "mat": "res://assets/materiais/mat_vegetacao_mushroom_common.tres",
+   "cor": false,
+   "sombra": false,
+   "esc": 0.302,
+   "y": 0.005277319
+  }
+ ],
+ "Misto/Arvore": [
+  {
+   "malha": "res://assets/malhas/malha_natureza_arvore.res",
+   "mat": "res://assets/materiais/mat_natureza_misto.tres",
+   "cor": false,
+   "sombra": true,
+   "esc": 1.0,
+   "y": 0.0
+  }
+ ],
+ "Misto/Pinheiro": [
+  {
+   "malha": "res://assets/malhas/malha_natureza_pinheiro.res",
+   "mat": "res://assets/materiais/mat_natureza_misto.tres",
+   "cor": false,
+   "sombra": true,
+   "esc": 1.0,
+   "y": 0.0
+  }
+ ],
+ "Misto/ArvoreSeca": [
+  {
+   "malha": "res://assets/malhas/malha_natureza_arvoreseca.res",
+   "mat": "res://assets/materiais/mat_natureza_misto.tres",
+   "cor": false,
+   "sombra": true,
+   "esc": 1.0,
+   "y": 0.0
+  }
+ ],
+ "Misto/TroncoCaido": [
+  {
+   "malha": "res://assets/malhas/malha_natureza_troncocaido.res",
+   "mat": "res://assets/materiais/mat_natureza_misto.tres",
+   "cor": false,
+   "sombra": true,
+   "esc": 1.0,
+   "y": 0.0
+  }
+ ],
+ "Misto/Toco": [
+  {
+   "malha": "res://assets/malhas/malha_natureza_toco.res",
+   "mat": "res://assets/materiais/mat_natureza_misto.tres",
+   "cor": false,
+   "sombra": true,
+   "esc": 1.0,
+   "y": 0.0
+  }
+ ],
+ "Misto/Arbusto1": [
+  {
+   "malha": "res://assets/malhas/malha_natureza_arbusto1.res",
+   "mat": "res://assets/materiais/mat_natureza_misto.tres",
+   "cor": false,
+   "sombra": true,
+   "esc": 1.0,
+   "y": 0.0
+  }
+ ],
+ "Misto/Arbusto2": [
+  {
+   "malha": "res://assets/malhas/malha_natureza_arbusto2.res",
+   "mat": "res://assets/materiais/mat_natureza_misto.tres",
+   "cor": false,
+   "sombra": true,
+   "esc": 1.0,
+   "y": 0.0
+  }
+ ],
+ "Misto/ArbustoFlor": [
+  {
+   "malha": "res://assets/malhas/malha_natureza_arbustoflor.res",
+   "mat": "res://assets/materiais/mat_natureza_misto.tres",
+   "cor": false,
+   "sombra": true,
+   "esc": 1.0,
+   "y": 0.0
+  }
+ ],
+ "Misto/Touceira": [
+  {
+   "malha": "res://assets/malhas/malha_natureza_touceira.res",
+   "mat": "res://assets/materiais/mat_natureza_misto.tres",
+   "cor": false,
+   "sombra": true,
+   "esc": 1.0,
+   "y": 0.0
+  }
+ ],
+ "Misto/ArbustoFrutas": [
+  {
+   "malha": "res://assets/malhas/malha_natureza_arbustofrutas.res",
+   "mat": "res://assets/materiais/mat_natureza_misto.tres",
+   "cor": false,
+   "sombra": true,
+   "esc": 1.0,
+   "y": 0.0
+  }
+ ],
+ "Misto/Pedra1": [
+  {
+   "malha": "res://assets/malhas/malha_natureza_pedra1.res",
+   "mat": "res://assets/materiais/mat_natureza_misto.tres",
+   "cor": false,
+   "sombra": true,
+   "esc": 1.0,
+   "y": 0.0
+  }
+ ],
+ "Misto/Pedra2": [
+  {
+   "malha": "res://assets/malhas/malha_natureza_pedra2.res",
+   "mat": "res://assets/materiais/mat_natureza_misto.tres",
+   "cor": false,
+   "sombra": true,
+   "esc": 1.0,
+   "y": 0.0
+  }
+ ],
+ "Misto/Pedra3": [
+  {
+   "malha": "res://assets/malhas/malha_natureza_pedra3.res",
+   "mat": "res://assets/materiais/mat_natureza_misto.tres",
+   "cor": false,
+   "sombra": true,
+   "esc": 1.0,
+   "y": 0.0
+  }
+ ],
+ "Misto/Pedra4": [
+  {
+   "malha": "res://assets/malhas/malha_natureza_pedra4.res",
+   "mat": "res://assets/materiais/mat_natureza_misto.tres",
+   "cor": false,
+   "sombra": true,
+   "esc": 1.0,
+   "y": 0.0
+  }
+ ],
+ "Misto/Tora": [
+  {
+   "malha": "res://assets/malhas/malha_natureza_tora.res",
+   "mat": "res://assets/materiais/mat_natureza_misto.tres",
+   "cor": false,
+   "sombra": true,
+   "esc": 1.0,
+   "y": 0.0
+  }
+ ],
+ "Arvores/Umbu": [
+  {
+   "malha": "res://assets/malhas/malha_natureza_umbu.res",
+   "mat": "res://assets/materiais/mat_natureza_umbu.tres",
+   "cor": false,
+   "sombra": true,
+   "esc": 0.68966,
+   "y": 0.0
+  },
+  {
+   "malha": "res://assets/malhas/malha_natureza_umbucopa.res",
+   "mat": "res://assets/modelos/mat_pintado.tres",
+   "cor": true,
+   "sombra": true,
+   "esc": 0.68966,
+   "y": 0.0
+  }
+ ]
+}

@@ -1,0 +1,25 @@
+// Capim com balanço ao vento. A ponta (vértice mais alto) balança mais que a
+// base, e cada tufo tem a fase pela posição no mundo (MODEL_MATRIX já é a
+// transformação de cada cópia no MultiMesh), então o campo ondula.
+shader_type spatial;
+render_mode cull_disabled, diffuse_lambert;
+
+uniform sampler2D textura : source_color, filter_linear_mipmap;
+uniform float forca = 0.07;
+uniform float velocidade = 1.6;
+uniform vec2 direcao = vec2(0.8, 0.35);
+
+void vertex() {
+	vec3 w = (MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
+	float h = max(VERTEX.y, 0.0);
+	float fase = w.x * 0.35 + w.z * 0.22;
+	float onda = sin(TIME * velocidade + fase) * 0.7 + sin(TIME * velocidade * 2.3 + fase * 1.7) * 0.3;
+	vec3 d = (inverse(mat3(MODEL_MATRIX)) * vec3(direcao.x, 0.0, direcao.y));
+	VERTEX += d * onda * forca * h * h * 4.0;
+}
+
+void fragment() {
+	ALBEDO = texture(textura, UV).rgb;
+	ROUGHNESS = 0.9;
+	SPECULAR = 0.2;
+}

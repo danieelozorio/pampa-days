@@ -1,0 +1,13 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/texturas/pintura.png" id="1_ia8qq"]
+
+[resource]
+resource_name = "mat_personagens_8d6c41"
+albedo_color = Color(0.5529412, 0.42352942, 0.25490198, 1)
+albedo_texture = ExtResource("1_ia8qq")
+roughness = 0.9
+emission_enabled = true
+uv1_scale = Vector3(1, -1, 1)
+uv1_offset = Vector3(0, 1, 0)
+metadata/janela = false

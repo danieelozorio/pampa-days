@@ -1,0 +1,11 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/texturas/Mushrooms.png" id="1_3ayqe"]
+
+[resource]
+resource_name = "mat_vegetacao_mushroom_common"
+cull_mode = 2
+albedo_texture = ExtResource("1_3ayqe")
+roughness = 0.9
+emission_enabled = true
+metadata/janela = false

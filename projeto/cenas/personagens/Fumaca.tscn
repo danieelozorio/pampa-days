@@ -1,0 +1,10 @@
+[gd_scene format=3]
+
+[ext_resource type="Material" path="res://assets/materiais/mat_personagens_eeeae2.tres" id="1_ivr24"]
+[ext_resource type="ArrayMesh" path="res://assets/malhas/malha_esfera_baixa.res" id="2_e2ota"]
+
+[node name="Fumaca" type="MeshInstance3D" unique_id=438585617]
+material_override = ExtResource("1_ivr24")
+cast_shadow = 0
+mesh = ExtResource("2_e2ota")
+metadata/mat_uuid = "1cd1e611-b83a-4c8b-ac1f-4807d776c421"

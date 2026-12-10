@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Croqui do sítio</title>
+<meta name="claude:search" content="Croqui e especificação, com escala em grade de blocos de semente 3 × 3, do novo mapa inicial de um jogo de fazenda 3D: planta vista de cima de um sítio pequeno e abandonado, com lavoura no centro cortada por um arroio e uma ponte quebrada. Mostra tamanhos, estado de cada construção, ordem de conserto e regras de câmera para nada tapar nada. Parece uma planta de levantamento de terreno com camadas que se ligam e desligam.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700&family=Nunito+Sans:opsz,wght@6..12,400;6..12,700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: caderno de projeto do jogo, direto e calmo, para revisar e aprovar
+   IDEA: planta de levantamento de um sítio, com camadas transparentes por cima
+   PICTURE: a planta vista de cima, em metros, com Dia 1 x tudo consertado
+   COLOUR and TYPE: cores da prancha de tom (grama, terra, madeira, galpão); Baloo 2 do HUD + Nunito Sans
+   LAYOUT: título curto, planta grande logo em seguida, depois tabela, etapas e regras */
+:root{color-scheme:light dark;
+--bg:light-dark(#fbfaf6,#1b1f14);--ink:light-dark(#2a2118,#ece6d8);--mut:light-dark(#6b5d4c,#b8ad97);
+--line:light-dark(#e3dccd,#3a3f2c);--card:light-dark(#fff,#242a1b);
+--mad:#96663D;--gal:light-dark(#542512,#d9a27a);--grama:#7F9831;--agua:#518C9A}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Nunito Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Baloo 2",system-ui,sans-serif;line-height:1.05;text-wrap:balance;color:var(--gal);margin:0 0 .4em}
+h1{font-size:clamp(32px,5vw,48px)}h2{font-size:28px;margin-top:.2em}h3{font-size:19px;color:var(--ink)}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.lead{max-width:68ch;font-size:17px;color:var(--mut);margin:0}
+.top{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:28px;align-items:start;margin-top:20px}
+.plan{background:#5B7125;border-radius:14px;padding:10px;box-shadow:0 1px 0 var(--line)}
+.plan svg{display:block;width:100%;height:auto}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
+button{font:700 15px "Nunito Sans",sans-serif;min-height:44px;padding:0 16px;border-radius:22px;border:2px solid var(--mad);background:var(--card);color:var(--ink);cursor:pointer}
+button[aria-pressed=true]{background:var(--mad);color:#fff}
+button:focus-visible{outline:3px solid var(--agua);outline-offset:2px}
+.side p{margin:0 0 12px}
+.key{list-style:none;padding:0;margin:0 0 16px;display:grid;gap:7px;font-size:14px}
+.key i{display:inline-block;width:18px;height:14px;border-radius:3px;vertical-align:-2px;margin-right:8px}
+.fact{font-size:14px;color:var(--mut)}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--mut);font-weight:700}
+td.n{white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums}
+.alt{background:light-dark(#f2eee3,#20261a)}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;padding:0;list-style:none;margin:0}
+.steps li{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px}
+.steps b{font-family:"Baloo 2";font-size:17px;color:var(--gal);display:block}
+.rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:18px 32px}
+.rules div{border-top:3px solid var(--grama);padding-top:10px}
+.rules p{margin:0}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:28px}
+ul.plain{margin:0;padding-left:20px}ul.plain li{margin-bottom:5px}
+.fig2{max-width:520px}
+.fig2 svg{width:100%;height:auto;display:block}
+figcaption{font-size:14px;color:var(--mut);margin-top:6px}
+.note{font-size:13px;color:var(--mut)}
+@media(max-width:900px){.top{grid-template-columns:1fr}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut);font-weight:700}.stack td:empty{display:none}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head>
+<body>
+<section class="band"><div class="wrap">
+<h1>O sítio no Dia 1: pequeno, largado e com espaço para crescer</h1>
+<p class="lead">Juca volta para ajudar a mãe depois da morte do pai. O sítio tem 56 × 50 m, todo cercado, com saídas à esquerda, à direita e embaixo: as construções ficam numa fileira só, no fundo, viradas para a câmera; a lavoura ocupa o meio e o arroio corta ela ao meio. No começo só o lado de cá é usável. Consertar a ponte abre o lado de lá e a saída de baixo.</p>
+<div class="top">
+<div>
+<div class="ctl" role="group" aria-label="Camadas da planta">
+<button id="bDia" aria-pressed="true">Dia 1</button>
+<button id="bFim" aria-pressed="false">Tudo consertado</button>
+<button id="bSom" aria-pressed="false">Áreas escondidas pela câmera</button>
+<button id="bTela" aria-pressed="true">O que cabe na tela</button>
+</div>
+<figure class="plan" style="margin:0"><svg id="map" viewBox="-1.5 -2.5 59 55" role="img" aria-label="Planta do sítio vista de cima: construções no fundo, lavoura no meio cortada pelo arroio com uma ponte quebrada, lavoura bloqueada do outro lado"></svg></figure>
+</div>
+<aside class="side">
+<h3>Como ler</h3>
+<p class="fact">Vista de cima, norte para cima. A câmera do jogo olha de baixo (sul) para cima, inclinada 50° e girada 18°. Cada quadradinho da grade tem 4 m. Nas lavouras, a grade fina mostra os blocos de 3 × 3 m: cada bloco é um saco de semente.</p>
+<ul class="key">
+<li><i style="background:#6b6259;outline:1.5px dashed #e9dcc4"></i>Construção desativada</li>
+<li><i style="background:#8a4a2e"></i>Construção em uso</li>
+<li><i style="background:#592F1B"></i>Canteiro limpo, pronto para plantar</li>
+<li><i style="background:#9a8a3a"></i>Mato, tocos e pedras para limpar</li>
+<li><i style="background:#51603a;outline:1.5px solid #c9b98f"></i>Bloqueado até consertar a ponte</li>
+<li><i style="background:#D1B07A"></i>Trilha de chão batido</li>
+<li><i style="background:#BA8A5B;height:5px;vertical-align:2px"></i>Cerca da divisa (as falhas pontilhadas são porteiras abertas)</li>
+<li><i style="background:rgba(30,20,40,.45)"></i>Chão escondido atrás de algo alto</li>
+<li><i style="outline:2px dashed currentColor;outline-offset:-2px;background:none"></i>Tela do jogo com zoom normal (28 × 21 m)</li>
+</ul>
+<p class="fact">O retângulo da tela está centrado onde o Juca começa: na varanda. Dali já se vê a casa, o galinheiro, o celeiro, a horta da mãe e o primeiro canteiro.</p>
+</aside>
+</div>
+</div></section>
+
+<section class="band alt"><div class="wrap">
+<h2>A escala do jogo: quadrados de 1 m, sementes em 3 × 3</h2>
+<div class="cols">
+<figure class="fig2" style="margin:0">
+<svg viewBox="0 0 300 300" role="img" aria-label="Grade de 5 por 5 quadrados; o Juca no quadrado do meio e o saco de semente cobrindo os 9 quadrados em volta">
+<rect width="300" height="300" rx="10" fill="#592F1B"/>
+<rect x="78" y="78" width="144" height="144" fill="#7F9831" opacity=".55"/>
+<g stroke="#fff" stroke-opacity=".4" stroke-width="1.5"><path d="M30 30V270M78 30V270M126 30V270M174 30V270M222 30V270M270 30V270M30 30H270M30 78H270M30 126H270M30 174H270M30 222H270M30 270H270"/></g>
+<rect x="78" y="78" width="144" height="144" fill="none" stroke="#e7c64a" stroke-width="3"/>
+<rect x="128" y="128" width="44" height="44" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="6 4"/>
+<g fill="#9dc46e"><circle cx="102" cy="102" r="6"/><circle cx="102" cy="150" r="6"/><circle cx="102" cy="198" r="6"/><circle cx="150" cy="102" r="6"/><circle cx="150" cy="198" r="6"/><circle cx="198" cy="102" r="6"/><circle cx="198" cy="150" r="6"/><circle cx="198" cy="198" r="6"/></g>
+<circle cx="150" cy="150" r="13" fill="#e7c64a" stroke="#2a2118" stroke-width="3"/>
+<text x="150" y="20" fill="#fff" font-size="14" text-anchor="middle" font-family="Nunito Sans" font-weight="700">1 saco = 9 quadrados</text>
+<text x="150" y="290" fill="#fff" font-size="13" text-anchor="middle" font-family="Nunito Sans">quadrado escolhido no meio</text>
+
+</svg>
+<figcaption>Cada quadrado tem 1 m. O jogador escolhe um quadrado. Com o saco de semente, as sementes caem nele e nos 8 em volta.</figcaption>
+</figure>
+<div>
+<ul class="plain">
+<li><b>Grade:</b> o chão das lavouras é dividido em quadrados de 1 × 1 m. O Juca (1,5 m de altura) ocupa um quadrado.</li>
+<li><b>Escolher o quadrado:</b> o quadrado na frente do Juca fica marcado com um contorno. Com mouse ou toque, dá para clicar num quadrado a até 2 de distância.</li>
+<li><b>Semente:</b> 1 saco planta 3 × 3 em volta do quadrado escolhido. A semente só cai nos quadrados arados.</li>
+<li><b>Enxada e regador:</b> 1 quadrado por vez no começo. Melhorados, passam a fazer 3 × 3, igual à semente.</li>
+<li><b>Andar na lavoura:</b> o Juca pode pisar nas plantas, como em jogos do gênero. Assim os blocos podem ficar colados, sem corredores.</li>
+</ul>
+<table style="margin-top:16px"><thead><tr><th>Área</th><th>Blocos 3 × 3</th><th style="text-align:right">Sacos</th></tr></thead><tbody>
+<tr><td>Canteiro inicial (Dia 1)</td><td>2 × 2</td><td class="n">4</td></tr>
+<tr><td>Lavoura de cá, toda limpa</td><td>(6 + 7) × 4</td><td class="n">52</td></tr>
+<tr><td>Lavoura de lá, depois da ponte</td><td>(6 + 7) × 4</td><td class="n">52</td></tr>
+<tr><td><b>Total</b></td><td></td><td class="n"><b>104</b></td></tr>
+</tbody></table>
+<p class="note">Cada lado do arroio sozinho já passa dos 50 sacos que você pediu. Os talhões medem 18 e 21 m de largura e 12 m de fundo, sempre múltiplos de 3, para a grade de blocos fechar certinho.</p>
+</div></div>
+</div></section>
+
+<section class="band"><div class="wrap">
+<h2>Cada lugar, do jeito que o Juca encontra</h2>
+<p class="lead" style="margin-bottom:16px">Medidas em metros (largura × fundo). Altura é a do ponto mais alto, que é o que pode tapar algo atrás.</p>
+<div class="scroll"><table class="stack"><thead><tr><th>Lugar</th><th>Tamanho</th><th>Altura</th><th>Como está no Dia 1</th><th>O que o conserto libera</th></tr></thead><tbody id="tab"></tbody></table></div>
+</div></section>
+
+<section class="band alt"><div class="wrap">
+<h2>A ordem dos consertos</h2>
+<p class="lead" style="margin-bottom:16px">Uma proposta de ritmo: cada etapa pede material que a etapa anterior ajuda a juntar. Os números de material são um ponto de partida para balancear depois.</p>
+<ol class="steps" id="etapas"></ol>
+</div></section>
+
+<section class="band"><div class="wrap">
+<h2>Regras para nada tapar nada</h2>
+<div class="cols" style="margin-bottom:28px">
+<figure class="fig2" style="margin:0">
+<svg viewBox="0 0 520 210" role="img" aria-label="Corte lateral: um objeto de altura h esconde 0,84 h de chão atrás dele">
+<line x1="20" y1="170" x2="500" y2="170" stroke="currentColor" stroke-width="2"/>
+<rect x="300" y="70" width="70" height="100" fill="#8a4a2e"/>
+<text x="335" y="125" fill="#fff" font-size="15" text-anchor="middle">h</text>
+<rect x="216" y="164" width="84" height="12" fill="rgba(30,20,40,.45)"/>
+<line x1="480" y1="-4" x2="300" y2="70" stroke="#518C9A" stroke-width="2" stroke-dasharray="6 5"/>
+<line x1="480" y1="66" x2="216" y2="170" stroke="#518C9A" stroke-width="2" stroke-dasharray="6 5"/>
+<text x="258" y="196" fill="currentColor" font-size="14" text-anchor="middle">0,84 h escondido</text>
+<text x="470" y="100" fill="#518C9A" font-size="14" text-anchor="end">olhar da câmera, 50°</text>
+<text x="30" y="160" fill="currentColor" font-size="13">norte (fundo)</text>
+<text x="500" y="196" fill="currentColor" font-size="13" text-anchor="end">sul (frente)</text>
+</svg>
+<figcaption>Com a câmera a 50°, tudo que tem altura h esconde 0,84 h de chão atrás de si: 0,80 h para o norte e 0,26 h para o oeste, por causa do giro de 18°.</figcaption>
+</figure>
+<div>
+<p>Hoje o galpão fica na frente da casa e os silos na frente do galpão, então um tapa o outro. A regra base do novo mapa é que <b>as coisas altas só ficam no fundo</b>, de costas para a mata, e o meio e a frente do mapa só têm coisas baixas.</p>
+<p class="fact">Exemplo: o celeiro (5,6 m) esconde 4,5 m atrás dele. Como atrás dele só tem a mata da divisa, não some nada.</p>
+</div>
+</div>
+<div class="rules" id="regras"></div>
+</div></section>
+
+<section class="band alt"><div class="wrap cols">
+<div>
+<h2>O que sai do mapa atual</h2>
+<ul class="plain">
+<li>Silos, cata-vento, trator, enfardadeira e caminhonete.</li>
+<li>Estrada asfaltada: vira estrada de chão saindo pela porteira, só cenário.</li>
+<li>Galpão grande, galpão de ferramentas, moinho d'água e lenheiro. As ferramentas ficam num caixote na varanda.</li>
+<li>Estufa, composteira, parreiral, pomar, colmeias, açude e trapiche. Podem voltar mais tarde como desbloqueios.</li>
+<li>Banca de feira: vira a caixa de remessa na porteira.</li>
+<li>Seu Bento, Dona Cida, Tonho e Seu Lauro saem do sítio por enquanto. Ficam a mãe e o Pingo.</li>
+<li>As nove lavouras prontas: no Dia 1 só existe um canteiro de 6 × 4 m.</li>
+</ul>
+</div>
+<div>
+<h2>Para você decidir</h2>
+<ul class="plain">
+<li>O nome da mãe e o nome do sítio.</li>
+<li>Se um saco jogado em parte fora da terra arada perde essas sementes (proposta: perde, para o jogador mirar bem) ou devolve.</li>
+<li>Para onde leva cada saída. Proposta: a da direita é a estrada para a cidade, a da esquerda vai para o vizinho ou o mato, e a de baixo para o campo onde um dia pode ter o açude.</li>
+<li>A ordem dos bichos depois da ponte. Proposta: galinhas, porcos, vacas e ovelhas, cavalo.</li>
+<li>Se o arroio corre de oeste para leste (proposta, ponte vista de lado, fácil de ler) ou de norte para sul.</li>
+<li>Se o lado de lá, depois da ponte, guarda alguma surpresa além de mais lavoura (o umbu velho, um açude futuro).</li>
+</ul>
+<h3 style="margin-top:20px">Depois da sua aprovação</h3>
+<p class="fact">Refaço o Mundo.tscn e o mapa.json (áreas, colisão, ponte, ponto de partida), faço no Blender a casa pequena e as construções largadas a partir dos modelos que já existem, e publico a versão jogável. O Juca como jogador vem da outra frente, que está terminando agora.</p>
+</div>
+</div></section>
+
+<script>
+{
+const P=[ // lugares: nome, x,z,l,f,h, tipo, dia1, conserto
+{n:'Casa',x:23,z:4,w:7,d:6,h:4.4,t:'uso',a:'Pequena, de madeira, telhado com algumas telhas faltando e varanda torta. É onde a mãe fica. Juca dorme no quarto dos fundos.',c:'Pintura e telhado novos mais adiante; quarto extra quando houver mais gente.'},
+{n:'Horta da mãe',x:19.5,z:11,w:4.5,d:2,h:.5,t:'uso',a:'Três canteiros com temperos e couve que a mãe ainda consegue cuidar.',c:'Já funciona: temperos para receitas.'},
+{n:'Poço',x:31.5,z:9,w:1.5,d:1.5,h:2.2,t:'uso',a:'Funciona, mas o balde está furado: enche o regador pela metade.',c:'Balde novo: regador cheio.'},
+{n:'Casinha do Pingo',x:31.2,z:5.4,w:1.2,d:1.2,h:1.2,t:'uso',a:'O cachorro da família, já velhinho, deitado na frente.',c:'Companhia, segue o Juca.'},
+{n:'Canteiro inicial',x:19,z:17,w:6,d:6,h:0,t:'limpo',a:'6 × 6 m de terra arada pelo pai antes de adoecer: 4 blocos de 3×3, ou seja 4 sacos de semente. Único lugar plantável no Dia 1.',c:'É o tutorial: arar, plantar, regar, colher.'},
+{n:'Lavoura de cá',x:7,z:17,w:42,d:12,sz:'18 + 21 × 12',parts:[[7,17,18,12],[28,17,21,12]],h:1.2,t:'mato',a:'Dois talhões, um de cada lado da trilha da ponte: 6 + 7 blocos de largura × 4 de fundo = 52 sacos (o canteiro inicial já conta 4). Capim alto, tocos e pedras, tudo até 1,2 m.',c:'Cada trecho limpo com foice, enxada e picareta vira canteiro.'},
+{n:'Galinheiro',x:13.5,z:4.5,w:4.5,d:5,h:2.6,t:'off',a:'Casinha sobre pés, tela rasgada, porta caída, sem galinhas.',c:'10 tábuas + 1 rolo de tela: 2 galinhas, ovos.'},
+{n:'Chiqueiro',x:5,z:5,w:6,d:5,h:1.8,t:'off',a:'Abrigo baixo de tijolo com o telhado caído e cerca de pedra derrubada.',c:'Pedra + telhas: porcos.'},
+{n:'Celeiro',x:35,z:3.5,w:8,d:6,h:5.6,t:'off',a:'Das vacas e ovelhas. Porta de correr emperrada, feno velho, ninho de joão-de-barro.',c:'Porta e cocho: vacas e ovelhas, leite e lã.'},
+{n:'Mangueira',x:35,z:10,w:8,d:3.5,h:1.1,t:'off',a:'Curral na frente do celeiro, cerca com tábuas caídas e porteira no chão.',c:'Vai junto com o celeiro.'},
+{n:'Estábulo',x:46,z:4.5,w:5,d:4.5,h:3.8,t:'off',a:'Uma baia só, vazia, arreio do pai pendurado.',c:'Cavalo: anda mais rápido pelo sítio.'},
+{n:'Piquete',x:46,z:9.5,w:6,d:3.5,h:1.1,t:'off',a:'Cercadinho do cavalo, com mato.',c:'Vai junto com o estábulo.'},
+{n:'Ponte',x:25.6,z:29,w:1.8,d:5,h:1,t:'off',a:'De madeira, sem as tábuas do meio e com o corrimão quebrado. Não dá para passar.',c:'12 tábuas + 20 pregos: abre o lado de lá e a saída sul.'},
+{n:'Lavoura de lá',x:7,z:34,w:42,d:12,sz:'18 + 21 × 12',parts:[[7,34,18,12],[28,34,21,12]],h:1.2,t:'bloq',a:'Do outro lado do arroio, tomada pelo capim: mais 52 sacos, dividida pela trilha que vai da ponte à saída sul. Visível desde o começo, mas fora do alcance.',c:'Dobra a área de plantio.'},
+{n:'Caixa de remessa',x:51,z:15.8,w:1,d:.8,h:.9,t:'uso',a:'Na porteira. O que o Juca põe ali é vendido no fim do dia.',c:'Já funciona.'},
+{n:'Cerca da divisa',x:0,z:0,w:56,d:50,h:1.1,t:'cerca',a:'Tábua e arame em volta do sítio todo, com moirões tortos e um ou outro trecho caído. Marca até onde o Juca pode andar.',c:'Trechos caídos podem virar tarefas pequenas.'},
+{n:'Saída oeste',x:0,z:13.3,w:.6,d:2.4,h:1.3,t:'cerca',a:'Porteira de tábua no fim da trilha, do lado esquerdo. Abre desde o começo.',c:'Leva para fora do sítio (destino a definir).'},
+{n:'Saída leste',x:55.4,z:13.3,w:.6,d:2.4,h:1.3,t:'cerca',a:'Porteira principal, do lado direito, ao lado da caixa de remessa. Abre desde o começo.',c:'Estrada de chão para a cidade.'},
+{n:'Saída sul',x:25.4,z:48.5,w:2.2,d:.6,h:1.3,t:'cerca',a:'Porteira no fim da trilha que desce da ponte, na parte de baixo. Fica fechada com corrente porque não se chega nela.',c:'Abre junto com a ponte.'},
+{n:'Varal',x:18.8,z:10.2,w:2.2,d:.3,h:1.8,t:'uso',a:'Roupa da mãe secando. Só decoração.',c:''}];
+const T=[['Mata da divisa',0,0,56,3,7],['Capão de oeste',0,15,6,25,7],['Umbu velho',50.3,37.8,4.4,4.4,7]]; // fundo: árvores
+const S=document.getElementById('map');
+let fim=false,som=false,tela=true;
+const C={uso:'#8a4a2e',off:'#6b6259',limpo:'#592F1B',mato:'#9a8a3a',bloq:'#51603a'};
+const fx=[-Math.sin(18*Math.PI/180),-Math.cos(18*Math.PI/180)],rt=[-fx[1],fx[0]];
+function hull(p){p.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);const c=(o,a,b)=>(a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0]);const lo=[],up=[];for(const q of p){while(lo.length>1&&c(lo[lo.length-2],lo[lo.length-1],q)<=0)lo.pop();lo.push(q)}for(const q of p.slice().reverse()){while(up.length>1&&c(up[up.length-2],up[up.length-1],q)<=0)up.pop();up.push(q)}return lo.slice(0,-1).concat(up.slice(0,-1))}
+function sombra(x,z,w,d,h){const k=.84*h,dx=fx[0]*k,dz=fx[1]*k,q=[[x,z],[x+w,z],[x,z+d],[x+w,z+d]];return hull(q.concat(q.map(a=>[a[0]+dx,a[1]+dz]))).map(a=>a.join(',')).join(' ')}
+const rio=[];for(let x=-1;x<=57;x+=1)rio.push([x,31.5+Math.sin(x/6)*.5+Math.sin(x/2.6)*.15]);
+function draw(){
+let s='<defs><pattern id="mt" width="1.4" height="1.4" patternUnits="userSpaceOnUse"><rect width="1.4" height="1.4" fill="#9a8a3a"/><path d="M.3 1.1l.25-.7.25.7M.9 .6l.2-.5.2.5" stroke="#5B7125" stroke-width=".12" fill="none"/><circle cx="1.1" cy="1.15" r=".14" fill="#b9ad97"/></pattern>'+
+'<pattern id="bl" width="1.6" height="1.6" patternUnits="userSpaceOnUse" patternTransform="rotate(35)"><rect width="1.6" height="1.6" fill="#51603a"/><line x1="0" y1="0" x2="0" y2="1.6" stroke="#6b7a45" stroke-width=".5"/></pattern>'+
+'<pattern id="ar" width="1" height=".8" patternUnits="userSpaceOnUse"><rect width="1" height=".8" fill="#592F1B"/><rect y=".55" width="1" height=".14" fill="#411E0B"/></pattern></defs>';
+s+='<rect x="0" y="0" width="56" height="50" fill="#7F9831"/>';
+for(let x=0;x<=56;x+=4)s+=`<line x1="${x}" y1="0" x2="${x}" y2="50" stroke="#fff" stroke-opacity=".12" stroke-width=".06"/>`;
+for(let z=0;z<=48;z+=4)s+=`<line x1="0" y1="${z}" x2="56" y2="${z}" stroke="#fff" stroke-opacity=".12" stroke-width=".06"/>`;
+// trilha
+const tr='M-1.5 14.5H57.5M26.5 10V14.5M15.8 9.5V14.5M8 10V14.5M39 13.5V14.5M49 13V14.5M26.5 14.5V29';
+s+=`<path d="${tr}" stroke="#D1B07A" stroke-width="1.5" fill="none" stroke-linecap="round"/>`;
+s+=`<path d="M26.5 34V50" stroke="#D1B07A" stroke-width="1.5" opacity="${fim?1:.45}" fill="none"/>`;
+// arroio
+const rp='M'+rio.map(p=>p.join(' ')).join('L');
+s+=`<path d="${rp}" stroke="#7E5D3A" stroke-width="3.4" fill="none"/><path d="${rp}" stroke="#518C9A" stroke-width="2.4" fill="none"/>`;
+// lavouras e lugares
+for(const p of P){
+ if(p.t==='cerca')continue;
+ let f=C[p.t],dash='';
+ if(p.t==='mato')f=fim?'url(#ar)':'url(#mt)';
+ if(p.t==='bloq')f=fim?'url(#ar)':'url(#bl)';
+ if(p.t==='limpo')f='url(#ar)';
+ if(p.t==='off'){f=fim?'#8a4a2e':'#6b6259';dash=fim?'':' stroke="#e9dcc4" stroke-width=".18" stroke-dasharray=".5 .35"'}
+ if(p.n==='Ponte'){
+  s+=`<rect x="${p.x}" y="${p.z}" width="${p.w}" height="${p.d}" fill="#96663D" stroke="#5B391A" stroke-width=".12"/>`;
+  for(let i=0;i<11;i++)s+=`<line x1="${p.x}" y1="${p.z+.2+i*.4}" x2="${p.x+p.w}" y2="${p.z+.2+i*.4}" stroke="#5B391A" stroke-width=".07"/>`;
+  if(!fim)s+=`<rect x="${p.x-.1}" y="${p.z+1.4}" width="${p.w+.2}" height="1.7" fill="#518C9A"/><path d="M${p.x} ${p.z+1.4}l.5 .5.4-.3.4.4.5-.5M${p.x} ${p.z+3.1}l.6-.4.5.3.7-.4" stroke="#5B391A" stroke-width=".14" fill="none"/>`;
+  continue}
+ if(p.n==='Varal'){s+=`<line x1="${p.x}" y1="${p.z}" x2="${p.x+p.w}" y2="${p.z}" stroke="#e9dcc4" stroke-width=".12"/><circle cx="${p.x}" cy="${p.z}" r=".15" fill="#5B391A"/><circle cx="${p.x+p.w}" cy="${p.z}" r=".15" fill="#5B391A"/>`;continue}
+ const fence=['Mangueira','Piquete'].includes(p.n);
+ if(fence){s+=`<rect x="${p.x}" y="${p.z}" width="${p.w}" height="${p.d}" fill="${fim?'#9a8a3a':'#8c8a3a'}" fill-opacity=".55" stroke="#96663D" stroke-width=".22" stroke-dasharray="${fim?'none':'1.2 .6'}"/>`;continue}
+ for(const q of p.parts||[[p.x,p.z,p.w,p.d]]){s+=`<rect x="${q[0]}" y="${q[1]}" width="${q[2]}" height="${q[3]}" rx="${p.h>1.5?.15:.3}" fill="${f}"${dash}/>`;
+  if(p.parts||p.t==='limpo'){let g='';for(let x=q[0]+3;x<q[0]+q[2];x+=3)g+=`M${x} ${q[1]}v${q[3]}`;for(let z=q[1]+3;z<q[1]+q[3];z+=3)g+=`M${q[0]} ${z}h${q[2]}`;s+=`<path d="${g}" stroke="#fff" stroke-opacity=".35" stroke-width=".07"/>`}}
+ if(p.h>1.5){s+=`<line x1="${p.x}" y1="${p.z+p.d/2}" x2="${p.x+p.w}" y2="${p.z+p.d/2}" stroke="#000" stroke-opacity=".25" stroke-width=".1"/>`;
+  s+=`<rect x="${p.x+p.w/2-.6}" y="${p.z+p.d-.25}" width="1.2" height=".25" fill="#D9C885"/>`}
+}
+s+=``;
+if(!fim)s+=`<text x="16" y="40.8" font-size="1.1" text-anchor="middle" fill="#efe6cf" font-family="Baloo 2" font-weight="700">BLOQUEADO até a ponte</text>`;
+// árvores
+const arv=[];for(let x=1;x<56;x+=3.1)arv.push([x,1.3+(x%2)*.6,1.6]);for(let z=17;z<46;z+=3.2)arv.push([2.2+(z%3),z,1.5]);arv.push([52.5,40,2.2]);
+for(const a of arv)s+=`<circle cx="${a[0]+.3}" cy="${a[1]+.4}" r="${a[2]}" fill="#2D3E11" opacity=".5"/><circle cx="${a[0]}" cy="${a[1]}" r="${a[2]}" fill="#446129"/><circle cx="${a[0]-.4}" cy="${a[1]-.4}" r="${a[2]*.5}" fill="#637B2C"/>`;
+// cerca sul e porteira
+const ce='M.6 3.2H55.4M.6 3.2V13.3M.6 15.7V29.6M.6 33.4V48.5H25.4M27.6 48.5H55.4V33.4M55.4 29.6V15.7M55.4 13.3V3.2';
+s+=`<path d="${ce}" stroke="#5B391A" stroke-width=".42" fill="none"/><path d="${ce}" stroke="#BA8A5B" stroke-width=".22" stroke-dasharray="1.8 .35" fill="none"/>`;
+for(const g of [[.6,13.3,.6,15.7],[55.4,13.3,55.4,15.7]])s+=`<line x1="${g[0]}" y1="${g[1]}" x2="${g[2]}" y2="${g[3]}" stroke="#e9dcc4" stroke-width=".18" stroke-dasharray=".3 .25"/>`;
+s+=fim?`<line x1="25.4" y1="48.5" x2="27.6" y2="48.5" stroke="#e9dcc4" stroke-width=".18" stroke-dasharray=".3 .25"/>`:`<line x1="25.4" y1="48.5" x2="27.6" y2="48.5" stroke="#BA8A5B" stroke-width=".55"/><circle cx="26.5" cy="48.5" r=".45" fill="#3B3630"/>`;
+// sombras
+if(som){for(const p of P.filter(p=>p.h>=1.5))s+=`<polygon points="${sombra(p.x,p.z,p.w,p.d,p.h)}" fill="rgba(30,20,40,.45)"/>`;
+ for(const t of T)s+=`<polygon points="${sombra(t[1],t[2],t[3],t[4],t[5])}" fill="rgba(30,20,40,.3)"/>`}
+// rótulos
+const L=[['Casa',26.5,7.3],['Galinheiro',15.75,7.3],['Chiqueiro',8,7.8],['Celeiro',39,6.8],['Estábulo',48.5,7],['Mangueira',39,12.2],['Piquete',49,11.1],['Horta da mãe',21.75,12.4],['Poço',32.25,11.6],['Pingo',31.8,4.9],['1º canteiro',22,20.4],['Lavoura de cá: mato, tocos, pedras',38.5,23.4],['Arroio',12,32],['Ponte',29.4,31.9],['Caixa de remessa',50.5,18],['Saída leste',52.9,13.8],['Umbu velho',52.5,43.3],['Mata da divisa',28,-1.2],['Capão',3,47.3],['Saída oeste',4.3,13.2]];
+if(fim){L[11]=['Lavoura de cá, limpa',38.5,23.4];L.push(['Lavoura de lá',38.5,40.4],['Saída sul',30.2,47.7])}else L.push(['Saída sul (fechada)',31.8,47.7]);
+for(const l of L){const sm=l[0].length>14?.82:.95;s+=`<text x="${l[1]}" y="${l[2]}" font-size="${sm}" text-anchor="middle" fill="#fffaf0" stroke="#2a2118" stroke-opacity=".55" stroke-width=".22" paint-order="stroke" font-family="Nunito Sans" font-weight="700">${l[0]}</text>`}
+// Juca
+s+=`<circle cx="26.5" cy="11" r=".55" fill="#e7c64a" stroke="#2a2118" stroke-width=".15"/>`;
+// tela
+if(tela){const c=[26.5,11],hw=14.2,hd=10.45,k=[[1,1],[1,-1],[-1,-1],[-1,1]].map(([a,b])=>[c[0]+rt[0]*hw*a+fx[0]*hd*b,c[1]+rt[1]*hw*a+fx[1]*hd*b]);
+ s+=`<polygon points="${k.map(a=>a.join(',')).join(' ')}" fill="none" stroke="#fff" stroke-width=".22" stroke-dasharray=".8 .5"/><text x="${k[3][0]+5}" y="${k[3][1]-.6}" font-size=".85" fill="#fff" font-family="Nunito Sans" font-weight="700" transform="rotate(-18 ${k[3][0]} ${k[3][1]})">tela inicial</text>`}
+// escala
+s+=`<g font-family="Nunito Sans" font-size=".8" fill="#fff"><rect x="0" y="50.7" width="4" height=".3" fill="#fff"/><rect x="4" y="50.7" width="4" height=".3" fill="#fff" opacity=".5"/><text x="0" y="50.4">0</text><text x="4" y="50.4" text-anchor="middle">4 m</text><text x="8" y="50.4" text-anchor="middle">8 m</text><text x="56" y="51" text-anchor="end">56 × 50 m · norte ↑</text></g>`;
+S.innerHTML=s}
+const btn=(id,f)=>document.getElementById(id).addEventListener('click',f);
+const sync=()=>{bDia.setAttribute('aria-pressed',!fim);bFim.setAttribute('aria-pressed',fim);bSom.setAttribute('aria-pressed',som);bTela.setAttribute('aria-pressed',tela);draw()};
+btn('bDia',()=>{fim=false;sync()});btn('bFim',()=>{fim=true;sync()});btn('bSom',()=>{som=!som;sync()});btn('bTela',()=>{tela=!tela;sync()});
+const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const fmt=n=>String(n).replace('.',',');
+document.getElementById('tab').innerHTML=P.map(p=>`<tr><td><b>${esc(p.n)}</b></td><td class="n">${p.sz?esc(p.sz):fmt(p.w)+' × '+fmt(p.d)}</td><td class="n">${p.h?fmt(p.h)+' m':'chão'}</td><td>${esc(p.a)}</td><td>${esc(p.c)}</td></tr>`).join('');
+const E=[['Dia 1','Casa, horta da mãe, poço, caixa de remessa e o canteiro de 6 × 4 m. Ferramentas velhas no caixote da varanda: enxada, regador, foice.'],
+['Limpar a lavoura de cá','Foice no capim, enxada nos tocos, picareta nas pedras. Os tocos dão madeira e as pedras guardam para o chiqueiro.'],
+['Galinheiro','Primeiro conserto, barato: 10 tábuas e 1 rolo de tela. Volta o som de galinha no sítio.'],
+['Ponte','12 tábuas e 20 pregos. Abre a lavoura de lá, o umbu velho e a saída sul, e dobra a área de plantio.'],
+['Chiqueiro, celeiro e estábulo','Na ordem que você escolher. O celeiro é o maior: vacas e ovelhas. O estábulo traz o cavalo.'],
+['Mais tarde','Telhado e pintura da casa, açude, pomar, estufa, a feira na cidade. Tudo fora deste primeiro mapa.']];
+document.getElementById('etapas').innerHTML=E.map(e=>`<li><b>${esc(e[0])}</b>${esc(e[1])}</li>`).join('');
+const R=[['Alto só no fundo','Qualquer coisa com mais de 1,5 m fica na fileira do fundo (norte, até 10 m da divisa), de costas para a mata. Atrás dela não há nada que o jogador use, e a colisão fecha essa faixa.'],
+['Meio e frente baixos','Na lavoura, no arroio e na frente do mapa nada passa de 1,2 m: cercas, plantas, tocos, pedras. A única exceção é o umbu, isolado num canto onde não esconde nada.'],
+['Porta virada para a câmera','Toda porta, cocho, balcão e ponto de usar fica na face sul, com no mínimo 3 m de pátio livre na frente.'],
+['Espaço entre construções','Pelo menos 2,5 m entre uma construção e outra, e 1,5 m entre a parede e qualquer coisa que se use.'],
+['Sombra de oclusão','Nada que se use dentro da área de 0,84 × altura atrás de algo alto (camada “Áreas escondidas pela câmera” na planta).'],
+['Cerca baixa e vazada','A cerca da divisa tem 1,1 m. Embaixo ela fica na frente de tudo, por isso lá ela é de arame com moirões finos, para dar para ver através.'],
+['Árvores só nas bordas','Mata no norte e capão no oeste. Nada de árvore no leste nem no sul da lavoura, porque taparia o campo.'],
+['Enfeite baixinho','Grama, flor e pedrinha até 0,4 m dentro das trilhas e canteiros. Mato alto só onde é para limpar, e ele mesmo é o objetivo.'],
+['Abandonado se lê pela cor','Desativado = tons acinzentados da prancha e tábuas faltando; consertado volta para as cores cheias. Não precisa de placa nem de ícone.'],
+['Plano B','Se o Juca passar atrás de algo com mais de 1,5 m, aquilo fica transparente, como já acontece hoje.']];
+document.getElementById('regras').innerHTML=R.map(r=>`<div><h3>${esc(r[0])}</h3><p>${esc(r[1])}</p></div>`).join('');
+draw();
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,10 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[resource]
+resource_name = "mat_casa_5d8fb0"
+albedo_color = Color(0.3647059, 0.56078434, 0.6901961, 1)
+roughness = 0.2
+emission_enabled = true
+emission = Color(1, 0.8117647, 0.4392157, 1)
+emission_energy_multiplier = 0.0
+metadata/janela = true

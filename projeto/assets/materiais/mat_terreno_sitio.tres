@@ -1,0 +1,11 @@
+[gd_resource type="ShaderMaterial" load_steps=4 format=3]
+
+[ext_resource type="Shader" path="res://assets/shaders/terreno.gdshader" id="1_s"]
+[ext_resource type="Texture2D" path="res://assets/texturas/terreno_mascara.png" id="2_m"]
+[ext_resource type="Texture2D" path="res://assets/texturas/terreno_ruido.png" id="3_r"]
+
+[resource]
+resource_name = "mat_terreno_sitio"
+shader = ExtResource("1_s")
+shader_parameter/mascara = ExtResource("2_m")
+shader_parameter/ruido = ExtResource("3_r")

@@ -1,0 +1,13 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/texturas/tabuas.png" id="1_g2k4d"]
+
+[resource]
+resource_name = "mat_catavento_6d4a1d"
+albedo_color = Color(0.42745098, 0.2901961, 0.11372549, 1)
+albedo_texture = ExtResource("1_g2k4d")
+roughness = 0.9
+emission_enabled = true
+uv1_scale = Vector3(1, -1, 1)
+uv1_offset = Vector3(0, 1, 0)
+metadata/janela = false

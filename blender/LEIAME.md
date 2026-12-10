@@ -1,0 +1,61 @@
+# Modelos do Blender (Pampa Days)
+
+Peças modeladas no Blender 5.3 por script Python, no estilo da prancha de tons
+(pampa-days/arte/paleta-conceito.json): cor pintada em cada vértice (cada tábua e
+cada telha com seu tom), sem contorno preto, cantos chanfrados.
+
+- modelos/casa.blend, galpao.blend (galpão + silos), gaucho.blend: abrir no Blender.
+- modelos/*.glb: o que vai para o Godot (projeto/assets/modelos/).
+- scripts/: o código que gera cada modelo. Para refazer:
+  `python casa.py -- <pasta_saida>` (com o módulo bpy) ou
+  `blender -b -P casa.py -- <pasta_saida>`.
+  lib.py tem a paleta (PAL) e as peças básicas; pecas.py tem telhado, janela, tábuas e pedras.
+- scripts/godot/: config_import.py (materiais com cor de vértice), trocar_modelos.py
+  (troca as caixas antigas do Mundo.tscn pelos .glb) e build_captura.sh (capturas).
+- previas/: renderizações no Blender. capturas/: antes e depois dentro do jogo.
+
+Medidas no Godot: casa centrada em (31,5; 4,25), galpão e silos em (30,4; 15),
+mesma pegada das caixas antigas, então a colisão do mapa não mudou.
+O gaúcho olha para +X e tem PernaE, PernaD, BracoE e BracoD com a origem na
+articulação (o main.gd anima esses nós).
+
+Observação técnica: a cor de vértice é gravada com o valor sRGB, porque o Godot
+lê o COLOR_0 do glTF como sRGB; no Blender um nó Gama 2,2 mostra a cor certa.
+
+## Juca (jogador, desde 2026-12-09)
+Gerado no Tripo (/mnt/project-files/Juca.glb, 5 milhões de triângulos, sem esqueleto).
+scripts/juca.py prepara para o jogo: reduz para 16 mil triângulos, escala para 1,5 m,
+deixa só a textura de cor em 1K, baixa os braços na própria malha até ficarem retos (giro rígido no ombro medido, 10° para fora; sem dobra no cotovelo), cria o esqueleto (raiz, quadril, tronco, cabeça, coxa,
+canela, pé, braço, antebraço, mão) com pesos por região do corpo (o peso automático do
+Blender falha nessa malha) e as animações parado, andar e correr.
+Uso: `python juca.py -- Juca.glb <saida> [triângulos] [--previa]`.
+No Godot: assets/modelos/juca.glb, cenas/personagens/Jogador.tscn (o Juca vai girado 90°
+porque o glTF olha para +Z e o jogo usa +X); main.gd toca as animações em _animar_jogador.
+O gaúcho (gaucho.glb) ficou guardado para virar NPC.
+
+## Juca com animações KayKit (2026-12-09)
+- Script: scripts/juca_kaykit.py (`python juca_kaykit.py -- <juca_base.blend> <pasta KayKit> <saida> [--previa]`).
+- O esqueleto do Juca segue o Rig_Medium da KayKit (mesmos nomes e hierarquia: root, hips, spine, chest, head, upperarm/lowerarm/wrist/hand, upperleg/lowerleg/foot/toes, handslot.l/r), então qualquer animação Rig_Medium do pacote serve nele.
+- Braços: no parado, andar e correr o script refaz o braço para ficar reto para baixo (82° abaixo da horizontal), mantendo só o balanço frente/trás de até 30°, e quase tira a dobra do cotovelo.
+- Animações no juca.glb (nome no jogo ← nome KayKit): parado←Idle_A, andar←Walking_A, correr←Running_A, Idle_B, Walking_B, pular←Jump_Full_Short, interagir←Interact, colher←PickUp, usar_item←Use_Item, jogar←Throw, cavar←Dig, cavando←Digging, martelando←Hammering, serrando←Sawing, cortando←Chopping, trabalhar←Work_A, trabalhando←Working_A, segurando←Holding_A, pescar_lancar/esperar/recolher/fisgar←Fishing_*, acenar←Waving, comemorar←Cheering, sentado_chao, sentado_cadeira.
+- Licença: KayKit Character Animations 1.1, CC0 (uso livre, inclusive comercial). Crédito opcional: Kay Lousberg, www.kaylousberg.com.
+
+## Cavalo crioulo (2026-12-09)
+- Origem: CAVALOS.glb que o Ozório gerou no Tripo (folha com 9 cavalos numa malha só). Usado o baio de crina preta (linha de cima, à esquerda).
+- scripts/cavalo/um.py `-- CAVALOS.glb 0 2` separa o cavalo da folha; base.py alinha, escala para 1,55 m e assa a cor numa textura 1K própria (o atlas do Tripo espalha os 9 cavalos); cavalo.py faz o esqueleto de quadrúpede (raiz, corpo, pescoco, cabeca, cauda1/2, coxa/canela/casco por perna), pesos por região e as animações parado, pastar, andar e galope (loop no .import).
+- No jogo: cenas/personagens/Cavalo.tscn, tipo "cavalo" em mapa.json → animals (piquete), main.gd toca andar/parado/pastar no AnimationPlayer. Os outros 8 cavalos da folha podem virar variações com o mesmo script (trocar a célula no um.py).
+
+## Kit misto e Umbu (2026-12-09)
+- scripts/natureza/kit_misto.py: separa a folha "tree (1) misto" (Tripo) em 15 peças (Arvore, Pinheiro, ArvoreSeca, TroncoCaido, Toco, Arbusto1/2, ArbustoFlor, ArbustoFrutas, Touceira, Pedra1-4, Tora), reduz (300 a 3 mil triângulos), base no chão, medidas em metros, textura de cor 1K (verdes puxados para a prancha: natureza_misto.png).
+- scripts/natureza/umbu.py: "ancient tree" reduzida para 12 mil triângulos, 6 m, mais uma copa de bolotas com os verdes da prancha em cor de vértice (UmbuCopa).
+- No Godot: assets/modelos/natureza/*.glb → ferramentas/malhas_natureza.gd grava as malhas em assets/malhas/malha_natureza_*.res; sitio/kit.json tem as entradas Misto/* e Arvores/Umbu; sitio/gerar.py usa nos tocos e pedras das lavouras, no capão e em volta do umbu (grupo Natureza, com sombra).
+
+## Ferramentas na mão do Juca (2026-12-09)
+- scripts/ferramentas.py: pá, machado, martelo, serrote, picareta e balde da KayKit RPG Tools Bits (CC0, Kay Lousberg), escala 38 a 50%, metal azulado puxado para cinza neutro. Saída modelos/ferramentas.glb → projeto/assets/modelos/ferramentas/.
+- No jogo (main.gd, seção "ferramentas"): BoneAttachment3D no osso handslot.r do Juca; tecla F escolhe pela situação: toco → machado (golpe), pedra → picareta (golpe), canteiro arado → balde (regar), mato da lavoura → pá (cavando), ponte → serrote (serrar), lugar para consertar → martelo (martelar). Por enquanto é só o gesto; o efeito (tirar toco etc.) entra com o ciclo da roça.
+- 2026-12-10: balanço dos braços no andar/correr agora segue a perna do mesmo lado (GINGA em juca_kaykit.py: até 35° andando e 50° correndo, braço junto do corpo). handslot.l/r refeitos no centro do punho com o eixo do cabo para a frente (polegar); ferramentas.py vira a pá (lâmina para baixo), pendura o balde pela alça (com a alça junta) e aumenta o martelo.
+- 2026-12-10 (pedido do Ozório: "Está errado ainda machado, martelo, balde, serrote"): scripts/gestos.py cria 4 gestos próprios com as duas mãos sobre o juca.blend da KayKit (uso: python gestos.py -- modelos/juca.blend <saida>): golpe (machado/picareta erguidos à frente da cabeça e golpe para baixo, 1,2 s), martelar (de cima para baixo, mão esquerda segurando o prego, loop), serrar (vai e volta com a lâmina quase deitada, mão esquerda firmando a tábua, loop) e regar (balde à frente, mão esquerda ergue o fundo e o balde tomba, 1,8 s). As mãos seguem alvos de IK e o resultado é assado (bake); os quaternions são deixados com sinal contínuo, senão a interpolação dá uma volta errada no meio do gesto. O braço chibi alcança só ~0,38 m do ombro: poses acima disso não fecham.
+- Eixos: no Blender o cabo da ferramenta é o Z dela e deve ir no Z do handslot. O Godot mantém os eixos locais do osso como no Blender, mas a malha chega convertida para Y para cima, então main.gd gira a malha 90° em X ao prender no BoneAttachment3D. Sem isso a ferramenta ficava girada 90° na mão no jogo (era o "mal encaixado").
+- Balde agora a 34%, machado e martelo 62%, picareta 58% (para ler de cima). Antes e depois: capturas/ferramentas_gestos_antes_depois.png; prévia no Blender: previas/gestos_ferramentas.png.
+
+- 2026-12-10 (Ozório: itens entrando no chapéu): machado/picareta erguem só até 50° da vertical e o martelo até 72°, à frente do rosto; mais alto atravessa a aba (r ~0,37 m entre z 1,2 e 1,35). scripts/gestos_colisao.py confere quadro a quadro se a ferramenta entra na malha do Juca (uso: python gestos_colisao.py <juca.blend>).

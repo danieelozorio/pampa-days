@@ -1,0 +1,13 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/texturas/tabuas.png" id="1_kvnly"]
+
+[resource]
+resource_name = "mat_casa_box_wood"
+vertex_color_use_as_albedo = true
+albedo_texture = ExtResource("1_kvnly")
+roughness = 0.9
+emission_enabled = true
+uv1_scale = Vector3(1, -1, 1)
+uv1_offset = Vector3(0, 1, 0)
+metadata/janela = false

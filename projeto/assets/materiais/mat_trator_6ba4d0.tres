@@ -1,0 +1,13 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/texturas/pintura.png" id="1_0qctr"]
+
+[resource]
+resource_name = "mat_trator_6ba4d0"
+albedo_color = Color(0.41960785, 0.6431373, 0.8156863, 1)
+albedo_texture = ExtResource("1_0qctr")
+roughness = 0.9
+emission_enabled = true
+uv1_scale = Vector3(1, -1, 1)
+uv1_offset = Vector3(0, 1, 0)
+metadata/janela = false

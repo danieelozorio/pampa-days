@@ -1,0 +1,13 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/texturas/telhas.png" id="1_mq8k8"]
+
+[resource]
+resource_name = "mat_galpoezinhos_telhado"
+albedo_color = Color(0.36078432, 0.34509805, 0.32156864, 1)
+albedo_texture = ExtResource("1_mq8k8")
+roughness = 0.85
+emission_enabled = true
+uv1_scale = Vector3(1.2, -1.2, 1)
+uv1_offset = Vector3(0, 1, 0)
+metadata/janela = false

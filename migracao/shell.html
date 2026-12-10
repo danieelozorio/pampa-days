@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Pampa Days (Godot)</title>
+<meta name="claude:search" content="Versão em Godot 4 do jogo de fazenda aconchegante Pampa Days, com tema do pampa gaúcho, exportada para o navegador. O jogador volta a um sítio pequeno e malcuidado, visto de cima em ângulo de diorama: casa de madeira, galinheiro, chiqueiro, celeiro e estábulo largados, lavoura tomada pelo mato cortada por um arroio com a ponte quebrada, e ciclo de dia e noite. Lembra jogos de vida no campo.">
+<style>
+/* VOICE: aconchegante, manhã de verão na estância
+   IDEA: a mesma placa de madeira do jogo anuncia o carregamento
+   PICTURE: o próprio jogo, em tela cheia
+   COLOUR and TYPE: verde do pasto, madeira escura, creme; Baloo 2
+   LAYOUT: canvas em tela cheia, placa de carregamento centralizada */
+html,body{margin:0;height:100%;background:#3f571a;overflow:hidden;touch-action:none}
+#canvas{display:block;width:100vw;height:100vh;height:100dvh}
+#canvas:focus{outline:none}
+#load{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#3f571a;font:700 20px "Baloo 2",system-ui,sans-serif;color:#fbefd5;text-align:center;padding:24px}
+#load div{background:#4a2f1c;border:2px solid #2e1c10;border-radius:10px;box-shadow:inset 0 2px 0 #6b4529,0 3px 0 rgba(0,0,0,.35);padding:14px 22px;max-width:520px}
+#load small{display:block;font-weight:500;font-size:15px;color:#ffd36b;margin-top:4px}
+#bar{height:10px;background:#2e1c10;border-radius:6px;margin-top:10px;overflow:hidden}
+#bar i{display:block;height:100%;width:0;background:#ffd36b;transition:width .2s}
+</style>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700&display=swap" rel="stylesheet">
+</head><body>
+<canvas id="canvas" aria-label="Pampa Days"></canvas>
+<div id="load"><div>Montando a estância…<small id="msg">Baixando o jogo</small><div id="bar"><i id="fill"></i></div></div></div>
+<script src="index.js"></script>
+<script>
+{
+const GODOT_CONFIG = /*CONFIG*/;
+const PARTES = /*PARTES*/;
+const msg = document.getElementById('msg'), fill = document.getElementById('fill');
+const total = Object.values(PARTES).reduce((a, p) => a + p.b64, 0);
+let feito = 0;
+const mostra = () => { fill.style.width = Math.min(100, feito / total * 100).toFixed(1) + '%'; msg.textContent = 'Baixando o jogo: ' + (feito / 1e6).toFixed(1) + ' de ' + (total / 1e6).toFixed(1) + ' MB'; };
+async function montar(nome) {
+  const p = PARTES[nome], pedacos = [];
+  for (const f of p.arquivos) {
+    const r = await fetchOriginal(f);
+    if (!r.ok) throw new Error('Não consegui baixar ' + f);
+    const s = await r.json();
+    feito += s.length; mostra();
+    const bin = atob(s), u = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+    pedacos.push(u);
+  }
+  const ds = new Blob(pedacos).stream().pipeThrough(new DecompressionStream('gzip'));
+  return await new Response(ds).arrayBuffer();
+}
+const fetchOriginal = window.fetch.bind(window);
+const cache = {};
+window.fetch = (url, opt) => {
+  const u = String(url && url.url || url), nome = Object.keys(PARTES).find(n => u.split('?')[0].endsWith(n));
+  if (!nome) return fetchOriginal(url, opt);
+  cache[nome] ||= montar(nome);
+  return cache[nome].then(buf => new Response(buf, { status: 200, headers: { 'Content-Type': nome.endsWith('.wasm') ? 'application/wasm' : 'application/octet-stream', 'Content-Length': String(buf.byteLength) } }));
+};
+const falha = e => { console.error(e); msg.textContent = 'O jogo não carregou: ' + (e && e.message || e) + '. Confira se o navegador permite WebGL 2 e recarregue a página.'; };
+try {
+  const faltando = Engine.getMissingFeatures({ threads: false });
+  if (faltando.length) falha(new Error('faltam recursos no navegador: ' + faltando.join(', ')));
+  else new Engine(GODOT_CONFIG).startGame({}).then(() => { document.getElementById('load').remove(); }, falha);
+} catch (e) { falha(e); }
+}
+</script>
+</body></html>

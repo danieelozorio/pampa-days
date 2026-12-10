@@ -1,0 +1,26 @@
+# Godot
+.godot/
+*.translation
+export/
+/web/
+
+# Exportação web e pacotes (gerados de novo a partir do projeto)
+*.zip
+*.pck
+*.wasm
+
+# Backups do Blender
+*.blend1
+*.blend2
+
+# Modelos brutos do Tripo (100+ MB cada, ficam fora do repositório)
+/Juca.glb
+/CAVALOS.glb
+*ancient tree*.glb
+*grass tuft*.glb
+*palm tree*.glb
+
+# Sistema
+.DS_Store
+Thumbs.db
+__pycache__/

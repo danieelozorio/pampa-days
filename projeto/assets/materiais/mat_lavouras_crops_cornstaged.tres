@@ -1,0 +1,8 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[resource]
+resource_name = "mat_lavouras_crops_cornstaged"
+albedo_color = Color(0.9137255, 0.83137256, 0.41568628, 1)
+roughness = 0.9
+emission_enabled = true
+metadata/janela = false
