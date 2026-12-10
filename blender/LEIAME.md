@@ -59,3 +59,16 @@ O gaúcho (gaucho.glb) ficou guardado para virar NPC.
 - Balde agora a 34%, machado e martelo 62%, picareta 58% (para ler de cima). Antes e depois: capturas/ferramentas_gestos_antes_depois.png; prévia no Blender: previas/gestos_ferramentas.png.
 
 - 2026-12-10 (Ozório: itens entrando no chapéu): machado/picareta erguem só até 50° da vertical e o martelo até 72°, à frente do rosto; mais alto atravessa a aba (r ~0,37 m entre z 1,2 e 1,35). scripts/gestos_colisao.py confere quadro a quadro se a ferramenta entra na malha do Juca (uso: python gestos_colisao.py <juca.blend>).
+
+## Otimizar modelos de IA (2026-12-10)
+scripts/otimizar_ia.py prepara um .glb/.fbx/.obj gerado por IA para o jogo, sem abrir o Blender:
+`blender -b -P otimizar_ia.py -- <arquivo ou pasta> <pasta_saida> --tris 5000 --altura 6 --previa`
+(ou `python otimizar_ia.py -- ...` com o módulo bpy). Com uma pasta, roda em lote e faz um resumo.
+Reduz para --tris triângulos com UV nova, faz o LOD1 (--lod 0.3 = 30% dos triângulos, textura na metade),
+assa cor e relevo (normal map) da malha original numa textura --tex 1024, põe o pé no chão (origem no centro
+da base, z=0), exporta <nome>.glb e <nome>_lod1.glb (texturas JPEG dentro; --img PNG|WEBP|FORA), PNGs, .blend
+e relatorio.json com tamanho antes/depois, triângulos e altura em "humanos de 1,8 m".
+--previa renderiza original, LOD0 e LOD1 ao lado de um boneco de 1,8 m. Esqueleto e animações são descartados.
+Quando a redução trava (malha de IA cheia de furos e alças), o script refaz por voxel e reduz de novo.
+Teste: ancient tree (Tripo) 60,1 MB e 1,9 milhão de triângulos → 1,0 MB (6.000 tri) + LOD1 0,28 MB (1.565 tri),
+em ~2 min com prévia. Resultado em otimizar_ia/teste_arvore_antiga/ na pasta do projeto.
