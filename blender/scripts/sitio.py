@@ -20,6 +20,9 @@ P.update({
     'ferrugem': '#7E5D3A', 'palha': '#B7A86D', 'palha_sombra': '#938752',
 })
 
+# CONSERTADO: versão depois do conserto (sem buracos, tábuas no lugar, portas fechadas).
+CONSERTADO = False
+
 def novo():
     limpar()
     lib._mats.clear()
@@ -732,12 +735,21 @@ def galinheiro_kit():
         for y in (Y0, Y1):
             kit.peca('column-thin', (sx * X1, y, PE + .1), 0, cor, esc=(.3, .3, .5 if y == Y0 else .78))
     caixa(P['escuro'], (X1 - X0 - .2, Y1 - Y0 - .2, 1.1), (0, (Y0 + Y1) / 2, PE + .65), bevel=0, var=0)
-    agua_canal(X0 - .3, X1 + .3, Y0 - .4, z_t + .02, Y1 + .3, ALTO + .12, rnd, fileiras=4, buracos=1, **ZINCO)
+    agua_canal(X0 - .3, X1 + .3, Y0 - .4, z_t + .02, Y1 + .3, ALTO + .12, rnd, fileiras=4, buracos=0 if CONSERTADO else 1, **ZINCO)
     # janelinha tapada com tábuas, portinhola caída e rampa
     caixa(P['escuro'], (.5, .05, .4), (.75, Y0 - .02, PE + .85), bevel=0, var=0)
-    kit.peca('barricade-window-a', (.75, Y0 - .06, PE - .05), 90, cor, esc=(1, .3, .55))
-    caixa(P['escuro'], (.5, .05, .6), (-.4, Y0 - .02, PE + .42), bevel=0, var=0)
-    caixa(P['velha_luz'], (.5, .05, .55), (-.68, Y0 - .2, PE + .38), rot=(0, 0, 62), bevel=.01)
+    if CONSERTADO:
+        # janelinha com tela nova e portinhola fechada, tábuas novas
+        for (w, h, xx, z) in [(.6, .07, .75, PE + 1.08), (.6, .07, .75, PE + .62), (.07, .5, .47, PE + .85), (.07, .5, 1.03, PE + .85)]:
+            caixa(P['madeira_luz'], (w, .06, h), (xx, Y0 - .05, z), bevel=.01)
+        for k in range(4):
+            caixa('#8C8E86', (.012, .02, .42), (.6 + k * .1, Y0 - .04, PE + .85), bevel=0, var=.02)
+        caixa(P['madeira'], (.5, .06, .6), (-.4, Y0 - .05, PE + .42), bevel=.012, var=.05)
+        caixa(P['madeira_luz'], (.55, .03, .07), (-.4, Y0 - .09, PE + .42), rot=(0, 48, 0), bevel=.01)
+    else:
+        kit.peca('barricade-window-a', (.75, Y0 - .06, PE - .05), 90, cor, esc=(1, .3, .55))
+        caixa(P['escuro'], (.5, .05, .6), (-.4, Y0 - .02, PE + .42), bevel=0, var=0)
+        caixa(P['velha_luz'], (.5, .05, .55), (-.68, Y0 - .2, PE + .38), rot=(0, 0, 62), bevel=.01)
     caixa(P['velha'], (.5, 1.1, .05), (-.4, Y0 - .5, PE / 2 - .02), rot=(-26, 0, 0), bevel=.01)
     for k in range(4):
         caixa(P['velha_sombra'], (.5, .04, .03), (-.4, Y0 - .1 - k * .25, PE - .1 - k * .12), rot=(-26, 0, 0), bevel=0)
@@ -745,7 +757,7 @@ def galinheiro_kit():
     C0, C1, CY0 = -2.1, 2.1, -2.35
     postes = [(C0, CY0), (-.7, CY0), (.7, CY0), (C1, CY0), (C0, -1.0), (C1, -1.0), (C0, Y0), (C1, Y0)]
     for i, (x, y) in enumerate(postes):
-        inc = (rnd.uniform(-4, 4), rnd.uniform(-4, 4), 0) if i != 2 else (0, 38, 0)
+        inc = (rnd.uniform(-4, 4), rnd.uniform(-4, 4), 0) if (i != 2 or CONSERTADO) else (0, 38, 0)
         caixa(P['velha_sombra'], (.1, .1, 1.3), (x, y, .62), rot=inc, bevel=.02, var=.04)
     def tela(xa, ya, xb, yb, caida=False):
         L = math.hypot(xb - xa, yb - ya); ang = math.degrees(math.atan2(yb - ya, xb - xa))
@@ -759,12 +771,12 @@ def galinheiro_kit():
         for k in range(n + 1):
             t = k / max(n, 1)
             caixa('#8C8E86', (.015, .015, 1.05), (xa + (xb - xa) * t, ya + (yb - ya) * t, .6), bevel=0, var=.03)
-    tela(C0, CY0, -.7, CY0); tela(-.7, CY0, .7, CY0, caida=True); tela(.7, CY0, C1, CY0)
+    tela(C0, CY0, -.7, CY0); tela(-.7, CY0, .7, CY0, caida=not CONSERTADO); tela(.7, CY0, C1, CY0)
     tela(C0, CY0, C0, Y0); tela(C1, CY0, C1, -1.0)
     ck = cor_kaykit()
     kit.peca('Pallet_Wood', (1.1, -.6, 0), 15, ck, fonte='res', esc=(.6, .6, .6))
-    kit.peca('bucket_metal', (-1.4, -1.6, 0), 0, ck, fonte='rpg', esc=(.5, .5, .5), rot=(80, 0, 0))
-    chao_mato(rnd, (C0, C1), (CY0, Y1), 14)
+    kit.peca('bucket_metal', (-1.4, -1.6, 0), 0, ck, fonte='rpg', esc=(.5, .5, .5), rot=(0 if CONSERTADO else 80, 0, 0))
+    chao_mato(rnd, (C0, C1), (CY0, Y1), 4 if CONSERTADO else 14)
     return finalizar('Galinheiro', escurece_base=.2), dict(alvo=(0, 0, 1.2), dist=12, orto=7)
 
 def chiqueiro_kit():
@@ -777,27 +789,39 @@ def chiqueiro_kit():
     for (a, b_, y, fr, ei) in [(X0, X1, Y1, 1, 'x'), (Y0, Y1, X0, -1, 'y'), (Y0, Y1, X1, 1, 'y')]:
         pedras_muro(a, b_, 0, H, y, frente=fr, eixo=ei, rnd=rnd, tam=.3, prof=.16)
     pedras_muro(X0, -1.6, 0, H, Y0, frente=-1, eixo='x', rnd=rnd, tam=.3, prof=.16)
-    pedras_muro(-.6, X1, 0, H * .7, Y0, frente=-1, eixo='x', rnd=rnd, tam=.3, prof=.16)
+    pedras_muro(-.6, X1, 0, H if CONSERTADO else H * .7, Y0, frente=-1, eixo='x', rnd=rnd, tam=.3, prof=.16)
     caixa(P['escuro'], (X1 - X0 - .2, Y1 - Y0 - .2, H - .1), ((X0 + X1) / 2, (Y0 + Y1) / 2, H / 2), bevel=0, var=0)
     # metade do telhado no lugar (zinco calmo) e duas chapas caídas do kit
-    agua_canal(X0 - .2, -1.0, Y0 - .35, H + .05, Y1 + .2, H + .45, rnd, fileiras=3, buracos=0, **ZINCO)
-    caixa(P['velha_sombra'], (X1 - X0 + .3, .12, .12), ((X0 + X1) / 2, Y0 - .05, H + .05), rot=(0, 6, 0), bevel=.02)
-    zc = kit.recolor_kenney(parede='#8A8C8E', moldura='#A9ABAD', porta=P['ferrugem'], madeira=P['ferrugem'])
-    kit.peca('plating-wide', (-.4, (Y0 + Y1) / 2, H - .1), 90, zc, esc=(1, .55, 1.1), rot=(0, 62, 0))
-    kit.peca('plating-wide', (.9, Y0 - .3, .06), 70, zc, esc=(1, .5, 1.0), rot=(0, 86, 0))
+    if CONSERTADO:
+        # telhado inteiro de zinco novo e viga reta
+        agua_canal(X0 - .2, X1 + .2, Y0 - .35, H + .05, Y1 + .2, H + .45, rnd, fileiras=3, buracos=0, **ZINCO)
+        caixa(P['madeira'], (X1 - X0 + .3, .12, .12), ((X0 + X1) / 2, Y0 - .05, H + .05), bevel=.02)
+    else:
+        agua_canal(X0 - .2, -1.0, Y0 - .35, H + .05, Y1 + .2, H + .45, rnd, fileiras=3, buracos=0, **ZINCO)
+        caixa(P['velha_sombra'], (X1 - X0 + .3, .12, .12), ((X0 + X1) / 2, Y0 - .05, H + .05), rot=(0, 6, 0), bevel=.02)
+        zc = kit.recolor_kenney(parede='#8A8C8E', moldura='#A9ABAD', porta=P['ferrugem'], madeira=P['ferrugem'])
+        kit.peca('plating-wide', (-.4, (Y0 + Y1) / 2, H - .1), 90, zc, esc=(1, .55, 1.1), rot=(0, 62, 0))
+        kit.peca('plating-wide', (.9, Y0 - .3, .06), 70, zc, esc=(1, .5, 1.0), rot=(0, 86, 0))
     # cercado de pedra baixo com uma brecha e pedras soltas
     M = .55
     pedras_muro(-3.0, -.5, 0, M, -2.4, frente=-1, eixo='x', rnd=rnd, tam=.28, prof=.22)
-    pedras_muro(.7, 3.0, 0, M * .7, -2.4, frente=-1, eixo='x', rnd=rnd, tam=.28, prof=.22)
+    if CONSERTADO:
+        # brecha fechada com uma porteirinha de madeira
+        for z in (.15, .4):
+            caixa(P['madeira_luz'], (1.2, .06, .1), (.1, -2.4, z), bevel=.01, var=.05)
+        for xx in (-.45, .65):
+            caixa(P['madeira'], (.1, .1, .6), (xx, -2.4, .3), bevel=.02)
+    pedras_muro(.7, 3.0, 0, M if CONSERTADO else M * .7, -2.4, frente=-1, eixo='x', rnd=rnd, tam=.28, prof=.22)
     pedras_muro(-2.4, Y0, 0, M, -3.0, frente=-1, eixo='y', rnd=rnd, tam=.28, prof=.22)
     pedras_muro(-2.4, 2.4, 0, M, 3.0, frente=1, eixo='y', rnd=rnd, tam=.28, prof=.22)
     pedras_muro(X1 + .3, 3.0, 0, M, 2.4, frente=1, eixo='x', rnd=rnd, tam=.28, prof=.22)
     ck = cor_kaykit()
-    kit.peca('Stone_Chunks_Small', (.1, -2.4, 0), 20, ck, fonte='res', esc=(.8, .8, .8))
+    if not CONSERTADO:
+        kit.peca('Stone_Chunks_Small', (.1, -2.4, 0), 20, ck, fonte='res', esc=(.8, .8, .8))
     caixa(P['velha'], (1.4, .45, .3), (1.6, -.9, .15), rot=(0, 0, 8), bevel=.03)
     caixa(P['escuro'], (1.25, .3, .05), (1.6, -.9, .29), rot=(0, 0, 8), bevel=0, var=0)
     kit.peca('Fuel_A_Barrel_Dirty', (2.3, .9, 0), 0, kit.recolor_mapa([('#F2B33D', P['ferrugem']), ('#E05A3A', P['ferrugem']), ('#3F7FBF', P['ferrugem']), ('#8A8C8E', P['metal_sombra']), ('#5E3A2A', P['velha_escura'])]), fonte='res', esc=(.55, .55, .55))
-    chao_mato(rnd, (-2.9, 2.9), (-2.3, 2.3), 18)
+    chao_mato(rnd, (-2.9, 2.9), (-2.3, 2.3), 6 if CONSERTADO else 18)
     return finalizar('Chiqueiro', escurece_base=.2), dict(alvo=(0, 0, .8), dist=12, orto=8)
 
 def celeiro_kit():
@@ -816,7 +840,8 @@ def celeiro_kit():
     # lados (±Y) e fundos (-X) com módulos do kit; a frente (+X) é feita à mão por causa do portão largo
     paredes_kit(cor, -DX, DX, -WY, WY, BASE, ['wall', 'wall-window-square-detailed'], ['wall', 'wall-window-square'],
                 ['wall', 'wall', 'wall'], [], esc_z=ez, sem=60)
-    kit.peca('barricade-window-c', (DX / 2, -WY - .03, BASE), 90, cor, esc=(1, .65, ez))
+    if not CONSERTADO:
+        kit.peca('barricade-window-c', (DX / 2, -WY - .03, BASE), 90, cor, esc=(1, .65, ez))
     caixa(P['escuro'], (2 * DX - .3, 2 * WY - .3, TOPO - .1), (0, 0, TOPO / 2), bevel=0, var=0)
     for (ya, yb) in ((-WY, -1.3), (1.3, WY)):
         caixa(VER, (.1, yb - ya, TOPO - BASE), (DX - .05, (ya + yb) / 2, (TOPO + BASE) / 2), bevel=0, var=.02)
@@ -826,7 +851,10 @@ def celeiro_kit():
         oitao(VER, xx, -WY, WY, TOPO, 0, 0, zc=CUME - .05)
     caixa(P['escuro'], (.05, 1.0, 1.0), (DX + .01, 0, TOPO + .7), bevel=0, var=0)
     caixa(P['feno'], (.3, .7, .35), (DX - .1, .1, TOPO + .38), bevel=.05, var=.1)
-    caixa(P['velha_luz'], (.06, .5, .95), (DX + .3, -.72, TOPO + .7), rot=(50, 0, 0), bevel=.015)
+    if CONSERTADO:
+        caixa(P['celeiro_luz'], (.06, .5, .95), (DX + .06, -.27, TOPO + .7), bevel=.015)
+    else:
+        caixa(P['velha_luz'], (.06, .5, .95), (DX + .3, -.72, TOPO + .7), rot=(50, 0, 0), bevel=.015)
     for (w, h, yy, z) in [(1.2, .1, 0, TOPO + 1.2), (1.2, .1, 0, TOPO + .2), (.1, 1.0, -.6, TOPO + .7), (.1, 1.0, .6, TOPO + .7)]:
         caixa(P['creme'], (.1, w, h), (DX + .08, yy, z), bevel=.015)
     ang = math.degrees(math.atan2(CUME - TOPO, WY))
@@ -834,9 +862,9 @@ def celeiro_kit():
     for sy in (-1, 1):
         caixa(P['creme'], (.12, comp, .2), (DX + .4, sy * WY / 2, (TOPO + CUME) / 2 + .1), rot=(-sy * ang, 0, 0), bevel=.02)
     # portão de correr: trilho torto, uma folha no lugar e outra solta
-    caixa(P['metal_escuro'], (.08, 4.4, .08), (DX + .14, 0, BASE + 2.65), rot=(2, 0, 0), bevel=0, mat='metal')
+    caixa(P['metal_escuro'], (.08, 4.4, .08), (DX + .14, 0, BASE + 2.65), rot=(0 if CONSERTADO else 2, 0, 0), bevel=0, mat='metal')
     caixa(P['escuro'], (.05, 2.6, 2.55), (DX + .02, 0, BASE + 1.28), bevel=0, var=0)
-    for (cy, rz, rx) in [(.7, 0, 0), (-1.25, -7, -4)]:
+    for (cy, rz, rx) in ([(.66, 0, 0), (-.66, 0, 0)] if CONSERTADO else [(.7, 0, 0), (-1.25, -7, -4)]):
         caixa(P['celeiro_luz'], (.08, 1.35, 2.45), (DX + .2, cy, BASE + 1.24), rot=(rx, 0, rz), bevel=.02, var=.04)
         for z in (.4, 1.24, 2.1):
             caixa(P['creme'], (.05, 1.35, .1), (DX + .26, cy, BASE + z), rot=(rx, 0, rz), bevel=.01)
@@ -844,8 +872,8 @@ def celeiro_kit():
     for sx in (-1, 1):
         for sy in (-1, 1):
             kit.peca('column-thin', (sx * DX, sy * WY, BASE), 0, cor, esc=(.45, .45, ez))
-    agua_canal(-DX - .35, DX + .45, -WY - .4, TOPO - .15, 0, CUME + .05, rnd, fileiras=7, buracos=2, **ZINCO)
-    agua_canal(-DX - .35, DX + .45, WY + .4, TOPO - .15, 0, CUME + .05, rnd, fileiras=7, buracos=1, **ZINCO)
+    agua_canal(-DX - .35, DX + .45, -WY - .4, TOPO - .15, 0, CUME + .05, rnd, fileiras=7, buracos=0 if CONSERTADO else 2, **ZINCO)
+    agua_canal(-DX - .35, DX + .45, WY + .4, TOPO - .15, 0, CUME + .05, rnd, fileiras=7, buracos=0 if CONSERTADO else 1, **ZINCO)
     caixa('#6A6866', (2 * DX + .9, .28, .16), (0, 0, CUME + .18), bevel=.04, var=.02)
     ck = cor_kaykit()
     for k in range(3):
@@ -869,7 +897,8 @@ def estabulo_kit():
     cor = kit.recolor_kenney(parede=PAR, moldura=P['madeira_casa'], porta=P['velha_luz'], madeira=P['velha'])
     ez = FR / 2.4
     paredes_kit(cor, X0, X1, Y0, Y1, 0, ['wall-window-square', 'wall-doorway-square'], ['wall', 'wall'], ['wall', 'wall'], ['wall', 'wall'], esc_z=ez, sem=70)
-    kit.peca('barricade-window-b', (X0 + 1.15, Y0 - .04, 0), 90, cor, esc=(1, 1.1, ez))
+    if not CONSERTADO:
+        kit.peca('barricade-window-b', (X0 + 1.15, Y0 - .04, 0), 90, cor, esc=(1, 1.1, ez))
     for xx, sx in ((X0, -1), (X1 - .1, 1)):
         oitao(PAR, xx, Y0, Y1, FR, FR, FU)
     caixa(PAR, (X1 - X0, .1, FU - FR), (0, Y1 - .05, (FU + FR) / 2), bevel=0, var=.02)
@@ -879,10 +908,16 @@ def estabulo_kit():
     caixa(P['escuro'], (X1 - X0 - .3, Y1 - Y0 - .3, FR - .2), (0, (Y0 + Y1) / 2, (FR - .2) / 2), bevel=0, var=0)
     # porta holandesa: metade de cima aberta, metade de baixo torta
     xd = X0 + 3 * (X1 - X0) / 4
-    caixa(P['velha_luz'], (1.0, .08, 1.0), (xd, Y0 - .08, .55), rot=(0, 3, 0), bevel=.02, var=.05)
-    caixa(P['creme'], (1.2, .05, .08), (xd, Y0 - .13, .55), rot=(0, 37, 0), bevel=.01)
-    caixa(P['velha'], (.08, .7, .9), (xd - .55, Y0 - .42, 1.6), bevel=.02, var=.05)
-    agua_canal(X0 - .3, X1 + .3, Y0 - .45, FR + .02, Y1 + .3, FU + .14, rnd, fileiras=5, buracos=1)
+    if CONSERTADO:
+        # porta holandesa nova: as duas metades no prumo
+        for z in (.55, 1.6):
+            caixa(P['madeira_luz'], (1.0, .08, 1.0), (xd, Y0 - .08, z), bevel=.02, var=.05)
+            caixa(P['creme'], (1.2, .05, .08), (xd, Y0 - .13, z), rot=(0, 37, 0), bevel=.01)
+    else:
+        caixa(P['velha_luz'], (1.0, .08, 1.0), (xd, Y0 - .08, .55), rot=(0, 3, 0), bevel=.02, var=.05)
+        caixa(P['creme'], (1.2, .05, .08), (xd, Y0 - .13, .55), rot=(0, 37, 0), bevel=.01)
+        caixa(P['velha'], (.08, .7, .9), (xd - .55, Y0 - .42, 1.6), bevel=.02, var=.05)
+    agua_canal(X0 - .3, X1 + .3, Y0 - .45, FR + .02, Y1 + .3, FU + .14, rnd, fileiras=5, buracos=0 if CONSERTADO else 1)
     # arreio do pai na parede e palanque de amarrar
     ck = cor_kaykit()
     kit.peca('rope_bundle_A', (X1 - .5, Y0 - .12, 1.4), 0, ck, fonte='rpg', esc=(.6, .6, .6), rot=(90, 0, 0))
@@ -894,9 +929,22 @@ def estabulo_kit():
     chao_mato(rnd, (X0 - .4, X0 - .1), (Y0, Y1), 5)
     return finalizar('Estabulo', escurece_base=.2), dict(alvo=(0, 0, 1.5), dist=14, orto=8)
 
+def consertado(fn):
+    """Mesma construção, depois do conserto (glb *_ok, trocado no jogo)."""
+    def f():
+        global CONSERTADO
+        CONSERTADO = True
+        try:
+            return fn()
+        finally:
+            CONSERTADO = False
+    return f
+
 MODELOS = {'casa': casa_kit, 'casa_v1': casa, 'galinheiro': galinheiro_kit, 'chiqueiro': chiqueiro_kit, 'celeiro': celeiro_kit,
            'estabulo': estabulo_kit, 'galinheiro_v1': galinheiro, 'chiqueiro_v1': chiqueiro, 'celeiro_v1': celeiro, 'estabulo_v1': estabulo, 'ponte': ponte, 'poco': poco, 'casinha': casinha, 'remessa': remessa,
-           'pecas': pecas_soltas}
+           'pecas': pecas_soltas,
+           'galinheiro_ok': consertado(galinheiro_kit), 'chiqueiro_ok': consertado(chiqueiro_kit),
+           'celeiro_ok': consertado(celeiro_kit), 'estabulo_ok': consertado(estabulo_kit)}
 
 for nome, fn in MODELOS.items():
     if SO and nome not in SO:
