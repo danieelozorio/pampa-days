@@ -12,7 +12,11 @@ const CORACAO := 200
 const CRESCE := 1000
 ## Manhã do dia em que o filhote aparece no sítio.
 const DIA_CHEGADA := 3
-const NOME_PASTOR := "Guri"
+## O jogador dá o nome do filhote no primeiro carinho (vazio = ainda sem nome).
+const SEM_NOME := "Filhote"
+## Modelos: Pingo 0,5 m, filhote 0,45 m, adulto 0,8 m; um pouco maiores no jogo,
+## para aparecer perto do Juca (1,5 m). O filhote cresce até quase o tamanho do adulto.
+const ESCALA := {"Pingo": 1.15, "PastorFilhote": 1.3, "PastorAdulto": 1.1}
 const CASA_PINGO := Vector2(31.8, 7.0)
 const CASA_PASTOR := Vector2(33.6, 9.2)
 
@@ -46,9 +50,9 @@ func _vestir(c: Dictionary) -> void:
 ## O filhote vai crescendo aos poucos até virar adulto.
 func _tamanho(c: Dictionary) -> void:
 	if c.cena == "PastorFilhote":
-		c.o.scale = Vector3.ONE * (1.0 + .3 * float(c.amizade) / CRESCE)
+		c.o.scale = Vector3.ONE * (ESCALA.PastorFilhote + .35 * float(c.amizade) / CRESCE)
 	else:
-		c.o.scale = Vector3.ONE
+		c.o.scale = Vector3.ONE * float(ESCALA[c.cena])
 
 func _criar(id: String, nome: String, cena: String, d: Dictionary) -> Dictionary:
 	var casa: Vector2 = CASA_PINGO if id == "pingo" else CASA_PASTOR
@@ -143,7 +147,16 @@ func cao_perto(x: float, z: float) -> Dictionary:
 func coracoes(c: Dictionary) -> int:
 	return int(c.amizade) / CORACAO
 
+func nome_de(c: Dictionary) -> String:
+	return SEM_NOME if str(c.nome) == "" else str(c.nome)
+
 func carinho(c: Dictionary) -> void:
+	if str(c.nome) == "":
+		jogo.hud.pedir_nome("Nome do filhote", "O filhote de pastor alemão ficou no sítio. Como ele vai se chamar?", func(n: String):
+			c.nome = n
+			jogo.hud.aviso("Agora ele se chama %s." % n)
+			jogo.hud.atualizar(jogo.zona_em(jogo.pl.x, jogo.pl.z)))
+		return
 	if c.carinho:
 		jogo.hud.aviso("%s já ganhou carinho hoje. Amanhã tem mais." % c.nome)
 		return
@@ -160,11 +173,13 @@ func ficha(c: Dictionary) -> Array:
 		"Pingo":
 			txt = "O Pingo, cachorro da família, já velhinho. Vai atrás do Juca por perto da casa."
 		"PastorFilhote":
+			if str(c.nome) == "":
+				return [SEM_NOME, "Filhote de pastor alemão, ainda sem nome. Cresce com carinho: vira adulto com 5 corações.", "Dar um nome (F)"]
 			txt = "%s, filhote de pastor alemão. Cresce com carinho: vira adulto com 5 corações." % c.nome
 		_:
-			txt = "%s, pastor alemão adulto. Cuida do sítio e vai atrás do Juca." % c.nome
+			txt = "%s, pastor alemão adulto. Cuida do sítio e vai atrás do Juca." % nome_de(c)
 	txt += " Amizade: %d de 5 corações. %s" % [coracoes(c), "Já ganhou carinho hoje." if c.carinho else "Ainda não ganhou carinho hoje."]
-	return [c.nome, txt, "Fazer carinho (F)" if not c.carinho else "Já ganhou carinho hoje"]
+	return [nome_de(c), txt, "Fazer carinho (F)" if not c.carinho else "Já ganhou carinho hoje"]
 
 # ---------------------------------------------------------------- dia
 ## Virada do dia (dia já é o novo): carinho zera, o filhote chega e cresce.
@@ -174,12 +189,12 @@ func nova_manha(dia: int) -> Array:
 		c.carinho = false
 	var p := pastor()
 	if p.is_empty() and dia >= DIA_CHEGADA:
-		_criar("pastor", NOME_PASTOR, "PastorFilhote", {})
-		linhas.append("Um filhote de pastor alemão apareceu no sítio e não quis mais ir embora. A mãe deixou ficar: o nome dele é %s." % NOME_PASTOR)
+		_criar("pastor", "", "PastorFilhote", {})
+		linhas.append("Um filhote de pastor alemão apareceu no sítio e não quis mais ir embora. A mãe deixou ficar: chegue perto e aperte F para dar um nome a ele.")
 	elif not p.is_empty() and p.cena == "PastorFilhote" and int(p.amizade) >= CRESCE:
 		p.cena = "PastorAdulto"
 		_vestir(p)
-		linhas.append("O %s cresceu: virou um pastor alemão adulto!" % p.nome)
+		linhas.append("O %s cresceu: virou um pastor alemão adulto!" % nome_de(p))
 	return linhas
 
 # ---------------------------------------------------------------- salvar

@@ -44,21 +44,28 @@ func _process(_dt: float) -> bool:
 		var f: Dictionary = m.caes.pastor()
 		ok(not f.is_empty() and f.cena == "PastorFilhote", "dia 3: chegou o filhote")
 		ok(not p.carinho, "carinho zera de manhã")
+		ok(f.nome == "" and m.caes.ficha(f)[2] == "Dar um nome (F)", "filhote chega sem nome")
+		m.caes.carinho(f)
+		ok(m.hud.painel_aberto and int(f.amizade) == 0, "F no filhote sem nome abre a caixa do nome")
+		var campo: LineEdit = m.hud.p_corpo.find_children("*", "LineEdit", true, false)[0]
+		campo.text = "Bidu"
+		campo.text_submitted.emit("Bidu")
+		ok(f.nome == "Bidu" and not m.hud.painel_aberto, "jogador deu o nome: %s" % f.nome)
+		var e0: float = f.o.scale.x
 		f.amizade = 990
-		m.pl.x = f.x; m.pl.z = f.z + .45; m.pl.f = PI / 2
 		m.caes.carinho(f); _fim_acao()
-		ok(int(f.amizade) == 998 and f.o.scale.x > 1.25, "filhote cresce aos poucos: escala %.2f" % f.o.scale.x)
+		ok(int(f.amizade) == 998 and f.o.scale.x > e0 + .3, "filhote cresce aos poucos: escala %.2f" % f.o.scale.x)
 		m._virar_dia(false)
 		ok(f.cena == "PastorFilhote", "com 998 ainda é filhote")
 		f.carinho = false; m.caes.carinho(f); _fim_acao()
 		m._virar_dia(false)
-		ok(f.cena == "PastorAdulto" and f.o.scale.x == 1.0, "com 5 corações virou adulto")
+		ok(f.cena == "PastorAdulto" and is_equal_approx(f.o.scale.x, 1.1), "com 5 corações virou adulto")
 		ok(f.anim != null and f.anim.has_animation("galope"), "adulto tem animações")
 		m.salvar()
 		var d := Salvar.ler()
 		m.caes.restaurar(d.caes)
 		var g: Dictionary = m.caes.pastor()
-		ok(m.caes.caes.size() == 2 and g.cena == "PastorAdulto" and int(g.amizade) == 1000, "salvou e carregou os cachorros")
+		ok(m.caes.caes.size() == 2 and g.cena == "PastorAdulto" and int(g.amizade) == 1000 and g.nome == "Bidu", "salvou e carregou os cachorros")
 		ok(m.caes.caes[0].id == "pingo", "Pingo continua primeiro")
 		# 125 dias de carinho para 5 corações: mais que um ano (112 dias)
 		ok(1000.0 / m.caes.CARINHO > 4 * Itens.DIAS_ESTACAO, "crescer leva mais de um ano")

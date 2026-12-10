@@ -643,6 +643,34 @@ func perguntar(titulo: String, texto: String, botoes: Array) -> void:
 			acao.call())
 	_centralizar()
 
+## Caixa para o jogador escrever um nome (filhote). ok recebe o nome escolhido.
+func pedir_nome(titulo: String, texto: String, ok: Callable) -> void:
+	_limpar_painel(titulo)
+	_texto(texto)
+	var campo := LineEdit.new()
+	campo.max_length = 16
+	campo.placeholder_text = "Nome"
+	campo.custom_minimum_size = Vector2(260, 40)
+	campo.add_theme_font_size_override("font_size", 20)
+	p_corpo.add_child(campo)
+	var aviso_l := _lbl("", 14)
+	aviso_l.add_theme_color_override("font_color", OURO)
+	p_corpo.add_child(aviso_l)
+	var confirmar := func():
+		var nome := campo.text.strip_edges()
+		if nome == "":
+			aviso_l.text = "Escreva um nome."
+			return
+		fechar_painel()
+		ok.call(nome)
+	campo.text_submitted.connect(func(_t): confirmar.call())
+	var hb := HBoxContainer.new(); hb.add_theme_constant_override("separation", 10); hb.alignment = BoxContainer.ALIGNMENT_END
+	p_corpo.add_child(hb)
+	_botao(hb, "Pronto", "Dar esse nome", confirmar)
+	_botao(hb, "Depois", "Escolher o nome depois (Esc)", func(): fechar_painel())
+	_centralizar()
+	campo.grab_focus()
+
 func abrir_loja(aba: String = "sementes") -> void:
 	_limpar_painel("Caixa de remessa")
 	var abas := HBoxContainer.new(); abas.add_theme_constant_override("separation", 8)
