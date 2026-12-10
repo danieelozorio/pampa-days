@@ -59,3 +59,8 @@ O gaúcho (gaucho.glb) ficou guardado para virar NPC.
 - Balde agora a 34%, machado e martelo 62%, picareta 58% (para ler de cima). Antes e depois: capturas/ferramentas_gestos_antes_depois.png; prévia no Blender: previas/gestos_ferramentas.png.
 
 - 2026-12-10 (Ozório: itens entrando no chapéu): machado/picareta erguem só até 50° da vertical e o martelo até 72°, à frente do rosto; mais alto atravessa a aba (r ~0,37 m entre z 1,2 e 1,35). scripts/gestos_colisao.py confere quadro a quadro se a ferramenta entra na malha do Juca (uso: python gestos_colisao.py <juca.blend>).
+
+## Personagem de IA para o Mixamo (2026-12-10)
+- scripts/mixamo/preparar_mixamo.py: importa (.glb/.gltf/.fbx/.obj), apaga câmeras, luzes, ossos e vazios, junta tudo numa malha, solda vértices repetidos, reduz para N triângulos mantendo UV e textura, deixa de pé olhando para a frente (descobre a frente pela ponta dos pés), centraliza na origem com os pés no chão, escala para a altura pedida e exporta FBX com a textura de cor embutida. Depois reabre o FBX para conferir.
+- Uso: `python preparar_mixamo.py -- <entrada> <saida.fbx> [--tris 30000] [--altura 1.5] [--textura 2048] [--frente auto|-y|+y|-x|+x] [--deitado] [--girar G] [--facetado] [--previa]` (ou `blender -b -P preparar_mixamo.py -- ...`).
+- Teste: Juca.glb (4,95 milhões de triângulos) → mixamo/juca_mixamo.fbx, 30 mil triângulos, 4,3 MB, 1,5 m, textura 2K embutida, prévia em mixamo/juca_mixamo_previa.png. Leva ~2,5 min aqui, quase tudo na importação e na redução.
