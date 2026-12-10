@@ -10,12 +10,20 @@ Renderizador: Compatibility (roda no navegador e no editor web).
 
 ## Pastas
 - cenas/Main.tscn: cena principal (câmera, sol, ambiente, HUD).
+- scripts/sol.gd: o sol anda com a hora (nasce a leste às 6h, passa por cima pendendo ao norte, se põe a oeste às 19h; de noite a lua faz o mesmo caminho). Cores e força da luz por hora na tabela CORES. Regras: sol nunca abaixo de 20° (sombra no máximo ~2,7× a altura), sombra mais clara com sol baixo, luz suave só no Juca (camada 2). Ambiente é uma cor (no Compatibility o ambiente do céu não obedece a energia). A caixa da sombra acompanha a câmera em main.gd (_ajustar_camera). As chaves "keys" e "sunoff" do mapa.json não são mais usadas.
+- Para testar a luz na versão web: acrescente ?hora=18.5 ao endereço.
 - cenas/Mundo.tscn: o sítio do Dia 1 (croqui de 2026-12-09): construções largadas, lavouras com mato, arroio e ponte quebrada.
   É gerado por ferramentas/construir_sitio.gd a partir de ferramentas/cena_sitio.json (que sai do ../sitio/gerar.py).
   Peças repetidas (grama, cercas, tábuas) usam o nó InstanciasFixas (scripts/instancias.gd).
 - cenas/personagens/: jogador, NPCs (SeuBento, DonaCida, Tonho, SeuLauro) e animais.
 - scripts/main.gd: movimento, colisão, câmera, relógio, dia e noite, NPCs e animais.
-- scripts/hud.gd: placas do HUD, ficha da área e mapa (tecla M).
+- scripts/hud.gd: placas do HUD, barra de itens (ícones renderizados na hora), avisos, painéis (dormir, caixa de remessa, resumo da manhã), ficha da área e mapa (tecla M).
+- scripts/roca.gd: a roça. Quadrados de 1 m afofados e molhados, pés plantados e o crescimento a cada noite.
+- scripts/itens.gd: catálogo de itens e culturas (preços em pilas, dias para colher, tamanho do balde), tocos e pedras (OBSTACULOS), melhoria das ferramentas (MELHORIA) e consertos (CONSERTOS, com o custo de cada um).
+- scripts/limpeza.gd: tocos, toras e pedras da lavoura. Nível 2 aparece maior e mais escuro, bloqueia a passagem e só sai com ferramenta de aço.
+- scripts/obras.gd: bancada do pai (ao lado da casa), conserto da ponte e das construções. Construção consertada troca o modelo pelo *_ok.glb.
+- assets/modelos/conserto/: bancada.glb e recursos.glb (ícones de lenha, pedra, tábua, prego e corda), feitos com ../blender/scripts/conserto.py a partir dos KayKit (CC0).
+- ferramentas/teste_limpeza.gd (teste sem tela) e ferramentas/captura_obras.gd (capturas com xvfb).
 - dados/mapa.json: áreas (nome, descrição, "no jogo"), lavouras (grade de 1 m, saco de semente = 3 × 3), obstáculos do mato, colisão, ponte quebrada, cores do dia.
 - assets/: malhas, materiais, texturas e a fonte Baloo 2 (licença OFL).
 - assets/modelos/sitio/: casa pequena, galinheiro, chiqueiro, celeiro, estábulo, ponte, poço, casinha do Pingo, caixa de remessa e peças de cerca (Blender, ../blender/scripts/sitio.py).
@@ -23,7 +31,36 @@ Renderizador: Compatibility (roda no navegador e no editor web).
 - ferramentas/importar_prototipo.gd: conversor usado uma vez para trazer o mapa do three.js.
 
 ## Controles
-WASD ou setas: andar · Shift: correr · E: ver área · M: mapa · H: +3 horas · + e −: zoom.
-Arrastar na tela (toque ou mouse) também anda.
+WASD ou setas: andar · Shift: correr · F: usar · 1 a 0 (ou Q/Tab): escolher item · E: ver área · M: mapa · H: +3 horas · + e −: zoom.
+Arrastar na tela (toque ou mouse) também anda. No toque aparecem os botões Usar e Ver.
+
+## O laço de plantar, colher e vender
+- Pá: afofa 1 quadrado da lavoura (tira o capim do quadrado). Tocos e pedras bloqueiam até serem tirados.
+- Saco de semente: planta 3 × 3 em volta do quadrado marcado, só em terra afofada e livre. Cenoura 4 dias, milho 6, abóbora 9.
+- Balde: rega 1 quadrado, 12 regadas; enche no poço ou na beira do arroio. Só cresce o pé que foi regado no dia (ou com chuva).
+- Pé pronto: F colhe com qualquer item na mão.
+- Caixa de remessa: com a colheita ou o produto escolhido, F põe tudo na caixa; paga na manhã seguinte. Sem nada para vender na mão, F abre o pedido (sementes, materiais e bichos, chegam na hora).
+- Dia: começa às 6h (o primeiro às 8h). F na porta de casa dorme; às 2h o Juca cai no sono onde estiver. Estações de 28 dias; 20% de chance de chuva a partir do dia 3.
+- Salvar: scripts/salvar.gd grava sozinho (cada hora do jogo, ao dormir, ao fechar a página) em user://pampa_days.json e no localStorage; botão Jogo salva ou recomeça. Teste: ferramentas/teste_salvar.gd.
+- Energia (100): gastos em Itens.ENERGIA; dormir enche (menos depois da meia-noite); comer colheita com F repõe; desmaio (2h ou energia 0) acorda às 9h com metade.
+- Ainda não tem: estação matando a lavoura.
+
+## Limpar e consertar o sítio
+- Machado tira tocos (3 feixes de lenha) e troncos (4); picareta quebra pedras (3 pedras). Dois golpes cada.
+- Nível 2, maiores e mais escuros: tora grande (8 lenha) e pedregulho (8 pedras). Só 6 no mapa (3 de cada lado do arroio), fora das trilhas. Só saem com o machado ou a picareta de aço, que vão ser feitos no ferreiro da cidade (ainda não existe; Itens.MELHORIA e main.melhorar_ferramenta já estão prontos para ele).
+- Bancada do pai (encostada na casa, lado oeste): serra 1 feixe de lenha em 1 tábua.
+- Lenha, pedra, tábua, prego e corda não ocupam a barra: aparecem embaixo das pilas. Tábua, prego (pacote de 10) e corda também se compram na caixa de remessa.
+- F perto da ponte ou de uma construção abre o conserto: ponte 12 tábuas, 20 pregos, 2 cordas (abre a lavoura de lá); galinheiro 10 tábuas, 15 pregos, 1 corda; chiqueiro 20 pedras, 4 tábuas, 10 pregos; estábulo 15 tábuas, 10 pedras, 20 pregos, 2 cordas; celeiro 25 tábuas, 20 pedras, 40 pregos, 2 cordas.
+- Tocos e pedras não voltam a nascer.
+
+## Bichos
+- scripts/bichos.gd. Comprar na caixa de remessa, aba Bichos (provisório, até existir a cidade). Só depois do conserto: galinha (300 pilas, até 4) no galinheiro, porco (700, até 3) no chiqueiro, vaca (1200, até 4) e ovelha (900, até 4) na mangueira do celeiro. Cada um ganha um nome (Mimosa, Pintada, Toicinho...).
+- Trato: pacote de 10 porções na caixa de remessa (40 pilas), guardado no paiol. F no cocho põe 1 porção por bicho daquele cercado. Sem trato, milho na mão vale 2 porções.
+- De noite cada bicho come 1 porção. Quem comeu amanhece com o produto: ovo (galinha, todo dia), leite (vaca, todo dia), cogumelo (porco fuça, a cada 2 dias), lã (ovelha, a cada 3 dias). Produto pronto aparece em cima do bicho; F pega. O que sobra no cocho estraga de noite.
+- F num bicho sem produto pronto: carinho (1 por dia, coração sobe). Amizade de 0 a 1000 (5 corações): carinho +15, comer +8, ficar sem trato −30, dia sem carinho −5. Com 700 ou mais, às vezes dá produto em dobro.
+- Ovo, leite e cogumelo se comem (F) para energia; tudo se vende na caixa de remessa.
+- Das 20h às 6h os bichos ficam dentro da construção.
+- Modelos provisórios do protótipo (cenas/personagens/Galinha, Porco, Vaca, Ovelha), reduzidos. Os do Tripo entram depois com esqueleto e animações, como o cavalo.
+- Teste: ferramentas/teste_bichos.gd (sem tela) e captura_bichos.gd (xvfb).
 
 Créditos dos modelos: Quaternius Stylized Nature MegaKit e Kenney Nature/Food kits (CC0).

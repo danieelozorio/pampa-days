@@ -1,0 +1,17 @@
+[gd_resource type="StandardMaterial3D" load_steps=3 format=3]
+
+[ext_resource type="Texture2D" path="res://assets/modelos/relevo/gaucho_relevo.png" id="1_relevo"]
+[ext_resource type="Texture2D" path="res://assets/modelos/relevo/brilho_quina.png" id="2_brilho"]
+
+[resource]
+resource_name = "pintado"
+vertex_color_use_as_albedo = true
+roughness = 0.9
+ao_enabled = true
+ao_light_affect = 0.75
+ao_texture = ExtResource("1_relevo")
+ao_texture_channel = 1
+detail_enabled = true
+detail_mask = ExtResource("1_relevo")
+detail_blend_mode = 1
+detail_albedo = ExtResource("2_brilho")

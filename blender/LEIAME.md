@@ -60,6 +60,20 @@ O gaúcho (gaucho.glb) ficou guardado para virar NPC.
 
 - 2026-12-10 (Ozório: itens entrando no chapéu): machado/picareta erguem só até 50° da vertical e o martelo até 72°, à frente do rosto; mais alto atravessa a aba (r ~0,37 m entre z 1,2 e 1,35). scripts/gestos_colisao.py confere quadro a quadro se a ferramenta entra na malha do Juca (uso: python gestos_colisao.py <juca.blend>).
 
+## Relevo nas peças lisas (scripts/godot/relevo.py)
+Nenhuma peça do jogo tem normal map. As que usam só cor de vértice (sítio, casa, galpão,
+silos, gaúcho) pareciam pintura chapada. O relevo.py assa da própria geometria um mapa
+`relevo/<peça>_relevo.png` (verde = oclusão nas frestas, vermelho = brilho nas quinas) e
+liga num material próprio da peça (`relevo/<peça>_<material>.tres`). Peças com textura
+ou já tratadas são puladas. Cópia dos .glb antigos em `assets/modelos/originais/`.
+
+    python -I relevo.py projeto/assets/modelos --so-conferir   # só mostra o que cada peça usa
+    python -I relevo.py projeto/assets/modelos                 # trata as lisas
+    python -I relevo.py projeto/assets/modelos --so celeiro    # só uma peça
+
+Precisa do Blender como módulo Python (`pip install bpy`, Python 3.13). Rodar o
+config_import.py de novo devolve as peças para o mat_pintado e desliga o relevo.
+
 ## Personagem de IA para o Mixamo (2026-12-10)
 - scripts/mixamo/preparar_mixamo.py: importa (.glb/.gltf/.fbx/.obj), apaga câmeras, luzes, ossos e vazios, junta tudo numa malha, solda vértices repetidos, reduz para N triângulos mantendo UV e textura, deixa de pé olhando para a frente (descobre a frente pela ponta dos pés), centraliza na origem com os pés no chão, escala para a altura pedida e exporta FBX com a textura de cor embutida. Depois reabre o FBX para conferir.
 - Uso: `python preparar_mixamo.py -- <entrada> <saida.fbx> [--tris 30000] [--altura 1.5] [--textura 2048] [--frente auto|-y|+y|-x|+x] [--deitado] [--girar G] [--facetado] [--previa]` (ou `blender -b -P preparar_mixamo.py -- ...`).
