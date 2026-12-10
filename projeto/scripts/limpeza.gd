@@ -16,12 +16,14 @@ var mats_n2 := {}
 var jogo: Node
 var lista: Array = []    # {tipo, x, z, q, golpes, mm, i, t}
 var por_q := {}          # Vector2i -> Array de obstáculos
+var total := 0           # quantos havia no começo (idx vai de 0 a total - 1, na ordem do mapa.json)
 var lascas: CPUParticles3D
 
 func iniciar(j: Node) -> void:
 	jogo = j
 	var copias := _copias_do_kit()
 	for o in jogo.mapa.get("obstaculos", []):
+		total += 1
 		var x := float(o[1])
 		var z := float(o[2])
 		# acha a cópia desenhada no mesmo lugar (posição gravada com 2 casas)
@@ -33,7 +35,7 @@ func iniciar(j: Node) -> void:
 				dm = d
 				melhor = c
 		var tipo := _tipo(str(o[0]), melhor)
-		var ob := {"tipo": tipo, "x": x, "z": z, "q": Vector2i(int(floor(x)), int(floor(z))), "golpes": 0,
+		var ob := {"tipo": tipo, "x": x, "z": z, "q": Vector2i(int(floor(x)), int(floor(z))), "golpes": 0, "idx": total - 1,
 			"mm": null, "i": -1, "t": Transform3D(), "no": null}
 		if not melhor.is_empty():
 			copias.erase(melhor)
@@ -152,13 +154,28 @@ func golpear(ob: Dictionary, nivel_ferr: int) -> bool:
 		_remover(ob)
 		_lascar(ob, true)
 		return true
-	# encolhe um pouco a cada golpe (mostra que está saindo)
+	_encolher(ob)
+	return false
+
+## Encolhe um pouco a cada golpe (mostra que está saindo).
+func _encolher(ob: Dictionary) -> void:
 	if ob.no:
 		(ob.no as Node3D).transform = Transform3D(ob.t.basis.scaled(Vector3(1.0, 1.0 - .12 * float(ob.golpes), 1.0)), ob.t.origin)
 	elif ob.mm:
 		var f: float = 1.0 - .12 * float(ob.golpes)
 		(ob.mm as MultiMesh).set_instance_transform(ob.i, Transform3D(ob.t.basis.scaled(Vector3(1.0, f, 1.0)), ob.t.origin))
-	return false
+
+## Jogo salvo: tira os que já foram quebrados e devolve os golpes dados.
+func restaurar(removidos: Array, golpes: Dictionary) -> void:
+	var fora := {}
+	for i in removidos:
+		fora[int(i)] = true
+	for ob in lista.duplicate():
+		if fora.has(int(ob.idx)):
+			_remover(ob)
+		elif golpes.has(str(ob.idx)):
+			ob.golpes = int(golpes[str(ob.idx)])
+			_encolher(ob)
 
 func _remover(ob: Dictionary) -> void:
 	if ob.no:

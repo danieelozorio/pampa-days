@@ -41,7 +41,9 @@ Arrastar na tela (toque ou mouse) também anda. No toque aparecem os botões Usa
 - Pé pronto: F colhe com qualquer item na mão.
 - Caixa de remessa: com a colheita escolhida, F põe tudo na caixa; paga na manhã seguinte. Sem colheita na mão, F abre o pedido de sementes (chega na hora).
 - Dia: começa às 6h (o primeiro às 8h). F na porta de casa dorme; às 2h o Juca cai no sono onde estiver. Estações de 28 dias; 20% de chance de chuva a partir do dia 3.
-- Ainda não tem: salvar o jogo, energia, estação matando a lavoura.
+- Salvar: scripts/salvar.gd grava sozinho (cada hora do jogo, ao dormir, ao fechar a página) em user://pampa_days.json e no localStorage; botão Jogo salva ou recomeça. Teste: ferramentas/teste_salvar.gd.
+- Energia (100): gastos em Itens.ENERGIA; dormir enche (menos depois da meia-noite); comer colheita com F repõe; desmaio (2h ou energia 0) acorda às 9h com metade.
+- Ainda não tem: estação matando a lavoura.
 
 ## Limpar e consertar o sítio
 - Machado tira tocos (3 feixes de lenha) e troncos (4); picareta quebra pedras (3 pedras). Dois golpes cada.

@@ -18,9 +18,9 @@ const ITENS := {
 		"dica": "Planta 3 × 3 em terra afofada. Colhe em 6 dias"},
 	"sem_abobora": {"nome": "Semente de abóbora", "tipo": "semente", "cultura": "abobora", "preco": 180,
 		"dica": "Planta 3 × 3 em terra afofada. Colhe em 9 dias"},
-	"cenoura": {"nome": "Cenoura", "um": "1 cenoura", "varios": "%d cenouras", "tipo": "colheita", "venda": 18, "dica": "Vende na caixa de remessa"},
-	"milho": {"nome": "Milho", "um": "1 espiga de milho", "varios": "%d espigas de milho", "tipo": "colheita", "venda": 30, "dica": "Vende na caixa de remessa"},
-	"abobora": {"nome": "Abóbora", "um": "1 abóbora", "varios": "%d abóboras", "tipo": "colheita", "venda": 75, "dica": "Vende na caixa de remessa"},
+	"cenoura": {"nome": "Cenoura", "um": "1 cenoura", "varios": "%d cenouras", "tipo": "colheita", "venda": 18, "energia": 12, "dica": "Vende na caixa de remessa, ou coma (F) para recuperar energia"},
+	"milho": {"nome": "Milho", "um": "1 espiga de milho", "varios": "%d espigas de milho", "tipo": "colheita", "venda": 30, "energia": 20, "dica": "Vende na caixa de remessa, ou coma (F) para recuperar energia"},
+	"abobora": {"nome": "Abóbora", "um": "1 abóbora", "varios": "%d abóboras", "tipo": "colheita", "venda": 75, "energia": 45, "dica": "Vende na caixa de remessa, ou coma (F) para recuperar energia"},
 }
 
 ## dias: dias regados até ficar pronta. item: o que a colheita rende.
@@ -29,6 +29,10 @@ const CULTURAS := {
 	"milho": {"nome": "Milho", "dias": 6, "item": "milho"},
 	"abobora": {"nome": "Abóbora", "dias": 9, "item": "abobora"},
 }
+
+## Energia do Juca (cheia = 100). Quanto cada ação gasta.
+## Colher, encher o balde, vender e andar não gastam.
+const ENERGIA := {"arar": 2, "regar": 1, "plantar": 1, "golpe": 2, "serrar": 1, "conserto": 15}
 
 const SEMENTES_LOJA := ["sem_cenoura", "sem_milho", "sem_abobora"]
 const MATERIAIS_LOJA := ["tabua", "prego", "corda"]
