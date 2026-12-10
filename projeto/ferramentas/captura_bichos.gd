@@ -30,17 +30,17 @@ func _process(_dt: float) -> bool:
 			for id in ["galinheiro", "chiqueiro", "celeiro"]:
 				m.obras.consertar(id)
 			m.pilas = 20000
-			for t in ["galinha", "galinha", "galinha", "porco", "porco", "vaca", "vaca", "ovelha", "ovelha"]:
+			for t in ["galinha", "galinha", "galinha", "galinha", "porco", "porco", "vaca", "vaca", "ovelha", "ovelha"]:
 				m.bichos.comprar(t)
 			m.guardar("trato", 20)
 			for c in m.bichos.cochos:
 				m.bichos.cochos[c] = m.bichos.quantos_no(c)
 			for b in m.bichos.lista:
 				b.pronto = 1 if b.tipo != "ovelha" else 0
-			m.bichos.lista[5].carinho = false
+			m.bichos.lista[6].carinho = false
 		5: _pos(38.8, 14.6, 1.7)
 		60:
-			m.bichos._soltar_coracao(Vector3(m.bichos.lista[5].a.x, 0, m.bichos.lista[5].a.z))
+			m.bichos._soltar_coracao(Vector3(m.bichos.lista[6].a.x, 0, m.bichos.lista[6].a.z))
 		66: _salvar("mangueira")
 		67: _pos(11.5, 11.2, 1.5)
 		120: _salvar("galinheiro_chiqueiro")
@@ -49,7 +49,7 @@ func _process(_dt: float) -> bool:
 		150: _salvar("loja_bichos")
 		151:
 			m.hud.fechar_painel()
-			var v: Dictionary = m.bichos.lista[5]
+			var v: Dictionary = m.bichos.lista[6]
 			m.pl.x = v.a.x; m.pl.z = v.a.z + .8
 			m.hud.atualizar(m.zona_em(m.pl.x, m.pl.z))
 			m.hud.alternar_ficha()

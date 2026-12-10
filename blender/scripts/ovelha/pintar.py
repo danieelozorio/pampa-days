@@ -41,10 +41,11 @@ def mistura(c, cor, k): return c * (1 - k[:, None]) + np.asarray(cor) * k[:, Non
 # lã, pele (cara, orelhas, pernas)
 PELAGENS = {'branca': ('#f3eee2', '#ecd3bd'), 'marrom': ('#8e6446', '#5a3d2c'), 'preta': ('#3b3634', '#2b2523')}
 OLHO = hx('#1d1715'); CASCO = hx('#4a403a'); ORELHA_IN = hx('#e9a59c'); NARIZ = hx('#3a2a26')
-# cabeça virada para a esquerda dela: centro, frente e lado (medidos na malha)
-HC = np.array([.22, -.26, .74]); F = np.array([.707, -.707, 0]); LD = np.array([.707, .707, 0]); U = np.array([0, 0, 1.])
-ORELHAS = [np.array([.074, -.542, .776]), np.array([.47, -.1, .776])]
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from classe import classificar
+# cabeça: centro, frente e lado (medidos na malha)
+# (depois do endireitar.py a cabeça olha para a frente)
+HC = np.array([-.06, -.38, .74]); F = np.array([0, -1., 0]); LD = np.array([1., 0, 0]); U = np.array([0, 0, 1.])
+ORELHAS = [np.array([-.325, -.353, .776]), np.array([.205, -.353, .776])]
+sys.path.insert(0, '/home/claude/ovelha'); from classe import classificar
 _, _, RUG, _ = classificar(me)
 RUG = (RUG - np.percentile(RUG, 5)) / (np.percentile(RUG, 95) - np.percentile(RUG, 5))
 

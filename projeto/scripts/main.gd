@@ -761,9 +761,18 @@ func _animais(dt: float) -> void:
 		if a.anim != null:
 			# bicho com esqueleto (cavalo): anda, fica parado ou pasta
 			var nome_a := "andar" if moving else ("pastar" if sin(tm * .25 + a.ph) > 0 else "parado")
+			# de vez em quando, parado, vira a cabeça e olha em volta (se o modelo tiver)
+			var ot: float = a.get("ot", 0.0)
+			if ot > 0:
+				a["ot"] = ot - dt
+				if not moving:
+					nome_a = "olhar"
+			elif nome_a == "parado" and rng.randf() < dt * .08 and a.anim.has_animation("olhar"):
+				a["ot"] = a.anim.get_animation("olhar").length
+				nome_a = "olhar"
 			if a.anim.current_animation != nome_a:
 				a.anim.play(nome_a, 0.3)
-		if not moving and (a.type == "galinha" or a.type == "pinto"):
+		if not moving and a.anim == null and (a.type == "galinha" or a.type == "pinto"):
 			o.rotation.z = maxf(0, sin(tm * 3 + a.ph)) * -.3
 
 func _passo(n: Dictionary, tx: float, tz: float, dt: float, sp: float) -> bool:

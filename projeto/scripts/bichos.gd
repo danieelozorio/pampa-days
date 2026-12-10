@@ -17,12 +17,12 @@ const CERCADOS := {
 }
 const HORA_RECOLHE := 20.0
 const HORA_SOLTA := 6.0
-const CORES_GALINHA := ["#fbf7ee", "#b8612f", "#c97a3c"]
-## Os modelos provisórios do protótipo vêm grandes demais perto do Juca (1,5 m).
-## Vaca e ovelha já são os do Tripo, no tamanho certo (vaca/pintar.py, ovelha/pintar.py).
-const ESCALA := {"vaca": 1.0, "ovelha": 1.0, "porco": .85, "galinha": 1.0}
+## Todos são do Tripo, pintados e animados no Blender (blender/scripts/<bicho>/).
+## Galinha (0,6 m) e porco (0,75 m) vêm altos perto do Juca (1,5 m).
+const ESCALA := {"vaca": 1.0, "ovelha": 1.0, "porco": .8, "galinha": .8}
 ## Pelagens pintadas no Blender: cada bicho comprado pega a próxima.
-const PELAGENS := {"vaca": ["preta", "caramelo", "marrom", "avermelhada"], "ovelha": ["branca", "marrom", "preta"]}
+const PELAGENS := {"vaca": ["preta", "caramelo", "marrom", "avermelhada"], "ovelha": ["branca", "marrom", "preta"],
+	"galinha": ["amarela", "carijo", "ruiva", "branca", "preta", "pintada"], "porco": ["rosa"]}
 static var _mats := {}
 
 ## Veste o modelo com a pelagem (textura 1K em assets/modelos/animais).
@@ -38,7 +38,7 @@ static func pintar(o: Node, tipo: String, pelagem: String) -> void:
 	for mi in o.find_children("*", "MeshInstance3D", true, false):
 		(mi as MeshInstance3D).material_override = _mats[chave]
 ## Altura da marca do produto pronto em cima do bicho (já na escala acima).
-const ALTO_MARCA := {"galinha": .95, "porco": 1.0, "ovelha": 1.25, "vaca": 1.45}
+const ALTO_MARCA := {"galinha": .68, "porco": .82, "ovelha": 1.25, "vaca": 1.45}
 
 var jogo: Node
 var lista: Array = []     # {tipo, nome, amizade, comeu, carinho, pronto, cont, a (entrada em jogo.animais), marca}
@@ -197,8 +197,6 @@ func _criar(tipo: String, nome: String, d: Dictionary) -> Dictionary:
 	var info: Dictionary = Itens.BICHOS[tipo]
 	var r: Array = CERCADOS[info.cercado].ret
 	var o: Node3D = jogo._cena(jogo.CENAS_ANIMAIS[tipo])
-	if tipo == "galinha":
-		jogo._pintar(o, Color("#fbf7ee"), Color(CORES_GALINHA[quantos("galinha") % 3]))
 	var pelagem := ""
 	if PELAGENS.has(tipo):
 		pelagem = str(d.get("pelagem", PELAGENS[tipo][quantos(tipo) % PELAGENS[tipo].size()]))

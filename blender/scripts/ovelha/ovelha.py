@@ -1,6 +1,7 @@
-"""Ovelha chibi (cabeça virada para a esquerda dela, como veio do Tripo): o mesmo esqueleto de quadrúpede do cavalo (cavalo/cavalo.py),
-medido para a ovelha do Tripo. Animações parado, pastar, andar e galope. Entrada: pintada.blend (ovelha/pintar.py).
-uso: python ovelha.py -- <pintada.blend> <saida> [--previa]"""
+"""Ovelha chibi (cabeça já endireitada pelo endireitar.py): o mesmo esqueleto de quadrúpede do cavalo (cavalo/cavalo.py),
+medido para a vaca do Tripo (cabeça grande, pernas curtas). Animações parado,
+pastar, andar e galope. Entrada: pintada.blend (vaca/pintar.py).
+uso: python vaca.py -- <pintada.blend> <saida> [--previa]"""
 import bpy, sys, os, math
 import numpy as np
 from mathutils import Vector, Matrix, Quaternion
@@ -20,7 +21,7 @@ ZB = 0.24          # barriga (fim da lã): abaixo disso são as pernas
 Y_CAUDA = 9.0      # o rabinho fica escondido na lã: sem peso
 SEMENTES = {'mao.l': (0.124, -0.218), 'mao.r': (-0.118, -0.207),
             'pata.l': (0.132, 0.257), 'pata.r': (-0.135, 0.269)}
-HC = np.array([.22, -.26, .74])
+HC = np.array([-.06, -.38, .74])
 SINO = None
 def eh_perna(p):
     return p[2] < ZB + 0.06 and p[1] > -0.45 and not (p[1] > Y_CAUDA - 0.02)
@@ -56,8 +57,8 @@ def osso(nome, a, b, pai=None):
     return o
 osso('raiz', (0, 0, 0), (0, -0.3, 0))
 osso('corpo', (0, 0.35, 0.50), (0, -0.20, 0.55), 'raiz')
-osso('pescoco', (0.0, -0.12, 0.58), (0.12, -0.24, 0.72), 'corpo')
-osso('cabeca', (0.12, -0.24, 0.72), (0.40, -0.43, 0.70), 'pescoco')
+osso('pescoco', (-0.03, -0.12, 0.58), (-0.05, -0.28, 0.72), 'corpo')
+osso('cabeca', (-0.05, -0.28, 0.72), (-0.06, -0.58, 0.70), 'pescoco')
 osso('cauda1', (0, 0.42, 0.62), (0, 0.46, 0.52), 'corpo')
 osso('cauda2', (0, 0.46, 0.52), (0, 0.48, 0.44), 'cauda1')
 JOELHO = 0.12
@@ -188,11 +189,18 @@ def andar(t):
 def galope(t):
     return marcha(t, {'pata.r': 0.0, 'pata.l': 0.1, 'mao.r': 0.45, 'mao.l': 0.55},
                   A=24, joelho=60, casco=0, bob=0.06, cabeca=9, tronco=6)
-acoes = [acao('parado', 60, parado), acao('pastar', 60, pastar),
+def olhar(t):
+    # vira a cabeça para o lado (como veio do Tripo), espera e volta
+    d = parado(t * 2 % 1)
+    k = ss(0.08, 0.28, t) * (1 - ss(0.62, 0.82, t))
+    d['pescoco'] = rx('pescoco', 28 * k, 'Z')
+    d['cabeca'] = rx('cabeca', 34 * k + 3 * S(t, 2) * k, 'Z')
+    return d
+acoes = [acao('parado', 60, parado), acao('pastar', 60, pastar), acao('olhar', 150, olhar),
          acao('andar', 30, andar), acao('galope', 18, galope)]
 # sobe/desce do corpo no andar e no galope (loc no osso raiz move tudo: usa
 # o corpo, que não carrega as pernas)
-for a, bob, k in ((acoes[2], 0.02, 2), (acoes[3], 0.05, 1)):
+for a, bob, k in ((acoes[3], 0.02, 2), (acoes[4], 0.05, 1)):
     arm.animation_data.action = a
     n = int(a.frame_range[1]) - 1
     for f in range(n + 1):
@@ -217,8 +225,8 @@ bpy.ops.export_scene.gltf(filepath=os.path.join(SAIDA, 'ovelha.glb'), export_for
 print('ok')
 
 if '--previa' in sys.argv:
-    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')); import lib
-    for a, fr in (('parado', 1), ('pastar', 15), ('andar', 8), ('andar', 23), ('galope', 4), ('galope', 12)):
+    sys.path.insert(0, '/home/claude/pampa-days/blender/scripts'); import lib
+    for a, fr in (('parado', 1), ('pastar', 15), ('olhar', 70), ('andar', 8), ('galope', 4), ('galope', 12)):
         arm.animation_data.action = bpy.data.actions[a]
         arm.animation_data.action_slot = bpy.data.actions[a].slots[0]
         bpy.context.scene.frame_set(fr)

@@ -79,3 +79,10 @@ config_import.py de novo devolve as peças para o mat_pintado e desliga o relevo
 - Ovelha: scripts/ovelha/base.py reduz para 9 mil triângulos, alinhar.py alinha pelos pés (a cabeça vem virada para a esquerda dela) e põe com 1,0 m. pintar.py: lã com sombra nas dobras (classe.py mede a rugosidade), cara, orelhas, olhos e pernas; pelagens branca, marrom e preta. ovelha.py: esqueleto e animações.
 - glb sem textura; as texturas (vaca_*.png, ovelha_*.png) vão em projeto/assets/modelos/animais e o jogo veste cada bicho com a pelagem (bichos.gd, PELAGENS).
 - Prévias: previas/vaca_pelagens.png, ovelha_pelagens.png, vaca_animacoes.png, ovelha_animacoes.png.
+
+## Galinha, porco e ovelha de pescoço reto (2026-12-10)
+- Origem: "galinha 3d modelo.glb" e "modelo 3d de porco.glb" do Tripo (esses já vêm com cor). Reduzidos com otimizar_ia.py (4 mil triângulos, cor assada em 1K) e girados para olhar para -Y com scripts/galinha/girar.py (galinha 0,6 m, porco 0,75 m).
+- Galinha: scripts/galinha/cores.py recolore só as penas da textura do Tripo, mantendo a sombra; crista, barbela, bico, olhos e pés ficam (escolhidos pela posição 3D de cada texel e pela cor). Pelagens: amarela, carijó, ruiva, branca, preta e pintada. galinha_rig.py: esqueleto de ave (corpo, pescoço, cabeça, rabo, 2 pernas) e animações parado, pastar (bica e cisca), olhar e andar. var.py faz a prévia das pelagens.
+- Porco: scripts/porco/porco_rig.py, o esqueleto de quadrúpede da ovelha medido para o porco (pernas curtinhas, cabeça sem pescoço). Pelagem única "rosa" (a cor do Tripo, um pouco mais saturada no jogo).
+- Ovelha: endireitar.py gira a cabeça (que vinha torta para o lado) 66° e alisa a emenda antes de pintar. Ordem: base → alinhar → endireitar → pintar → ovelha.py. A ovelha ganhou a animação "olhar" (vira a cabeça e volta), que o jogo toca de vez em quando quando ela está parada (main.gd, _animais; vale para todo bicho que tiver "olhar").
+- Prévias: previas/galinha_pelagens.png, galinha_animacoes.png, porco_animacoes.png.
