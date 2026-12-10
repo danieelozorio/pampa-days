@@ -51,6 +51,7 @@ _subresources={
 },
 "pintado": {
 "use_external/enabled": true,
+"use_external/fallback_path": "res://assets/modelos/relevo/gaucho_pintado.tres",
 "use_external/path": "res://assets/modelos/relevo/gaucho_pintado.tres"
 }
 }
