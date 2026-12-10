@@ -38,6 +38,7 @@ static func coletar(j: Node) -> Dictionary:
 		"arado": _lista_q(roca.arado), "molhado": _lista_q(roca.molhado), "plantas": plantas,
 		"removidos": removidos, "golpes": golpes,
 		"consertos": j.obras.feitos.keys(),
+		"bichos": j.bichos.coletar(),
 	}
 
 static func _lista_q(d: Dictionary) -> Array:
@@ -106,6 +107,8 @@ static func aplicar(j: Node, d: Dictionary) -> void:
 		if Itens.CONSERTOS.has(cid):
 			j.obras.consertar(str(cid))
 	j.limpeza.restaurar(d.removidos, d.golpes)
+	if d.has("bichos"):
+		j.bichos.restaurar(d.bichos)
 	var roca: Node = j.roca
 	for a in d.arado:
 		var q := Vector2i(int(a[0]), int(a[1]))

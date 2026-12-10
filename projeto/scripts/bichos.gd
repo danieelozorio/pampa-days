@@ -1,0 +1,384 @@
+extends Node3D
+## Bichos do sítio: galinhas no galinheiro, porcos no chiqueiro, vacas e ovelhas
+## na mangueira do celeiro. Só vêm depois do conserto da construção.
+## Compra na caixa de remessa (provisório, até existir a cidade).
+## Cada dia: trato no cocho (1 porção por bicho) e carinho. Bicho que comeu
+## na véspera amanhece com o produto pronto (ovo, leite, lã, cogumelo).
+## De noite (20h às 6h) ficam dentro da construção.
+## Modelos provisórios (cenas/personagens/*.tscn, do protótipo); os do Tripo
+## entram depois com esqueleto e animações, como o cavalo.
+
+## Cercados: ret [x0, z0, x1, z1] onde o bicho anda, e o cocho (centro, gira 90° se "em_pe").
+## do_modelo: o chiqueiro já tem cocho de madeira no modelo (sitio.py); aqui só entra o trato.
+const CERCADOS := {
+	"galinheiro": {"nome": "Galinheiro", "casa": "galinheiro", "ret": [14.0, 7.1, 17.5, 9.0], "cocho": Vector2(14.25, 7.6), "em_pe": true},
+	"chiqueiro": {"nome": "Chiqueiro", "casa": "chiqueiro", "ret": [5.6, 7.5, 10.5, 9.5], "cocho": Vector2(9.6, 8.4), "em_pe": false, "do_modelo": true},
+	"mangueira": {"nome": "Mangueira", "casa": "celeiro", "ret": [35.6, 10.0, 42.5, 13.0], "cocho": Vector2(42.1, 11.0), "em_pe": true},
+}
+const HORA_RECOLHE := 20.0
+const HORA_SOLTA := 6.0
+const CORES_GALINHA := ["#fbf7ee", "#b8612f", "#c97a3c"]
+## Os modelos provisórios do protótipo vêm grandes demais perto do Juca (1,5 m).
+const ESCALA := {"vaca": .6, "ovelha": .65, "porco": .85, "galinha": 1.0}
+## Altura da marca do produto pronto em cima do bicho (já na escala acima).
+const ALTO_MARCA := {"galinha": .95, "porco": 1.0, "ovelha": 1.25, "vaca": 1.55}
+
+var jogo: Node
+var lista: Array = []     # {tipo, nome, amizade, comeu, carinho, pronto, cont, a (entrada em jogo.animais), marca}
+var cochos := {}          # cercado -> porções no cocho
+var nos_cocho := {}       # cercado -> {no, racao}
+var ativos := {}          # cercado -> true quando a construção já foi consertada (cocho aparece)
+var coracao: Texture2D
+var rng := RandomNumberGenerator.new()
+
+func iniciar(j: Node) -> void:
+	jogo = j
+	rng.randomize()
+	coracao = _textura_coracao()
+	for c in CERCADOS:
+		cochos[c] = 0
+		_montar_cocho(c)
+
+# ---------------------------------------------------------------- cochos
+func _montar_cocho(c: String) -> void:
+	var info: Dictionary = CERCADOS[c]
+	var no := Node3D.new()
+	no.name = "Cocho_" + c
+	no.position = Vector3(info.cocho.x, 0, info.cocho.y)
+	if info.em_pe:
+		no.rotation.y = PI / 2
+	var madeira := StandardMaterial3D.new(); madeira.albedo_color = Color("#8a6040"); madeira.roughness = 1
+	var escura := StandardMaterial3D.new(); escura.albedo_color = Color("#5a3b26"); escura.roughness = 1
+	var palha := StandardMaterial3D.new(); palha.albedo_color = Color("#e2c068"); palha.roughness = 1
+	var larg := .7 if c == "galinheiro" else 1.0
+	var pecas: Array = [[Vector3(larg, .08, .42), Vector3(0, .14, 0), madeira], [Vector3(larg, .22, .06), Vector3(0, .26, .18), madeira],
+			[Vector3(larg, .22, .06), Vector3(0, .26, -.18), madeira], [Vector3(.06, .22, .42), Vector3(larg / 2, .26, 0), madeira],
+			[Vector3(.06, .22, .42), Vector3(-larg / 2, .26, 0), madeira],
+			[Vector3(.08, .12, .38), Vector3(larg / 2 - .08, .05, 0), escura], [Vector3(.08, .12, .38), Vector3(-larg / 2 + .08, .05, 0), escura]]
+	if info.get("do_modelo", false):
+		pecas.clear()
+		larg = 1.3
+		no.rotation.y = deg_to_rad(8)
+	for p in pecas:
+		var mi := MeshInstance3D.new()
+		var bm := BoxMesh.new(); bm.size = p[0]
+		mi.mesh = bm; mi.position = p[1]; mi.material_override = p[2]
+		no.add_child(mi)
+	var racao := MeshInstance3D.new()
+	var rm := BoxMesh.new(); rm.size = Vector3(larg - .1, .1, .3)
+	racao.mesh = rm; racao.position.y = .27 if info.get("do_modelo", false) else .25; racao.material_override = palha
+	racao.visible = false
+	no.add_child(racao)
+	no.visible = false
+	jogo.mundo.add_child(no)
+	nos_cocho[c] = {"no": no, "racao": racao, "larg": larg}
+
+## O cocho aparece quando a construção é consertada.
+func _ativar_cocho(c: String) -> void:
+	ativos[c] = true
+	var info: Dictionary = CERCADOS[c]
+	nos_cocho[c].no.visible = true
+	var h: float = nos_cocho[c].larg / 2 + .05
+	if info.em_pe:
+		jogo.marcar_solido(info.cocho.x - .25, info.cocho.y - h, info.cocho.x + .25, info.cocho.y + h)
+	else:
+		jogo.marcar_solido(info.cocho.x - h, info.cocho.y - .25, info.cocho.x + h, info.cocho.y + .25)
+	jogo.mapa.zones.append({"nome": "Cocho", "ret": [info.cocho.x - .5, info.cocho.y - .5, 1.0, 1.0],
+		"descricao": "O cocho do %s. Cada bicho come 1 porção de trato por dia." % info.nome.to_lower(),
+		"no_jogo": "Pôr trato (F)"})
+
+func _atualizar_cocho(c: String) -> void:
+	nos_cocho[c].racao.visible = int(cochos[c]) > 0
+	nos_cocho[c].racao.scale.y = clampf(float(cochos[c]) / maxf(1.0, float(quantos_no(c))), .3, 1.0)
+
+## Cocho perto do ponto (vazio se nenhum).
+func cocho_perto(x: float, z: float) -> String:
+	for c in ativos:
+		if Vector2(x, z).distance_to(CERCADOS[c].cocho) < 1.15:
+			return c
+	return ""
+
+func quantos_no(cercado: String) -> int:
+	var n := 0
+	for b in lista:
+		if Itens.BICHOS[b.tipo].cercado == cercado:
+			n += 1
+	return n
+
+func quantos(tipo: String) -> int:
+	var n := 0
+	for b in lista:
+		if b.tipo == tipo:
+			n += 1
+	return n
+
+## Enche o cocho: 1 porção de trato por bicho; sem trato, o milho na mão vale 2 porções.
+func encher(c: String) -> void:
+	var precisa := quantos_no(c) - int(cochos[c])
+	if quantos_no(c) == 0:
+		jogo.hud.aviso("Ainda não tem bicho aqui. Compre na caixa de remessa.")
+		return
+	if precisa <= 0:
+		jogo.hud.aviso("O cocho já tem trato para todos os bichos de hoje.")
+		return
+	var pos: int = mini(precisa, jogo.contar("trato"))
+	var milhos := 0
+	var it = jogo.mochila[jogo.sel]
+	if pos < precisa and it != null and it.id == "milho":
+		milhos = mini(int(ceil((precisa - pos) / 2.0)), int(it.n))
+	if pos + milhos == 0:
+		jogo.hud.aviso("Sem trato. Compre na caixa de remessa, ou ponha milho no cocho (escolha o milho na barra).")
+		return
+	jogo._acao("interagir", "", func():
+		if pos > 0:
+			jogo.gastar("trato", pos)
+		if milhos > 0:
+			jogo.tirar(jogo.sel, milhos)
+		cochos[c] = mini(quantos_no(c), int(cochos[c]) + pos + milhos * 2)
+		_atualizar_cocho(c)
+		jogo.cansar("trato")
+		var falta := quantos_no(c) - int(cochos[c])
+		var de := Itens.plural("trato", pos) if pos > 0 else ""
+		if milhos > 0:
+			de = Itens.juntar([de, Itens.plural("milho", milhos)] if de != "" else [Itens.plural("milho", milhos)])
+		jogo.hud.aviso("Pôs %s no cocho.%s" % [de, " Ainda falta para %d bicho%s." % [falta, "" if falta == 1 else "s"] if falta > 0 else " Todos vão comer hoje."]))
+
+# ---------------------------------------------------------------- comprar
+## Erro de compra (vazio se pode).
+func pode_comprar(tipo: String) -> String:
+	var b: Dictionary = Itens.BICHOS[tipo]
+	if not jogo.obras.feitos.has(b.casa):
+		return "Conserte o %s primeiro." % Itens.CONSERTOS[b.casa].nome.to_lower()
+	if quantos(tipo) >= int(b.vagas):
+		return "Não cabe mais: %d de %d." % [quantos(tipo), int(b.vagas)]
+	if jogo.pilas < int(b.preco):
+		return "Faltam %d pilas." % (int(b.preco) - jogo.pilas)
+	return ""
+
+func comprar(tipo: String) -> String:
+	var erro := pode_comprar(tipo)
+	if erro != "":
+		return erro
+	var b: Dictionary = Itens.BICHOS[tipo]
+	jogo.pilas -= int(b.preco)
+	var nome := _nome_livre(tipo)
+	_criar(tipo, nome, {})
+	jogo.salvar()
+	return "%s %s chegou! Está %s." % ["A" if tipo != "porco" else "O", nome, {"galinheiro": "no galinheiro", "chiqueiro": "no chiqueiro", "mangueira": "na mangueira do celeiro"}[b.cercado]]
+
+func _nome_livre(tipo: String) -> String:
+	var usados := {}
+	for x in lista:
+		usados[x.nome] = true
+	for n in Itens.BICHOS[tipo].nomes:
+		if not usados.has(n):
+			return n
+	return "%s %d" % [Itens.BICHOS[tipo].nome, quantos(tipo) + 1]
+
+## Cria o bicho no cercado. d: dados salvos (ou vazio para um bicho novo).
+func _criar(tipo: String, nome: String, d: Dictionary) -> Dictionary:
+	var info: Dictionary = Itens.BICHOS[tipo]
+	var r: Array = CERCADOS[info.cercado].ret
+	var o: Node3D = jogo._cena(jogo.CENAS_ANIMAIS[tipo])
+	if tipo == "galinha":
+		jogo._pintar(o, Color("#fbf7ee"), Color(CORES_GALINHA[quantos("galinha") % 3]))
+	o.scale = Vector3.ONE * float(ESCALA.get(tipo, 1.0))
+	add_child(o)
+	var x := float(d.get("x", rng.randf_range(r[0], r[2])))
+	var z := float(d.get("z", rng.randf_range(r[1], r[3])))
+	var a := {"o": o, "type": tipo, "b": [r[0] - .8, r[1] - .8, r[2] + .8, r[3] + .6], "x": x, "z": z, "tx": x, "tz": z,
+		"w": rng.randf_range(.5, 3), "ph": rng.randf() * 6, "face": rng.randf() * TAU, "isca": null,
+		"pernas": jogo._pernas(o), "anim": o.find_child("AnimationPlayer", true, false), "bicho": true}
+	o.position = Vector3(x, 0, z)
+	jogo.animais.append(a)
+	var marca := Sprite3D.new()
+	marca.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	marca.pixel_size = .0038 if tipo == "galinha" else .005
+	marca.no_depth_test = true
+	marca.render_priority = 5
+	marca.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	marca.visible = false
+	add_child(marca)
+	var bicho := {"tipo": tipo, "nome": nome, "amizade": int(d.get("amizade", 0)), "comeu": bool(d.get("comeu", false)),
+		"carinho": bool(d.get("carinho", false)), "pronto": int(d.get("pronto", 0)), "cont": int(d.get("cont", 0)),
+		"a": a, "marca": marca}
+	lista.append(bicho)
+	_atualizar_cocho(info.cercado)
+	return bicho
+
+# ---------------------------------------------------------------- tratar
+## Bicho na frente do Juca (vazio se nenhum perto).
+func bicho_perto(x: float, z: float) -> Dictionary:
+	var melhor := {}
+	var dm := 9.0
+	for b in lista:
+		if not b.a.o.visible:
+			continue
+		var d := Vector2(b.a.x - x, b.a.z - z).length()
+		if d < dm and d < (.7 if b.tipo == "galinha" else 1.05):
+			dm = d
+			melhor = b
+	return melhor
+
+## F perto de um bicho: pega o produto pronto, senão faz carinho.
+func tratar(b: Dictionary) -> void:
+	var info: Dictionary = Itens.BICHOS[b.tipo]
+	var a: Dictionary = b.a
+	# o bicho para e vira para o Juca
+	a.w = 2.5
+	a.tx = a.x; a.tz = a.z
+	a.face = atan2(-(jogo.pl.z - a.z), jogo.pl.x - a.x)
+	if int(b.pronto) > 0:
+		var prod: String = info.produto
+		if not jogo.cabe(prod):
+			jogo.hud.aviso("A mochila está cheia.")
+			return
+		var n: int = b.pronto
+		jogo._acao("colher", "Balde" if b.tipo == "vaca" else "", func():
+			jogo.guardar(prod, n)
+			b.pronto = 0
+			b.marca.visible = false
+			if b.tipo == "vaca" or b.tipo == "ovelha":
+				jogo.cansar("tirar")
+			jogo.hud.aviso("+%s de %s." % [Itens.plural(prod, n), b.nome]))
+		return
+	if not b.carinho:
+		jogo._acao("interagir", "", func():
+			b.carinho = true
+			b.amizade = mini(int(Itens.AMIZADE.max), int(b.amizade) + int(Itens.AMIZADE.carinho))
+			_soltar_coracao(a.o.position)
+			jogo.hud.aviso("%s gostou do carinho." % b.nome))
+		return
+	jogo.hud.aviso(_situacao(b))
+
+func coracoes(b: Dictionary) -> int:
+	return int(b.amizade) / 200
+
+func _situacao(b: Dictionary) -> String:
+	var info: Dictionary = Itens.BICHOS[b.tipo]
+	var t := "%s já ganhou carinho hoje. " % b.nome
+	if int(cochos[info.cercado]) <= 0:
+		t += "O cocho está vazio: sem trato, amanhã não tem %s." % Itens.nome(info.produto).to_lower()
+	else:
+		t += "Tem trato no cocho para esta noite."
+	return t
+
+## Texto da ficha (tecla E) quando o Juca está perto de um bicho: [nome, descrição, no jogo].
+func ficha(b: Dictionary) -> Array:
+	var info: Dictionary = Itens.BICHOS[b.tipo]
+	var c := coracoes(b)
+	var linhas: Array = ["%s, %s. Amizade: %d de 5 corações." % [b.nome, info.nome.to_lower(), c]]
+	linhas.append("Já ganhou carinho hoje." if b.carinho else "Ainda não ganhou carinho hoje.")
+	linhas.append("Tem trato no cocho." if int(cochos[info.cercado]) > 0 else "O cocho está vazio.")
+	var a_cada: int = info.a_cada
+	if a_cada > 1 and int(b.pronto) == 0:
+		linhas.append("Dá %s a cada %d dias de trato." % [Itens.nome(info.produto).to_lower(), a_cada])
+	var acao: String = info.acao + " (F)" if int(b.pronto) > 0 else ("Fazer carinho (F)" if not b.carinho else "Já cuidou hoje")
+	return [b.nome, " ".join(linhas), acao]
+
+# ---------------------------------------------------------------- dia e noite
+## Virada do dia: quem tinha trato come; quem comeu pode dar produto; carinho zera.
+## Devolve as linhas do resumo da manhã.
+func nova_manha() -> Array:
+	var linhas: Array = []
+	if lista.is_empty():
+		return linhas
+	var com_fome: Array = []
+	var prontos := {}
+	for b in lista:
+		var info: Dictionary = Itens.BICHOS[b.tipo]
+		var c: String = info.cercado
+		if int(cochos[c]) > 0:
+			cochos[c] = int(cochos[c]) - 1
+			b.amizade = mini(int(Itens.AMIZADE.max), int(b.amizade) + int(Itens.AMIZADE.comeu))
+			b.cont = int(b.cont) + 1
+			if int(b.cont) >= int(info.a_cada) and int(b.pronto) == 0:
+				b.cont = 0
+				# bicho bem tratado às vezes dá em dobro
+				b.pronto = 2 if int(b.amizade) >= 700 and rng.randf() < .3 else 1
+				prontos[info.produto] = int(prontos.get(info.produto, 0)) + int(b.pronto)
+		else:
+			b.amizade = maxi(0, int(b.amizade) + int(Itens.AMIZADE.fome))
+			com_fome.append(b.nome)
+		if not b.carinho:
+			b.amizade = maxi(0, int(b.amizade) - 5)
+		b.carinho = false
+		b.marca.visible = int(b.pronto) > 0
+	for c in CERCADOS:
+		cochos[c] = 0   # o que sobrou no cocho estraga de noite
+		_atualizar_cocho(c)
+	if not prontos.is_empty():
+		var p: Array = []
+		for id in prontos:
+			p.append(Itens.plural(id, int(prontos[id])))
+		linhas.append("Os bichos deram %s. Vá buscar com F." % Itens.juntar(p))
+	if not com_fome.is_empty():
+		linhas.append("%s %s sem trato e não %s nada." % [Itens.juntar(com_fome), "ficou" if com_fome.size() == 1 else "ficaram", "deu" if com_fome.size() == 1 else "deram"])
+	return linhas
+
+func _process(_dt: float) -> void:
+	if jogo == null:
+		return
+	for c in CERCADOS:
+		if not ativos.has(c) and jogo.obras.feitos.has(CERCADOS[c].casa):
+			_ativar_cocho(c)
+	var h: float = fmod(jogo.clock_m / 60.0, 24.0)
+	var fora := h >= HORA_SOLTA and h < HORA_RECOLHE
+	for b in lista:
+		var a: Dictionary = b.a
+		a.o.visible = fora
+		var m: Sprite3D = b.marca
+		if m.texture == null:
+			m.texture = jogo.hud.icone(Itens.BICHOS[b.tipo].produto)
+		m.visible = fora and int(b.pronto) > 0
+		if m.visible:
+			var alto: float = ALTO_MARCA.get(b.tipo, 1.2)
+			m.position = Vector3(a.x, alto + sin(jogo.tm * 3 + a.ph) * .06, a.z)
+
+# ---------------------------------------------------------------- coração do carinho
+func _soltar_coracao(p: Vector3) -> void:
+	var s := Sprite3D.new()
+	s.texture = coracao
+	s.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	s.pixel_size = .012
+	s.no_depth_test = true
+	s.render_priority = 6
+	s.shaded = false
+	s.position = p + Vector3(0, 1.0, 0)
+	add_child(s)
+	var tw := create_tween()
+	tw.tween_property(s, "position:y", p.y + 1.9, 1.1).set_ease(Tween.EASE_OUT)
+	tw.parallel().tween_property(s, "modulate:a", 0.0, 1.1).set_delay(.4)
+	tw.tween_callback(s.queue_free)
+
+func _textura_coracao() -> Texture2D:
+	var n := 32
+	var img := Image.create(n, n, false, Image.FORMAT_RGBA8)
+	for j in n:
+		for i in n:
+			var x := (i + .5) / n * 2.6 - 1.3
+			var y := 1.25 - (j + .5) / n * 2.6
+			var f := pow(x * x + y * y - 1.0, 3) - x * x * y * y * y
+			if f <= 0:
+				var borda := f > -.06
+				img.set_pixel(i, j, Color("#7a1f2a") if borda else Color("#e8566a"))
+	return ImageTexture.create_from_image(img)
+
+# ---------------------------------------------------------------- salvar
+func coletar() -> Dictionary:
+	var l: Array = []
+	for b in lista:
+		l.append({"tipo": b.tipo, "nome": b.nome, "amizade": int(b.amizade), "carinho": b.carinho,
+			"pronto": int(b.pronto), "cont": int(b.cont), "x": snappedf(b.a.x, .01), "z": snappedf(b.a.z, .01)})
+	return {"lista": l, "cochos": cochos.duplicate()}
+
+func restaurar(d: Dictionary) -> void:
+	for x in d.get("lista", []):
+		if Itens.BICHOS.has(str(x.tipo)):
+			_criar(str(x.tipo), str(x.nome), x)
+	var c: Dictionary = d.get("cochos", {})
+	for k in c:
+		if cochos.has(k):
+			cochos[k] = int(c[k])
+	for k in CERCADOS:
+		_atualizar_cocho(k)
