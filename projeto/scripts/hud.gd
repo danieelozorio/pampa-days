@@ -489,6 +489,7 @@ func _modelo_icone(n: Node3D, id: String) -> void:
 	if id.begins_with("bicho_"):
 		var tipo_b := id.substr(6)
 		var o: Node3D = jogo._cena(jogo.CENAS_ANIMAIS[tipo_b])
+		jogo.BICHOS.pintar(o, tipo_b, jogo.BICHOS.PELAGENS.get(tipo_b, [""])[0])
 		o.rotation.y = -.5
 		n.add_child(o)
 		return

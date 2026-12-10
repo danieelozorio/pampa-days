@@ -73,3 +73,9 @@ ou já tratadas são puladas. Cópia dos .glb antigos em `assets/modelos/origina
 
 Precisa do Blender como módulo Python (`pip install bpy`, Python 3.13). Rodar o
 config_import.py de novo devolve as peças para o mat_pintado e desliga o relevo.
+## Vaca e ovelha (2026-12-10)
+- Origem: VACA.glb (folha do Tripo com 4 vacas iguais, sem cor, 2 por andar em diagonal) e "ovelha 3d modelo.glb" (uma ovelha, 5M de triângulos soltos), geradas pelo Ozório.
+- Vaca: scripts/vaca/base.py separa uma vaca, alinha (olhando para -Y) e põe com 1,2 m. pintar.py faz UV automático e pinta uma textura 1K por texel a partir da posição 3D (focinho, olhos, chifres, orelhas, coleira, sino, cascos e manchas), nas 4 pelagens da referência do Ozório: preta, caramelo, marrom e avermelhada. vaca.py: esqueleto e animações do cavalo, medidos para a vaca.
+- Ovelha: scripts/ovelha/base.py reduz para 9 mil triângulos, alinhar.py alinha pelos pés (a cabeça vem virada para a esquerda dela) e põe com 1,0 m. pintar.py: lã com sombra nas dobras (classe.py mede a rugosidade), cara, orelhas, olhos e pernas; pelagens branca, marrom e preta. ovelha.py: esqueleto e animações.
+- glb sem textura; as texturas (vaca_*.png, ovelha_*.png) vão em projeto/assets/modelos/animais e o jogo veste cada bicho com a pelagem (bichos.gd, PELAGENS).
+- Prévias: previas/vaca_pelagens.png, ovelha_pelagens.png, vaca_animacoes.png, ovelha_animacoes.png.
