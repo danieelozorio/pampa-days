@@ -45,6 +45,7 @@ var pl := {"x": 33.0, "z": 9.2, "f": -PI / 2, "mv": false}
 var jogador: Node3D
 var anim_jogador: AnimationPlayer
 var correndo := false
+var mov := JucaMov.new()   # embalo, freada, virada e ritmo das pernas (juca_mov.gd)
 
 # NPCs, animais e bichos soltos
 var npcs: Array = []
@@ -763,6 +764,7 @@ func deck_y(x: float, z: float) -> float:
 
 func _mover(dt: float) -> void:
 	if acao_t > 0:
+		mov.parar()
 		pl.mv = false
 		return
 	var mx := Input.get_axis("esquerda", "direita")
@@ -772,26 +774,27 @@ func _mover(dt: float) -> void:
 	if joy.on and jl > 10:
 		mx = joy.dx; mz = joy.dy
 	var L := Vector2(mx, mz).length()
-	pl.mv = L > 0
-	if L == 0:
-		return
-	if hud.ficha_aberta:
-		hud.fechar_ficha()
-	mx /= L; mz /= L
-	var ax := mx * CY + mz * SY
-	var az := -mx * SY + mz * CY
-	mx = ax; mz = az
-	correndo = Input.is_action_pressed("correr") or jl > 90
-	var sp := (6.0 if correndo else 3.6) * dt
-	if energia <= 10.0:
-		sp *= .7   # cansado, arrasta os pés
-	var nx: float = pl.x + mx * sp
-	var nz: float = pl.z + mz * sp
+	var dir := Vector2.ZERO
+	if L > 0:
+		if hud.ficha_aberta:
+			hud.fechar_ficha()
+		mx /= L; mz /= L
+		dir = Vector2(mx * CY + mz * SY, -mx * SY + mz * CY)
+		pl.f = atan2(-dir.y, dir.x)
+	var quer_correr := Input.is_action_pressed("correr") or jl > 90
+	var d := mov.passo(dir, quer_correr, energia <= 10.0, dt)   # cansado arrasta os pés
+	var nx: float = pl.x + d.x
+	var nz: float = pl.z + d.y
 	if _livre(nx, pl.z):
 		pl.x = nx
+	else:
+		mov.v.x = 0.0
 	if _livre(pl.x, nz):
 		pl.z = nz
-	pl.f = atan2(-mz, mx)
+	else:
+		mov.v.y = 0.0
+	pl.mv = mov.movendo()
+	correndo = mov.correndo
 
 func _livre(x: float, z: float) -> bool:
 	var r := .28
@@ -860,9 +863,12 @@ func _process(delta: float) -> void:
 		_mover(dt)
 		_animais(dt)
 		_npcs(dt, fmod(clock_m / 60.0, 24.0))
+	else:
+		mov.parar()
+		pl.mv = false
 	_luz_do_dia(fmod(clock_m / 60.0, 24.0))
 	jogador.position = Vector3(pl.x, deck_y(pl.x, pl.z), pl.z)
-	jogador.rotation.y += _ang(pl.f - jogador.rotation.y) * minf(1, dt * 12)
+	mov.corpo(jogador, pl.f, energia <= 10.0, dt)
 	if acao_t > 0:
 		acao_t -= dt
 		if acao_meio >= 0 and acao_t <= acao_meio:
@@ -917,7 +923,7 @@ func _process(delta: float) -> void:
 func _ang(d: float) -> float:
 	return fmod(d + PI * 3, PI * 2) - PI
 
-## Juca: animações feitas no Blender (parado, andar, correr)
+## Juca: parado, andar e correr; o ritmo das pernas segue a velocidade (juca_mov.gd)
 func _animar_jogador(mv: bool, corre: bool) -> void:
 	if anim_jogador == null:
 		anim_jogador = jogador.find_child("AnimationPlayer", true, false)
@@ -926,9 +932,7 @@ func _animar_jogador(mv: bool, corre: bool) -> void:
 		_preparar_ferramentas()
 	if acao_t > 0:
 		return
-	var nome := ("correr" if corre else "andar") if mv else "parado"
-	if anim_jogador.current_animation != nome:
-		anim_jogador.play(nome, 0.15)
+	mov.animar(anim_jogador)
 
 func _andar(o: Node3D, mv: bool, sp: float = 10.0) -> void:
 	var s := sin(tm * sp) if mv else 0.0
@@ -1186,6 +1190,8 @@ func _acao(anim: String, ferramenta: String, efeito: Callable = Callable(), dura
 	acao_t = duracao if duracao > 0 else (a.length if a.loop_mode == Animation.LOOP_NONE else a.length * maxf(1.0, ceil(1.8 / a.length)))
 	acao_efeito = efeito
 	acao_meio = acao_t * .45 if efeito.is_valid() else -1.0
+	mov.parar()
+	anim_jogador.speed_scale = 1.0
 	anim_jogador.play(anim, 0.15)
 	return true
 
@@ -1551,6 +1557,7 @@ func dormir(desmaiou: bool, por_cansaco: bool = false) -> void:
 		return
 	dormindo = true
 	pl.mv = false
+	mov.parar()
 	hud.escurecer(func(): _virar_dia(desmaiou, por_cansaco))
 
 func _virar_dia(desmaiou: bool, por_cansaco: bool = false) -> void:
