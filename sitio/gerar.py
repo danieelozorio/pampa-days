@@ -7,7 +7,12 @@ from PIL import Image, ImageDraw, ImageFilter
 PROJ, KIT = sys.argv[1], sys.argv[2]
 kit = json.load(open(KIT))
 rnd = random.Random(2026)
-MW, MH = 56, 50
+MW, MH = 56, 76
+# O sítio original tem 50 m de fundo (MH0). Em 2026-12-12 o mapa cresceu para o sul
+# (campo do vizinho, croqui sitio/proposta_ampliacao.png): tudo o que já existia é sorteado
+# com MH0 e na mesma ordem, para os tocos, pedras e jogos salvos não mudarem. A área nova
+# tem sorteio próprio (rnd3) na seção "campo do sul".
+MH0 = 50
 PX = 12                      # pixels por metro no chao.png (desenho do mapa do HUD)
 CW, CH = MW * 2, MH * 2      # grade de colisão de 0,5 m
 
@@ -37,6 +42,17 @@ MANGUEIRA = (35, 10, 8, 3.5)
 PIQUETE = (46, 9.5, 6, 3.5)
 RIO_Z = 31.5
 UMBU = (52.5, 40)
+# campo do sul (área nova, comprada do vizinho): açude, potreiro e lavoura de 12 sacos
+ACUDE = (12.5, 59.5, 6.2, 4.2)                    # centro x, z e raios
+POTREIRO = (31, 54, 21, 15)                       # x, z, w, d (cerca de tábua)
+SUL = [(7, 66, 18, 6)]                            # lavoura do sul (12 sacos, bloqueada até comprar)
+TRILHAS_SUL = [(26.5, 50.5, 26.5, 72.5, 1.5), (26.5, 61.5, 31.0, 61.5, 1.1), (19.3, 59.5, 26.5, 59.5, 1.0)]
+CERCAS_SUL = [(.6, 48.5, .6, 74.5, 'arame', 'velha'), (55.4, 48.5, 55.4, 74.5, 'arame', 'velha'), (.6, 74.5, 55.4, 74.5, 'arame', 'velha'),
+              (31, 54, 52, 54, 'tabua', 'velha'), (52, 54, 52, 69, 'tabua', 'velha'), (31, 69, 52, 69, 'tabua', 'velha'),
+              (31, 54, 31, 60.4, 'tabua', 'velha'), (31, 62.6, 31, 69, 'tabua', 'velha')]
+def no_acude(x, z, m=0.0):
+    cx, cz, rx, rz = ACUDE
+    return ((x - cx) / (rx + m)) ** 2 + ((z - cz) / (rz + m)) ** 2 <= 1
 
 def rio_z(x):
     return RIO_Z + math.sin(x / 6) * .5 + math.sin(x / 2.6) * .15
@@ -56,7 +72,7 @@ TRILHAS = [
     (49, 13, 49, TRILHA_Z, 1.0),           # piquete
     (32.2, 10.6, 32.2, TRILHA_Z, 1.0),     # poço
     (26.5, TRILHA_Z, 26.5, 29.2, 1.5),     # descida até a ponte
-    (26.5, 33.8, 26.5, MH + 1, 1.5),       # da ponte até a saída sul
+    (26.5, 33.8, 26.5, MH0 + 1, 1.5),      # da ponte até a saída sul
 ]
 def na_trilha(x, z, m=0.0):
     for (x1, z1, x2, z2, w) in TRILHAS:
@@ -160,7 +176,7 @@ arvores.append((UMBU[0], UMBU[1], 'Umbu', 1.45, 1.2))   # umbu velho (Blender: u
 for (ax, az, t, s, g) in arvores:
     for k, _ in enumerate(kit['Arvores/' + t]):
         por(f'Arvores/{t}#{k}', ax, 0, az, g, (s * kit['Arvores/' + t][0]['esc'],) * 3)
-    if 0 < ax < MW and 3.2 < az < MH:
+    if 0 < ax < MW and 3.2 < az < MH0:
         solido(ax - .35, az - .35, ax + .35, az + .35)
 
 # ------------------------------------------------------------------ cercas (peças)
@@ -231,13 +247,13 @@ def _dist_seg(x1, z1, x2, z2):
     t = np.clip(((GX - x1) * dx + (GZ - z1) * dz) / max(L2, 1e-9), 0, 1)
     return np.hypot(GX - (x1 + t * dx), GZ - (z1 + t * dz))
 M_R = np.zeros_like(GX)
-for (x1, z1, x2, z2, w) in TRILHAS:
+for (x1, z1, x2, z2, w) in TRILHAS + TRILHAS_SUL:
     M_R = np.maximum(M_R, np.clip(.5 + (w / 2 - _dist_seg(x1, z1, x2, z2)) / 2.0, 0, 1))
 M_G = np.zeros_like(GX)
 def _ret(arr, r, v):
     m = (GX >= r[0]) & (GX < r[0] + r[2]) & (GZ >= r[1]) & (GZ < r[1] + r[3])
     arr[m] = np.maximum(arr[m], v)
-for r in CA + LA:
+for r in CA + LA + SUL:
     _ret(M_G, r, .5)
 _ret(M_G, CANTEIRO, 1.0)
 _ret(M_G, HORTA, 1.0)
@@ -252,13 +268,16 @@ for (cx, cz, rx, rz, v) in [(26.5, 11.0, 2.8, 1.5, 1), (39, 10.3, 3.0, 1.0, 1), 
 for (r, v) in [(MANGUEIRA, .75), (PIQUETE, .65), ((5.2, 7.3, 5.6, 2.5), .7), ((13.8, 6.9, 3.9, 2.4), .75)]:
     m = (GX >= r[0]) & (GX < r[0] + r[2]) & (GZ >= r[1]) & (GZ < r[1] + r[3])
     M_B[m] = np.maximum(M_B[m], v)
-for (x1, z1, x2, z2, est, estado) in CERCAS:
+for (x1, z1, x2, z2, est, estado) in CERCAS + CERCAS_SUL:
     np.maximum(M_B, np.clip(1 - _dist_seg(x1, z1, x2, z2) / .35, 0, 1) * .5, out=M_B)
 M_B[M_G > 0] = 0
 _b = Image.fromarray((M_B * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(MPX * .35))
 M_B = np.asarray(_b).astype(float) / 255
 _rio = np.abs(GZ - (RIO_Z + np.sin(GX / 6) * .5 + np.sin(GX / 2.6) * .15))
 M_A = np.clip((RIO_MEIA + .75 - _rio) / .75, 0, 1)
+_dn = np.sqrt(((GX - ACUDE[0]) / ACUDE[2]) ** 2 + ((GZ - ACUDE[1]) / ACUDE[3]) ** 2)
+M_A = np.maximum(M_A, np.clip((.75 - (_dn - 1) * ACUDE[3]) / .75, 0, 1))
+M_B[M_A > .5] = 0
 mascara = np.stack([M_R, M_G, M_B, M_A], -1)
 Image.fromarray((mascara * 255).round().astype(np.uint8), 'RGBA').save(os.path.join(PROJ, 'assets/texturas/terreno_mascara.png'))
 
@@ -312,7 +331,7 @@ def esp(tipo, x, z, f=1.0, ry=None):
 
 # grama e flores no gramado
 for _ in range(5200):
-    x, z = rnd.uniform(.8, MW - .8), rnd.uniform(3.4, MH - .8)
+    x, z = rnd.uniform(.8, MW - .8), rnd.uniform(3.4, MH0 - .8)
     if not livre_grama(x, z):
         continue
     r = rnd.random()
@@ -378,7 +397,7 @@ for i, tipo in enumerate(['Lavouras/cabbage', 'Lavouras/crop_carrot', 'Horta/tom
 # construções; pedras de passo nas trilhas pequenas. Nunca no meio da trilha
 # (R > 0,62 na máscara), nem em lavoura/canteiro (G > 0), nem em célula de colisão.
 def livre_borda(x, z, dentro_trilha=False):
-    if not (.7 < x < MW - .7 and 3.4 < z < MH - .5):
+    if not (.7 < x < MW - .7 and 3.4 < z < MH0 - .5):
         return False
     r, g, b, a = m_em(x, z)
     if g > 0 or a > .55:
@@ -485,6 +504,116 @@ postos = [p for p in postos if not (p[0] == UMBU[0] and p[1] == UMBU[1])] + [(UM
 for nome, n in (('Arbusto1', 1), ('ArbustoFlor', 2), ('Touceira', 2), ('Pedra2', 1), ('Toco', 1)):
     espalha(nome, n, ARREDOR_UMBU, .5, (.8, 1.0))
 
+# ------------------------------------------------------------------ campo do sul (área nova)
+# Tudo daqui tem sorteio próprio (rnd3) e entra no fim das listas: o resto do mapa
+# e a ordem dos obstáculos (salvos por índice) não mudam.
+rnd3 = random.Random(1212)
+# colisão: cercas novas, porteira do potreiro aberta, açude é água (2)
+for c in CERCAS_SUL:
+    linha_solida(*c[:4])
+solido(0, MH - 1.2, MW, MH)
+for j in range(int(48 * 2), CH):
+    for i in range(CW):
+        x, z = (i + .5) / 2, (j + .5) / 2
+        if no_acude(x, z, -.15):
+            col[j * CW + i] = 2
+def _cerca3(x1, z1, x2, z2, estilo, estado):
+    global rnd
+    r0 = rnd; rnd = rnd3
+    try:
+        cerca(x1, z1, x2, z2, estilo, estado)
+    finally:
+        rnd = r0
+for c in CERCAS_SUL:
+    _cerca3(*c)
+for s_ in (-1, 1):   # porteira do potreiro, aberta
+    por('pecas/Mourao', 31, 0, 61.5 + s_ * 1.1, 0, (1.3, 1.2, 1.3))
+for h in (.35, .7, 1.05):
+    por('pecas/Ripa', 31.9, h, 60.4 + .15, 0, (1.9, 1.2, 1.2))
+# árvores: moldura ao sul (fora da cerca), oeste e leste, sombra no potreiro e beira do açude
+arv_sul = []
+x = -2.0
+while x < MW + 3:
+    arv_sul.append((x + rnd3.uniform(-.4, .4), rnd3.uniform(75.6, 77.5), rnd3.choice(TIPOS_ARV + PINHEIROS[:2]), rnd3.uniform(.9, 1.15), rnd3.uniform(0, 6.28)))
+    x += rnd3.uniform(2.4, 3.4)
+for z in [53, 58, 63, 68, 73]:
+    arv_sul.append((-1.6, z + rnd3.uniform(-1, 1), rnd3.choice(TIPOS_ARV), 1.0, rnd3.uniform(0, 6.28)))
+    arv_sul.append((MW + 1.6, z + rnd3.uniform(-1, 1), rnd3.choice(TIPOS_ARV), 1.0, rnd3.uniform(0, 6.28)))
+arv_sul += [(48.5, 65.0, 'CommonTree_2', 1.1, 2.0), (3.0, 53.5, 'CommonTree_4', .95, 1.0), (3.2, 71.0, 'Pine_1', 1.0, .5),
+            (53.4, 72.0, 'CommonTree_1', 1.0, 4.0), (20.8, 54.6, 'CommonTree_3', .9, 3.0)]
+for (ax, az, t, s_, g) in arv_sul:
+    for k, _ in enumerate(kit['Arvores/' + t]):
+        por(f'Arvores/{t}#{k}', ax, 0, az, g, (s_ * kit['Arvores/' + t][0]['esc'],) * 3)
+    if 0 < ax < MW and MH0 < az < MH - 1:
+        solido(ax - .35, az - .35, ax + .35, az + .35)
+arvores += arv_sul
+def esp3(tipo, x, z, f=1.0, ry=None):
+    k = kit[tipo]
+    e = k[0]['esc'] * f
+    g = rnd3.uniform(0, 6.28) if ry is None else ry
+    for n in range(len(k)):
+        por(f'{tipo}#{n}', x, 0, z, g, (e, e, e))
+def na_trilha_sul(x, z, m=0.0):
+    for (x1, z1, x2, z2, w) in TRILHAS_SUL:
+        if x1 == x2:
+            if abs(x - x1) <= w / 2 + m and min(z1, z2) - m <= z <= max(z1, z2) + m:
+                return True
+        elif abs(z - z1) <= w / 2 + m and min(x1, x2) - m <= x <= max(x1, x2) + m:
+            return True
+    return False
+def livre_sul(x, z):
+    if na_trilha_sul(x, z, .25) or na_trilha(x, z, .25) or no_acude(x, z, .5):
+        return False
+    for r in SUL:
+        if dentro(r, x, z, .1):
+            return False
+    i, j = int(x * 2), int(z * 2)
+    return 0 <= i < CW and 0 <= j < CH and col[j * CW + i] == 0
+# capim e flores (o pasto do potreiro um pouco mais alto)
+for _ in range(2700):
+    x, z = rnd3.uniform(.8, MW - .8), rnd3.uniform(MH0 - .6, MH - 1.6)
+    if not livre_sul(x, z):
+        continue
+    r = rnd3.random()
+    f = 1.25 if dentro((POTREIRO[0], POTREIRO[1], POTREIRO[2], POTREIRO[3]), x, z) else 1.0
+    if r < .45: esp3('Vegetacao/Grass_Common_Short', x, z, rnd3.uniform(.8, 1.3) * f)
+    elif r < .74: esp3('Vegetacao/Grass_Wispy_Short', x, z, rnd3.uniform(.8, 1.4) * f)
+    elif r < .84: esp3('Vegetacao/Clover_1', x, z, rnd3.uniform(.8, 1.2))
+    elif r < .89: esp3('Vegetacao/Flower_3_Group', x, z, rnd3.uniform(.8, 1.2))
+    elif r < .93: esp3('Vegetacao/Flower_4_Group', x, z, rnd3.uniform(.8, 1.2))
+    elif r < .95: esp3('Vegetacao/Pebble_Round_2', x, z, rnd3.uniform(.5, .8))
+    elif r < .975: esp3('Vegetacao/Mushroom_Common', x, z, rnd3.uniform(.7, 1.0))
+    elif x < 6 or x > 50 or z > 71:
+        esp3('Vegetacao/Bush_Common_Flowers', x, z, rnd3.uniform(.7, 1.0))
+# beira do açude: pedrinhas e capim alto
+cx, cz, rx, rz = ACUDE
+for k in range(90):
+    a = rnd3.uniform(0, math.tau)
+    rr = 1 + rnd3.uniform(.03, .16)
+    x, z = cx + math.cos(a) * rx * rr, cz + math.sin(a) * rz * rr
+    if na_trilha_sul(x, z, .2):
+        continue
+    if rnd3.random() < .4:
+        esp3('Margens/Pebble_Round_1', x, z, rnd3.uniform(.6, 1.1))
+    else:
+        esp3('Vegetacao/Grass_Wispy_Short', x, z, rnd3.uniform(1.4, 2.2))
+# mato, tocos e pedras na lavoura do sul (entram no fim da lista de obstáculos)
+for r in SUL:
+    area = r[2] * r[3]
+    for _ in range(int(area * 2.2)):
+        x, z = rnd3.uniform(r[0] + .2, r[0] + r[2] - .2), rnd3.uniform(r[1] + .2, r[1] + r[3] - .2)
+        q = rnd3.random()
+        if q < .55: esp3('Vegetacao/Grass_Wispy_Short', x, z, rnd3.uniform(1.6, 2.6))
+        elif q < .8: esp3('Vegetacao/Grass_Common_Short', x, z, rnd3.uniform(1.5, 2.3))
+        elif q < .93: esp3('Vegetacao/Fern_1', x, z, rnd3.uniform(.8, 1.1))
+        else: esp3('Vegetacao/Plant_1_Big', x, z, rnd3.uniform(.8, 1.1))
+    for _ in range(int(area / 12)):
+        x, z = rnd3.uniform(r[0] + .5, r[0] + r[2] - .5), rnd3.uniform(r[1] + .5, r[1] + r[3] - .5)
+        if rnd3.random() < .45:
+            esp3('Misto/Toco', x, z, rnd3.uniform(.75, 1.0)); obst.append(('toco', x, z))
+        else:
+            esp3('Misto/Pedra' + rnd3.choice('14'), x, z, rnd3.uniform(.65, .95)); obst.append(('pedra', x, z))
+
 # ------------------------------------------------------------------ chão (textura, só para o mapa do HUD)
 W, H = MW * PX, MH * PX
 img = Image.new('RGB', (W, H), '#7F9831')
@@ -519,6 +648,12 @@ def mato(r, bloq):
         d.ellipse([x - rr, y - rr * .7, x + rr, y + rr * .7], fill=rnd.choice(['#76802F', '#666F2A', '#6E7A2C', '#7A7A34', '#857C3C', '#7E6A3A', '#5E6B28']))
 for r in CA: mato(r, False)
 for r in LA: mato(r, True)
+for r in SUL: mato(r, True)
+# açude e potreiro (campo do sul)
+cx, cz, rx, rz = ACUDE
+for (m, cor) in [(.55, '#A67C48'), (.3, '#7E5D3A'), (0, '#3F6F8A')]:
+    d.ellipse([(cx - rx - m) * PX, (cz - rz - m) * PX, (cx + rx + m) * PX, (cz + rz + m) * PX], fill=cor)
+d.ellipse([(cx - rx * .7) * PX, (cz - rz * .7) * PX, (cx + rx * .7) * PX, (cz + rz * .7) * PX], fill='#2E647A')
 img2 = img.filter(ImageFilter.GaussianBlur(PX * .12))
 img.paste(img2)
 d = ImageDraw.Draw(img)
@@ -547,7 +682,7 @@ for r in [MANGUEIRA, PIQUETE, (5, 7.4, 6, 2.5), (13.6, 6.8, 4.2, 2.6)]:
 for (cx, cz, rx, rz) in [(26.5, 11.0, 2.4, 1.2), (39, 9.9, 2.6, .7), (15.6, 9.9, 1.4, .5)]:
     d.ellipse([(cx - rx) * PX, (cz - rz) * PX, (cx + rx) * PX, (cz + rz) * PX], fill='#B5A06A')
 # trilhas
-for (x1, z1, x2, z2, w) in TRILHAS:
+for (x1, z1, x2, z2, w) in TRILHAS + TRILHAS_SUL:
     for (m, cor) in [(.16, '#AE8A4A'), (0, '#D1B07A')]:
         if x1 == x2:
             d.rounded_rectangle([(x1 - w / 2 - m) * PX, (z1 - m) * PX, (x1 + w / 2 + m) * PX, (z2 + m) * PX], radius=int(w * PX / 2), fill=cor)
@@ -556,7 +691,7 @@ for (x1, z1, x2, z2, w) in TRILHAS:
 # pedrinhas e capim invadindo as trilhas (abandono)
 for _ in range(1400):
     x, z = rnd.uniform(0, MW), rnd.uniform(3, MH)
-    if na_trilha(x, z):
+    if na_trilha(x, z) or na_trilha_sul(x, z):
         if rnd.random() < .5:
             rr = rnd.uniform(.15, .45) * PX
             d.ellipse([x * PX - rr, z * PX - rr * .6, x * PX + rr, z * PX + rr * .6], fill=rnd.choice(['#96AF3E', '#7F9831', '#8C8A3A']))
@@ -577,6 +712,7 @@ img.save(os.path.join(PROJ, 'assets/texturas/chao.png'))
 agua = []
 for (x, z) in RIO:
     agua.append([x, z - RIO_MEIA, x, z + RIO_MEIA])
+acude = dict(x=ACUDE[0], z=ACUDE[1], rx=ACUDE[2] + .35, rz=ACUDE[3] + .35)
 
 # ------------------------------------------------------------------ mapa.json
 antigo = json.load(open(os.path.join(PROJ, 'dados/mapa.json')))
@@ -601,10 +737,15 @@ zonas = [
     ('Saída sul', (25.2, 47.3, 2.6, 1.7), 'Porteira fechada com corrente, do outro lado do arroio.', 'Abre quando consertar a ponte'),
     ('Umbu velho', (50.3, 37.8, 4.4, 4.4), 'O umbu que o avô plantou. Dá uma sombra boa no verão.', 'Descansar na sombra'),
     ('Capão', (0.8, 16, 5, 30), 'Mato nativo na divisa oeste. Dá lenha e passarinho.', 'Juntar galhos'),
+    ('Campo do vizinho', (.8, 49.2, 54.4, 25), 'O campo do vizinho, do outro lado da porteira sul. Ele anda querendo vender.', 'Comprar na caixa de remessa (aba Obras)'),
+    ('Açude', (ACUDE[0] - ACUDE[2], ACUDE[1] - ACUDE[3], 2 * ACUDE[2], 2 * ACUDE[3]), 'O açude do vizinho, de água parada e limpa.', 'É do vizinho'),
+    ('Potreiro', POTREIRO, 'O potreiro do vizinho, cercado de tábua, com pasto alto e uma árvore de sombra.', 'É do vizinho'),
+    ('Lavoura do sul', SUL[0], 'Terra boa tomada pelo capim, com tocos e pedras. Cabem 12 sacos de semente.', 'É do vizinho'),
 ]
 lavouras = [dict(nome='Primeiro canteiro', r=list(CANTEIRO), arado=True, bloqueada=False)] + \
     [dict(nome='Lavoura de cá', r=list(r), arado=False, bloqueada=False) for r in CA] + \
-    [dict(nome='Lavoura de lá', r=list(r), arado=False, bloqueada=True) for r in LA]
+    [dict(nome='Lavoura de lá', r=list(r), arado=False, bloqueada=True) for r in LA] + \
+    [dict(nome='Lavoura do sul', r=list(r), arado=False, bloqueada=True) for r in SUL]
 leaf_spots = [[a[0], a[1]] for a in arvores if 3.5 < a[1] < MH and 0 < a[0] < MW][:14] + [[a[0], a[1] + 1.5] for a in arvores if a[1] < 3][::4]
 cores_f = ['9dc46e', 'f07f21', '558323', 'E3C030']
 mapa = {
@@ -622,9 +763,22 @@ mapa = {
     'npcs': [dict(n='Mãe', kind='mae', x=21.4, z=13.75, f=-math.pi / 2)],
     'player': dict(x=26.5, z=11.2, f=-math.pi / 2),
     'animals': [dict(type='cavalo', b=[46, 9.5, 52, 13], x=49, z=11.3, w=2.0, ph=0.7, face=3.1416)],
-    'flies': [dict(x=21.7, z=12, o=1.3), dict(x=10, z=12.5, o=4.2), dict(x=44, z=15.8, o=2.7), dict(x=52, z=36, o=5.1)],
+    'flies': [dict(x=21.7, z=12, o=1.3), dict(x=10, z=12.5, o=4.2), dict(x=44, z=15.8, o=2.7), dict(x=52, z=36, o=5.1), dict(x=19.5, z=56.5, o=3.3)],
     'buildings': [dict(x=x, z=z, w=w, d=d_, h=h, telhado=t) for (n, x, z, w, d_, h, t) in PREDIOS],
     'colisao': ''.join(chr(48 + v) for v in col),
+    # campo do sul: o que muda ao comprar (obras.gd abrir_campo_sul)
+    'sul': {
+        'potreiro': [POTREIRO[0] + .8, POTREIRO[1] + .8, POTREIRO[0] + POTREIRO[2] - .8, POTREIRO[1] + POTREIRO[3] - .8],
+        'livre': [[25.4, 48.2, 27.6, 48.8]],
+        'esconder': [[25.6, 48.1, 27.4, 48.95]],
+        'zonas': {
+            'Saída sul': ['Porteira sul', 'A porteira sul, agora aberta. Leva ao campo novo: o açude, o potreiro e a lavoura do sul.', 'Ir para o campo do sul'],
+            'Campo do vizinho': ['Campo do sul', 'O campo que era do vizinho e agora é do Juca.', 'Açude, potreiro e lavoura do sul'],
+            'Açude': ['Açude', 'O açude do campo do sul. Água parada e limpa; no inverno congela junto com o arroio.', 'Encher o balde na beira'],
+            'Potreiro': ['Potreiro', 'Pasto cercado para as vacas e as ovelhas. Fora do inverno elas comem o pasto e não precisam de trato.', 'Ligar ou desligar o pasto (F)'],
+            'Lavoura do sul': ['Lavoura do sul', 'Terra boa, tomada pelo capim, com tocos e pedras. Cabem 12 sacos de semente.', 'Limpar o mato e abrir canteiros'],
+        },
+    },
 }
 json.dump(mapa, open(os.path.join(PROJ, 'dados/mapa.json'), 'w'), ensure_ascii=False)
 
@@ -646,7 +800,7 @@ for tipo, dados in inst.items():
         mat = 'res://assets/materiais/mat_capim_vento.tres' if nome.startswith('Grass_') else k['mat']
         grupos.setdefault(grupo, []).append(dict(nome=nome + ('' if n == '0' else f'_{n}'), malha=k['malha'], mat=mat,
                                                  cor=k['cor'], sombra=k['sombra'], dados=[round(v, 4) for v in dados]))
-cena = dict(largura=MW, altura=MH, agua=agua,
+cena = dict(largura=MW, altura=MH, agua=agua, acude=acude,
             modelos=[dict(no=n, glb=f'res://assets/modelos/sitio/{m}.glb', pos=[p[0], 0, p[1]], predio=i) for (n, m, p, i) in MODELOS],
             grupos=grupos, varal=dict(x1=18.6, x2=20.9, z=10.3))
 json.dump(cena, open(os.path.join(PROJ, 'ferramentas/cena_sitio.json'), 'w'))

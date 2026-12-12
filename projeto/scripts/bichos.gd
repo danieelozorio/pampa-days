@@ -29,6 +29,9 @@ var cochos := {}          # cercado -> porções no cocho
 var nos_cocho := {}       # cercado -> {no, racao}
 var ativos := {}          # cercado -> true quando a construção já foi consertada (cocho aparece)
 var coracao: Texture2D
+var rets := {}            # cercado -> área depois da ampliação (obras.gd GEOMETRIA)
+var potreiro_ligado := true   # depois de comprar o campo do sul: vacas e ovelhas pastam no potreiro de dia
+var _fora_antes := false
 var rng := RandomNumberGenerator.new()
 
 func iniciar(j: Node) -> void:
@@ -149,8 +152,8 @@ func pode_comprar(tipo: String) -> String:
 	var b: Dictionary = Itens.BICHOS[tipo]
 	if not jogo.obras.feitos.has(b.casa):
 		return "Conserte o %s primeiro." % Itens.CONSERTOS[b.casa].nome.to_lower()
-	if quantos(tipo) >= int(b.vagas):
-		return "Não cabe mais: %d de %d." % [quantos(tipo), int(b.vagas)]
+	if quantos(tipo) >= vagas(tipo):
+		return "Não cabe mais: %d de %d." % [quantos(tipo), vagas(tipo)] + (" Amplie o %s para caber mais." % Itens.NOMES_OBRA[b.casa].to_lower() if jogo.obras.nivel(b.casa) < 2 else "")
 	if jogo.pilas < int(b.preco):
 		return "Faltam %d pilas." % (int(b.preco) - jogo.pilas)
 	return ""
@@ -178,7 +181,7 @@ func _nome_livre(tipo: String) -> String:
 ## Cria o bicho no cercado. d: dados salvos (ou vazio para um bicho novo).
 func _criar(tipo: String, nome: String, d: Dictionary) -> Dictionary:
 	var info: Dictionary = Itens.BICHOS[tipo]
-	var r: Array = CERCADOS[info.cercado].ret
+	var r: Array = ret_de(info.cercado)
 	var o: Node3D = jogo._cena(jogo.CENAS_ANIMAIS[tipo])
 	if tipo == "galinha":
 		jogo._pintar(o, Color("#fbf7ee"), Color(CORES_GALINHA[quantos("galinha") % 3]))
@@ -205,6 +208,45 @@ func _criar(tipo: String, nome: String, d: Dictionary) -> Dictionary:
 	lista.append(bicho)
 	_atualizar_cocho(info.cercado)
 	return bicho
+
+## Quantos bichos do tipo cabem (a ampliação da construção abre vagas).
+func vagas(tipo: String) -> int:
+	var b: Dictionary = Itens.BICHOS[tipo]
+	var n := int(b.vagas)
+	var passos: Array = Itens.AMPLIACOES.get(b.casa, [])
+	for i in mini(jogo.obras.nivel(b.casa) - 1, passos.size()):
+		n += int(passos[i].get("vagas", {}).get(tipo, 0))
+	return n
+
+func ret_de(c: String) -> Array:
+	return rets.get(c, CERCADOS[c].ret)
+
+## Construção ampliada: os bichos do cercado passam a andar na área nova.
+func ampliar_cercado(c: String, r: Array) -> void:
+	rets[c] = r
+	for b in lista:
+		if Itens.BICHOS[b.tipo].cercado == c and not b.a.get("pasto", false):
+			b.a.b = [r[0] - .8, r[1] - .8, r[2] + .8, r[3] + .6]
+
+## Vacas e ovelhas passam o dia no potreiro do campo do sul (fora do inverno, se o
+## Juca deixou ligado na porteira do potreiro). Lá comem o pasto e não precisam de trato.
+func potreiro_ativo() -> bool:
+	return jogo.obras.campo_sul and potreiro_ligado and Calendario.estacao_idx(jogo.dia) != 2 and jogo.mapa.has("sul")
+
+## De manhã: cada bicho vai para onde passa o dia (cercado ou potreiro).
+func _soltar() -> void:
+	var pot := potreiro_ativo()
+	for b in lista:
+		var a: Dictionary = b.a
+		var pasta: bool = pot and Itens.BICHOS[b.tipo].cercado == "mangueira"
+		if pasta == bool(a.get("pasto", false)):
+			continue
+		a.pasto = pasta
+		var r: Array = jogo.mapa.sul.potreiro if pasta else ret_de(Itens.BICHOS[b.tipo].cercado)
+		a.b = [r[0] - .4, r[1] - .4, r[2] + .4, r[3] + .4]
+		a.x = rng.randf_range(r[0], r[2]); a.z = rng.randf_range(r[1], r[3])
+		a.tx = a.x; a.tz = a.z
+		a.o.position = Vector3(a.x, 0, a.z)
 
 # ---------------------------------------------------------------- tratar
 ## Bicho na frente do Juca (vazio se nenhum perto).
@@ -288,8 +330,10 @@ func nova_manha() -> Array:
 	for b in lista:
 		var info: Dictionary = Itens.BICHOS[b.tipo]
 		var c: String = info.cercado
-		if int(cochos[c]) > 0:
-			cochos[c] = int(cochos[c]) - 1
+		var pastou: bool = b.a.get("pasto", false)
+		if pastou or int(cochos[c]) > 0:
+			if not pastou:
+				cochos[c] = int(cochos[c]) - 1
 			b.amizade = mini(int(Itens.AMIZADE.max), int(b.amizade) + int(Itens.AMIZADE.comeu))
 			b.cont = int(b.cont) + 1
 			if int(b.cont) >= int(info.a_cada) and int(b.pronto) == 0:
@@ -324,6 +368,9 @@ func _process(_dt: float) -> void:
 			_ativar_cocho(c)
 	var h: float = fmod(jogo.clock_m / 60.0, 24.0)
 	var fora := h >= HORA_SOLTA and h < HORA_RECOLHE
+	if fora and not _fora_antes:
+		_soltar()
+	_fora_antes = fora
 	for b in lista:
 		var a: Dictionary = b.a
 		a.o.visible = fora

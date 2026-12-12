@@ -93,7 +93,8 @@ var congelado := false     # arroio congelado: não enche balde nele
 var neve_fx: CPUParticles3D
 var dormindo := false
 # energia do Juca: cada trabalho gasta (Itens.ENERGIA), dormir recupera, comer a colheita repõe um pouco
-const ENERGIA_MAX := 100.0
+## Sobe com a reforma da casa (Itens.AMPLIACOES: 120 e 140).
+var ENERGIA_MAX := 100.0
 const HORA_ACORDA := 6.0 * 60.0
 const HORA_ACORDA_DESMAIO := 9.0 * 60.0
 var energia := ENERGIA_MAX
@@ -109,6 +110,7 @@ var mats_janela: Array = []
 var lampioes: Array = []
 var luz_casa: OmniLight3D
 var mat_arroio: ShaderMaterial   # agua.gdshader: anima sozinho; "gelo" congela
+var mat_acude: ShaderMaterial    # açude do campo do sul: mesma água, quase parada; congela junto
 var predios: Array = []   # {x,z,w,d,h,mats:[]}
 var ceu: ProceduralSkyMaterial
 
@@ -346,6 +348,9 @@ func _preparar_cenario() -> void:
 		if r:
 			roupas.append(r)
 	mat_arroio = (mundo.find_child("Arroio", true, false) as GeometryInstance3D).material_override
+	var acude := mundo.find_child("Acude", true, false) as GeometryInstance3D
+	if acude:
+		mat_acude = acude.material_override as ShaderMaterial
 	_preparar_barranco()
 	_pedras_no_arroio()
 	# ponte: as tábuas novas só aparecem depois do conserto
@@ -404,7 +409,7 @@ const FUNDO_ARROIO := 0.75
 const RELEVO_CAMPO := 0.14
 var _mascara: Image
 var _ruido: Image
-var _mapa_tam := Vector2(56, 50)
+var _mapa_tam := Vector2(56, 76)
 
 ## Lê uma imagem com filtro linear (uv de 0 a 1), presa na borda ou repetindo.
 static func _amostra(img: Image, u: float, v: float, repete: bool) -> Color:
@@ -447,9 +452,9 @@ func _preparar_barranco() -> void:
 	_mascara = tex.get_image()
 	if _mascara.is_compressed():
 		_mascara.decompress()
-	var tam = mat.get_shader_parameter("tamanho")
-	if tam is Vector2:
-		_mapa_tam = tam
+	# tamanho do sítio vem do mapa.json (cresceu para o sul com o campo do vizinho)
+	_mapa_tam = Vector2(MW, MH)
+	mat.set_shader_parameter("tamanho", _mapa_tam)
 	var tr := mat.get_shader_parameter("ruido") as Texture2D
 	if tr:
 		_ruido = tr.get_image()
@@ -589,6 +594,26 @@ func registrar_predio(n: Node) -> void:
 			p.mats.append(nm)
 			if nm.get_meta("janela", false):
 				mats_janela.append(nm)
+
+## Prédio ampliado: a área que fica transparente quando o Juca passa atrás cresce junto.
+## r: [x0, z0, x1, z1] da parte nova. A casa com sobrado também fica mais alta.
+func aumentar_predio(no: String, r: Array) -> void:
+	var i: int = ["Casa", "Galinheiro", "Chiqueiro", "Celeiro", "Estabulo"].find(no)
+	if i < 0 or i >= predios.size():
+		return
+	var p: Dictionary = predios[i]
+	var x0: float = minf(p.x, r[0]); var z0: float = minf(p.z, r[1])
+	var x1: float = maxf(p.x + p.w, r[2]); var z1: float = maxf(p.z + p.d, r[3])
+	p.x = x0; p.z = z0; p.w = x1 - x0; p.d = z1 - z0
+	if no == "Casa" and obras.nivel("casa") >= 3:
+		p.h = 6.9
+
+## Libera células de colisão (cerca ou muro que saiu numa ampliação).
+func marcar_livre(x0: float, z0: float, x1: float, z1: float) -> void:
+	for j in range(int(floor(z0 * 2)), int(ceil(z1 * 2))):
+		for i in range(int(floor(x0 * 2)), int(ceil(x1 * 2))):
+			if i >= 0 and j >= 0 and i < CW and j < CH:
+				colisao[j * CW + i] = 0
 
 ## Marca células de colisão como sólidas (retângulo em metros).
 func marcar_solido(x0: float, z0: float, x1: float, z1: float) -> void:
@@ -1212,6 +1237,16 @@ func usar() -> void:
 		if cid != "":
 			hud.abrir_conserto(cid)
 			return
+		var oid: String = obras.obra_da_zona(zn[0])
+		if oid != "":
+			hud.abrir_obra(oid)
+			return
+		if zn[0] == "Potreiro" and obras.campo_sul:
+			bichos.potreiro_ligado = not bichos.potreiro_ligado
+			hud.aviso("As vacas e as ovelhas vão passar o dia no potreiro (comem o pasto, sem trato, fora do inverno)." if bichos.potreiro_ligado \
+				else "As vacas e as ovelhas ficam na mangueira, perto do celeiro.")
+			bichos._soltar()
+			return
 	var q := quadrado_sel
 	if q.x < 0:
 		if Itens.ITENS.get(id, {}).has("energia"):
@@ -1346,6 +1381,30 @@ func fazer_conserto(cid: String) -> void:
 		hud.aviso(c.feito)
 		cansar("conserto")
 		salvar(), 2.6)
+
+## Reforma paga no painel: o Juca martela e a construção cresce.
+func fazer_obra(id: String) -> void:
+	var p: Dictionary = obras.proxima(id)
+	obras.pagar(p.custo, int(p.pilas))
+	hud.atualizar_barra()
+	_acao("martelar", "Martelo", func():
+		obras.ampliar(id)
+		hud.aviso(p.feito)
+		cansar("obra")
+		salvar(), 2.6)
+
+## Compra do campo do vizinho (aba Obras da caixa de remessa).
+func comprar_campo() -> String:
+	var b: String = obras.bloqueio_campo()
+	if b != "":
+		return b
+	if pilas < int(Itens.CAMPO_SUL.pilas):
+		return "Faltam %d pilas." % (int(Itens.CAMPO_SUL.pilas) - pilas)
+	pilas -= int(Itens.CAMPO_SUL.pilas)
+	obras.abrir_campo_sul()
+	hud.atualizar_barra()
+	salvar()
+	return Itens.CAMPO_SUL.feito
 
 func serrar_tabuas(n: int) -> String:
 	var erro: String = obras.serrar(n)
@@ -1586,6 +1645,8 @@ func aplicar_estacao() -> void:
 	congelado = Calendario.congelado(dia, neve_chao)
 	if mat_arroio:
 		mat_arroio.set_shader_parameter("gelo", 1.0 if congelado else 0.0)
+	if mat_acude:
+		mat_acude.set_shader_parameter("gelo", 1.0 if congelado else 0.0)
 
 func _chegou_estacao(est: int) -> String:
 	var plantar: Array = []

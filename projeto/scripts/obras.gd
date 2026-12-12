@@ -12,6 +12,38 @@ const ZONA_BANCADA := {"nome": "Bancada do pai", "ret": [19.7, 7.9, 3.0, 1.2],
 
 var jogo: Node
 var feitos := {}   # id do conserto -> true
+var niveis := {}   # construção -> nível depois de reformar e ampliar (1 = como era)
+var campo_sul := false   # comprou o campo do vizinho (área nova ao sul)
+
+## O que muda no mapa em cada ampliação (metros do mundo; ver sitio/proposta_ampliacao.png).
+## livre: células que deixam de ser sólidas (cerca ou muro velho que saiu);
+## solido: retângulos [x0, z0, x1, z1]; linhas: cercas/muros novos [x1, z1, x2, z2];
+## esconder: retângulos onde somem capim, flores e cercas velhas (InstanciasFixas);
+## zonas: nova área [x, z, w, d] das zonas; cercados: nova área dos bichos.
+const GEOMETRIA := {
+	"casa_2": {"solido": [[20.6, 4.2, 23.2, 7.7]], "esconder": [[20.3, 3.9, 23.3, 7.9]],
+		"zonas": {"Casa": [20.5, 4, 9.5, 6.2]}},
+	"galinheiro_2": {"livre": [[13.5, 9.0, 18.0, 9.5]], "solido": [[13.75, 3.8, 17.75, 6.8]],
+		"linhas": [[13.65, 6.8, 13.65, 10.85], [17.85, 6.8, 17.85, 10.85], [13.65, 10.85, 15.05, 10.85], [16.45, 10.85, 17.85, 10.85]],
+		"esconder": [[13.4, 3.4, 18.1, 4.7], [13.4, 9.3, 18.1, 11.1]],
+		"zonas": {"Galinheiro": [13.5, 3.8, 4.5, 7.1]}, "cercados": {"galinheiro": [14.0, 7.1, 17.5, 10.4]}},
+	"chiqueiro_2": {"livre": [[4.5, 7.5, 5.5, 9.5]], "solido": [[2.6, 5.1, 5.0, 7.1]],
+		"linhas": [[2.4, 5.1, 2.4, 9.9], [2.4, 9.9, 5.0, 9.9]], "esconder": [[2.1, 4.8, 5.2, 10.2]],
+		"zonas": {"Chiqueiro": [2.3, 5, 8.7, 5]}, "cercados": {"chiqueiro": [3.0, 7.5, 10.5, 9.5]}},
+	"celeiro_2": {"livre": [[42.5, 9.5, 43.5, 13.25]], "solido": [[42.8, 4.2, 44.8, 9.4]],
+		"linhas": [[42.0, 13.5, 45.2, 13.5], [45.2, 9.4, 45.2, 13.5], [44.8, 9.4, 45.2, 9.4]],
+		"esconder": [[42.6, 3.5, 45.4, 9.5], [42.7, 9.3, 43.3, 13.4], [42.9, 13.2, 45.5, 13.8], [44.9, 9.2, 45.5, 13.8]],
+		"zonas": {"Celeiro": [35, 3.5, 10, 6], "Mangueira": [35, 10, 10.2, 3.5]}, "cercados": {"mangueira": [35.6, 10.0, 44.6, 13.0]}},
+	"estabulo_2": {"livre": [[51.5, 8.5, 52.5, 12.75]], "solido": [[50.8, 4.3, 53.4, 8.3]],
+		"linhas": [[51.0, 13.0, 54.8, 13.0], [54.8, 8.3, 54.8, 13.0], [53.4, 8.3, 54.8, 8.3]],
+		"esconder": [[50.6, 3.9, 53.7, 8.4], [51.7, 8.2, 52.3, 12.8], [51.8, 12.7, 55.1, 13.3], [54.5, 8.0, 55.1, 13.3]],
+		"zonas": {"Estábulo": [46, 4.5, 7.5, 4.5], "Piquete": [46, 9.5, 8.8, 3.5]}, "cavalo": [46, 9.5, 54.5, 13]},
+}
+## Nó em Mundo/Construcoes de cada construção.
+const NOS := {"casa": "Casa", "galinheiro": "Galinheiro", "chiqueiro": "Chiqueiro", "celeiro": "Celeiro", "estabulo": "Estabulo"}
+## Áreas (nome da zona) onde o F oferece a reforma.
+const ZONAS_OBRA := {"Casa": "casa", "Galinheiro": "galinheiro", "Chiqueiro": "chiqueiro", "Celeiro": "celeiro",
+	"Mangueira": "celeiro", "Estábulo": "estabulo", "Piquete": "estabulo"}
 
 func iniciar(j: Node) -> void:
 	jogo = j
@@ -98,6 +130,113 @@ func _trocar_modelo(no: String, glb: String) -> void:
 	if velho.has_meta("predio"):
 		novo.set_meta("predio", velho.get_meta("predio"))
 		jogo.registrar_predio(novo)
+
+# ---------------------------------------------------------------- reformar e ampliar
+func nivel(id: String) -> int:
+	return int(niveis.get(id, 1))
+
+## Próximo passo de reforma da construção (vazio se já fez tudo).
+func proxima(id: String) -> Dictionary:
+	var passos: Array = Itens.AMPLIACOES.get(id, [])
+	var n := nivel(id)
+	return passos[n - 1] if n - 1 < passos.size() else {}
+
+## Por que ainda não dá para reformar (vazio se dá, sem contar o material).
+func bloqueio(id: String) -> String:
+	if proxima(id).is_empty():
+		return "Já está do tamanho máximo."
+	if id != "casa" and not feitos.has(id):
+		return "Conserte primeiro."
+	return ""
+
+## Construção que o F na área oferece para reformar (vazio se nenhuma).
+func obra_da_zona(nome_zona: String) -> String:
+	var id: String = ZONAS_OBRA.get(nome_zona, "")
+	if id == "" or proxima(id).is_empty() or bloqueio(id) != "":
+		return ""
+	return id
+
+## Aplica o nível novo: troca o modelo, a colisão, as zonas e o espaço dos bichos.
+func ampliar(id: String) -> void:
+	var n := nivel(id) + 1
+	niveis[id] = n
+	_trocar_modelo(NOS[id], "res://assets/modelos/sitio/%s_n%d.glb" % [id, n])
+	var g: Dictionary = GEOMETRIA.get("%s_%d" % [id, n], {})
+	for r in g.get("livre", []):
+		jogo.marcar_livre(r[0], r[1], r[2], r[3])
+	for r in g.get("solido", []):
+		jogo.marcar_solido(r[0], r[1], r[2], r[3])
+	for l in g.get("linhas", []):
+		_linha_solida(l[0], l[1], l[2], l[3])
+	esconder_instancias(g.get("esconder", []))
+	var zs: Dictionary = g.get("zonas", {})
+	for z in jogo.mapa.zones:
+		if zs.has(z.nome):
+			z.ret = zs[z.nome]
+	for c in g.get("cercados", {}):
+		jogo.bichos.ampliar_cercado(c, g.cercados[c])
+	if g.has("cavalo"):
+		for a in jogo.animais:
+			if a.get("type", "") == "cavalo":
+				a.b = g.cavalo
+	var p: Dictionary = Itens.AMPLIACOES[id][n - 2]
+	if p.has("energia"):
+		jogo.ENERGIA_MAX = float(p.energia)
+	# o prédio ficou maior: a transparência (quando o Juca passa atrás) cobre a parte nova
+	var sol: Array = g.get("solido", [])
+	if not sol.is_empty():
+		jogo.aumentar_predio(NOS[id], sol[0])
+
+func _linha_solida(x1: float, z1: float, x2: float, z2: float) -> void:
+	var n := int(Vector2(x2 - x1, z2 - z1).length() * 4) + 1
+	for k in n + 1:
+		var t := float(k) / n
+		var x := x1 + (x2 - x1) * t
+		var z := z1 + (z2 - z1) * t
+		jogo.marcar_solido(x - .15, z - .15, x + .15, z + .15)
+
+## Some com capim, flores e cercas velhas (InstanciasFixas) dentro dos retângulos.
+func esconder_instancias(rets: Array) -> void:
+	if rets.is_empty():
+		return
+	var rs: Array = []
+	for r in rets:
+		rs.append(Rect2(r[0], r[1], r[2] - r[0], r[3] - r[1]))
+	for n in jogo.mundo.find_children("*", "MultiMeshInstance3D", true, false):
+		if n.has_method("esconder_em"):
+			n.esconder_em(rs)
+
+# ---------------------------------------------------------------- campo do sul
+## Por que ainda não dá para comprar o campo (vazio se dá, sem contar as pilas).
+func bloqueio_campo() -> String:
+	if campo_sul:
+		return "Já é seu."
+	var falta: Array = []
+	for cid in Itens.CONSERTOS:
+		if not feitos.has(cid):
+			falta.append(Itens.CONSERTOS[cid].nome.to_lower())
+	if not falta.is_empty():
+		return "O vizinho só vende quando o sítio estiver todo consertado. Falta: %s." % Itens.juntar(falta)
+	return ""
+
+func abrir_campo_sul() -> void:
+	campo_sul = true
+	var s: Dictionary = jogo.mapa.get("sul", {})
+	for r in s.get("livre", []):
+		jogo.marcar_livre(r[0], r[1], r[2], r[3])
+	esconder_instancias(s.get("esconder", []))
+	var porteira: Node = jogo.mundo.find_child("PorteiraSulAberta", true, false)
+	if porteira:
+		porteira.visible = true
+	for l in jogo.mapa.lavouras:
+		if l.nome == "Lavoura do sul":
+			l.bloqueada = false
+	var novos: Dictionary = s.get("zonas", {})
+	for z in jogo.mapa.zones:
+		if novos.has(z.nome):
+			var n: Array = novos[z.nome]
+			z.nome = n[0]; z.descricao = n[1]; z.no_jogo = n[2]
+	jogo.roca.reindexar_mato()
 
 # ---------------------------------------------------------------- bancada
 func serrar(n: int) -> String:

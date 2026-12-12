@@ -22,6 +22,21 @@ P.update({
 
 # CONSERTADO: versão depois do conserto (sem buracos, tábuas no lugar, portas fechadas).
 CONSERTADO = False
+# NIVEL: 1 = como foi construída; 2 = reformada e ampliada; 3 = casa com sobrado.
+# (2026-12-12, pedido do Ozório: casa amplia 2 vezes, as outras 1 vez.)
+NIVEL = 1
+
+def cerca_nova(pts, h=1.05, cor=None):
+    """Cerca de tábua nova (mourão + 2 ripas) ligando os pontos (x, y) em sequência."""
+    cor = cor or P['madeira']
+    for (xa, ya), (xb, yb) in zip(pts, pts[1:]):
+        L = math.hypot(xb - xa, yb - ya); ang = math.degrees(math.atan2(yb - ya, xb - xa))
+        n = max(1, round(L / 2.0))
+        for k in range(n + 1):
+            t = k / n
+            caixa(P['madeira_casa_sombra'], (.13, .13, h + .05), (xa + (xb - xa) * t, ya + (yb - ya) * t, (h + .05) / 2), bevel=.02, var=.05)
+        for z in (.45, .9):
+            caixa(cor, (L, .05, .14), ((xa + xb) / 2, (ya + yb) / 2, z), rot=(0, 0, ang), bevel=.012, var=.05)
 
 def novo():
     limpar()
@@ -622,73 +637,100 @@ def pecas_soltas():
 def casa_kit():
     """Casa da mãe montada com o Kenney Building Kit (paredes, janelas, porta,
     pilares, calha) recolorido: casa caiada com molduras de madeira e porta
-    verde desbotada. Telhado de barro próprio, mais calmo que o da v1."""
+    verde desbotada. Telhado de barro próprio, mais calmo que o da v1.
+    NIVEL 2: reformada (janelas abertas, porta no prumo, telhado inteiro) e com
+    um puxado da cozinha no lado oeste (atrás da bancada do pai).
+    NIVEL 3: além disso, sobrado (segundo andar) e alpendre na frente toda."""
     import kit
+    N = NIVEL
     novo(); rnd = random.Random(31)
     W = 6.6; hw = W / 2
     YF, YB = -1.3, 3.0
     BASE = .22
     TOPO = BASE + 2.4
-    CUME = 4.4
+    DZ = 2.5 if N >= 3 else 0.0          # altura do segundo andar
+    TOPO_T = TOPO + DZ                    # topo das paredes (do último andar)
+    CUME = 4.4 + DZ
     yc = (YF + YB) / 2
     D = YB - YF
-    cor = kit.recolor_kenney(parede='#C2B49E', moldura=P['madeira_casa'], porta='#6F7D62', madeira=P['velha'])
+    PAREDE = '#C2B49E' if N == 1 else '#D9CDB6'      # caiada de novo na reforma
+    cor = kit.recolor_kenney(parede=PAREDE, moldura=P['madeira_casa'], porta='#6F7D62' if N == 1 else '#5E7A58', madeira=P['velha'] if N == 1 else P['madeira'])
     sx_f, sx_l = W / 6, D / 4            # escala dos módulos de 2 m
     caixa(P['pedra'], (W + .15, D + .15, BASE), (0, yc, BASE / 2), bevel=.04, var=.03)
     pedras_muro(-hw - .07, hw + .07, 0, BASE, YF - .07, frente=-1, eixo='x', rnd=rnd, tam=.24, prof=.05)
-    # frente (lado de fora para -Y): janela | porta | janela tapada com tábuas
-    frente = ['wall-window-square-detailed', 'wall-doorway-square', 'wall-window-square-detailed']
-    for i, n in enumerate(frente):
-        x = -2 * sx_f + i * 2 * sx_f
-        kit.peca(n, (x, YF + .05, BASE), 90, cor, esc=(1, sx_f, 1), semente=i)
-    kit.peca('barricade-window-b', (2 * sx_f, YF - .02, BASE), 90, cor, esc=(1, sx_f * .95, 1))
-    # porta entreaberta
-    kit.peca('door-rotate-square-a', (.45 * sx_f, YF + .02, BASE), 90 + 28, cor)
-    # fundos e lados
-    for i, n in enumerate(['wall', 'wall-window-square', 'wall']):
-        kit.peca(n, (-2 * sx_f + i * 2 * sx_f, YB - .05, BASE), -90, cor, esc=(1, sx_f, 1), semente=10 + i)
-    for i, n in enumerate(['wall-window-square-detailed', 'wall']):
-        kit.peca(n, (-hw + .05, yc - sx_l + i * 2 * sx_l, BASE), 0, cor, esc=(1, sx_l, 1), semente=20 + i)
-    for i, n in enumerate(['wall', 'wall-window-square-detailed']):
-        kit.peca(n, (hw - .05, yc - sx_l + i * 2 * sx_l, BASE), 180, cor, esc=(1, sx_l, 1), semente=30 + i)
-    kit.peca('barricade-window-a', (hw + .02, yc + sx_l, BASE), 180, cor, esc=(1, sx_l * .95, 1))
-    # cunhais nos cantos e calha caída
-    for sx in (-1, 1):
-        for y in (YF, YB):
-            kit.peca('column-thin', (sx * hw, y, BASE), 0, cor, esc=(.45, .45, 1.0))
-    kit.peca('gutter-vertical-wall', (hw + .12, YF + .15, BASE), 0, cor, rot=(0, 6, 0))
+    def andar(z0, terreo, sem):
+        # frente (lado de fora para -Y): janela | porta | janela (tapada com tábuas na casa velha)
+        meio = 'wall-doorway-square' if terreo else 'wall-window-square-detailed'
+        for i, n in enumerate(['wall-window-square-detailed', meio, 'wall-window-square-detailed']):
+            x = -2 * sx_f + i * 2 * sx_f
+            kit.peca(n, (x, YF + .05, z0), 90, cor, esc=(1, sx_f, 1), semente=sem + i)
+        for i, n in enumerate(['wall', 'wall-window-square', 'wall']):
+            kit.peca(n, (-2 * sx_f + i * 2 * sx_f, YB - .05, z0), -90, cor, esc=(1, sx_f, 1), semente=sem + 10 + i)
+        esq = ['wall-window-square-detailed', 'wall'] if (terreo and N == 1) or not terreo else ['wall-doorway-square', 'wall']
+        for i, n in enumerate(esq):
+            kit.peca(n, (-hw + .05, yc - sx_l + i * 2 * sx_l, z0), 0, cor, esc=(1, sx_l, 1), semente=sem + 20 + i)
+        for i, n in enumerate(['wall', 'wall-window-square-detailed']):
+            kit.peca(n, (hw - .05, yc - sx_l + i * 2 * sx_l, z0), 180, cor, esc=(1, sx_l, 1), semente=sem + 30 + i)
+        for sx in (-1, 1):
+            for y in (YF, YB):
+                kit.peca('column-thin', (sx * hw, y, z0), 0, cor, esc=(.45, .45, 1.0))
+    andar(BASE, True, 0)
+    if N == 1:
+        kit.peca('barricade-window-b', (2 * sx_f, YF - .02, BASE), 90, cor, esc=(1, sx_f * .95, 1))
+        kit.peca('barricade-window-a', (hw + .02, yc + sx_l, BASE), 180, cor, esc=(1, sx_l * .95, 1))
+        # porta entreaberta e calha caída
+        kit.peca('door-rotate-square-a', (.45 * sx_f, YF + .02, BASE), 90 + 28, cor)
+        kit.peca('gutter-vertical-wall', (hw + .12, YF + .15, BASE), 0, cor, rot=(0, 6, 0))
+    else:
+        kit.peca('door-rotate-square-a', (.45 * sx_f, YF + .02, BASE), 90, cor)
+        kit.peca('gutter-vertical-wall', (hw + .12, YF + .15, BASE), 0, cor)
+    if N >= 3:
+        # cinta de madeira entre os andares e o segundo andar
+        caixa(P['madeira_casa'], (W + .12, D + .12, .16), (0, yc, TOPO + .02), bevel=.02, var=.03)
+        andar(TOPO + .1, False, 50)
+        # sacada de madeira na janela do meio do sobrado
+        caixa(P['madeira'], (1.6, .7, .08), (0, YF - .35, TOPO + .12), bevel=.015)
+        for xx in (-.75, -.25, .25, .75):
+            caixa(P['madeira_casa'], (.06, .06, .8), (xx, YF - .66, TOPO + .52), bevel=.01)
+        caixa(P['madeira_luz'], (1.6, .08, .08), (0, YF - .66, TOPO + .92), bevel=.01)
+        for sx in (-1, 1):
+            caixa(P['madeira_luz'], (.08, .7, .08), (sx * .8, YF - .33, TOPO + .92), bevel=.01)
+            caixa(P['madeira_casa_sombra'], (.1, .5, .1), (sx * .7, YF - .3, TOPO - .05), rot=(-35, 0, 0), bevel=.01)
     # forro do beiral
-    caixa(P['madeira_casa_sombra'], (W + .2, D + .2, .14), (0, yc, TOPO + .05), bevel=.02, var=.03)
+    caixa(P['madeira_casa_sombra'], (W + .2, D + .2, .14), (0, yc, TOPO_T + .05), bevel=.02, var=.03)
     for sx in (-1, 1):
-        empena(sx * (hw - .02), YF, YB, TOPO + .1, CUME - .1, '#C2B49E', sx)
-    rc = [P['telhado']] * 6 + [P['telhado_luz'], P['telhado_luz'], P['telhado_sombra']]
-    telhado_canal(-hw - .45, hw + .45, YF - .45, TOPO - .15, CUME, yc, rnd, fileiras=7)
+        empena(sx * (hw - .02), YF, YB, TOPO_T + .1, CUME - .1, PAREDE, sx)
+    telhado_canal(-hw - .45, hw + .45, YF - .45, TOPO_T - .15, CUME, yc, rnd, fileiras=7, buracos=2 if N == 1 else 0)
     caixa(P['telhado_sombra'], (W + 1.0, .32, .2), (0, yc, CUME + .1), bevel=.06, seg=2, var=.02)
     # chaminé de tijolo nos fundos
     cx, cy = 1.9, 1.6
     for k in range(6):
-        z = 3.6 + k * .22
+        z = 3.6 + DZ + k * .22
         for (ox, oy, w, d) in [(0, -.22, .62, .2), (0, .22, .62, .2), (-.22, 0, .2, .3), (.22, 0, .2, .3)]:
             caixa(rnd.choice([P['tijolo'], P['tijolo_luz'], P['tijolo_sombra']]), (w, d, .21),
                   (cx + ox + (.015 if k % 2 else -.015), cy + oy, z + .11), bevel=.035, seg=2, var=.05)
-    caixa(P['pedra_escura'], (.7, .7, .1), (cx, cy, 3.6 + 6 * .22 + .05), bevel=.02)
-    # alpendre pequeno só sobre a porta (deixa as janelas da frente à vista)
+    caixa(P['pedra_escura'], (.7, .7, .1), (cx, cy, 3.6 + DZ + 6 * .22 + .05), bevel=.02)
+    # alpendre: na casa velha e na reformada só sobre a porta; no sobrado, na frente toda
     V0, V1 = YF, -2.5
-    AX = 1.5
+    AX = hw if N >= 3 else 1.5
     caixa(P['escuro'], (2 * AX, V0 - V1, .1), (0, (V0 + V1) / 2, .07), bevel=0, var=0)
     x = -AX
     while x < AX - .05:
-        if rnd.random() > .08:
-            caixa(rnd.choice([P['velha'], P['velha'], P['velha_luz'], P['madeira']]), (.3, V0 - V1, .05),
-                  (x + .15, (V0 + V1) / 2, BASE - .02), rot=(rnd.uniform(-1, 1), 0, 0), bevel=.01, var=.06)
+        if N > 1 or rnd.random() > .08:
+            caixa(rnd.choice([P['velha'], P['velha'], P['velha_luz'], P['madeira']] if N == 1 else [P['madeira'], P['madeira_luz'], P['madeira']]),
+                  (.3, V0 - V1, .05), (x + .15, (V0 + V1) / 2, BASE - .02), rot=((rnd.uniform(-1, 1) if N == 1 else 0), 0, 0), bevel=.01, var=.06)
         x += .31
-    caixa(P['velha'], (1.2, .38, .1), (0, V1 - .2, .05), rot=(0, 3, 0), bevel=.02, var=.05)
-    for i, px in enumerate((-AX + .15, AX - .15)):
-        kit.peca('column-thin', (px, V1 + .12, BASE), 0, cor, esc=(.38, .38, .9), rot=((4 if i else 0), 0, 0))
+    if N == 1:
+        caixa(P['velha'], (1.2, .38, .1), (0, V1 - .2, .05), rot=(0, 3, 0), bevel=.02, var=.05)
+    else:
+        caixa(P['madeira'], (1.2, .38, .1), (0, V1 - .2, .05), bevel=.02, var=.05)
+    colunas = (-AX + .15, AX - .15) if N < 3 else (-AX + .15, -1.15, 1.15, AX - .15)
+    for i, px in enumerate(colunas):
+        kit.peca('column-thin', (px, V1 + .12, BASE), 0, cor, esc=(.38, .38, .9), rot=((4 if (i and N == 1) else 0), 0, 0))
     caixa(P['madeira_casa_sombra'], (2 * AX + .1, .16, .14), (0, V1 + .12, BASE + 2.2), bevel=.02)
     telhado_canal(-AX - .2, AX + .2, V1 - .35, BASE + 2.25, BASE + 2.85, V0 + .1, rnd, fileiras=3, buracos=0, lados=(-1,), cap=.34)
     # banco encostado na parede, ao lado da janela
-    caixa(P['velha'], (1.3, .4, .06), (-2.1, YF - .35, BASE + .42), bevel=.02)
+    caixa(P['velha'] if N == 1 else P['madeira'], (1.3, .4, .06), (-2.1, YF - .35, BASE + .42), bevel=.02)
     for sx in (-1, 1):
         caixa(P['velha_sombra'], (.06, .36, .42), (-2.1 + sx * .58, YF - .35, BASE + .2), bevel=.01)
     # coisas da varanda (KayKit): balde, lampião, pilha de tábuas para o conserto
@@ -697,14 +739,35 @@ def casa_kit():
                                ('#F2C14E', '#FFD36B'), ('#D9453A', '#B55A3A')])
     kit.peca('bucket_metal', (-1.1, V0 - .5, BASE), 20, cor_kk, fonte='rpg', esc=(.55, .55, .55))
     kit.peca('lantern', (.8, YF - .2, BASE + 1.85), 0, cor_kk, fonte='rpg', esc=(.5, .5, .5))
-    kit.peca('Wood_Planks_Stack_Small', (2.4, YF - .6, 0), 8, cor_kk, fonte='res', esc=(.6, .6, .6))
+    if N == 1:
+        kit.peca('Wood_Planks_Stack_Small', (2.4, YF - .6, 0), 8, cor_kk, fonte='res', esc=(.6, .6, .6))
     kit.peca('Wood_Log_Stack', (hw + .7, 1.2, 0), 90, cor_kk, fonte='res', esc=(.7, .7, .7))
-    cilindro('#B55A3A', .18, .3, (1.15, V1 + .45, BASE + .15), lados=10, r2=.23)
-    esfera(P['copa'], .26, (1.15, V1 + .45, BASE + .45), seg=8, anel=6, var=.1)
-    chao_mato(rnd, (-hw - .3, hw + .3), (YB + .05, YB + .4), 8)
-    chao_mato(rnd, (-hw - .4, -hw - .1), (YF, YB), 5)
-    chao_mato(rnd, (hw + .1, hw + .4), (YF, YB), 4)
-    return finalizar('Casa', escurece_base=.2), dict(alvo=(0, -.5, 1.8), dist=17, orto=10)
+    vasos = [(1.15, V1 + .45)] if N == 1 else [(1.15, V1 + .45), (2.7, YF - .35), (-.95, V1 + .45)]
+    for (vx, vy) in vasos:
+        cilindro('#B55A3A', .18, .3, (vx, vy, BASE + .15), lados=10, r2=.23)
+        esfera(P['copa'], .26, (vx, vy, BASE + .45), seg=8, anel=6, var=.1)
+    if N >= 2:
+        # puxado da cozinha no lado oeste: x -5,9 a -3,3 (mundo x 20,6 a 23,2), meia-água para a frente
+        PX0, PX1, PY0, PY1 = -5.9, -hw, -.7, 2.8
+        PT = BASE + 2.0
+        corp = kit.recolor_kenney(parede=PAREDE, moldura=P['madeira_casa'], porta='#5E7A58', madeira=P['madeira'])
+        caixa(P['pedra'], (PX1 - PX0 + .1, PY1 - PY0 + .1, BASE), ((PX0 + PX1) / 2, (PY0 + PY1) / 2, BASE / 2), bevel=.04, var=.03)
+        ez = 2.0 / 2.4
+        paredes_kit(corp, PX0, PX1 + .05, PY0, PY1, BASE, ['wall-window-square-detailed'], ['wall'],
+                    ['wall', 'wall-window-square'], [], esc_z=ez, sem=80)
+        oitao(PAREDE, PX0, PY0, PY1, PT, PT, PT + .55)
+        caixa(P['escuro'], (PX1 - PX0 - .3, PY1 - PY0 - .3, 1.9), ((PX0 + PX1) / 2, (PY0 + PY1) / 2, BASE + .95), bevel=0, var=0)
+        telhado_canal(PX0 - .35, PX1 + .05, PY0 - .45, PT - .05, PT + .62, PY1 + .25, rnd, fileiras=4, buracos=0, lados=(-1,), cap=.3)
+        for y in (PY0, PY1):
+            kit.peca('column-thin', (PX0, y, BASE), 0, corp, esc=(.4, .4, ez))
+        # fogão a lenha: chaminezinha de tijolo no puxado
+        for k in range(4):
+            caixa(rnd.choice([P['tijolo'], P['tijolo_luz']]), (.36, .36, .22), (PX0 + .7, 2.2, PT + .45 + k * .22), bevel=.03, var=.05)
+    chao_mato(rnd, (-hw - .3, hw + .3), (YB + .05, YB + .4), 8 if N == 1 else 3)
+    if N == 1:
+        chao_mato(rnd, (-hw - .4, -hw - .1), (YF, YB), 5)
+    chao_mato(rnd, (hw + .1, hw + .4), (YF, YB), 4 if N == 1 else 2)
+    return finalizar('Casa', escurece_base=.2), dict(alvo=(-1, -.5, 1.8 + DZ / 2), dist=17, orto=10 + DZ)
 
 # ============================================ construções no estilo da casa (kit)
 COR_KK = None
@@ -719,14 +782,24 @@ def galinheiro_kit():
     zinco, portinhola caída, rampa e cercado de tela rasgada (4,5 × 5)."""
     import kit
     novo(); rnd = random.Random(41)
-    X0, X1, Y0, Y1 = -1.4, 1.4, .2, 2.3
+    AMP = NIVEL >= 2      # ampliado: casinha mais larga e funda, cercado de tela mais comprido
+    X0, X1, Y0, Y1 = (-2.0, 2.0, .2, 3.2) if AMP else (-1.4, 1.4, .2, 2.3)
     PE = .5; TOPO = 1.8; ALTO = 2.45
     cor = kit.recolor_kenney(parede='#BFB19A', moldura=P['madeira_casa'], porta=P['velha'], madeira=P['velha'])
     for x in (X0 + .1, X1 - .1):
         for y in (Y0 + .1, Y1 - .1):
             caixa(P['velha_sombra'], (.12, .12, PE + .12), (x, y, (PE + .12) / 2), bevel=.02)
     caixa(P['velha'], (X1 - X0 + .1, Y1 - Y0 + .1, .1), (0, (Y0 + Y1) / 2, PE + .05), bevel=.02)
-    paredes_kit(cor, X0, X1, Y0, Y1, PE + .1, ['wall-low', 'wall-low'], ['wall-low', 'wall-low'], ['wall-low'], ['wall-low'], esc_z=1.0, sem=40)
+    if AMP:
+        paredes_kit(cor, X0, X1, Y0, Y1, PE + .1, ['wall-low', 'wall-low', 'wall-low'], ['wall-low', 'wall-low', 'wall-low'], ['wall-low', 'wall-low'], ['wall-low', 'wall-low'], esc_z=1.0, sem=40)
+        # pé do meio (a casinha ficou comprida) e segunda janelinha de tela
+        for y in (Y0 + .1, Y1 - .1):
+            caixa(P['madeira_sombra'], (.12, .12, PE + .12), (0, y, (PE + .12) / 2), bevel=.02)
+        for (w, h, xx, z) in [(.5, .06, -1.45, PE + 1.05), (.5, .06, -1.45, PE + .65), (.06, .45, -1.7, PE + .85), (.06, .45, -1.2, PE + .85)]:
+            caixa(P['madeira_luz'], (w, .06, h), (xx, Y0 - .05, z), bevel=.01)
+        caixa(P['escuro'], (.42, .04, .36), (-1.45, Y0 - .02, PE + .85), bevel=0, var=0)
+    else:
+        paredes_kit(cor, X0, X1, Y0, Y1, PE + .1, ['wall-low', 'wall-low'], ['wall-low', 'wall-low'], ['wall-low'], ['wall-low'], esc_z=1.0, sem=40)
     z_t = PE + .1 + 1.2
     for xx, sx in ((X0, -1), (X1 - .1, 1)):
         oitao('#BFB19A', xx, Y0, Y1, z_t, z_t, ALTO - .05)
@@ -754,8 +827,10 @@ def galinheiro_kit():
     for k in range(4):
         caixa(P['velha_sombra'], (.5, .04, .03), (-.4, Y0 - .1 - k * .25, PE - .1 - k * .12), rot=(-26, 0, 0), bevel=0)
     # cercado de tela (igual à v1), com um vão caído
-    C0, C1, CY0 = -2.1, 2.1, -2.35
+    C0, C1, CY0 = -2.1, 2.1, (-3.85 if AMP else -2.35)
     postes = [(C0, CY0), (-.7, CY0), (.7, CY0), (C1, CY0), (C0, -1.0), (C1, -1.0), (C0, Y0), (C1, Y0)]
+    if AMP:
+        postes += [(C0, -2.4), (C1, -2.4)]
     for i, (x, y) in enumerate(postes):
         inc = (rnd.uniform(-4, 4), rnd.uniform(-4, 4), 0) if (i != 2 or CONSERTADO) else (0, 38, 0)
         caixa(P['velha_sombra'], (.1, .1, 1.3), (x, y, .62), rot=inc, bevel=.02, var=.04)
@@ -772,10 +847,19 @@ def galinheiro_kit():
             t = k / max(n, 1)
             caixa('#8C8E86', (.015, .015, 1.05), (xa + (xb - xa) * t, ya + (yb - ya) * t, .6), bevel=0, var=.03)
     tela(C0, CY0, -.7, CY0); tela(-.7, CY0, .7, CY0, caida=not CONSERTADO); tela(.7, CY0, C1, CY0)
-    tela(C0, CY0, C0, Y0); tela(C1, CY0, C1, -1.0)
+    tela(C0, CY0, C0, Y0); tela(C1, CY0, C1, -1.0 if not AMP else Y0)
     ck = cor_kaykit()
     kit.peca('Pallet_Wood', (1.1, -.6, 0), 15, ck, fonte='res', esc=(.6, .6, .6))
     kit.peca('bucket_metal', (-1.4, -1.6, 0), 0, ck, fonte='rpg', esc=(.5, .5, .5), rot=(0 if CONSERTADO else 80, 0, 0))
+    if AMP:
+        # poleiro de varas no cercado e ninhos de palha encostados na casinha
+        for xx in (-1.2, 1.2):
+            caixa(P['madeira_sombra'], (.08, .08, .9), (xx, -2.9, .45), bevel=.01)
+        caixa(P['madeira'], (2.5, .07, .07), (0, -2.9, .85), bevel=.01)
+        caixa(P['madeira'], (2.5, .07, .07), (0, -2.9, .5), bevel=.01)
+        for k in range(3):
+            caixa(P['madeira'], (.42, .38, .3), (.6 + k * .45, Y1 + .25, PE + .4), bevel=.02)
+            caixa(P['palha'], (.34, .3, .08), (.6 + k * .45, Y1 + .25, PE + .57), bevel=.03, var=.1)
     chao_mato(rnd, (C0, C1), (CY0, Y1), 4 if CONSERTADO else 14)
     return finalizar('Galinheiro', escurece_base=.2), dict(alvo=(0, 0, 1.2), dist=12, orto=7)
 
@@ -784,11 +868,18 @@ def chiqueiro_kit():
     cercado de pedra baixo com uma brecha (6 × 5)."""
     import kit
     novo(); rnd = random.Random(51)
-    X0, X1, Y0, Y1 = -2.9, .5, .5, 2.4
+    AMP = NIVEL >= 2      # ampliado: abrigo e cercado crescem para oeste
+    X0, X1, Y0, Y1 = (-5.4 if AMP else -2.9), .5, .5, 2.4
+    MO = -5.6 if AMP else -3.0      # muro oeste do cercado
     H = 1.35
     for (a, b_, y, fr, ei) in [(X0, X1, Y1, 1, 'x'), (Y0, Y1, X0, -1, 'y'), (Y0, Y1, X1, 1, 'y')]:
         pedras_muro(a, b_, 0, H, y, frente=fr, eixo=ei, rnd=rnd, tam=.3, prof=.16)
-    pedras_muro(X0, -1.6, 0, H, Y0, frente=-1, eixo='x', rnd=rnd, tam=.3, prof=.16)
+    if AMP:
+        # segunda porta no abrigo comprido
+        pedras_muro(X0, -4.1, 0, H, Y0, frente=-1, eixo='x', rnd=rnd, tam=.3, prof=.16)
+        pedras_muro(-3.1, -1.6, 0, H, Y0, frente=-1, eixo='x', rnd=rnd, tam=.3, prof=.16)
+    else:
+        pedras_muro(X0, -1.6, 0, H, Y0, frente=-1, eixo='x', rnd=rnd, tam=.3, prof=.16)
     pedras_muro(-.6, X1, 0, H if CONSERTADO else H * .7, Y0, frente=-1, eixo='x', rnd=rnd, tam=.3, prof=.16)
     caixa(P['escuro'], (X1 - X0 - .2, Y1 - Y0 - .2, H - .1), ((X0 + X1) / 2, (Y0 + Y1) / 2, H / 2), bevel=0, var=0)
     # metade do telhado no lugar (zinco calmo) e duas chapas caídas do kit
@@ -804,7 +895,7 @@ def chiqueiro_kit():
         kit.peca('plating-wide', (.9, Y0 - .3, .06), 70, zc, esc=(1, .5, 1.0), rot=(0, 86, 0))
     # cercado de pedra baixo com uma brecha e pedras soltas
     M = .55
-    pedras_muro(-3.0, -.5, 0, M, -2.4, frente=-1, eixo='x', rnd=rnd, tam=.28, prof=.22)
+    pedras_muro(MO, -.5, 0, M, -2.4, frente=-1, eixo='x', rnd=rnd, tam=.28, prof=.22)
     if CONSERTADO:
         # brecha fechada com uma porteirinha de madeira
         for z in (.15, .4):
@@ -812,7 +903,12 @@ def chiqueiro_kit():
         for xx in (-.45, .65):
             caixa(P['madeira'], (.1, .1, .6), (xx, -2.4, .3), bevel=.02)
     pedras_muro(.7, 3.0, 0, M if CONSERTADO else M * .7, -2.4, frente=-1, eixo='x', rnd=rnd, tam=.28, prof=.22)
-    pedras_muro(-2.4, Y0, 0, M, -3.0, frente=-1, eixo='y', rnd=rnd, tam=.28, prof=.22)
+    pedras_muro(-2.4, Y0, 0, M, MO, frente=-1, eixo='y', rnd=rnd, tam=.28, prof=.22)
+    if AMP:
+        # segundo cocho de pedra e lamaçal no cercado novo
+        caixa(P['pedra'], (1.2, .45, .3), (-4.2, -.9, .15), bevel=.04)
+        caixa(P['escuro'], (1.05, .3, .05), (-4.2, -.9, .29), bevel=0, var=0)
+        esfera(P['barro'], 1.0, (-3.0, -1.6, 0), esc=(1.3, .8, .03), seg=12, anel=4, var=.05)
     pedras_muro(-2.4, 2.4, 0, M, 3.0, frente=1, eixo='y', rnd=rnd, tam=.28, prof=.22)
     pedras_muro(X1 + .3, 3.0, 0, M, 2.4, frente=1, eixo='x', rnd=rnd, tam=.28, prof=.22)
     ck = cor_kaykit()
@@ -821,7 +917,7 @@ def chiqueiro_kit():
     caixa(P['velha'], (1.4, .45, .3), (1.6, -.9, .15), rot=(0, 0, 8), bevel=.03)
     caixa(P['escuro'], (1.25, .3, .05), (1.6, -.9, .29), rot=(0, 0, 8), bevel=0, var=0)
     kit.peca('Fuel_A_Barrel_Dirty', (2.3, .9, 0), 0, kit.recolor_mapa([('#F2B33D', P['ferrugem']), ('#E05A3A', P['ferrugem']), ('#3F7FBF', P['ferrugem']), ('#8A8C8E', P['metal_sombra']), ('#5E3A2A', P['velha_escura'])]), fonte='res', esc=(.55, .55, .55))
-    chao_mato(rnd, (-2.9, 2.9), (-2.3, 2.3), 6 if CONSERTADO else 18)
+    chao_mato(rnd, (MO + .1, 2.9), (-2.3, 2.3), 6 if CONSERTADO else 18)
     return finalizar('Chiqueiro', escurece_base=.2), dict(alvo=(0, 0, .8), dist=12, orto=8)
 
 def celeiro_kit():
@@ -880,7 +976,31 @@ def celeiro_kit():
         caixa(P['palha'], (.5, .8, .35), (DX + .6 + k * .15, -WY + .8 + k * .25, .17), rot=(0, 0, rnd.uniform(-20, 20)), bevel=.08, seg=2, var=.1)
     kit.peca('Pallet_Wood_Covered_A', (DX + .8, WY - .7, 0), 10, ck, fonte='res', esc=(.7, .7, .7))
     chao_mato(rnd, (-DX - .45, -DX - .05), (-WY, WY), 10)
-    chao_mato(rnd, (-DX, DX), (WY + .05, WY + .45), 6)
+    if NIVEL >= 2:
+        # puxado de zinco no lado leste (mundo x 42,8 a 44,8), aberto para a mangueira maior
+        Y0p, Y1p, X0p, X1p = WY, WY + 2.0, -2.4, DX
+        ALTO_P, BAIXO_P = 3.0, 2.25
+        caixa(P['pedra'], (X1p - X0p, Y1p - Y0p, BASE), ((X0p + X1p) / 2, (Y0p + Y1p) / 2, BASE / 2), bevel=.04, var=.03)
+        oitao(VER, X0p, Y0p, Y1p, 0, ALTO_P, BAIXO_P)
+        oitao(VER, X1p - .1, Y0p, Y1p, 0, ALTO_P, BAIXO_P)
+        caixa(VER, (X1p - X0p, .1, BAIXO_P), ((X0p + X1p) / 2, Y1p - .05, BAIXO_P / 2), bevel=0, var=.02)
+        caixa(P['escuro'], (X1p - X0p - .3, Y1p - Y0p - .25, BAIXO_P - .2), ((X0p + X1p) / 2, (Y0p + Y1p) / 2, BAIXO_P / 2), bevel=0, var=0)
+        # vão da porta (frente, +X) com meia-porta creme, janelinha no leste
+        caixa(P['escuro'], (.05, 1.1, 1.7), (X1p + .01, Y0p + 1.0, BASE + .85), bevel=0, var=0)
+        caixa(P['celeiro_luz'], (.07, 1.1, .8), (X1p + .05, Y0p + 1.0, BASE + .4), bevel=.02)
+        caixa(P['creme'], (.05, 1.25, .08), (X1p + .1, Y0p + 1.0, BASE + .4), rot=(40, 0, 0), bevel=.01)
+        for (yy, z, w, h) in [(Y0p + .38, BASE + .85, .1, 1.8), (Y0p + 1.62, BASE + .85, .1, 1.8), (Y0p + 1.0, BASE + 1.75, 1.35, .1)]:
+            caixa(P['creme'], (.08, w, h), (X1p + .06, yy, z), bevel=.015)
+        caixa(P['escuro'], (.9, .05, .6), (0, Y1p + .01, 1.5), bevel=0, var=0)
+        for (xx, z, w, h) in [(0, 1.84, 1.05, .08), (0, 1.16, 1.05, .08), (-.48, 1.5, .08, .7), (.48, 1.5, .08, .7)]:
+            caixa(P['creme'], (w, .06, h), (xx, Y1p + .04, z), bevel=.012)
+        for xx in (X0p, X1p):
+            caixa(P['creme'], (.12, .12, BAIXO_P), (xx, Y1p - .02, BAIXO_P / 2), bevel=.02)
+        agua_canal(X0p - .2, X1p + .35, Y1p + .35, BAIXO_P - .05, Y0p - .1, ALTO_P + .05, rnd, fileiras=4, buracos=0, **ZINCO)
+        # mangueira cresce para leste até x 45,2 (mundo): cerca nova
+        cerca_nova([(6.9, 4.0), (6.9, 6.2), (2.8, 6.2), (2.8, Y1p)])
+    else:
+        chao_mato(rnd, (-DX, DX), (WY + .05, WY + .45), 6)
     chao_mato(rnd, (-DX, DX), (-WY - .45, -WY - .05), 6)
     j = finalizar('Celeiro', escurece_base=.2)
     j.data.transform(Matrix.Rotation(-math.pi / 2, 4, 'Z'))
@@ -924,7 +1044,26 @@ def estabulo_kit():
     for xx in (-2.0, -.9):
         caixa(P['velha_sombra'], (.12, .12, 1.05), (xx, Y0 - 1.3, .52), rot=(rnd.uniform(-5, 5), 0, 0), bevel=.02)
     caixa(P['velha'], (1.4, .08, .08), (-1.45, Y0 - 1.3, .95), rot=(0, -6, 0), bevel=.01)
-    kit.peca('Wood_Log_A', (X1 + .6, 0, 0), 80, ck, fonte='res', esc=(.7, .7, .7))
+    if NIVEL >= 2:
+        # segunda baia a leste (mundo x 50,8 a 53,4) e piquete maior
+        B1 = X1 + 2.6
+        paredes_kit(cor, X1 - .05, B1, Y0, Y1, 0, ['wall-doorway-square'], ['wall'], [], ['wall', 'wall'], esc_z=ez, sem=90)
+        oitao(PAR, B1 - .1, Y0, Y1, FR, FR, FU)
+        caixa(PAR, (B1 - X1, .1, FU - FR), ((X1 + B1) / 2, Y1 - .05, (FU + FR) / 2), bevel=0, var=.02)
+        caixa(P['escuro'], (B1 - X1 - .3, Y1 - Y0 - .3, FR - .2), ((X1 + B1) / 2, (Y0 + Y1) / 2, (FR - .2) / 2), bevel=0, var=0)
+        for y in (Y0, Y1):
+            kit.peca('column-thin', (B1, y, 0), 0, cor, esc=(.4, .4, ez if y == Y0 else FU / 2.4))
+        xd2 = (X1 + B1) / 2
+        for z in (.55, 1.6):
+            caixa(P['madeira_luz'], (1.0, .08, 1.0), (xd2, Y0 - .08, z), bevel=.02, var=.05)
+            caixa(P['creme'], (1.2, .05, .08), (xd2, Y0 - .13, z), rot=(0, -37, 0), bevel=.01)
+        agua_canal(X1 + .3, B1 + .3, Y0 - .45, FR + .02, Y1 + .3, FU + .14, rnd, fileiras=5, buracos=0)
+        # selaria: sela no cavalete encostado
+        caixa(P['madeira_sombra'], (.6, .1, .7), (B1 + .45, .3, .35), bevel=.02)
+        caixa(P['couro'] if 'couro' in P else '#6B4226', (.5, .45, .18), (B1 + .45, .3, .78), bevel=.06, seg=2)
+        cerca_nova([(3.5, -6.6), (6.3, -6.6), (6.3, -1.9), (B1, -1.9)])
+    else:
+        kit.peca('Wood_Log_A', (X1 + .6, 0, 0), 80, ck, fonte='res', esc=(.7, .7, .7))
     chao_mato(rnd, (X0 - .3, X1 + .3), (Y1 + .05, Y1 + .4), 8)
     chao_mato(rnd, (X0 - .4, X0 - .1), (Y0, Y1), 5)
     return finalizar('Estabulo', escurece_base=.2), dict(alvo=(0, 0, 1.5), dist=14, orto=8)
@@ -940,11 +1079,25 @@ def consertado(fn):
             CONSERTADO = False
     return f
 
+def ampliado(fn, nivel=2):
+    """Construção reformada e ampliada (glb *_n2, *_n3; trocada no jogo, obras.gd)."""
+    def f():
+        global CONSERTADO, NIVEL
+        CONSERTADO, NIVEL = True, nivel
+        try:
+            return fn()
+        finally:
+            CONSERTADO, NIVEL = False, 1
+    return f
+
 MODELOS = {'casa': casa_kit, 'casa_v1': casa, 'galinheiro': galinheiro_kit, 'chiqueiro': chiqueiro_kit, 'celeiro': celeiro_kit,
            'estabulo': estabulo_kit, 'galinheiro_v1': galinheiro, 'chiqueiro_v1': chiqueiro, 'celeiro_v1': celeiro, 'estabulo_v1': estabulo, 'ponte': ponte, 'poco': poco, 'casinha': casinha, 'remessa': remessa,
            'pecas': pecas_soltas,
            'galinheiro_ok': consertado(galinheiro_kit), 'chiqueiro_ok': consertado(chiqueiro_kit),
-           'celeiro_ok': consertado(celeiro_kit), 'estabulo_ok': consertado(estabulo_kit)}
+           'celeiro_ok': consertado(celeiro_kit), 'estabulo_ok': consertado(estabulo_kit),
+           'casa_n2': ampliado(casa_kit, 2), 'casa_n3': ampliado(casa_kit, 3),
+           'galinheiro_n2': ampliado(galinheiro_kit), 'chiqueiro_n2': ampliado(chiqueiro_kit),
+           'celeiro_n2': ampliado(celeiro_kit), 'estabulo_n2': ampliado(estabulo_kit)}
 
 for nome, fn in MODELOS.items():
     if SO and nome not in SO:
