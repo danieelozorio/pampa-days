@@ -53,7 +53,7 @@ var animais: Array = []
 var caes: Node   # Pingo e o pastor alemão (scripts/caes.gd)
 var fumacas: Array = []
 var folhas: Array = []
-var borboletas: Array = []
+var borboletas: Node3D   # borboletas.gd: monarcas entre as flores, por estação e hora
 var roupas: Array = []
 var boia: Node3D
 var linha: Node3D
@@ -70,6 +70,7 @@ const OBRAS := preload("res://scripts/obras.gd")
 const GRAFICOS := preload("res://scripts/graficos.gd")
 const BICHOS := preload("res://scripts/bichos.gd")
 const CAES := preload("res://scripts/caes.gd")
+const BORBOLETAS := preload("res://scripts/borboletas.gd")
 const PORTA_CASA := Vector2(26.5, 10.3)
 const POCO := Vector2(32.25, 9.75)
 const CAIXA := Vector2(51.5, 16.3)
@@ -708,12 +709,10 @@ func _criar_efeitos() -> void:
 		sp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(sp)
 		folhas.append({"sp": sp, "t": l.t, "src": l.src, "o": l.o})
-	var cores_b := ["#F07F21", "#fff8e8", "#E3C030", "#F07F21"]
-	for f in mapa.flies:
-		var b := _cena("Borboleta")
-		_pintar(b, Color("#F07F21"), Color(cores_b[rng.randi() % 4]))
-		add_child(b)
-		borboletas.append({"g": b, "w1": b.find_child("AsaE"), "w2": b.find_child("AsaD"), "x": f.x, "z": f.z, "o": f.o})
+	borboletas = BORBOLETAS.new()
+	borboletas.name = "Borboletas"
+	add_child(borboletas)
+	borboletas.iniciar(self)
 
 # ---------------------------------------------------------------- colisão
 func cell_of(x: float, z: float) -> int:
@@ -903,13 +902,7 @@ func _process(delta: float) -> void:
 		var q: float = l.t / 9
 		l.sp.position = Vector3(l.src[0] + sin(l.t * 1.4 + l.o) * .5 + q * 1.6, .05 + 3.3 * (1 - q) * (1 - q * .15), l.src[1] + .3 + q * .5)
 		l.sp.modulate.a = (1 - q) / .15 if q > .85 else minf(1, l.t * 2)
-	for f in borboletas:
-		var x: float = f.x + sin(tm * .5 + f.o) * 2
-		var z: float = f.z + sin(tm * .8 + f.o * 2) * 1.2
-		f.g.position = Vector3(x, .8 + sin(tm * 1.7 + f.o) * .3, z)
-		f.g.rotation.y = cos(tm * .5 + f.o)
-		var w := sin(tm * 18 + f.o) * .9
-		f.w1.rotation.x = w; f.w2.rotation.x = -w
+	borboletas.atualizar(dt, tm)
 	_atualizar_cursor()
 	if chuva_fx.emitting:
 		chuva_fx.position = Vector3(alvo.x, 9.0, alvo.z + 2.0)

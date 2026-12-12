@@ -1,20 +1,7 @@
 [gd_scene format=3]
 
-[ext_resource type="Material" path="res://assets/materiais/mat_personagens_asae.tres" id="1_tqipl"]
-[ext_resource type="ArrayMesh" path="res://assets/malhas/malha_paredes.res" id="2_wc615"]
+[ext_resource type="PackedScene" path="res://assets/modelos/animais/borboleta.glb" id="1_borb"]
 
-[node name="Borboleta" type="Node3D" unique_id=498777418]
+[node name="Borboleta" type="Node3D"]
 
-[node name="AsaE" type="MeshInstance3D" parent="." unique_id=381713729]
-transform = Transform3D(0.16, 0, 0, 0, 0.012650149, 0.12392869, 0, -0.015491086, 0.10120119, 0, 0, 0.09)
-material_override = ExtResource("1_tqipl")
-cast_shadow = 0
-mesh = ExtResource("2_wc615")
-metadata/mat_uuid = "7a8fba78-97ea-40da-80a8-f41f3dc025ba"
-
-[node name="AsaD" type="MeshInstance3D" parent="." unique_id=2053422583]
-transform = Transform3D(0.16, 0, 0, 0, 0.012650149, -0.12392869, 0, 0.015491086, 0.10120119, 0, 0, -0.09)
-material_override = ExtResource("1_tqipl")
-cast_shadow = 0
-mesh = ExtResource("2_wc615")
-metadata/mat_uuid = "7a8fba78-97ea-40da-80a8-f41f3dc025ba"
+[node name="Modelo" parent="." instance=ExtResource("1_borb")]

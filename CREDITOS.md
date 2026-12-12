@@ -5,7 +5,7 @@ Código, cenas, scripts do Blender e modelos modelados por script: © Ozório. T
 
 ## Modelos gerados no Tripo AI (tripo3d.ai)
 Juca (jogador), cavalo, "kit misto" de natureza (árvores, tocos, pedras, arbustos) e o umbu velho
-partiram de modelos gerados no Tripo e foram reduzidos e retexturizados no Blender.
+e a borboleta-monarca partiram de modelos gerados no Tripo e foram reduzidos e retexturizados no Blender.
 Pelos termos do Tripo, modelos feitos no plano gratuito são públicos e licenciados como CC BY 4.0
 (exigem crédito: "Modelo gerado com Tripo AI"); nos planos pagos o uso comercial é privado e não exige crédito.
 Confira o plano usado antes de publicar o jogo.
