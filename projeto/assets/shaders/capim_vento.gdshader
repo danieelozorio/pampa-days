@@ -8,6 +8,8 @@ uniform sampler2D textura : source_color, filter_linear_mipmap;
 uniform float forca = 0.07;
 uniform float velocidade = 1.6;
 uniform vec2 direcao = vec2(0.8, 0.35);
+// cor da estação (Calendario.CAMPO): branco no verão, dourado no outono, palha no inverno
+uniform vec3 tinta : source_color = vec3(1.0);
 
 void vertex() {
 	vec3 w = (MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
@@ -19,7 +21,7 @@ void vertex() {
 }
 
 void fragment() {
-	ALBEDO = texture(textura, UV).rgb;
+	ALBEDO = texture(textura, UV).rgb * tinta;
 	ROUGHNESS = 0.9;
 	SPECULAR = 0.2;
 }

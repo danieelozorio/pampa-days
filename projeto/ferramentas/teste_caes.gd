@@ -68,7 +68,7 @@ func _process(_dt: float) -> bool:
 		ok(m.caes.caes.size() == 2 and g.cena == "PastorAdulto" and int(g.amizade) == 1000 and g.nome == "Bidu", "salvou e carregou os cachorros")
 		ok(m.caes.caes[0].id == "pingo", "Pingo continua primeiro")
 		# 125 dias de carinho para 5 corações: mais que um ano (112 dias)
-		ok(1000.0 / m.caes.CARINHO > 4 * Itens.DIAS_ESTACAO, "crescer leva mais de um ano")
+		ok(1000.0 / m.caes.CARINHO > Calendario.DIAS_ANO, "crescer leva mais de um ano")
 	if passo == 10:
 		for c in m.caes.caes:
 			ok(c.anim.current_animation != "", "%s animado: %s" % [c.nome, c.anim.current_animation])

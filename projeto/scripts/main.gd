@@ -163,6 +163,7 @@ func _ready() -> void:
 			guardar(it[0], it[1])
 	else:
 		Salvar.aplicar(self, salvo)
+	aplicar_estacao()
 	_criar_chuva()
 	chuva_fx.emitting = chuva
 	# na versão web, ?hora=18.5 no endereço começa o dia nessa hora (bom para testar a luz)
@@ -189,8 +190,7 @@ func salvar() -> bool:
 	return ok
 
 func _quando() -> String:
-	var dia_est := (dia - 1) % Itens.DIAS_ESTACAO + 1
-	return "%s, dia %d, %02d:%02d" % [estacao(), dia_est, int(clock_m / 60.0) % 24, int(fmod(clock_m, 60.0))]
+	return "%s, %02d:%02d" % [Calendario.titulo(dia), int(clock_m / 60.0) % 24, int(fmod(clock_m, 60.0))]
 
 ## No navegador: salva quando a aba some ou a página fecha (o localStorage grava na hora).
 func _ligar_salvar_web() -> void:
@@ -248,7 +248,7 @@ func _oferecer_comer(id: String) -> void:
 func _registrar_teclas() -> void:
 	var mapa_teclas := {
 		"cima": [KEY_W, KEY_UP], "baixo": [KEY_S, KEY_DOWN], "esquerda": [KEY_A, KEY_LEFT], "direita": [KEY_D, KEY_RIGHT],
-		"correr": [KEY_SHIFT], "ver_area": [KEY_E, KEY_SPACE, KEY_ENTER], "mapa": [KEY_M], "hora": [KEY_H],
+		"correr": [KEY_SHIFT], "ver_area": [KEY_E, KEY_SPACE, KEY_ENTER], "mapa": [KEY_M], "hora": [KEY_H], "calendario": [KEY_C],
 		"fechar": [KEY_ESCAPE], "usar": [KEY_F], "proximo": [KEY_Q, KEY_TAB], "aproximar": [KEY_EQUAL, KEY_PLUS, KEY_KP_ADD], "afastar": [KEY_MINUS, KEY_KP_SUBTRACT]}
 	for acao in mapa_teclas:
 		if not InputMap.has_action(acao):
@@ -280,6 +280,8 @@ func _unhandled_input(ev: InputEvent) -> void:
 		hud.alternar_ficha()
 	elif ev.is_action_pressed("mapa"):
 		hud.alternar_mapa()
+	elif ev.is_action_pressed("calendario"):
+		hud.abrir_calendario()
 	elif ev.is_action_pressed("hora"):
 		avancar_hora()
 	elif ev.is_action_pressed("usar"):
@@ -1060,11 +1062,16 @@ func usar() -> void:
 					hud.aviso("O saco cobre 3 × 3: precisa de terra afofada e livre em volta do quadrado.")
 					return
 				var cult: String = Itens.ITENS[id].cultura
+				var fora: String = Calendario.erro_plantar(cult, dia)
+				if fora != "":
+					hud.aviso(fora)
+					return
 				_acao("jogar", "", func():
 					var n: int = roca.plantar_saco(q, cult)
 					if n > 0:
 						tirar(sel, 1)
-						hud.aviso("Plantou %d pés de %s." % [n, Itens.CULTURAS[cult].nome.to_lower()])
+						var tarde: String = Calendario.aviso_tarde(cult, dia)
+						hud.aviso("Plantou %d pés de %s.%s" % [n, Itens.CULTURAS[cult].nome.to_lower(), (" " + tarde) if tarde != "" else ""])
 						cansar("plantar"))
 			elif Itens.ITENS[id].has("energia"):
 				_oferecer_comer(id)
@@ -1080,6 +1087,10 @@ func _estado_planta(q: Vector2i) -> String:
 	var c: Dictionary = Itens.CULTURAS[p.cultura]
 	var falta: int = int(c.dias) - int(p.dias)
 	var agua := "Já foi regada hoje." if roca.esta_molhado(q) else "Precisa de água hoje."
+	var prox := (Calendario.estacao_idx(dia) + 1) % 4
+	if not Calendario.cultura_serve(p.cultura, prox):
+		var r := Calendario.dias_restantes(dia)
+		agua += " Murcha %s (%s)." % [Calendario.com("no", Calendario.proxima(dia)), "amanhã" if r == 1 else "em %d dias" % r]
 	return "%s: falta%s %d dia%s regado%s. %s" % [c.nome, "" if falta == 1 else "m", falta, "" if falta == 1 else "s", "" if falta == 1 else "s", agua]
 
 func _perto_da_agua() -> bool:
@@ -1283,15 +1294,27 @@ func _virar_dia(desmaiou: bool, por_cansaco: bool = false) -> void:
 		pilas += total
 		caixa.clear()
 	dia += 1
-	chuva = dia > 2 and sorteio.randf() < .2
+	var est := Calendario.estacao_idx(dia)
+	var virou := est if Calendario.dia_estacao(dia) == 1 else -1
+	chuva = dia > 2 and sorteio.randf() < Calendario.CHUVA[est]
+	if virou >= 0:
+		linhas.append(_chegou_estacao(virou))
 	linhas.append_array(bichos.nova_manha())
 	linhas.append_array(caes.nova_manha(dia))
-	var r: Dictionary = roca.nova_manha(chuva)
+	var r: Dictionary = roca.nova_manha(chuva, virou)
+	for cult in r.murchas:
+		var n: int = r.murchas[cult]
+		linhas.append("%d pé%s de %s murch%s com a chegada %s." % [n, "" if n == 1 else "s", Itens.CULTURAS[cult].nome.to_lower(),
+			"ou" if n == 1 else "aram", Calendario.com("do", Calendario.estacao(dia))])
 	if r.prontas > 0:
 		linhas.append("%d pé%s pronto%s para colher." % [r.prontas, "" if r.prontas == 1 else "s", "" if r.prontas == 1 else "s"])
 	if r.secas > 0:
 		linhas.append("1 pé ficou sem água ontem e não cresceu." if r.secas == 1 else "%d pés ficaram sem água ontem e não cresceram." % r.secas)
 	linhas.append("Hoje chove: a roça já amanhece molhada." if chuva else "Dia de sol: lembre de regar.")
+	var aviso_fim := _aviso_fim_estacao()
+	if aviso_fim != "":
+		linhas.append(aviso_fim)
+	aplicar_estacao()
 	clock_m = acorda
 	pl.x = PORTA_CASA.x; pl.z = PORTA_CASA.y + .9; pl.f = -PI / 2
 	jogador.rotation.y = pl.f
@@ -1304,7 +1327,59 @@ func _virar_dia(desmaiou: bool, por_cansaco: bool = false) -> void:
 	hud.resumo_manha(linhas, func(): dormindo = false)
 
 func estacao() -> String:
-	return Itens.ESTACOES[int((dia - 1) / Itens.DIAS_ESTACAO) % 4]
+	return Calendario.estacao(dia)
+
+## Luz do dia (nascer e pôr) e cor do campo da estação de hoje.
+func aplicar_estacao() -> void:
+	var np := Calendario.nascer_por(dia)
+	sol.definir_dia(np.x, np.y)
+	var c: Array = Calendario.CAMPO[Calendario.estacao_idx(dia)]
+	var terreno := load("res://assets/materiais/mat_terreno_sitio.tres") as ShaderMaterial
+	if terreno:
+		terreno.set_shader_parameter("grama_quente", Color("#" + c[0]))
+		terreno.set_shader_parameter("grama", Color("#" + c[1]))
+		terreno.set_shader_parameter("grama_fechada", Color("#" + c[2]))
+		terreno.set_shader_parameter("mato", Color("#" + c[3]))
+	var capim := load("res://assets/materiais/mat_capim_vento.tres") as ShaderMaterial
+	if capim:
+		capim.set_shader_parameter("tinta", Color("#" + c[4]))
+	for m in ["mat_vegetacao_grass_common_short", "mat_vegetacao_clover_1"]:
+		var sm := load("res://assets/materiais/%s.tres" % m) as StandardMaterial3D
+		if sm:
+			sm.albedo_color = Color("#" + c[4])
+	var fora := load("res://assets/materiais/mat_terreno_chaofora.tres") as StandardMaterial3D
+	if fora:
+		fora.albedo_color = Color("#" + c[5])
+
+func _chegou_estacao(est: int) -> String:
+	var plantar: Array = []
+	for cult in Itens.CULTURAS:
+		if Calendario.cultura_serve(cult, est):
+			plantar.append(Itens.CULTURAS[cult].nome.to_lower())
+	var frase: String = ["Chegou o verão: dias longos e quentes.", "Chegou o outono: o campo amarela e os dias encurtam.",
+		"Chegou o inverno: geada no campo, dias curtos e mais chuva.", "Chegou a primavera: o campo rebrota verde."][est]
+	if est == 0 and dia > 1:
+		frase = "Ano %d! %s" % [Calendario.ano(dia), frase]
+	return frase + " Dá para plantar: %s." % Itens.juntar(plantar)
+
+## Na última semana da estação, avisa o que vai murchar na virada.
+func _aviso_fim_estacao() -> String:
+	var restam := Calendario.dias_restantes(dia)
+	if restam > 3:
+		return ""
+	var prox := (Calendario.estacao_idx(dia) + 1) % 4
+	var vai: Dictionary = {}
+	for q in roca.plantas:
+		var cult: String = roca.plantas[q].cultura
+		if not Calendario.cultura_serve(cult, prox):
+			vai[cult] = int(vai.get(cult, 0)) + 1
+	var quando := ("Hoje é o último dia %s." % Calendario.com("do", estacao())) if restam == 1 else ("Faltam %d dias %s." % [restam, Calendario.com("para o", Calendario.proxima(dia))])
+	if vai.is_empty():
+		return quando
+	var p: Array = []
+	for cult in vai:
+		p.append("%d pé%s de %s" % [vai[cult], "" if vai[cult] == 1 else "s", Itens.CULTURAS[cult].nome.to_lower()])
+	return quando + " Na virada murcham: %s. Colha antes!" % Itens.juntar(p)
 
 func _criar_chuva() -> void:
 	chuva_fx = CPUParticles3D.new()

@@ -13,14 +13,17 @@ const ITENS := {
 	"prego": {"nome": "Prego", "um": "1 prego", "varios": "%d pregos", "tipo": "material", "preco": 30, "lote": 10, "dica": "Serve para consertar. Pacote de 10"},
 	"corda": {"nome": "Corda", "um": "1 corda", "varios": "%d cordas", "tipo": "material", "preco": 60, "lote": 1, "dica": "Serve para consertar a ponte e as construções"},
 	"sem_cenoura": {"nome": "Semente de cenoura", "tipo": "semente", "cultura": "cenoura", "preco": 60,
-		"dica": "Planta 3 × 3 em terra afofada. Colhe em 4 dias"},
+		"dica": "Planta 3 × 3 em terra afofada. Colhe em 4 dias. Dá o ano todo"},
 	"sem_milho": {"nome": "Semente de milho", "tipo": "semente", "cultura": "milho", "preco": 100,
-		"dica": "Planta 3 × 3 em terra afofada. Colhe em 6 dias"},
+		"dica": "Planta 3 × 3 em terra afofada. Colhe em 6 dias. Primavera e verão"},
 	"sem_abobora": {"nome": "Semente de abóbora", "tipo": "semente", "cultura": "abobora", "preco": 180,
-		"dica": "Planta 3 × 3 em terra afofada. Colhe em 9 dias"},
+		"dica": "Planta 3 × 3 em terra afofada. Colhe em 9 dias. Verão e outono"},
+	"sem_trigo": {"nome": "Semente de trigo", "tipo": "semente", "cultura": "trigo", "preco": 70,
+		"dica": "Planta 3 × 3 em terra afofada. Colhe em 5 dias. Outono e inverno"},
 	"cenoura": {"nome": "Cenoura", "um": "1 cenoura", "varios": "%d cenouras", "tipo": "colheita", "venda": 18, "energia": 12, "dica": "Vende na caixa de remessa, ou coma (F) para recuperar energia"},
 	"milho": {"nome": "Milho", "um": "1 espiga de milho", "varios": "%d espigas de milho", "tipo": "colheita", "venda": 30, "energia": 20, "dica": "Vende na caixa de remessa, ou coma (F) para recuperar energia"},
 	"abobora": {"nome": "Abóbora", "um": "1 abóbora", "varios": "%d abóboras", "tipo": "colheita", "venda": 75, "energia": 45, "dica": "Vende na caixa de remessa, ou coma (F) para recuperar energia"},
+	"trigo": {"nome": "Trigo", "um": "1 feixe de trigo", "varios": "%d feixes de trigo", "tipo": "colheita", "venda": 26, "dica": "Vende na caixa de remessa. Não dá para comer cru"},
 	"trato": {"nome": "Trato", "um": "1 porção de trato", "varios": "%d porções de trato", "tipo": "material", "preco": 40, "lote": 10,
 		"dica": "Ração dos bichos: 1 porção por bicho por dia, no cocho. Pacote de 10"},
 	"ovo": {"nome": "Ovo", "um": "1 ovo", "varios": "%d ovos", "tipo": "produto", "venda": 30, "energia": 10, "dica": "Da galinha. Vende na caixa de remessa, ou coma (F)"},
@@ -46,17 +49,20 @@ const AMIZADE := {"carinho": 15, "comeu": 8, "fome": -30, "max": 1000}
 const BICHOS_LOJA := ["galinha", "porco", "ovelha", "vaca"]
 
 ## dias: dias regados até ficar pronta. item: o que a colheita rende.
+## estacoes: em que estações pega (0 verão, 1 outono, 2 inverno, 3 primavera; ver Calendario).
+## Na virada da estação, o que não serve mais para a estação nova murcha.
 const CULTURAS := {
-	"cenoura": {"nome": "Cenoura", "dias": 4, "item": "cenoura"},
-	"milho": {"nome": "Milho", "dias": 6, "item": "milho"},
-	"abobora": {"nome": "Abóbora", "dias": 9, "item": "abobora"},
+	"cenoura": {"nome": "Cenoura", "dias": 4, "item": "cenoura", "estacoes": [0, 1, 2, 3]},
+	"milho": {"nome": "Milho", "dias": 6, "item": "milho", "estacoes": [3, 0]},
+	"abobora": {"nome": "Abóbora", "dias": 9, "item": "abobora", "estacoes": [0, 1]},
+	"trigo": {"nome": "Trigo", "dias": 5, "item": "trigo", "estacoes": [1, 2]},
 }
 
 ## Energia do Juca (cheia = 100). Quanto cada ação gasta.
 ## Colher, encher o balde, vender e andar não gastam.
 const ENERGIA := {"arar": 2, "regar": 1, "plantar": 1, "golpe": 2, "serrar": 1, "conserto": 15, "trato": 1, "tirar": 1}
 
-const SEMENTES_LOJA := ["sem_cenoura", "sem_milho", "sem_abobora"]
+const SEMENTES_LOJA := ["sem_cenoura", "sem_milho", "sem_abobora", "sem_trigo"]
 const MATERIAIS_LOJA := ["tabua", "prego", "corda"]
 
 ## Ferramentas que sobem de nível no ferreiro (na cidade, ainda por fazer).
@@ -112,8 +118,6 @@ const ZONAS_CONSERTADAS := {
 	"Estábulo": ["Estábulo", "Estábulo de uma baia com porta nova e telhado inteiro.", "Abrigar o cavalo"],
 	"Piquete": ["Piquete", "O piquete do cavalo, junto do estábulo.", "Soltar o cavalo"],
 }
-const ESTACOES := ["Verão", "Outono", "Inverno", "Primavera"]
-const DIAS_ESTACAO := 28
 const BALDE_MAX := 12
 
 static func nome(id: String) -> String:
