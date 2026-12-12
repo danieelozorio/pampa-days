@@ -68,6 +68,7 @@ var quadrado_sel := Vector2i(-1, -1)
 const ROCA := preload("res://scripts/roca.gd")
 const LIMPEZA := preload("res://scripts/limpeza.gd")
 const OBRAS := preload("res://scripts/obras.gd")
+const GRAFICOS := preload("res://scripts/graficos.gd")
 const BICHOS := preload("res://scripts/bichos.gd")
 const PORTA_CASA := Vector2(26.5, 10.3)
 const POCO := Vector2(32.25, 9.75)
@@ -77,6 +78,7 @@ const VAGAS := 10
 var roca: Node3D
 var limpeza: Node3D   # tocos e pedras da lavoura (limpeza.gd)
 var obras: Node3D     # bancada do pai, ponte e consertos (obras.gd)
+var graficos: Node    # qualidade dos gráficos: alto ou leve (graficos.gd)
 var bichos: Node3D    # galinhas, porcos, vacas e ovelhas (bichos.gd)
 var niveis := {"machado": 1, "picareta": 1}
 ## Lenha, pedra, tábua, prego e corda não ocupam a barra: ficam no "paiol"
@@ -158,6 +160,10 @@ func _ready() -> void:
 	bichos.name = "Bichos"
 	add_child(bichos)
 	bichos.iniciar(self)
+	graficos = GRAFICOS.new()
+	graficos.name = "Graficos"
+	add_child(graficos)
+	graficos.iniciar(self)
 	sorteio.randomize()
 	mochila.resize(VAGAS)
 	var salvo := Salvar.ler()
@@ -352,6 +358,7 @@ func _preparar_cenario() -> void:
 		mat_acude = acude.material_override as ShaderMaterial
 	_preparar_barranco()
 	_pedras_no_arroio()
+	_dividir_instancias()
 	# ponte: as tábuas novas só aparecem depois do conserto
 	var conserto := mundo.find_child("Conserto", true, false)
 	if conserto:
@@ -439,6 +446,19 @@ func altura_chao(x: float, z: float) -> float:
 	if _ruido and livre > 0.0:
 		onda = (_amostra(_ruido, x / 46.0, z / 46.0, true).r - .5) + (_amostra(_ruido, x / 11.0, z / 11.0, true).g - .5) * .5
 	return (leito + RELEVO_CAMPO * onda * livre) * borda
+
+## Capim, flores e árvores vêm num MultiMesh por peça, do tamanho do mapa: a câmera
+## desenhava todas as cópias mesmo fora da tela. Divididos em pedaços de 8 m, só
+## os pedaços visíveis vão para a placa de vídeo (e para a sombra).
+const PEDACO := 14.0
+func _dividir_instancias() -> void:
+	for grupo in ["Vegetacao", "Arvores", "Horta", "Cercas"]:
+		var g := mundo.find_child(grupo, false, false)
+		if g == null:
+			continue
+		for n in g.get_children():
+			if n is InstanciasFixas:
+				(n as InstanciasFixas).dividir(PEDACO, grupo != "Cercas")
 
 func _preparar_barranco() -> void:
 	var chao := mundo.find_child("Chao", true, false) as MeshInstance3D
