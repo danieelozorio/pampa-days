@@ -922,7 +922,7 @@ func _animais(dt: float) -> void:
 				a.face = atan2(-dz, dx)
 				moving = true
 		var o: Node3D = a.o
-		o.position = Vector3(a.x, 0, a.z)
+		o.position = Vector3(a.x, altura_chao(a.x, a.z), a.z)
 		o.rotation.y += _ang(a.face - o.rotation.y) * minf(1, dt * 6)
 		for i in a.pernas.size():
 			a.pernas[i].rotation.z = sin(tm * 10 + i * PI) * .4 if moving else 0.0

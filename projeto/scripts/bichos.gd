@@ -61,7 +61,7 @@ func _montar_cocho(c: String) -> void:
 	var info: Dictionary = CERCADOS[c]
 	var no := Node3D.new()
 	no.name = "Cocho_" + c
-	no.position = Vector3(info.cocho.x, 0, info.cocho.y)
+	no.position = Vector3(info.cocho.x, jogo.altura_chao(info.cocho.x, info.cocho.y), info.cocho.y)
 	if info.em_pe:
 		no.rotation.y = PI / 2
 	var madeira := StandardMaterial3D.new(); madeira.albedo_color = Color("#8a6040"); madeira.roughness = 1
@@ -208,7 +208,7 @@ func _criar(tipo: String, nome: String, d: Dictionary) -> Dictionary:
 	var a := {"o": o, "type": tipo, "b": [r[0] - .8, r[1] - .8, r[2] + .8, r[3] + .6], "x": x, "z": z, "tx": x, "tz": z,
 		"w": rng.randf_range(.5, 3), "ph": rng.randf() * 6, "face": rng.randf() * TAU, "isca": null,
 		"pernas": jogo._pernas(o), "anim": o.find_child("AnimationPlayer", true, false), "bicho": true}
-	o.position = Vector3(x, 0, z)
+	o.position = Vector3(x, jogo.altura_chao(x, z), z)
 	jogo.animais.append(a)
 	var marca := Sprite3D.new()
 	marca.billboard = BaseMaterial3D.BILLBOARD_ENABLED
@@ -353,7 +353,7 @@ func _process(_dt: float) -> void:
 		m.visible = fora and int(b.pronto) > 0
 		if m.visible:
 			var alto: float = ALTO_MARCA.get(b.tipo, 1.2)
-			m.position = Vector3(a.x, alto + sin(jogo.tm * 3 + a.ph) * .06, a.z)
+			m.position = Vector3(a.x, a.o.position.y + alto + sin(jogo.tm * 3 + a.ph) * .06, a.z)
 
 # ---------------------------------------------------------------- coração do carinho
 func _soltar_coracao(p: Vector3) -> void:
