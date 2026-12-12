@@ -1643,10 +1643,10 @@ func aplicar_estacao() -> void:
 	if capim:
 		capim.set_shader_parameter("neve", neve_chao)
 	congelado = Calendario.congelado(dia, neve_chao)
-	if mat_arroio:
-		mat_arroio.set_shader_parameter("gelo", 1.0 if congelado else 0.0)
-	if mat_acude:
-		mat_acude.set_shader_parameter("gelo", 1.0 if congelado else 0.0)
+	for mat in [mat_arroio, mat_acude]:
+		if mat:
+			mat.set_shader_parameter("gelo", 1.0 if congelado else 0.0)
+			mat.set_shader_parameter("neve", neve_chao)
 
 func _chegou_estacao(est: int) -> String:
 	var plantar: Array = []
