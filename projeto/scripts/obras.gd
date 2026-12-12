@@ -21,8 +21,10 @@ var campo_sul := false   # comprou o campo do vizinho (área nova ao sul)
 ## esconder: retângulos onde somem capim, flores e cercas velhas (InstanciasFixas);
 ## zonas: nova área [x, z, w, d] das zonas; cercados: nova área dos bichos.
 const GEOMETRIA := {
-	"casa_2": {"solido": [[20.6, 4.2, 23.2, 7.7]], "esconder": [[20.3, 3.9, 23.3, 7.9]],
-		"zonas": {"Casa": [20.5, 4, 9.5, 6.2]}},
+	"casa_2": {"solido": [[22.5, 4.0, 23.6, 7.8]], "esconder": [[22.2, 3.8, 23.6, 8.0]],
+		"zonas": {"Casa": [22.2, 4, 7.8, 6.2]}},
+	"casa_3": {"solido": [[22.0, 3.9, 23.6, 8.3], [24.0, 9.0, 29.8, 9.8]], "esconder": [[21.8, 3.7, 23.6, 8.5], [23.9, 9.0, 29.9, 9.9]],
+		"zonas": {"Casa": [21.8, 3.8, 8.2, 6.4]}},
 	"galinheiro_2": {"livre": [[13.5, 9.0, 18.0, 9.5]], "solido": [[13.75, 3.8, 17.75, 6.8]],
 		"linhas": [[13.65, 6.8, 13.65, 10.85], [17.85, 6.8, 17.85, 10.85], [13.65, 10.85, 15.05, 10.85], [16.45, 10.85, 17.85, 10.85]],
 		"esconder": [[13.4, 3.4, 18.1, 4.7], [13.4, 9.3, 18.1, 11.1]],

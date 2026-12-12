@@ -54,7 +54,7 @@ var pingo: Node3D
 var pingo_s := {"x": 32.6, "z": 7.4, "f": 0.0, "casa": Vector2(31.8, 7.0)}
 var fumacas: Array = []
 var folhas: Array = []
-var borboletas: Array = []
+var borboletas: Node3D   # borboletas.gd: monarcas entre as flores, por estação e hora
 var roupas: Array = []
 var boia: Node3D
 var linha: Node3D
@@ -70,6 +70,7 @@ const LIMPEZA := preload("res://scripts/limpeza.gd")
 const OBRAS := preload("res://scripts/obras.gd")
 const GRAFICOS := preload("res://scripts/graficos.gd")
 const BICHOS := preload("res://scripts/bichos.gd")
+const BORBOLETAS := preload("res://scripts/borboletas.gd")
 const PORTA_CASA := Vector2(26.5, 10.3)
 const POCO := Vector2(32.25, 9.75)
 const CAIXA := Vector2(51.5, 16.3)
@@ -624,8 +625,8 @@ func aumentar_predio(no: String, r: Array) -> void:
 	var x0: float = minf(p.x, r[0]); var z0: float = minf(p.z, r[1])
 	var x1: float = maxf(p.x + p.w, r[2]); var z1: float = maxf(p.z + p.d, r[3])
 	p.x = x0; p.z = z0; p.w = x1 - x0; p.d = z1 - z0
-	if no == "Casa" and obras.nivel("casa") >= 3:
-		p.h = 6.9
+	if no == "Casa":
+		p.h = [4.8, 5.0, 5.2][clampi(obras.nivel("casa") - 1, 0, 2)]
 
 ## Libera células de colisão (cerca ou muro que saiu numa ampliação).
 func marcar_livre(x0: float, z0: float, x1: float, z1: float) -> void:
@@ -705,12 +706,10 @@ func _criar_efeitos() -> void:
 		sp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(sp)
 		folhas.append({"sp": sp, "t": l.t, "src": l.src, "o": l.o})
-	var cores_b := ["#F07F21", "#fff8e8", "#E3C030", "#F07F21"]
-	for f in mapa.flies:
-		var b := _cena("Borboleta")
-		_pintar(b, Color("#F07F21"), Color(cores_b[rng.randi() % 4]))
-		add_child(b)
-		borboletas.append({"g": b, "w1": b.find_child("AsaE"), "w2": b.find_child("AsaD"), "x": f.x, "z": f.z, "o": f.o})
+	borboletas = BORBOLETAS.new()
+	borboletas.name = "Borboletas"
+	add_child(borboletas)
+	borboletas.iniciar(self)
 
 # ---------------------------------------------------------------- colisão
 func cell_of(x: float, z: float) -> int:
@@ -767,20 +766,24 @@ func _mover(dt: float) -> void:
 		mov.parar()
 		pl.mv = false
 		return
-	var mx := Input.get_axis("esquerda", "direita")
-	var mz := Input.get_axis("cima", "baixo")
-	mx = signf(mx); mz = signf(mz)
+	# Teclado anda nas linhas da grade (as trilhas, cercas e lavouras seguem a
+	# grade; a câmera é que está girada 18°). Arrastar na tela segue a tela,
+	# mas gruda na grade quando passa perto de uma das 8 direções.
+	var mx := signf(Input.get_axis("esquerda", "direita"))
+	var mz := signf(Input.get_axis("cima", "baixo"))
+	var dir := Vector2(mx, mz)
 	var jl := Vector2(joy.dx, joy.dy).length()
 	if joy.on and jl > 10:
-		mx = joy.dx; mz = joy.dy
-	var L := Vector2(mx, mz).length()
-	var dir := Vector2.ZERO
+		var t := Vector2(joy.dx, joy.dy) / jl
+		dir = JucaMov.imantar(Vector2(t.x * CY + t.y * SY, -t.x * SY + t.y * CY))
+	var L := dir.length()
 	if L > 0:
 		if hud.ficha_aberta:
 			hud.fechar_ficha()
-		mx /= L; mz /= L
-		dir = Vector2(mx * CY + mz * SY, -mx * SY + mz * CY)
+		dir /= L
 		pl.f = atan2(-dir.y, dir.x)
+	elif not mov.movendo():
+		pl.f = mov.angulo_mira()   # parado, vira para o quadrado marcado
 	var quer_correr := Input.is_action_pressed("correr") or jl > 90
 	var d := mov.passo(dir, quer_correr, energia <= 10.0, dt)   # cansado arrasta os pés
 	var nx: float = pl.x + d.x
@@ -898,13 +901,7 @@ func _process(delta: float) -> void:
 		var q: float = l.t / 9
 		l.sp.position = Vector3(l.src[0] + sin(l.t * 1.4 + l.o) * .5 + q * 1.6, .05 + 3.3 * (1 - q) * (1 - q * .15), l.src[1] + .3 + q * .5)
 		l.sp.modulate.a = (1 - q) / .15 if q > .85 else minf(1, l.t * 2)
-	for f in borboletas:
-		var x: float = f.x + sin(tm * .5 + f.o) * 2
-		var z: float = f.z + sin(tm * .8 + f.o * 2) * 1.2
-		f.g.position = Vector3(x, .8 + sin(tm * 1.7 + f.o) * .3, z)
-		f.g.rotation.y = cos(tm * .5 + f.o)
-		var w := sin(tm * 18 + f.o) * .9
-		f.w1.rotation.x = w; f.w2.rotation.x = -w
+	borboletas.atualizar(dt, tm)
 	_atualizar_cursor()
 	if chuva_fx.emitting:
 		chuva_fx.position = Vector3(alvo.x, 9.0, alvo.z + 2.0)
@@ -1119,11 +1116,12 @@ func lavoura_em(x: float, z: float) -> Dictionary:
 	return {}
 
 func _atualizar_cursor() -> void:
-	var fx := cos(float(pl.f))
-	var fz := -sin(float(pl.f))
-	var q := Vector2i(int(floor(pl.x + fx * .85)), int(floor(pl.z + fz * .85)))
-	# toco ou pedra na frente: o contorno marca o quadrado dele
-	var ob: Dictionary = limpeza.perto(pl.x + fx * .8, pl.z + fz * .8, .75)
+	# o quadrado marcado é sempre o vizinho do quadrado onde o Juca pisa, do
+	# lado da grade para onde ele está virado (frente, trás ou um dos lados)
+	mov.mira_de(float(pl.f))
+	var q := Vector2i(int(floor(pl.x)), int(floor(pl.z))) + mov.mira
+	# toco ou pedra grande que pega esse quadrado: o contorno marca o dele
+	var ob: Dictionary = limpeza.perto(q.x + .5, q.y + .5, .6)
 	if not ob.is_empty():
 		q = ob.q
 	if lavoura_em(q.x + .5, q.y + .5).is_empty():

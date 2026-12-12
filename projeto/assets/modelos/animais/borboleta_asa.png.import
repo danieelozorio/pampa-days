@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c0opof0g6um0l"
-path="res://.godot/imported/casa_n3_relevo.png-fd55bc9d339cc9144b1d7a9103287e25.ctex"
+uid="uid://c5sou23xrgq7b"
+path="res://.godot/imported/borboleta_asa.png-9ad6f0a75145bd332d9abe32bf988a13.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/modelos/sitio/relevo/casa_n3_relevo.png"
-dest_files=["res://.godot/imported/casa_n3_relevo.png-fd55bc9d339cc9144b1d7a9103287e25.ctex"]
+source_file="res://assets/modelos/animais/borboleta_asa.png"
+dest_files=["res://.godot/imported/borboleta_asa.png-9ad6f0a75145bd332d9abe32bf988a13.ctex"]
 
 [params]
 

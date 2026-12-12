@@ -82,6 +82,22 @@ config_import.py de novo devolve as peças para o mat_pintado e desliga o relevo
 - O jogo toca um dos gestos do parado depois de 6 a 11 s parado.
 - Capturas: capturas/juca-movimento/ (juca_hoje = antes, juca_novo = depois). Quadros de lado ou de cima: projeto/ferramentas/captura_juca.gd.
 
+## Casa do Tripo nos 3 níveis (2026-12-12)
+Ozório gerou as três fases da casa no Tripo numa malha só, com base de grama
+(pasta dele `casas/Automatico/20261212_170737_590107`, arquivo `Fontes/casas.glb`).
+Scripts em `scripts/casas_tripo/` (rodam com o bpy do venv, caminhos em /tmp/casas):
+- `p1.py`: espelha em X (puxado e chaminé para o oeste, onde há lugar), corta a base de grama
+  (faces abaixo de z −0,205) e as ilhas soltas, e separa as três casas pelo x.
+- `p2.py`: no verso põe janelas de verdade (vidro, moldura, venezianas) e a porta dos fundos
+  verde com degrau, por cima da parede (raycast); reduz para 9k/11k/13k triângulos; escala 12,
+  parede leste em x 29,8 e fundos em z 3,7 do mundo; chão em CHAO.
+- `exp.py`: vira as faces da malha do Tripo (vinham do avesso: no Godot só aparecia o lado de
+  dentro) e exporta `casa.glb` (nível 1), `casa_n2.glb` e `casa_n3.glb`. Textura 2048 em JPEG.
+- `p3.py`/`render.py`: prévias de frente e verso em Cycles.
+No Godot os três .glb usam o material do próprio arquivo (`_subresources={}`), sem relevo.
+Alturas: 4,8 / 5,0 / 5,2 m (fileira de trás, pode passar de 1,5 m).
+O `casa_kit` do sitio.py ficou como `casa_kit*.glb`, fora do jogo.
+
 ## Personagem de IA para o Mixamo (2026-12-10)
 - scripts/mixamo/preparar_mixamo.py: importa (.glb/.gltf/.fbx/.obj), apaga câmeras, luzes, ossos e vazios, junta tudo numa malha, solda vértices repetidos, reduz para N triângulos mantendo UV e textura, deixa de pé olhando para a frente (descobre a frente pela ponta dos pés), centraliza na origem com os pés no chão, escala para a altura pedida e exporta FBX com a textura de cor embutida. Depois reabre o FBX para conferir.
 - Uso: `python preparar_mixamo.py -- <entrada> <saida.fbx> [--tris 30000] [--altura 1.5] [--textura 2048] [--frente auto|-y|+y|-x|+x] [--deitado] [--girar G] [--facetado] [--previa]` (ou `blender -b -P preparar_mixamo.py -- ...`).
