@@ -162,15 +162,26 @@ func colher(q: Vector2i) -> String:
 	return Itens.CULTURAS[p.cultura].item
 
 ## Virada do dia: o que foi regado cresce um dia; a terra seca; com chuva, tudo amanhece molhado.
-func nova_manha(chuva: bool) -> Dictionary:
+## virou: índice da estação nova quando a estação muda hoje (-1 se não muda). O que não
+## serve para a estação nova murcha antes de crescer (pronta ou não: colha antes da virada).
+func nova_manha(chuva: bool, virou: int = -1) -> Dictionary:
 	var prontas := 0
 	var secas := 0
+	var murchas := {}   # cultura -> quantos pés
+	if virou >= 0:
+		for q in plantas.keys():
+			var p: Dictionary = plantas[q]
+			if not Calendario.cultura_serve(p.cultura, virou):
+				murchas[p.cultura] = int(murchas.get(p.cultura, 0)) + 1
+				if p.no:
+					p.no.queue_free()
+				plantas.erase(q)
 	for q in plantas:
 		var p: Dictionary = plantas[q]
 		if molhado.has(q):
 			if p.estagio < 2:
 				p.dias += 1
-		else:
+		elif p.estagio < 2:
 			secas += 1
 		var total: int = Itens.CULTURAS[p.cultura].dias
 		var e := 2 if p.dias >= total else (1 if p.dias * 3 >= total else 0)
@@ -185,7 +196,7 @@ func nova_manha(chuva: bool) -> Dictionary:
 			molhado[q] = true
 	for q in tiles:
 		_pintar_tile(q)
-	return {"prontas": prontas, "secas": secas}
+	return {"prontas": prontas, "secas": secas, "murchas": murchas}
 
 # ---------------------------------------------------------------- modelos das plantas
 func _peca(pai: Node3D, malha: String, mat, pos := Vector3.ZERO, esc := 1.0, rot := 0.0) -> MeshInstance3D:
@@ -227,6 +238,16 @@ func montar_cultura(n: Node3D, cultura: String, estagio: int) -> void:
 				_peca(n, "crop_carrot", "mat_lavouras_crop_pumpkin_2", Vector3.ZERO, .55 if estagio == 0 else .8, 0.0)
 				if estagio == 1:
 					_peca(n, "crop_carrot", "mat_lavouras_crop_pumpkin_2", Vector3(.18, 0, .1), .6, 2.0)
+		"trigo":
+			if estagio == 0:
+				_peca(n, "crop_carrot", mats.talo, Vector3.ZERO, .45)
+			else:
+				# pronto: três touceiras douradas, para o canteiro parecer cheio
+				var e := .6 if estagio == 1 else 1.1
+				var lugares := [Vector3.ZERO] if estagio == 1 else [Vector3(-.18, 0, -.12), Vector3(.2, 0, -.05), Vector3(0, 0, .2)]
+				for k in lugares.size():
+					_peca(n, "crops_wheatstageb", mats.talo if estagio == 1 else "mat_lavouras_crops_wheatstageb", lugares[k], e, k * 2.1)
+					_peca(n, "crops_wheatstageb_2", mats.talo if estagio == 1 else "mat_lavouras_crops_wheatstageb_2", lugares[k], e, k * 2.1)
 		"milho":
 			if estagio == 0:
 				_peca(n, "crop_carrot", mats.talo, Vector3.ZERO, .5)

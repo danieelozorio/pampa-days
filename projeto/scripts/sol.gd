@@ -50,6 +50,22 @@ var env: Environment
 var preench: OmniLight3D
 var k_luz := 1.0
 var k_amb := 1.0
+## Nascer e pôr do sol de hoje (Calendario.nascer_por). A tabela CORES é escrita para
+## um dia "padrão" de 6h às 19h; a hora de verdade é esticada ou encolhida para ela.
+var nasce_hoje := NASCE
+var poe_hoje := POE
+
+func definir_dia(nasce: float, poe: float) -> void:
+	nasce_hoje = nasce
+	poe_hoje = poe
+
+## Hora de verdade -> hora da tabela (6h no nascer, 19h no pôr).
+func hora_padrao(h: float) -> float:
+	if h >= nasce_hoje and h < poe_hoje:
+		return NASCE + (h - nasce_hoje) / (poe_hoje - nasce_hoje) * (POE - NASCE)
+	var hh := h if h >= poe_hoje else h + 24.0
+	var noite_real := nasce_hoje + 24.0 - poe_hoje
+	return fmod(POE + (hh - poe_hoje) / noite_real * (NASCE + 24.0 - POE), 24.0)
 
 ## Valores da última atualização (main.gd e hud podem ler)
 var cor_sol := Color.WHITE
@@ -127,7 +143,8 @@ func direcao_em(h: float) -> Vector3:
 	var el := deg_to_rad(lerpf(e0, e1, sin(a)))
 	return (rumo * cos(el) + Vector3.UP * sin(el)).normalized()
 
-func atualizar(h: float, alvo: Vector3, chuva: bool) -> void:
+func atualizar(hora: float, alvo: Vector3, chuva: bool) -> void:
+	var h := hora_padrao(hora)
 	var k := _chave(h)
 	# luz some perto do nascer e do pôr, para trocar sol por lua sem salto
 	var troca := minf(absf(h - NASCE), absf(h - POE))
