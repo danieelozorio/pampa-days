@@ -625,8 +625,8 @@ func aumentar_predio(no: String, r: Array) -> void:
 	var x0: float = minf(p.x, r[0]); var z0: float = minf(p.z, r[1])
 	var x1: float = maxf(p.x + p.w, r[2]); var z1: float = maxf(p.z + p.d, r[3])
 	p.x = x0; p.z = z0; p.w = x1 - x0; p.d = z1 - z0
-	if no == "Casa" and obras.nivel("casa") >= 3:
-		p.h = 6.9
+	if no == "Casa":
+		p.h = [4.8, 5.0, 5.2][clampi(obras.nivel("casa") - 1, 0, 2)]
 
 ## Libera células de colisão (cerca ou muro que saiu numa ampliação).
 func marcar_livre(x0: float, z0: float, x1: float, z1: float) -> void:
