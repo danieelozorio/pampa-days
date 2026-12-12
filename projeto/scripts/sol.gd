@@ -26,6 +26,12 @@ const CAMADA_JUCA := 2      # camada de render só do Juca (bit 2)
 ## ambiente é uma cor (tirada do céu e do chão da hora) e o sol pesa mais.
 const GANHO_SOL := 7.0
 const GANHO_AMB := 0.32
+## No Forward+ (versão de Windows, gráfico completo) a mesma luz sai mais escura:
+## estes fatores deixam a cena com o brilho do Compatibility (calibrado por captura).
+const FP_SOL := 1.6
+const FP_AMB := 1.6
+var ganho_sol := GANHO_SOL
+var ganho_amb := GANHO_AMB
 
 ## [hora, cor do sol, energia do sol, céu em cima, céu no horizonte, chão, ambiente, opacidade da sombra]
 ## Energias na escala do three.js (main.gd multiplica por K_LUZ / K_AMB).
@@ -76,6 +82,12 @@ var direcao := Vector3.UP  # do chão para o sol (ou lua)
 func iniciar(l: DirectionalLight3D, ambiente: Environment, juca: Node3D, kl: float, ka: float) -> void:
 	luz = l
 	env = ambiente
+	if RenderingServer.get_current_rendering_method() == "forward_plus":
+		ganho_sol = GANHO_SOL * FP_SOL
+		ganho_amb = GANHO_AMB * FP_AMB
+		env.adjustment_saturation = 0.95
+		# o Forward+ reflete o céu nas folhas e no chão (brilho esbranquiçado): desliga
+		env.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
 	ceu = env.sky.sky_material
 	k_luz = kl
 	k_amb = ka
@@ -154,7 +166,7 @@ func atualizar(hora: float, alvo: Vector3, chuva: bool) -> void:
 	energia = k[2] * f
 	direcao = direcao_em(h)
 	luz.light_color = cor_sol
-	luz.light_energy = energia * k_luz * GANHO_SOL
+	luz.light_energy = energia * k_luz * ganho_sol
 	luz.shadow_opacity = k[7]
 	luz.visible = energia > 0.01
 	luz.look_at_from_position(alvo + direcao * 40.0, alvo, Vector3.UP if absf(direcao.y) < .99 else Vector3.FORWARD)
@@ -163,7 +175,7 @@ func atualizar(hora: float, alvo: Vector3, chuva: bool) -> void:
 	ceu.ground_bottom_color = k[5]
 	ceu.ground_horizon_color = k[5]
 	env.ambient_light_color = (k[3] as Color).lerp(k[5], .35)
-	env.ambient_light_energy = k[6] * GANHO_AMB
+	env.ambient_light_energy = k[6] * ganho_amb
 	noite = 1.0 if (h < 5.8 or h > 19.2) else ((6.8 - h) if h < 6.8 else ((h - 18.4) / .8 if h > 18.4 else 0.0))
 	noite = minf(1.0, noite)
 	if chuva:
