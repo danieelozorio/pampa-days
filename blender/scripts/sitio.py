@@ -1090,12 +1090,14 @@ def ampliado(fn, nivel=2):
             CONSERTADO, NIVEL = False, 1
     return f
 
-MODELOS = {'casa': casa_kit, 'casa_v1': casa, 'galinheiro': galinheiro_kit, 'chiqueiro': chiqueiro_kit, 'celeiro': celeiro_kit,
+# A casa do jogo (casa.glb, casa_n2.glb, casa_n3.glb) agora vem do Tripo: scripts/casas_tripo/.
+# Os modelos feitos aqui ficam com outro nome para não sobrescrever.
+MODELOS = {'casa_kit': casa_kit, 'casa_v1': casa, 'galinheiro': galinheiro_kit, 'chiqueiro': chiqueiro_kit, 'celeiro': celeiro_kit,
            'estabulo': estabulo_kit, 'galinheiro_v1': galinheiro, 'chiqueiro_v1': chiqueiro, 'celeiro_v1': celeiro, 'estabulo_v1': estabulo, 'ponte': ponte, 'poco': poco, 'casinha': casinha, 'remessa': remessa,
            'pecas': pecas_soltas,
            'galinheiro_ok': consertado(galinheiro_kit), 'chiqueiro_ok': consertado(chiqueiro_kit),
            'celeiro_ok': consertado(celeiro_kit), 'estabulo_ok': consertado(estabulo_kit),
-           'casa_n2': ampliado(casa_kit, 2), 'casa_n3': ampliado(casa_kit, 3),
+           'casa_kit_n2': ampliado(casa_kit, 2), 'casa_kit_n3': ampliado(casa_kit, 3),
            'galinheiro_n2': ampliado(galinheiro_kit), 'chiqueiro_n2': ampliado(chiqueiro_kit),
            'celeiro_n2': ampliado(celeiro_kit), 'estabulo_n2': ampliado(estabulo_kit)}
 

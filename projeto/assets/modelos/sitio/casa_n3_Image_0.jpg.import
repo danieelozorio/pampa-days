@@ -2,16 +2,19 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dwdmh4ay7q8r"
-path="res://.godot/imported/casa_n2_relevo.png-938178e52d2dac86d9586ee1a466937d.ctex"
+uid="uid://bh5lpmov85cgr"
+path="res://.godot/imported/casa_n3_Image_0.jpg-033043df73a617c00bd9036ff367ed89.ctex"
 metadata={
 "vram_texture": false
+}
+generator_parameters={
+"md5": "e253295c8799898ceacbdd5b54a4f096"
 }
 
 [deps]
 
-source_file="res://assets/modelos/sitio/relevo/casa_n2_relevo.png"
-dest_files=["res://.godot/imported/casa_n2_relevo.png-938178e52d2dac86d9586ee1a466937d.ctex"]
+source_file="res://assets/modelos/sitio/casa_n3_Image_0.jpg"
+dest_files=["res://.godot/imported/casa_n3_Image_0.jpg-033043df73a617c00bd9036ff367ed89.ctex"]
 
 [params]
 
@@ -23,7 +26,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=false
+mipmaps/generate=true
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""
