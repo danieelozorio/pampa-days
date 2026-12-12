@@ -346,6 +346,7 @@ func _preparar_cenario() -> void:
 		if r:
 			roupas.append(r)
 	mat_arroio = (mundo.find_child("Arroio", true, false) as GeometryInstance3D).material_override
+	_preparar_barranco()
 	_pedras_no_arroio()
 	# ponte: as tábuas novas só aparecem depois do conserto
 	var conserto := mundo.find_child("Conserto", true, false)
@@ -395,6 +396,86 @@ func _preparar_cenario() -> void:
 
 ## Materiais próprios de um prédio (.glb com meta "predio"), para ficar transparente
 ## quando o Juca passa atrás. Usado também quando um prédio consertado troca de modelo.
+# ---------------------------------------------------------------- barranco do arroio
+## O leito do arroio fica abaixo do chão: o shader do terreno afunda o chão onde a
+## máscara marca o barranco. Aqui: mais vértices no chão, o chão de fora vira uma
+## moldura (senão cobriria o leito), e tudo o que está no barranco desce junto.
+const FUNDO_ARROIO := 0.75
+var _mascara: Image
+var _mapa_tam := Vector2(56, 50)
+
+## Mesma conta do terreno.gdshader (afundar): 0 no chão, negativo no barranco.
+func altura_chao(x: float, z: float) -> float:
+	if _mascara == null:
+		return 0.0
+	var w := _mascara.get_width()
+	var h := _mascara.get_height()
+	var px := clampf(x / _mapa_tam.x * w - .5, 0, w - 1.001)
+	var pz := clampf(z / _mapa_tam.y * h - .5, 0, h - 1.001)
+	var x0 := int(px); var z0 := int(pz)
+	var fx := px - x0; var fz := pz - z0
+	var a := lerpf(lerpf(_mascara.get_pixel(x0, z0).a, _mascara.get_pixel(x0 + 1, z0).a, fx),
+		lerpf(_mascara.get_pixel(x0, z0 + 1).a, _mascara.get_pixel(x0 + 1, z0 + 1).a, fx), fz)
+	var borda := smoothstep(0.0, 1.2, x) * smoothstep(_mapa_tam.x, _mapa_tam.x - 1.2, x)
+	return -FUNDO_ARROIO * smoothstep(0.15, 0.8, a) * borda
+
+func _preparar_barranco() -> void:
+	var chao := mundo.find_child("Chao", true, false) as MeshInstance3D
+	if chao == null or not (chao.material_override is ShaderMaterial):
+		return
+	var mat := chao.material_override as ShaderMaterial
+	var tex := mat.get_shader_parameter("mascara") as Texture2D
+	if tex == null:
+		return
+	_mascara = tex.get_image()
+	if _mascara.is_compressed():
+		_mascara.decompress()
+	var tam = mat.get_shader_parameter("tamanho")
+	if tam is Vector2:
+		_mapa_tam = tam
+	mat.set_shader_parameter("fundo_arroio", FUNDO_ARROIO)
+	# chão com um vértice a cada 25 cm, para o barranco ter forma
+	var pm := chao.mesh as PlaneMesh
+	if pm:
+		pm.subdivide_width = int(pm.size.x * 4) - 1
+		pm.subdivide_depth = int(pm.size.y * 4) - 1
+		chao.custom_aabb = AABB(Vector3(-pm.size.x / 2, -FUNDO_ARROIO - .1, -pm.size.y / 2), Vector3(pm.size.x, FUNDO_ARROIO + .2, pm.size.y))
+	# o chão de fora vira uma moldura em volta do sítio (não passa mais por baixo do leito)
+	var fora := mundo.find_child("ChaoFora", true, false) as MeshInstance3D
+	if fora and fora.mesh is PlaneMesh:
+		var t := (fora.mesh as PlaneMesh).size / 2.0
+		var c := Vector2(chao.global_position.x - fora.global_position.x, chao.global_position.z - fora.global_position.z)
+		var r0 := c - _mapa_tam / 2.0
+		var r1 := c + _mapa_tam / 2.0
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		st.set_normal(Vector3.UP)
+		for q in [[-t.x, -t.y, t.x, r0.y], [-t.x, r1.y, t.x, t.y], [-t.x, r0.y, r0.x, r1.y], [r1.x, r0.y, t.x, r1.y]]:
+			var a := Vector3(q[0], 0, q[1]); var b := Vector3(q[2], 0, q[1])
+			var cc := Vector3(q[2], 0, q[3]); var d := Vector3(q[0], 0, q[3])
+			for v in [a, b, cc, a, cc, d]:
+				st.set_uv(Vector2((v.x + t.x) / (2 * t.x), (v.z + t.y) / (2 * t.y)))
+				st.add_vertex(v)
+		fora.mesh = st.commit()
+	# o que está no barranco desce junto (pedras, capim, flores...)
+	for n in mundo.find_children("*", "MultiMeshInstance3D", true, false):
+		if not ("dados" in n) or (n.dados as PackedFloat32Array).is_empty():
+			continue
+		var d: PackedFloat32Array = n.dados
+		var passo := 16 if n.usa_cor else 12
+		var mudou := false
+		var gt: Transform3D = (n as Node3D).global_transform
+		for i in range(0, d.size() - 11, passo):
+			var p := gt * Vector3(d[i + 3], d[i + 7], d[i + 11])
+			if p.z < 27.0 or p.z > 36.0:
+				continue
+			var y := altura_chao(p.x, p.z)
+			if y < -0.005:
+				d[i + 7] += y
+				mudou = true
+		if mudou:
+			n.dados = d
+
 ## A água contorna o que está dentro ou na beira do arroio: acha as pedras e os
 ## pilares da ponte e passa para o shader (agua.gdshader) em coordenadas da malha
 ## do arroio: u de margem a margem (0 a 1) e v ao longo da correnteza.
@@ -456,7 +537,7 @@ func _pedras_no_arroio() -> void:
 		mi.mesh = load("res://assets/malhas/malha_natureza_pedra2.res")
 		if modelo_pedra:
 			mi.material_override = modelo_pedra.material_override
-		mi.position = Vector3(cx, -.06, cz)
+		mi.position = Vector3(cx, altura_chao(cx, cz) + .05, cz)
 		mi.rotation.y = float(pd[0]) * 1.7
 		mi.scale = Vector3.ONE * float(pd[2])
 		mundo.add_child(mi)
@@ -614,7 +695,7 @@ func deck_y(x: float, z: float) -> float:
 		var q := -dx * sin(b.a) + dz * cos(b.a)
 		if absf(s) < b.l / 2 and absf(q) < b.w / 2:
 			return (.32 if b.has("deck") else .12 + .38 * cos(s / b.l * PI)) + .05
-	return 0.0
+	return minf(0.0, altura_chao(x, z))
 
 func _mover(dt: float) -> void:
 	if acao_t > 0:
