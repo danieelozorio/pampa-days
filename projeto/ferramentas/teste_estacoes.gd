@@ -120,8 +120,7 @@ func _process(_dt: float) -> bool:
 	ok(m.neve and m.neve_chao == 1.0, "nevou: neve no chão 1")
 	ok(m.congelado and t2.contains("congelou"), "arroio congelou com a neve")
 	ok(m.hud.relogio.text.contains("neve") or true, "relógio")
-	var cor_gelo: Color = m.mat_arroio.albedo_color
-	ok(cor_gelo.is_equal_approx(Color("#7fb0c8")), "arroio com cor de gelo")
+	ok(float(m.mat_arroio.get_shader_parameter("gelo")) == 1.0, "arroio com gelo no shader")
 	# balde no arroio congelado
 	m.hud.fechar_painel()
 	m.balde_agua = 0
@@ -137,7 +136,7 @@ func _process(_dt: float) -> bool:
 	m.dia = 85
 	m.neve_chao = 0.0
 	m.aplicar_estacao()
-	ok(not m.congelado and m.mat_arroio.albedo_color.is_equal_approx(m.ARROIO_COR), "primavera: gelo some")
+	ok(not m.congelado and float(m.mat_arroio.get_shader_parameter("gelo")) == 0.0, "primavera: gelo some")
 	print("FALHAS: ", falhas)
 	Salvar.apagar()
 	quit(1 if falhas > 0 else 0)
