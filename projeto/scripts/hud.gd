@@ -235,7 +235,7 @@ func atualizar(zona: Array) -> void:
 	var hh := int(floor(cm / 60)) % 24
 	var mm := int(floor(fmod(cm, 60) / 10)) * 10
 	var d: int = jogo.dia
-	relogio.text = "%s, %s · %02d:%02d%s" % [Calendario.semana_curta(d), Calendario.titulo(d), hh, mm, " · chuva" if jogo.chuva else (" · neve" if jogo.neve else "")]
+	relogio.text = "%s, %s · %02d:%02d%s" % [Calendario.semana_curta(d), Calendario.titulo(d), hh, mm, " · chuva" if jogo.chuva else (" · geada" if jogo.geada_agora > 0.05 else "")]
 	relogio.add_theme_color_override("font_color", Color("#ffb08a") if cm >= 24 * 60 else CREME)
 	lbl_pilas.text = "%d pilas" % jogo.pilas
 	var e: float = clampf(jogo.energia / jogo.ENERGIA_MAX, 0, 1)
@@ -494,6 +494,24 @@ func _modelo_icone(n: Node3D, id: String) -> void:
 		o.rotation.y = -.5
 		n.add_child(o)
 		return
+	if id.begins_with("obra_"):
+		# construção do jeito que vai ficar (o campo do sul usa a ponte de enfeite)
+		var oid := id.substr(5)
+		var glb := "res://assets/modelos/sitio/ponte.glb"
+		if oid != "campo":
+			var nv: int = mini(jogo.obras.nivel(oid) + 1, Itens.AMPLIACOES[oid].size() + 1)
+			glb = "res://assets/modelos/sitio/%s_n%d.glb" % [oid, nv]
+		var ob := (load(glb) as PackedScene).instantiate() as Node3D
+		ob.rotation.y = -.5
+		n.add_child(ob)
+		return
+	if id == "pilas":
+		var mi := MeshInstance3D.new()
+		var cm := CylinderMesh.new(); cm.top_radius = .5; cm.bottom_radius = .5; cm.height = .12
+		var mt := StandardMaterial3D.new(); mt.albedo_color = Color("#e2b23c"); mt.metallic = .6; mt.roughness = .4
+		mi.mesh = cm; mi.material_override = mt; mi.rotation.x = 1.1
+		n.add_child(mi)
+		return
 	var tipo: String = Itens.ITENS[id].tipo
 	match tipo:
 		"ferramenta":
@@ -682,7 +700,7 @@ func abrir_loja(aba: String = "sementes") -> void:
 	_limpar_painel("Caixa de remessa")
 	var abas := HBoxContainer.new(); abas.add_theme_constant_override("separation", 8)
 	p_corpo.add_child(abas)
-	for x in [["sementes", "Sementes"], ["materiais", "Materiais"], ["bichos", "Bichos"]]:
+	for x in [["sementes", "Sementes"], ["materiais", "Materiais"], ["bichos", "Bichos"], ["obras", "Obras"]]:
 		var bt := _botao(abas, x[1], x[1], func(): abrir_loja(x[0]))
 		if x[0] == aba:
 			var st: StyleBoxFlat = (bt.get_theme_stylebox("normal") as StyleBoxFlat).duplicate()
@@ -718,7 +736,7 @@ func abrir_loja(aba: String = "sementes") -> void:
 				var bi: Dictionary = Itens.BICHOS[tipo]
 				var sub := func() -> String:
 					var e: String = jogo.bichos.pode_comprar(tipo)
-					var t2 := "%d pilas · dá %s · tem %d de %d" % [bi.preco, Itens.nome(bi.produto).to_lower(), jogo.bichos.quantos(tipo), bi.vagas]
+					var t2 := "%d pilas · dá %s · tem %d de %d" % [bi.preco, Itens.nome(bi.produto).to_lower(), jogo.bichos.quantos(tipo), jogo.bichos.vagas(tipo)]
 					return t2 + ("\n" + e if e != "" and not e.begins_with("Faltam") else "")
 				var bt := _linha_item("bicho_" + tipo, bi.nome, sub.call(), "Comprar", func(l: Label):
 					var r: String = jogo.bichos.comprar(tipo)
@@ -727,6 +745,30 @@ func abrir_loja(aba: String = "sementes") -> void:
 					atualizar_info.call())
 				bt.disabled = jogo.bichos.pode_comprar(tipo).begins_with("Conserte")
 			_linha_lote("trato", aviso_l, atualizar_info)
+		"obras":
+			# reformas: o pedido é feito na própria construção (F), aqui só a lista
+			for id in Itens.OBRAS_LOJA:
+				var p: Dictionary = jogo.obras.proxima(id)
+				var nome_o: String = Itens.NOMES_OBRA[id]
+				if p.is_empty():
+					_linha_item("obra_" + id, nome_o, "Pronto: já está do tamanho máximo.", "", Callable())
+					continue
+				var bl: String = jogo.obras.bloqueio(id)
+				var sub_o := "%s · %d pilas, %s\n%s" % [p.ganho, int(p.pilas), Itens.lista(p.custo),
+					("Conserte o %s primeiro." % nome_o.to_lower()) if bl != "" else "Vá até %s e aperte F." % ("a casa" if id == "casa" else "o " + nome_o.to_lower())]
+				_linha_item("obra_" + id, p.nome, sub_o, "", Callable())
+			# o campo do vizinho, ao sul: compra aqui mesmo
+			var cs: Dictionary = Itens.CAMPO_SUL
+			var bc: String = jogo.obras.bloqueio_campo()
+			var sub_c: String = ("Já é seu." if jogo.obras.campo_sul else "%s · %d pilas%s" % [cs.texto, int(cs.pilas), ("\n" + bc) if bc != "" else ""])
+			var btc := _linha_item("obra_campo", cs.nome, sub_c, "" if jogo.obras.campo_sul else "Comprar", func(l: Label):
+				var r: String = jogo.comprar_campo()
+				aviso_l.text = r
+				if jogo.obras.campo_sul:
+					l.text = "Já é seu."
+				atualizar_info.call())
+			if btc:
+				btc.disabled = bc != ""
 	p_corpo.add_child(aviso_l)
 	var hb2 := HBoxContainer.new(); hb2.alignment = BoxContainer.ALIGNMENT_END
 	p_corpo.add_child(hb2)
@@ -815,6 +857,35 @@ func abrir_conserto(cid: String) -> void:
 	_botao(hb2, "Fechar", "Fechar (Esc)", func(): fechar_painel())
 	_centralizar()
 
+# ---------------------------------------------------------------- reformar e ampliar
+func abrir_obra(id: String) -> void:
+	var p: Dictionary = jogo.obras.proxima(id)
+	_limpar_painel(p.nome)
+	_texto(p.texto, 15)
+	var g := _texto(p.ganho, 14)
+	g.add_theme_color_override("font_color", OURO)
+	var falta: String = jogo.obras.falta(p.custo, int(p.pilas))
+	_linha_item("pilas", "Pilas: %d de %d" % [mini(jogo.pilas, int(p.pilas)), int(p.pilas)], "", "", Callable())
+	for mid in p.custo:
+		var tem: int = jogo.contar(mid)
+		var precisa: int = p.custo[mid]
+		var onde: String = {"tabua": "Serre lenha na bancada do pai ou compre na caixa de remessa.",
+			"prego": "Compre na caixa de remessa.", "corda": "Compre na caixa de remessa.",
+			"pedra": "Quebre as pedras da lavoura com a picareta."}.get(mid, "")
+		_linha_item(mid, "%s: %d de %d" % [Itens.nome(mid), mini(tem, precisa), precisa], ("Pronto. " if tem >= precisa else "") + onde, "", Callable())
+	var hb2 := HBoxContainer.new(); hb2.add_theme_constant_override("separation", 10); hb2.alignment = BoxContainer.ALIGNMENT_END
+	p_corpo.add_child(hb2)
+	if falta == "":
+		_botao(hb2, "Fazer a obra", "Gasta as pilas e o material e faz a obra", func():
+			fechar_painel()
+			jogo.fazer_obra(id))
+	else:
+		var l := _texto(falta + ".", 14)
+		l.add_theme_color_override("font_color", Color("#ffb08a"))
+		p_corpo.move_child(l, hb2.get_index())
+	_botao(hb2, "Fechar", "Fechar (Esc)", func(): fechar_painel())
+	_centralizar()
+
 # ---------------------------------------------------------------- calendário
 func abrir_calendario() -> void:
 	var d: int = jogo.dia
@@ -879,10 +950,11 @@ func abrir_calendario() -> void:
 			morrem.append(Itens.CULTURAS[cult].nome.to_lower())
 	var t := "Hoje: %s, dia %d de %d. O sol nasce às %s e se põe às %s." % [
 		Calendario.semana(d).to_lower(), hoje, Calendario.DIAS_ESTACAO, _hm(np.x), _hm(np.y)]
+	var cg := Calendario.chance_geada(d, false)
 	t += "\nDá para plantar: %s. Chance de chuva: %d%%%s." % [Itens.juntar(plantar), int(Calendario.CHUVA[est] * 100),
-		(", de neve: %d%%" % int(Calendario.NEVE[est] * 100)) if Calendario.NEVE[est] > 0 else ""]
-	if est == 2:
-		t += "\nO arroio congela do dia %d ao %d e sempre que tem neve no chão: aí o balde só enche no poço." % [Calendario.GELO_DE, Calendario.GELO_ATE]
+		(", de geada de manhã: %d%%" % int(cg * 100)) if cg > 0 else ""]
+	if Calendario.GEADA[est] > 0:
+		t += "\nGeada vem nas manhãs limpas, mais depois de chuva, e some com o sol. Geada forte queima milho e abóbora e gela o açude."
 	t += "\n%s." % (("Amanhã chega " + Calendario.com("o", Calendario.proxima(d))) if restam == 1 else "Faltam %d dias %s" % [restam, Calendario.com("para o", Calendario.proxima(d))])
 	if not morrem.is_empty():
 		t += " Na virada murcha: %s." % Itens.juntar(morrem)

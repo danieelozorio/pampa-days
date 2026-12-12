@@ -164,9 +164,11 @@ func colher(q: Vector2i) -> String:
 ## Virada do dia: o que foi regado cresce um dia; a terra seca; com chuva, tudo amanhece molhado.
 ## virou: índice da estação nova quando a estação muda hoje (-1 se não muda). O que não
 ## serve para a estação nova murcha antes de crescer (pronta ou não: colha antes da virada).
-func nova_manha(chuva: bool, virou: int = -1) -> Dictionary:
+## geada_forte: milho e abóbora (Calendario.SENSIVEIS_GEADA) não crescem esta noite.
+func nova_manha(chuva: bool, virou: int = -1, geada_forte := false) -> Dictionary:
 	var prontas := 0
 	var secas := 0
+	var queimadas := 0
 	var murchas := {}   # cultura -> quantos pés
 	if virou >= 0:
 		for q in plantas.keys():
@@ -180,7 +182,10 @@ func nova_manha(chuva: bool, virou: int = -1) -> Dictionary:
 		var p: Dictionary = plantas[q]
 		if molhado.has(q):
 			if p.estagio < 2:
-				p.dias += 1
+				if geada_forte and p.cultura in Calendario.SENSIVEIS_GEADA:
+					queimadas += 1
+				else:
+					p.dias += 1
 		elif p.estagio < 2:
 			secas += 1
 		var total: int = Itens.CULTURAS[p.cultura].dias
@@ -196,7 +201,7 @@ func nova_manha(chuva: bool, virou: int = -1) -> Dictionary:
 			molhado[q] = true
 	for q in tiles:
 		_pintar_tile(q)
-	return {"prontas": prontas, "secas": secas, "murchas": murchas}
+	return {"prontas": prontas, "secas": secas, "murchas": murchas, "queimadas": queimadas}
 
 # ---------------------------------------------------------------- modelos das plantas
 func _peca(pai: Node3D, malha: String, mat, pos := Vector3.ZERO, esc := 1.0, rot := 0.0) -> MeshInstance3D:

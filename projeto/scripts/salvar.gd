@@ -31,13 +31,14 @@ static func coletar(j: Node) -> Dictionary:
 	return {
 		"versao": VERSAO,
 		"salvo_em": Time.get_unix_time_from_system(),
-		"dia": j.dia, "minuto": j.clock_m, "chuva": j.chuva, "neve": j.neve, "neve_chao": j.neve_chao,
+		"dia": j.dia, "minuto": j.clock_m, "chuva": j.chuva, "choveu_ontem": j.choveu_ontem, "geada": j.geada,
 		"pilas": j.pilas, "energia": j.energia, "balde": j.balde_agua, "sel": j.sel,
 		"mochila": mochila, "materiais": j.materiais, "caixa": j.caixa, "niveis": j.niveis,
 		"jogador": [j.pl.x, j.pl.z, j.pl.f],
 		"arado": _lista_q(roca.arado), "molhado": _lista_q(roca.molhado), "plantas": plantas,
 		"removidos": removidos, "golpes": golpes,
 		"consertos": j.obras.feitos.keys(),
+		"obras": {"niveis": j.obras.niveis, "campo_sul": j.obras.campo_sul, "potreiro": j.bichos.potreiro_ligado},
 		"bichos": j.bichos.coletar(),
 		"caes": j.caes.coletar(),
 	}
@@ -90,8 +91,8 @@ static func aplicar(j: Node, d: Dictionary) -> void:
 	j.dia = int(d.dia)
 	j.clock_m = float(d.minuto)
 	j.chuva = bool(d.chuva)
-	j.neve = bool(d.get("neve", false))
-	j.neve_chao = float(d.get("neve_chao", 0.0))
+	j.choveu_ontem = bool(d.get("choveu_ontem", false))
+	j.geada = float(d.get("geada", 0.0))
 	j.pilas = int(d.pilas)
 	j.energia = float(d.get("energia", j.ENERGIA_MAX))
 	j.balde_agua = int(d.balde)
@@ -109,6 +110,16 @@ static func aplicar(j: Node, d: Dictionary) -> void:
 	for cid in d.consertos:
 		if Itens.CONSERTOS.has(cid):
 			j.obras.consertar(str(cid))
+	# reformas e ampliações (antes dos bichos: o cercado maior e as vagas a mais)
+	var ob: Dictionary = d.get("obras", {})
+	var nv: Dictionary = ob.get("niveis", {})
+	for id in nv:
+		if Itens.AMPLIACOES.has(id):
+			while j.obras.nivel(id) < int(nv[id]) and not j.obras.proxima(id).is_empty():
+				j.obras.ampliar(str(id))
+	if bool(ob.get("campo_sul", false)):
+		j.obras.abrir_campo_sul()
+	j.bichos.potreiro_ligado = bool(ob.get("potreiro", true))
 	j.limpeza.restaurar(d.removidos, d.golpes)
 	if d.has("bichos"):
 		j.bichos.restaurar(d.bichos)
