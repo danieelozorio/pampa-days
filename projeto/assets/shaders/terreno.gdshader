@@ -13,6 +13,8 @@ uniform sampler2D ruido : filter_linear_mipmap, repeat_enable;
 uniform vec2 tamanho = vec2(56.0, 50.0);
 uniform float estrada_z = 14.5;      // a estrada principal corre de oeste a leste nesta linha
 uniform float relevo = 0.55;
+// neve no chão: 0 sem neve, 1 tudo branco (main.gd, dias de neve no inverno)
+uniform float neve = 0.0;
 
 // grama
 uniform vec3 grama_quente : source_color = vec3(0.588, 0.686, 0.243);   // #96AF3E
@@ -93,6 +95,11 @@ void fragment() {
 	vec3 c_solo = mix(solo_sulco, solo, smoothstep(0.15, 0.75, sulco)) * (0.93 + 0.12 * n_grao);
 	vec3 c_lav = mix(c_mato, c_solo, arado);
 	cor = mix(cor, c_lav, lav);
+
+	// ---- neve: cobre a grama inteira, menos nas trilhas pisadas e no barranco
+	float n_neve = neve * (0.8 + 0.25 * n_fino) * (1.0 - trilha * 0.4 * centro) * (1.0 - ba * 0.5);
+	n_neve = clamp(n_neve * 1.15 - (1.0 - neve) * smoothstep(0.4, 0.8, n_medio) * 0.6, 0.0, 1.0);
+	cor = mix(cor, vec3(0.80, 0.84, 0.89) * (0.94 + 0.08 * n_grao), n_neve);
 
 	ALBEDO = cor;
 	ROUGHNESS = 0.97;
