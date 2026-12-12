@@ -29,6 +29,11 @@ var _v_antes := 0.0
 var _parado_t := 0.0
 var _espera := 8.0
 var _ultimo_gesto := ""
+## Para onde o Juca mira: um dos 4 lados da grade (x, z). O quadrado marcado é
+## o vizinho do quadrado onde ele pisa, nesse lado.
+var mira := Vector2i(0, 1)
+## Joystick/arrasto: perto de uma das 8 direções da grade (até IMA graus), gruda nela
+const IMA := 20.0
 
 func parar() -> void:
 	v = Vector2.ZERO
@@ -102,3 +107,28 @@ func animar(ap: AnimationPlayer, dt: float) -> void:
 
 func movendo() -> bool:
 	return v.length() > MOVENDO
+
+## Direção da grade mais perto (8 direções) quando o desvio é pequeno.
+static func imantar(dir: Vector2) -> Vector2:
+	var a := dir.angle()
+	var passo := PI / 4
+	var r := roundf(a / passo) * passo
+	if absf(angle_difference(a, r)) <= deg_to_rad(IMA):
+		return Vector2.from_angle(r)
+	return dir
+
+## Atualiza a mira pelos 4 lados a partir do ângulo do corpo (f, como pl.f).
+## Na diagonal exata fica a mira de antes, para não pular de um lado ao outro.
+func mira_de(f: float) -> void:
+	var v := Vector2(cos(f), -sin(f))
+	if absf(absf(v.x) - absf(v.y)) < 0.05:
+		if (mira.x != 0 and signf(v.x) == mira.x) or (mira.y != 0 and signf(v.y) == mira.y):
+			return
+	if absf(v.x) >= absf(v.y):
+		mira = Vector2i(int(signf(v.x)), 0)
+	else:
+		mira = Vector2i(0, int(signf(v.y)))
+
+## Ângulo do corpo virado para a mira (para pl.f)
+func angulo_mira() -> float:
+	return atan2(-float(mira.y), float(mira.x))
