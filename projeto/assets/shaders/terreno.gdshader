@@ -13,8 +13,8 @@ uniform sampler2D ruido : filter_linear_mipmap, repeat_enable;
 uniform vec2 tamanho = vec2(56.0, 50.0);
 uniform float estrada_z = 14.5;      // a estrada principal corre de oeste a leste nesta linha
 uniform float relevo = 0.55;
-// neve no chão: 0 sem neve, 1 tudo branco (main.gd, dias de neve no inverno)
-uniform float neve = 0.0;
+// geada: 0 sem geada, 1 geada forte logo cedo (main.gd; derrete com o sol)
+uniform float geada = 0.0;
 // leito do arroio: o chão afunda onde a máscara marca o barranco (canal A).
 // main.gd (altura_chao) repete esta conta para assentar pedras, capim e o Juca.
 uniform float fundo_arroio = 0.5;   // metros abaixo do chão no meio do leito
@@ -144,14 +144,23 @@ void fragment() {
 	vec3 c_lav = mix(c_mato, c_solo, arado);
 	cor = mix(cor, c_lav, lav);
 
-	// ---- neve: cobre a grama inteira, menos nas trilhas pisadas e no barranco
-	float n_neve = neve * (0.8 + 0.25 * n_fino) * (1.0 - trilha * 0.4 * centro) * (1.0 - ba * 0.5);
-	n_neve = clamp(n_neve * 1.15 - (1.0 - neve) * smoothstep(0.4, 0.8, n_medio) * 0.6, 0.0, 1.0);
-	cor = mix(cor, vec3(0.80, 0.84, 0.89) * (0.94 + 0.08 * n_grao), n_neve);
+	// ---- geada: cristais brancos azulados nas pontas das folhas. Some aos poucos,
+	// em manchas (as últimas a sumir ficam nas baixadas do ruído); pega menos na
+	// trilha pisada e na terra arada, quase nada no barranco úmido.
+	float onde = (1.0 - trilha * 0.55 * centro) * (1.0 - lav * arado * 0.4) * (1.0 - ba * 0.6) * (1.0 - d_mix * 0.35);
+	float limiar = mix(n_medio, n_fino, 0.35);
+	float n_geada = smoothstep(limiar - 0.32, limiar + 0.08, geada * 1.1) * onde;
+	float pontas = mix(0.5 + 0.6 * mix(gd.b, gd2.b, 0.35), 0.6 + 0.5 * td.b, max(trilha, lav * arado));
+	vec3 c_geada = vec3(0.80, 0.86, 0.93) * (0.94 + 0.08 * n_grao);
+	cor = mix(cor, c_geada, clamp(n_geada * pontas, 0.0, 0.86));
+	// brilhinhos dos cristais
+	vec2 cel = floor(p * 48.0);
+	float brilho = step(0.992, fract(sin(dot(cel, vec2(12.9898, 78.233))) * 43758.5453)) * n_geada;
+	cor += vec3(0.22, 0.24, 0.26) * brilho;
 
 	ALBEDO = cor;
-	ROUGHNESS = 0.97;
-	SPECULAR = 0.25;
+	ROUGHNESS = mix(0.97, 0.62, n_geada);
+	SPECULAR = mix(0.25, 0.5, n_geada);
 
 	// ---- micro-relevo: normal a partir do ruído (mais forte na terra e no sulco)
 	float e = 0.06;
@@ -167,7 +176,7 @@ void fragment() {
 	float th0 = td.b, thx = texture(terra_det, (p + vec2(ed, 0.0)) / 1.2).b, thz = texture(terra_det, (p + vec2(0.0, ed)) / 1.2).b;
 	vec2 gdh = vec2(ghx - gh0, ghz - gh0) * 0.35;
 	vec2 tdh = vec2(thx - th0, thz - th0) * 0.5;
-	vec2 dh = mix(gdh, tdh, terra_peso) / ed * 0.012 * forca_detalhe * (1.0 - n_neve * 0.8);
+	vec2 dh = mix(gdh, tdh, terra_peso) / ed * 0.012 * forca_detalhe * (1.0 - n_geada * 0.3);
 	nm = normalize(nm + vec3(-dh.x, -dh.y, 0.0));
 	nm.y -= arado * lav * cos(p.y * 6.2832 * 2.0) * 0.35;
 	NORMAL_MAP = normalize(nm) * 0.5 + 0.5;

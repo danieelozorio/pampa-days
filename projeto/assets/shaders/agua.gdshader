@@ -10,7 +10,8 @@
 //   (main.gd passa as posições em "pedras": u, v, raio em metros);
 // - gelo = 1 congela: a água para e vira gelo de verdade: placas (Voronoi) com
 //   rachaduras claras, partes transparentes e escuras (a água funda embaixo),
-//   partes leitosas, bolhas de ar presas, geada na beira e neve por cima.
+//   partes leitosas, bolhas de ar presas, geada na beira e por cima.
+//   No Sul só o açude (água parada) pega lâmina de gelo, nas manhãs de geada forte.
 // Cores frias da prancha de tom (a água é o único frio do conceito).
 shader_type spatial;
 render_mode blend_mix, depth_draw_opaque, cull_back, diffuse_lambert, specular_schlick_ggx;
@@ -24,7 +25,7 @@ uniform float largura = 2.4;        // metros de uma margem à outra
 uniform float metros_por_v = 3.97;  // metros por 1 de UV.y
 uniform float velocidade = 0.7;     // m/s no meio do arroio
 uniform float gelo = 0.0;
-uniform float neve = 0.0;           // neve no chão (0 a 1): pousa por cima do gelo
+uniform float geada = 0.0;          // geada da manhã (0 a 1): cristais por cima do gelo
 // açude: elipse (centro x, z e raios em metros) para achar a beira; z = 0 no arroio
 uniform vec4 elipse = vec4(0.0);
 uniform vec4 pedras[40];            // u, v, raio (m), -
@@ -157,7 +158,7 @@ void fragment() {
 	cor = mix(cor, espuma, esp);
 
 	// ---- gelo de verdade
-	float nv = 0.0;          // geada e neve por cima (0 a 1)
+	float nv = 0.0;          // geada por cima (0 a 1)
 	vec3 nm_gelo = vec3(0.0, 0.0, 1.0);
 	if (gelo > 0.0) {
 		vec2 mg = mundo.xz;                           // metros no mundo: igual no arroio e no açude
@@ -192,13 +193,13 @@ void fragment() {
 		float grupo = smoothstep(0.55, 0.8, n(mg / 1.1 + 2.7, 2));
 		float bolha = (1.0 - smoothstep(0.08, 0.16, length(ob))) * step(0.72, hb.x) * grupo;
 		c_gelo = mix(c_gelo, vec3(0.80, 0.87, 0.90), bolha * 0.8 * (1.0 - leite * 0.6));
-		// geada na beira (franja recortada) e neve do chão pousada em montinhos
+		// geada na beira (franja recortada) e cristais em montinhos
 		float fr_g = n(mg / 0.8, 3);
-		float geada = smoothstep(0.78, 0.96, borda + (fr_g - 0.5) * 0.25);
+		float geada_b = smoothstep(0.78, 0.96, borda + (fr_g - 0.5) * 0.25);
 		float monte = smoothstep(0.55, 0.8, n(mg / 2.0 + 1.3, 0) * 0.8 + fr_g * 0.3 + borda * 0.25);
-		nv = clamp(max(geada * 0.9, neve * monte), 0.0, 1.0);
+		nv = clamp(max(geada_b * 0.85, geada * monte * 0.3), 0.0, 1.0);
 		c_gelo = mix(c_gelo, vec3(0.80, 0.84, 0.89), nv);
-		// relevo: rachaduras levantam um friso, a neve é fofa
+		// relevo: rachaduras levantam um friso, a geada é fofa
 		float e2 = 0.03;
 		float h0 = placas(mg / 1.35 + tort * 0.9).x;
 		float hx = placas((mg + vec2(e2, 0.0)) / 1.35 + tort * 0.9).x;
