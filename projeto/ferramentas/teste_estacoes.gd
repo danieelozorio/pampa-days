@@ -2,7 +2,7 @@ extends SceneTree
 ## Teste sem tela do calendário e das estações:
 ## godot --headless --path projeto --script res://ferramentas/teste_estacoes.gd
 ## Planta milho no fim do verão, dorme até o outono e confere se murchou;
-## confere chuva, nascer/pôr, plantio fora de época e o save.
+## confere chuva, geada, nascer/pôr, plantio fora de época e o save.
 var m: Node
 var passo := 0
 
@@ -93,50 +93,65 @@ func _process(_dt: float) -> bool:
 	ok(int(d.dia) == 29 and d.plantas.size() == m.roca.plantas.size(), "save tem dia 29 e o trigo")
 	m.hud.abrir_calendario()
 	ok(m.hud.painel_aberto, "calendário abre")
-	# ---- inverno: neve e arroio congelado
+	# ---- geada (no Sul não neva)
 	m.hud.fechar_painel()
-	m.dia = 58   # inverno, dia 2: arroio ainda corre
-	m.neve_chao = 0.0
-	m.aplicar_estacao()
-	ok(not m.congelado, "inverno dia 2 sem neve: arroio corre")
-	var neves := 0
-	for i in 1000:
-		if Calendario.sortear_tempo(60, i / 1000.0) == "neve": neves += 1
-	ok(neves == 220 and Calendario.sortear_tempo(10, 0.0) != "neve", "neve só no inverno (22%%): %d" % neves)
-	# força neve na virada
+	ok(Calendario.chance_geada(10, true) == 0.0 and Calendario.chance_geada(33, false) == 0.0, "sem geada no verão e no começo do outono")
+	ok(is_equal_approx(Calendario.chance_geada(50, false), 0.18) and is_equal_approx(Calendario.chance_geada(60, false), 0.45), "geada no fim do outono e no inverno")
+	ok(is_equal_approx(Calendario.chance_geada(60, true), 0.70), "depois da chuva a chance sobe")
+	ok(Calendario.chance_geada(90, false) > 0.0 and Calendario.chance_geada(100, false) == 0.0, "geada só no começo da primavera")
+	ok(Calendario.sortear_geada(60, true, true, 0.0, 1.0) == 0.0, "dia de chuva não tem geada")
+	ok(Calendario.geada_na_hora(60, 0.9, 6.0) == 0.9 and Calendario.geada_na_hora(60, 0.9, 12.0) == 0.0, "geada inteira cedo, some ao meio-dia")
+	# geada forte queima milho; trigo resiste
+	for q0 in m.roca.plantas:
+		m.roca.molhado[q0] = true
+	var ks: Array = m.roca.plantas.keys()
+	var pm: Dictionary = m.roca.plantas[ks[0]]
+	var pt: Dictionary = m.roca.plantas[ks[1]]
+	pm.cultura = "milho"
+	var dm: int = pm.dias
+	var dt0: int = pt.dias
+	var rq: Dictionary = m.roca.nova_manha(false, -1, true)
+	ok(rq.queimadas == 1 and pm.dias == dm and pt.dias == dt0 + 1, "geada forte: milho não cresce, trigo cresce")
+	pm.cultura = "trigo"
+	# força uma manhã de geada forte no inverno
 	var r0 = m.sorteio
 	var falso := RandomNumberGenerator.new()
 	m.sorteio = falso
-	falso.seed = 1
 	var achou := false
-	for tent in 200:
+	for tent in 500:
 		falso.seed = tent
-		if Calendario.sortear_tempo(59, falso.randf()) == "neve":
+		var tp := Calendario.sortear_tempo(60, falso.randf())
+		var g := Calendario.sortear_geada(60, tp == "chuva", false, falso.randf(), falso.randf())
+		if g >= Calendario.GEADA_FORTE:
 			falso.seed = tent; achou = true; break
-	ok(achou, "achou semente que neva")
+	ok(achou, "achou semente de geada forte")
+	m.dia = 59
+	m.chuva = false
 	_dormir()
 	var t2: String = m.hud.p_corpo.get_child(0).text
 	print("  manhã do dia ", m.dia, ":\n", t2)
-	ok(m.neve and m.neve_chao == 1.0, "nevou: neve no chão 1")
-	ok(m.congelado and t2.contains("congelou"), "arroio congelou com a neve")
-	ok(m.hud.relogio.text.contains("neve") or true, "relógio")
-	ok(float(m.mat_arroio.get_shader_parameter("gelo")) == 1.0, "arroio com gelo no shader")
-	# balde no arroio congelado
+	ok(m.geada >= Calendario.GEADA_FORTE and t2.contains("Geada forte"), "amanheceu com geada forte")
+	m._luz_do_dia(6.5)
+	var terr := load("res://assets/materiais/mat_terreno_sitio.tres") as ShaderMaterial
+	ok(float(terr.get_shader_parameter("geada")) > 0.7, "chão branco de geada cedo")
+	ok(m.acude_gelado and float(m.mat_acude.get_shader_parameter("gelo")) > 0.9, "açude com lâmina de gelo")
+	ok(float(m.mat_arroio.get_shader_parameter("gelo")) == 0.0, "arroio corre (água corrente não congela)")
+	m.hud.atualizar(m.zona_em(m.pl.x, m.pl.z))
+	print("  relógio: ", m.hud.relogio.text)
+	ok(m.hud.relogio.text.contains("geada"), "relógio mostra geada")
+	# balde no arroio enche mesmo com geada
 	m.hud.fechar_painel()
 	m.balde_agua = 0
 	m.dormindo = false
 	m.pl.x = 20.0; m.pl.z = 30.4; m.pl.f = -PI / 2
 	m.escolher(m._vaga_de("balde")); m.usar(); _fim_acao()
-	print("  balde: ", m.hud.lbl_aviso.text, " perto da água? ", m._perto_da_agua())
-	ok(m.balde_agua == 0 and m.hud.lbl_aviso.text.contains("congelado"), "não enche no arroio congelado")
+	ok(m.balde_agua > 0, "balde enche no arroio no inverno")
 	m.salvar()
 	var d2 := Salvar.ler()
-	ok(bool(d2.neve) and float(d2.neve_chao) == 1.0, "save guarda a neve")
+	ok(is_equal_approx(float(d2.geada), m.geada) and m.geada > 0.0, "save guarda a geada")
+	m._luz_do_dia(12.0)
+	ok(float(terr.get_shader_parameter("geada")) == 0.0 and not m.acude_gelado and float(m.mat_acude.get_shader_parameter("gelo")) == 0.0, "ao meio-dia a geada derreteu")
 	m.sorteio = r0
-	m.dia = 85
-	m.neve_chao = 0.0
-	m.aplicar_estacao()
-	ok(not m.congelado and float(m.mat_arroio.get_shader_parameter("gelo")) == 0.0, "primavera: gelo some")
 	print("FALHAS: ", falhas)
 	Salvar.apagar()
 	quit(1 if falhas > 0 else 0)

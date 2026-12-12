@@ -1,10 +1,10 @@
 extends SceneTree
-## Captura da água do arroio: dia, perto, fim de tarde e congelada (xvfb-run + opengl3).
+## Captura da água do arroio: dia, perto, fim de tarde (xvfb-run + opengl3).
 ## godot --rendering-driver opengl3 --path projeto --script res://ferramentas/captura_agua.gd -- <pasta>
 var m: Node
 var passo := 0
 var saida := "/tmp/capt"
-const CENAS := [["agua_dia", 10, 11.0, 0.9, false], ["agua_perto", 10, 11.0, 1.9, false], ["agua_tarde", 10, 18.2, 1.0, false], ["agua_gelo", 66, 11.0, 1.4, true]]
+const CENAS := [["agua_dia", 10, 11.0, 0.9, false], ["agua_perto", 10, 11.0, 1.9, false], ["agua_tarde", 10, 18.2, 1.0, false]]
 
 func _initialize() -> void:
 	Salvar.apagar()
@@ -27,7 +27,6 @@ func _process(_dt: float) -> bool:
 	var c: Array = CENAS[i]
 	if k == 0:
 		m.dia = c[1]
-		m.neve_chao = 1.0 if c[4] else 0.0
 		m.aplicar_estacao()
 		m.pl.x = 16.0; m.pl.z = 29.6; m.pl.f = -PI / 2
 		m.alvo = Vector3(m.pl.x, 0, m.pl.z)

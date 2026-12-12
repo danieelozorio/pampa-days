@@ -7,7 +7,8 @@ class_name Calendario
 ##
 ## A estação mexe em:
 ## - quanto dura o dia (o sol nasce cedo e se põe tarde no verão, o contrário no inverno);
-## - a chance de chuva e de neve (só no inverno: neve cobre o campo e o arroio congela);
+## - a chance de chuva e de geada (no Sul não neva: a geada branqueia o campo nas
+##   manhãs frias e limpas do inverno, do fim do outono e do começo da primavera);
 ## - a cor do campo (verde no verão, dourado no outono, palha queimada de geada no
 ##   inverno, verde novo na primavera);
 ## - o que dá para plantar: cada cultura tem suas estações (Itens.CULTURAS.estacoes).
@@ -19,30 +20,44 @@ const DIAS_ANO := DIAS_ESTACAO * 4
 const SEMANA := ["Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado", "Domingo"]
 const SEMANA_CURTA := ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"]
 
-## Chance de amanhecer chovendo e nevando, por estação (neve só no inverno).
+## Chance de amanhecer chovendo, por estação.
 const CHUVA := [0.15, 0.20, 0.20, 0.22]
-const NEVE := [0.0, 0.0, 0.22, 0.0]
-## Quanto a neve no chão derrete por dia sem nevar (1 = tudo branco). Chuva derrete tudo.
-const DERRETE := 0.34
-## No inverno, o arroio fica congelado nestes dias (e em qualquer dia com neve no chão).
-const GELO_DE := 8
-const GELO_ATE := 21
+## Chance de geada numa manhã sem chuva, por estação. No outono só na 2ª metade,
+## na primavera só na 1ª metade (geada tardia). Depois de um dia de chuva (frente
+## fria que passou, céu limpo e frio) a chance sobe GEADA_FRENTE.
+const GEADA := [0.0, 0.18, 0.45, 0.15]
+const GEADA_FRENTE := 0.25
+## Força a partir da qual a geada é "forte": queima milho e abóbora e põe uma
+## lâmina de gelo no açude. Água corrente (o arroio) não congela.
+const GEADA_FORTE := 0.75
+## Culturas que a geada forte queima (perdem o crescimento daquela noite).
+const SENSIVEIS_GEADA := ["milho", "abobora"]
 
-## Sorteia o tempo do dia: "sol", "chuva" ou "neve".
+## Sorteia o tempo do dia: "sol" ou "chuva".
 static func sortear_tempo(dia: int, r: float) -> String:
-	var e := estacao_idx(dia)
-	if r < NEVE[e]:
-		return "neve"
-	if r < NEVE[e] + CHUVA[e]:
-		return "chuva"
-	return "sol"
+	return "chuva" if r < CHUVA[estacao_idx(dia)] else "sol"
 
-## O arroio congela no meio do inverno e quando há neve no chão.
-static func congelado(dia: int, neve_chao: float) -> bool:
-	if estacao_idx(dia) != 2:
-		return false
+## Chance de geada na manhã do dia (0 se não é tempo de geada).
+static func chance_geada(dia: int, choveu_ontem: bool) -> float:
+	var e := estacao_idx(dia)
 	var d := dia_estacao(dia)
-	return neve_chao > 0.0 or (d >= GELO_DE and d <= GELO_ATE)
+	if (e == 1 and d < 15) or (e == 3 and d > 14) or GEADA[e] <= 0.0:
+		return 0.0
+	return minf(0.9, GEADA[e] + (GEADA_FRENTE if choveu_ontem else 0.0))
+
+## Sorteia a geada da manhã: 0 sem geada; senão a força, de 0,45 a 1.
+static func sortear_geada(dia: int, choveu_hoje: bool, choveu_ontem: bool, r: float, r_forca: float) -> float:
+	if choveu_hoje or r >= chance_geada(dia, choveu_ontem):
+		return 0.0
+	return 0.45 + 0.55 * r_forca
+
+## Quanto da geada ainda está no chão nesta hora: inteira até meia hora depois do
+## sol nascer, some até umas 3 horas e meia depois.
+static func geada_na_hora(dia: int, forca: float, hora: float) -> float:
+	if forca <= 0.0:
+		return 0.0
+	var nasce := nascer_por(dia).x
+	return forca * (1.0 - smoothstep(nasce + 0.5, nasce + 3.5, hora))
 
 ## Cores do campo por estação: grama quente, grama, grama fechada, mato da lavoura,
 ## capim alto (multiplica a textura) e chão de fora do sítio.
@@ -50,7 +65,7 @@ static func congelado(dia: int, neve_chao: float) -> bool:
 const CAMPO := [
 	["96AF3E", "7F9831", "637B2C", "6E7A2C", "ffffff", "4d621c"],   # verão
 	["B5A847", "94913A", "6F7530", "7E7634", "f4e2a8", "5f6420"],   # outono: dourado
-	["B7A66C", "9A9160", "76784A", "807456", "e2d6a8", "5d5a34"],   # inverno: campo queimado de geada
+	["B7A66C", "9A9160", "76784A", "807456", "e2d6a8", "5d5a34"],   # inverno: campo queimado da geada
 	["8FC24A", "77AA36", "5A8A2E", "6A8A30", "e4ffd0", "4f6e1e"],   # primavera: verde novo
 ]
 
