@@ -40,6 +40,9 @@ func _process(dt: float) -> bool:
 		4:
 			_ok(m.mov.v.length() < 3.2 and m.mov.v.length() > 0, "sai com embalo (%.2f m/s no 1º quadro)" % m.mov.v.length())
 		30:
+			_ok(absf(m.pl.z - 15.0) < .001, "seta para a direita anda reto na grade (z %.3f)" % m.pl.z)
+			_ok(m.mov.mira == Vector2i(1, 0), "mira para a direita")
+			_ok(m.quadrado_sel.x < 0 or m.quadrado_sel == Vector2i(int(floor(m.pl.x)) + 1, int(floor(m.pl.z))), "quadrado marcado é o vizinho da direita")
 			_ok(absf(m.mov.v.length() - JucaMov.VEL_ANDAR) < .01, "chega a %.1f m/s andando" % m.mov.v.length())
 			_ok(m.anim_jogador.current_animation == "andar", "anima andar")
 			_ok(absf(m.anim_jogador.speed_scale - JucaMov.VEL_ANDAR / JucaMov.PASSO.andar) < .01, "pernas no ritmo (%.2fx)" % m.anim_jogador.speed_scale)
@@ -76,6 +79,8 @@ func _process(dt: float) -> bool:
 		94:
 			_ok(m.anim_jogador.current_animation == "andar", "andar interrompe o gesto")
 			Input.action_release("direita")
+			_ok(JucaMov.imantar(Vector2.from_angle(deg_to_rad(12))).is_equal_approx(Vector2.RIGHT), "arrasto quase reto gruda na grade")
+			_ok(not JucaMov.imantar(Vector2.from_angle(deg_to_rad(22.5))).is_equal_approx(Vector2.from_angle(deg_to_rad(45))), "arrasto no meio não gruda")
 		95:
 			print("falhas: ", falhas)
 			return true
