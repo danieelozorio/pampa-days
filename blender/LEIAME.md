@@ -93,3 +93,12 @@ config_import.py de novo devolve as peças para o mat_pintado e desliga o relevo
 - Adulto: caes/base_adulto.py (0,8 m, reduz para 6,5 mil faces) e caes/pintar_adulto.py, que pinta preto e castanho pela posição 3D (sela, máscara do focinho, testa, orelhas, rabo) e pelas peças soltas do modelo (coleira vermelha, placa dourada, olhos, língua, unhas).
 - caes/cao_rig.py: esqueleto de quadrúpede da ovelha com medidas por cachorro (CAES: adulto, pingo, filhote); animações parado (abana o rabo), pastar (fareja), olhar, andar e galope. caes/pernas.py mede onde ficam as patas.
 - No jogo: assets/modelos/animais/cao_pingo|cao_filhote|cao_pastor (.glb + .png), cenas Pingo, PastorFilhote, PastorAdulto. Prévias: previas/caes_animacoes.png, cao_pastor_pintado.png, cao_pastor_animacoes.png.
+
+
+## Parado, andar e correr próprios do Juca (2026-12-12)
+- Pedido do Ozório: "deixar ele mais vivo parado e refazer o andar e o correr".
+- scripts/movimento.py (`python movimento.py -- modelos/juca.blend <saida>`) roda sobre o juca.blend que já tem as animações KayKit e os gestos (gestos.py). Troca parado/andar/correr por versões próprias (as da KayKit ficam no .blend como *_kaykit, sem exportar) e acrescenta parado_olhar, parado_pe e parado_alongar.
+- Tudo é calculado quadro a quadro: pernas por IK de dois ossos com o pé numa trilha no chão (apoio andando para trás em velocidade constante, balanço em arco, calcanhar sobe atrás na corrida), quadril sobe e desce e gira, peito gira ao contrário, cabeça olha à frente, braços partem da pose do parado KayKit (retos para baixo) e balançam contra a perna.
+- Pé de apoio: andar 2,0 m/s (0,47 s por ciclo), correr 4,2 m/s (0,4 s). No jogo (projeto/scripts/juca_mov.gd) o andar é 2,8 m/s e o correr 6 m/s; o pé desliza ~15% para as pernas não ficarem frenéticas.
+- O jogo toca um dos gestos do parado depois de 6 a 11 s parado.
+- Capturas: capturas/juca-movimento/ (juca_hoje = antes, juca_novo = depois). Quadros de lado ou de cima: projeto/ferramentas/captura_juca.gd.

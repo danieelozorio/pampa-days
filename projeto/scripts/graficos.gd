@@ -26,10 +26,29 @@ func iniciar(j: Node) -> void:
 		_medindo = false
 	aplicar(modo)
 
+## Windows (Forward+, gráfico completo): no modo alto, MSAA 4x, oclusão de ambiente
+## (SSAO: sombra de contato no pé do capim, das cercas e das casas) e sombra de 4096.
+func completo() -> bool:
+	return RenderingServer.get_current_rendering_method() == "forward_plus"
+
 func aplicar(m: String) -> void:
 	modo = m
 	var vp := get_viewport()
 	var leve := m == "leve"
+	if completo():
+		vp.msaa_3d = Viewport.MSAA_2X if leve else Viewport.MSAA_4X
+		vp.scaling_3d_scale = 1.0
+		RenderingServer.directional_shadow_atlas_set_size(2048 if leve else 4096, true)
+		RenderingServer.directional_soft_shadow_filter_set_quality(
+			RenderingServer.SHADOW_QUALITY_SOFT_LOW if leve else RenderingServer.SHADOW_QUALITY_SOFT_HIGH)
+		if jogo and jogo.amb:
+			var e: Environment = jogo.amb.environment
+			e.ssao_enabled = not leve
+			e.ssao_radius = 0.6
+			e.ssao_intensity = 1.2
+			e.ssao_power = 1.4
+			e.ssao_light_affect = 0.15
+		return
 	vp.msaa_3d = Viewport.MSAA_DISABLED if leve else Viewport.MSAA_2X
 	vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR
 	vp.scaling_3d_scale = 0.75 if leve else 1.0
