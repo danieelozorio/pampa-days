@@ -91,9 +91,6 @@ var neve := false          # nevando hoje (só no inverno)
 var neve_chao := 0.0       # quanto de neve cobre o campo (0 a 1); derrete aos poucos
 var congelado := false     # arroio congelado: não enche balde nele
 var neve_fx: CPUParticles3D
-## cor e brilho da água do arroio (mat_agua_arroio.tres); o gelo troca e depois devolve
-const ARROIO_COR := Color(0.27058825, 0.5019608, 0.58431375)
-const ARROIO_RUG := 0.25
 var dormindo := false
 # energia do Juca: cada trabalho gasta (Itens.ENERGIA), dormir recupera, comer a colheita repõe um pouco
 const ENERGIA_MAX := 100.0
@@ -111,7 +108,7 @@ var chuva_fx: CPUParticles3D
 var mats_janela: Array = []
 var lampioes: Array = []
 var luz_casa: OmniLight3D
-var mat_arroio: StandardMaterial3D
+var mat_arroio: ShaderMaterial   # agua.gdshader: anima sozinho; "gelo" congela
 var predios: Array = []   # {x,z,w,d,h,mats:[]}
 var ceu: ProceduralSkyMaterial
 
@@ -650,9 +647,6 @@ func _process(delta: float) -> void:
 				mao_ferr[n].visible = false
 	_animar_jogador(pl.mv, correndo)
 	caes.atualizar(dt)
-	# água: a textura corre pelo uv1_offset (v invertido)
-	if not congelado:
-		mat_arroio.uv1_offset.y = 1.0 + tm * .125
 	for i in roupas.size():
 		roupas[i].rotation.x = sin(tm * 2 + i) * .18
 	for i in fumacas.size():
@@ -1394,9 +1388,7 @@ func aplicar_estacao() -> void:
 		capim.set_shader_parameter("neve", neve_chao)
 	congelado = Calendario.congelado(dia, neve_chao)
 	if mat_arroio:
-		mat_arroio.albedo_color = Color("#7fb0c8") if congelado else ARROIO_COR
-		mat_arroio.roughness = 0.08 if congelado else ARROIO_RUG
-		mat_arroio.uv1_offset.y = 1.0
+		mat_arroio.set_shader_parameter("gelo", 1.0 if congelado else 0.0)
 
 func _chegou_estacao(est: int) -> String:
 	var plantar: Array = []
