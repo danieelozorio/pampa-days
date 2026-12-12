@@ -24,8 +24,17 @@ uniform float velocidade = 0.7;     // m/s no meio do arroio
 uniform float gelo = 0.0;
 uniform vec4 pedras[40];            // u, v, raio (m), -
 uniform int n_pedras = 0;
+// nível da água (m) abaixo do chão; nas bordas do mapa sobe para 0 (como o leito)
+uniform float nivel = -0.45;
+uniform float mapa_largura = 56.0;
 
 const float CICLO = 1.6;            // segundos de cada tempo do flowmap
+
+void vertex() {
+	vec3 w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	float borda = smoothstep(0.0, 1.2, w.x) * smoothstep(mapa_largura, mapa_largura - 1.2, w.x);
+	VERTEX.y += nivel * borda;
+}
 
 float n(vec2 p, int c) {
 	vec4 t = texture(ruido, p);

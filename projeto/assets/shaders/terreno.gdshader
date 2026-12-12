@@ -15,6 +15,9 @@ uniform float estrada_z = 14.5;      // a estrada principal corre de oeste a les
 uniform float relevo = 0.55;
 // neve no chão: 0 sem neve, 1 tudo branco (main.gd, dias de neve no inverno)
 uniform float neve = 0.0;
+// leito do arroio: o chão afunda onde a máscara marca o barranco (canal A).
+// main.gd (altura_chao) repete esta conta para assentar pedras, capim e o Juca.
+uniform float fundo_arroio = 0.5;   // metros abaixo do chão no meio do leito
 
 // grama
 uniform vec3 grama_quente : source_color = vec3(0.588, 0.686, 0.243);   // #96AF3E
@@ -32,8 +35,23 @@ uniform vec3 barranco : source_color = vec3(0.651, 0.486, 0.282);       // #A67C
 
 varying vec3 wpos;
 
+float afundar(vec2 p) {
+	float a = textureLod(mascara, p / tamanho, 0.0).a;
+	// some nas bordas do mapa, para o chão encontrar o chão de fora no nível 0
+	float borda = smoothstep(0.0, 1.2, p.x) * smoothstep(tamanho.x, tamanho.x - 1.2, p.x);
+	return -fundo_arroio * smoothstep(0.15, 0.8, a) * borda;
+}
+
 void vertex() {
-	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	vec3 w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	float h = afundar(w.xz);
+	VERTEX.y += h;
+	// normal do barranco pela inclinação
+	float e = 0.15;
+	float hx = afundar(w.xz + vec2(e, 0.0)) - afundar(w.xz - vec2(e, 0.0));
+	float hz = afundar(w.xz + vec2(0.0, e)) - afundar(w.xz - vec2(0.0, e));
+	NORMAL = normalize(vec3(-hx / (2.0 * e), 1.0, -hz / (2.0 * e)));
+	wpos = w + vec3(0.0, h, 0.0);
 }
 
 float altura(vec2 p) {
