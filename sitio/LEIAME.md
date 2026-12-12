@@ -26,3 +26,11 @@ patch_main.py foi a troca feita uma vez no main.gd e no hud.gd (já aplicada).
 - blender/scripts/kit.py importa peças do Kenney Building Kit e dos KayKit (zips em blender/kits-cc0/, CC0) e troca as cores do atlas pela paleta (cor de vértice). Rode com KITS=<pasta com kenney/, res/, rpg/ descompactados>.
 - O kit não tem telhado inclinado: telhados são agua_canal (telha colonial ou zinco calmo).
 - Colisão, pegada e altura das construções não mudaram.
+
+## Reformar, ampliar e o campo do sul (2026-12-12)
+- Croqui aprovado: proposta_ampliacao.png. O mapa tem 56 × 76 m: os 50 m de antes (MH0) são sorteados igual a antes (tocos, pedras e saves não mudam) e a área nova do sul (açude, potreiro, lavoura do sul de 12 sacos) usa sorteio próprio (rnd3), com obstáculos no fim da lista.
+- Ao comprar o campo (aba Obras da caixa de remessa, depois de todos os consertos), obras.gd abre a porteira sul e a lavoura do sul com os dados de mapa.json → "sul".
+- Construções ampliadas: blender/scripts/sitio.py, `ampliado()` gera casa_n2, casa_n3, galinheiro_n2, chiqueiro_n2, celeiro_n2, estabulo_n2 (NIVEL). Copiar para assets/modelos/sitio, importar, aplicar os materiais externos só nos .import novos e rodar relevo.py --so com os novos.
+- O que cada ampliação muda no mapa (colisão, cercas que somem, zonas, cercados) fica em obras.gd GEOMETRIA; custos e ganhos em itens.gd AMPLIACOES.
+- Açude: malha em elipse montada pelo construir_sitio.gd com assets/materiais/mat_agua_acude.tres (feito à mão; copiar o material pelo código grava os uniforms vazios). Congela junto com o arroio.
+- Teste: ferramentas/teste_obras.gd; capturas: ferramentas/captura_ampliacao.gd (em capturas/ampliacao/).

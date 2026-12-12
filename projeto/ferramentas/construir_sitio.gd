@@ -69,6 +69,39 @@ func _init() -> void:
 	rio.position.y = 0.03
 	rio.material_override = load("res://assets/materiais/mat_agua_arroio.tres")
 	rio.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# ------------------------------------------------ açude do campo do sul (elipse)
+	# UV plano: x de 0 (margem oeste) a 1 (margem leste), y acompanha z (como o arroio,
+	# sem redemoinho); a água quase parada (velocidade baixa) num material próprio.
+	if d.has("acude"):
+		var ac: Dictionary = d.acude
+		var va := PackedVector3Array(); var na := PackedVector3Array(); var ua := PackedVector2Array(); var ia := PackedInt32Array()
+		var seg := 48
+		var aneis := 6
+		for k in aneis + 1:
+			var r := float(k) / aneis
+			for i in seg:
+				var t := TAU * i / seg
+				var p := Vector3(ac.x + cos(t) * ac.rx * r, 0, ac.z + sin(t) * ac.rz * r)
+				va.append(p); na.append(Vector3.UP)
+				ua.append(Vector2((p.x - (ac.x - ac.rx)) / (2.0 * ac.rx), p.z / 3.97))
+		for k in aneis:
+			for i in seg:
+				var a0 := k * seg + i; var a1 := k * seg + (i + 1) % seg
+				var b0 := a0 + seg; var b1 := a1 + seg
+				ia.append_array([a0, b0, a1, a1, b0, b1])
+		var arr2 := []
+		arr2.resize(Mesh.ARRAY_MAX)
+		arr2[Mesh.ARRAY_VERTEX] = va; arr2[Mesh.ARRAY_NORMAL] = na; arr2[Mesh.ARRAY_TEX_UV] = ua; arr2[Mesh.ARRAY_INDEX] = ia
+		var amc := ArrayMesh.new()
+		amc.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr2)
+		ResourceSaver.save(amc, "res://assets/malhas/malha_sitio_acude.res")
+		# material feito à mão (assets/materiais/mat_agua_acude.tres): a mesma água do arroio,
+		# largura do açude e quase parada. Copiar pelo código grava os uniforms vazios.
+		var acn := _no(MeshInstance3D.new(), "Acude", agua) as MeshInstance3D
+		acn.mesh = load("res://assets/malhas/malha_sitio_acude.res")
+		acn.position.y = 0.03
+		acn.material_override = load("res://assets/materiais/mat_agua_acude.tres")
+		acn.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	# ------------------------------------------------ construções (.glb do Blender)
 	var cons := _no(Node3D.new(), "Construcoes", mundo)
 	for m in d.modelos:
