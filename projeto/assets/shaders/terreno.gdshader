@@ -149,7 +149,7 @@ void fragment() {
 	// trilha pisada e na terra arada, quase nada no barranco úmido.
 	float onde = (1.0 - trilha * 0.55 * centro) * (1.0 - lav * arado * 0.4) * (1.0 - ba * 0.6) * (1.0 - d_mix * 0.35);
 	float limiar = mix(n_medio, n_fino, 0.35);
-	float n_geada = smoothstep(limiar - 0.32, limiar + 0.08, geada * 1.1) * onde;
+	float n_geada = smoothstep(limiar - 0.32, limiar + 0.08, geada * 1.1) * onde * clamp(geada * 8.0, 0.0, 1.0);
 	float pontas = mix(0.5 + 0.6 * mix(gd.b, gd2.b, 0.35), 0.6 + 0.5 * td.b, max(trilha, lav * arado));
 	vec3 c_geada = vec3(0.80, 0.86, 0.93) * (0.94 + 0.08 * n_grao);
 	cor = mix(cor, c_geada, clamp(n_geada * pontas, 0.0, 0.86));
