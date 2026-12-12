@@ -87,6 +87,13 @@ var sel := 0
 var balde_agua := Itens.BALDE_MAX
 var caixa := {}              # item -> quantidade (paga na manhã seguinte)
 var chuva := false
+var neve := false          # nevando hoje (só no inverno)
+var neve_chao := 0.0       # quanto de neve cobre o campo (0 a 1); derrete aos poucos
+var congelado := false     # arroio congelado: não enche balde nele
+var neve_fx: CPUParticles3D
+## cor e brilho da água do arroio (mat_agua_arroio.tres); o gelo troca e depois devolve
+const ARROIO_COR := Color(0.27058825, 0.5019608, 0.58431375)
+const ARROIO_RUG := 0.25
 var dormindo := false
 # energia do Juca: cada trabalho gasta (Itens.ENERGIA), dormir recupera, comer a colheita repõe um pouco
 const ENERGIA_MAX := 100.0
@@ -165,7 +172,9 @@ func _ready() -> void:
 		Salvar.aplicar(self, salvo)
 	aplicar_estacao()
 	_criar_chuva()
+	_criar_neve()
 	chuva_fx.emitting = chuva
+	neve_fx.emitting = neve
 	# na versão web, ?hora=18.5 no endereço começa o dia nessa hora (bom para testar a luz)
 	if OS.has_feature("web"):
 		var q = JavaScriptBridge.eval("new URLSearchParams(location.search).get('hora')")
@@ -591,13 +600,14 @@ func zona_em(x: float, z: float) -> Array:
 	if best.is_empty():
 		for dd in [Vector2(0, .7), Vector2(.7, 0), Vector2(-.7, 0), Vector2(0, -.7)]:
 			if celula(x + dd.x, z + dd.y) == 2:
-				return ["Arroio", "O arroio corta a lavoura no meio. Com a ponte quebrada, o lado de lá fica fora de alcance." if _ponte_quebrada() else "O arroio corta a lavoura no meio. A ponte leva para o lado de lá.", "Encher o balde na beira"]
+				return ["Arroio", "O arroio corta a lavoura no meio. Com a ponte quebrada, o lado de lá fica fora de alcance." if _ponte_quebrada() else "O arroio corta a lavoura no meio. A ponte leva para o lado de lá.", "Encher o balde na beira"] if not congelado else \
+					["Arroio congelado", "O frio do inverno congelou o arroio: a água está presa embaixo do gelo.", "Encha o balde no poço até o gelo derreter"]
 	return best
 
 # ---------------------------------------------------------------- dia e noite
 func _luz_do_dia(h: float) -> void:
 	# sol, lua, céu, ambiente e sombras ficam em sol.gd
-	sol.atualizar(h, alvo, chuva)
+	sol.atualizar(h, alvo, chuva or neve)
 	var n: float = sol.noite
 	for m in mats_janela:
 		m.emission_energy_multiplier = n * 1.6
@@ -641,7 +651,8 @@ func _process(delta: float) -> void:
 	_animar_jogador(pl.mv, correndo)
 	caes.atualizar(dt)
 	# água: a textura corre pelo uv1_offset (v invertido)
-	mat_arroio.uv1_offset.y = 1.0 + tm * .125
+	if not congelado:
+		mat_arroio.uv1_offset.y = 1.0 + tm * .125
 	for i in roupas.size():
 		roupas[i].rotation.x = sin(tm * 2 + i) * .18
 	for i in fumacas.size():
@@ -671,6 +682,8 @@ func _process(delta: float) -> void:
 	_atualizar_cursor()
 	if chuva_fx.emitting:
 		chuva_fx.position = Vector3(alvo.x, 9.0, alvo.z + 2.0)
+	if neve_fx.emitting:
+		neve_fx.position = Vector3(alvo.x, 9.0, alvo.z + 2.0)
 	hud.atualizar(zona_em(pl.x, pl.z))
 	# câmera e sol seguem o jogador
 	alvo.x += (pl.x - alvo.x) * minf(1, dt * 6)
@@ -963,6 +976,9 @@ func usar() -> void:
 		return
 	# balde: enche no poço ou no arroio
 	if id == "balde" and (pos.distance_to(POCO) < 1.8 or _perto_da_agua()):
+		if congelado and pos.distance_to(POCO) >= 1.8:
+			hud.aviso("O arroio está congelado. Encha o balde no poço.")
+			return
 		if balde_agua >= Itens.BALDE_MAX:
 			hud.aviso("O balde já está cheio.")
 			return
@@ -1296,12 +1312,22 @@ func _virar_dia(desmaiou: bool, por_cansaco: bool = false) -> void:
 	dia += 1
 	var est := Calendario.estacao_idx(dia)
 	var virou := est if Calendario.dia_estacao(dia) == 1 else -1
-	chuva = dia > 2 and sorteio.randf() < Calendario.CHUVA[est]
+	var tempo := Calendario.sortear_tempo(dia, sorteio.randf()) if dia > 2 else "sol"
+	chuva = tempo == "chuva"
+	neve = tempo == "neve"
+	var estava_congelado := congelado
+	var tinha_neve := neve_chao > 0.0
+	if neve:
+		neve_chao = 1.0
+	elif chuva or est != 2:
+		neve_chao = 0.0
+	else:
+		neve_chao = maxf(0.0, neve_chao - Calendario.DERRETE)
 	if virou >= 0:
 		linhas.append(_chegou_estacao(virou))
 	linhas.append_array(bichos.nova_manha())
 	linhas.append_array(caes.nova_manha(dia))
-	var r: Dictionary = roca.nova_manha(chuva, virou)
+	var r: Dictionary = roca.nova_manha(chuva or neve, virou)
 	for cult in r.murchas:
 		var n: int = r.murchas[cult]
 		linhas.append("%d pé%s de %s murch%s com a chegada %s." % [n, "" if n == 1 else "s", Itens.CULTURAS[cult].nome.to_lower(),
@@ -1310,7 +1336,17 @@ func _virar_dia(desmaiou: bool, por_cansaco: bool = false) -> void:
 		linhas.append("%d pé%s pronto%s para colher." % [r.prontas, "" if r.prontas == 1 else "s", "" if r.prontas == 1 else "s"])
 	if r.secas > 0:
 		linhas.append("1 pé ficou sem água ontem e não cresceu." if r.secas == 1 else "%d pés ficaram sem água ontem e não cresceram." % r.secas)
-	linhas.append("Hoje chove: a roça já amanhece molhada." if chuva else "Dia de sol: lembre de regar.")
+	if neve:
+		linhas.append("Nevou de madrugada: o campo amanheceu branco! A neve derrete na terra afofada e já molha a roça.")
+	elif chuva:
+		linhas.append("Hoje chove: a roça já amanhece molhada." + (" A chuva levou a neve embora." if tinha_neve else ""))
+	else:
+		linhas.append("Dia de sol: lembre de regar." + (" A neve ainda cobre o campo, derretendo aos poucos." if neve_chao > 0 else (" A neve derreteu." if tinha_neve else "")))
+	var gelo := Calendario.congelado(dia, neve_chao)
+	if gelo and not estava_congelado:
+		linhas.append("O arroio congelou! Até o gelo derreter, o balde só enche no poço.")
+	elif estava_congelado and not gelo:
+		linhas.append("O gelo do arroio derreteu: dá para encher o balde na beira de novo.")
 	var aviso_fim := _aviso_fim_estacao()
 	if aviso_fim != "":
 		linhas.append(aviso_fim)
@@ -1320,6 +1356,7 @@ func _virar_dia(desmaiou: bool, por_cansaco: bool = false) -> void:
 	jogador.rotation.y = pl.f
 	alvo = Vector3(pl.x, 0, pl.z)
 	chuva_fx.emitting = chuva
+	neve_fx.emitting = neve
 	_hora_salva = int(clock_m / 60.0)
 	dormindo = false
 	salvar()   # o dia novo fica salvo antes do resumo da manhã
@@ -1349,7 +1386,17 @@ func aplicar_estacao() -> void:
 			sm.albedo_color = Color("#" + c[4])
 	var fora := load("res://assets/materiais/mat_terreno_chaofora.tres") as StandardMaterial3D
 	if fora:
-		fora.albedo_color = Color("#" + c[5])
+		fora.albedo_color = Color("#" + c[5]).lerp(Color("#c9d1d8"), neve_chao * .85)
+	# neve no chão e no capim; arroio congelado
+	if terreno:
+		terreno.set_shader_parameter("neve", neve_chao)
+	if capim:
+		capim.set_shader_parameter("neve", neve_chao)
+	congelado = Calendario.congelado(dia, neve_chao)
+	if mat_arroio:
+		mat_arroio.albedo_color = Color("#7fb0c8") if congelado else ARROIO_COR
+		mat_arroio.roughness = 0.08 if congelado else ARROIO_RUG
+		mat_arroio.uv1_offset.y = 1.0
 
 func _chegou_estacao(est: int) -> String:
 	var plantar: Array = []
@@ -1357,7 +1404,7 @@ func _chegou_estacao(est: int) -> String:
 		if Calendario.cultura_serve(cult, est):
 			plantar.append(Itens.CULTURAS[cult].nome.to_lower())
 	var frase: String = ["Chegou o verão: dias longos e quentes.", "Chegou o outono: o campo amarela e os dias encurtam.",
-		"Chegou o inverno: geada no campo, dias curtos e mais chuva.", "Chegou a primavera: o campo rebrota verde."][est]
+		"Chegou o inverno: geada, dias curtos e, em alguns dias, neve. No meio do inverno o arroio congela.", "Chegou a primavera: o campo rebrota verde."][est]
 	if est == 0 and dia > 1:
 		frase = "Ano %d! %s" % [Calendario.ano(dia), frase]
 	return frase + " Dá para plantar: %s." % Itens.juntar(plantar)
@@ -1380,6 +1427,33 @@ func _aviso_fim_estacao() -> String:
 	for cult in vai:
 		p.append("%d pé%s de %s" % [vai[cult], "" if vai[cult] == 1 else "s", Itens.CULTURAS[cult].nome.to_lower()])
 	return quando + " Na virada murcham: %s. Colha antes!" % Itens.juntar(p)
+
+## Flocos de neve: caem devagar, balançando, e ficam um pouco no ar.
+func _criar_neve() -> void:
+	neve_fx = CPUParticles3D.new()
+	neve_fx.amount = 700
+	neve_fx.lifetime = 5.0
+	neve_fx.preprocess = 5.0
+	neve_fx.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	neve_fx.emission_box_extents = Vector3(22, .5, 18)
+	neve_fx.direction = Vector3(.25, -1, 0)
+	neve_fx.spread = 18.0
+	neve_fx.gravity = Vector3.ZERO
+	neve_fx.initial_velocity_min = 1.4
+	neve_fx.initial_velocity_max = 2.2
+	neve_fx.scale_amount_min = .6
+	neve_fx.scale_amount_max = 1.3
+	var q := QuadMesh.new()
+	q.size = Vector2(.12, .12)
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.albedo_color = Color(1, 1, 1, .9)
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	q.material = m
+	neve_fx.mesh = q
+	neve_fx.emitting = false
+	add_child(neve_fx)
 
 func _criar_chuva() -> void:
 	chuva_fx = CPUParticles3D.new()

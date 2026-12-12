@@ -235,7 +235,7 @@ func atualizar(zona: Array) -> void:
 	var hh := int(floor(cm / 60)) % 24
 	var mm := int(floor(fmod(cm, 60) / 10)) * 10
 	var d: int = jogo.dia
-	relogio.text = "%s, %s · %02d:%02d%s" % [Calendario.semana_curta(d), Calendario.titulo(d), hh, mm, " · chuva" if jogo.chuva else ""]
+	relogio.text = "%s, %s · %02d:%02d%s" % [Calendario.semana_curta(d), Calendario.titulo(d), hh, mm, " · chuva" if jogo.chuva else (" · neve" if jogo.neve else "")]
 	relogio.add_theme_color_override("font_color", Color("#ffb08a") if cm >= 24 * 60 else CREME)
 	lbl_pilas.text = "%d pilas" % jogo.pilas
 	var e: float = clampf(jogo.energia / jogo.ENERGIA_MAX, 0, 1)
@@ -879,7 +879,10 @@ func abrir_calendario() -> void:
 			morrem.append(Itens.CULTURAS[cult].nome.to_lower())
 	var t := "Hoje: %s, dia %d de %d. O sol nasce às %s e se põe às %s." % [
 		Calendario.semana(d).to_lower(), hoje, Calendario.DIAS_ESTACAO, _hm(np.x), _hm(np.y)]
-	t += "\nDá para plantar: %s. Chance de chuva: %d%%." % [Itens.juntar(plantar), int(Calendario.CHUVA[est] * 100)]
+	t += "\nDá para plantar: %s. Chance de chuva: %d%%%s." % [Itens.juntar(plantar), int(Calendario.CHUVA[est] * 100),
+		(", de neve: %d%%" % int(Calendario.NEVE[est] * 100)) if Calendario.NEVE[est] > 0 else ""]
+	if est == 2:
+		t += "\nO arroio congela do dia %d ao %d e sempre que tem neve no chão: aí o balde só enche no poço." % [Calendario.GELO_DE, Calendario.GELO_ATE]
 	t += "\n%s." % (("Amanhã chega " + Calendario.com("o", Calendario.proxima(d))) if restam == 1 else "Faltam %d dias %s" % [restam, Calendario.com("para o", Calendario.proxima(d))])
 	if not morrem.is_empty():
 		t += " Na virada murcha: %s." % Itens.juntar(morrem)

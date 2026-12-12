@@ -31,7 +31,7 @@ static func coletar(j: Node) -> Dictionary:
 	return {
 		"versao": VERSAO,
 		"salvo_em": Time.get_unix_time_from_system(),
-		"dia": j.dia, "minuto": j.clock_m, "chuva": j.chuva,
+		"dia": j.dia, "minuto": j.clock_m, "chuva": j.chuva, "neve": j.neve, "neve_chao": j.neve_chao,
 		"pilas": j.pilas, "energia": j.energia, "balde": j.balde_agua, "sel": j.sel,
 		"mochila": mochila, "materiais": j.materiais, "caixa": j.caixa, "niveis": j.niveis,
 		"jogador": [j.pl.x, j.pl.z, j.pl.f],
@@ -90,6 +90,8 @@ static func aplicar(j: Node, d: Dictionary) -> void:
 	j.dia = int(d.dia)
 	j.clock_m = float(d.minuto)
 	j.chuva = bool(d.chuva)
+	j.neve = bool(d.get("neve", false))
+	j.neve_chao = float(d.get("neve_chao", 0.0))
 	j.pilas = int(d.pilas)
 	j.energia = float(d.get("energia", j.ENERGIA_MAX))
 	j.balde_agua = int(d.balde)

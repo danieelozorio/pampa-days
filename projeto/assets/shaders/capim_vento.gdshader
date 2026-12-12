@@ -10,6 +10,8 @@ uniform float velocidade = 1.6;
 uniform vec2 direcao = vec2(0.8, 0.35);
 // cor da estação (Calendario.CAMPO): branco no verão, dourado no outono, palha no inverno
 uniform vec3 tinta : source_color = vec3(1.0);
+// neve: o capim fica polvilhado de branco (0 a 1)
+uniform float neve = 0.0;
 
 void vertex() {
 	vec3 w = (MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
@@ -21,7 +23,7 @@ void vertex() {
 }
 
 void fragment() {
-	ALBEDO = texture(textura, UV).rgb * tinta;
+	ALBEDO = mix(texture(textura, UV).rgb * tinta, vec3(0.80, 0.84, 0.89), neve * 0.5);
 	ROUGHNESS = 0.9;
 	SPECULAR = 0.2;
 }
