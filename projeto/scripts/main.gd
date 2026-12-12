@@ -346,6 +346,7 @@ func _preparar_cenario() -> void:
 		if r:
 			roupas.append(r)
 	mat_arroio = (mundo.find_child("Arroio", true, false) as GeometryInstance3D).material_override
+	_pedras_no_arroio()
 	# ponte: as tábuas novas só aparecem depois do conserto
 	var conserto := mundo.find_child("Conserto", true, false)
 	if conserto:
@@ -394,6 +395,88 @@ func _preparar_cenario() -> void:
 
 ## Materiais próprios de um prédio (.glb com meta "predio"), para ficar transparente
 ## quando o Juca passa atrás. Usado também quando um prédio consertado troca de modelo.
+## A água contorna o que está dentro ou na beira do arroio: acha as pedras e os
+## pilares da ponte e passa para o shader (agua.gdshader) em coordenadas da malha
+## do arroio: u de margem a margem (0 a 1) e v ao longo da correnteza.
+const ARROIO_LARG := 2.4
+const ARROIO_MAX_PEDRAS := 40
+## Pedras no meio do arroio: [x, u (0 margem norte, 1 margem sul), escala]. Longe da ponte (x 26,5).
+const PEDRAS_NA_AGUA := [[7.5, .38, 1.05], [14.2, .64, 1.25], [20.6, .45, .9], [33.8, .6, 1.15], [40.5, .36, 1.0], [47.3, .55, 1.3]]
+func _pedras_no_arroio() -> void:
+	var rio: Array = mapa.river
+	# comprimento acumulado do eixo do arroio (a malha tem v proporcional a ele)
+	var acum: Array = [0.0]
+	for i in range(1, rio.size()):
+		acum.append(acum[i - 1] + Vector2(rio[i][0] - rio[i - 1][0], rio[i][1] - rio[i - 1][1]).length())
+	var v_por_m := 15.0431 / float(acum[-1])
+	var achadas: Array = []   # [u, v, raio em metros]
+	var ponto_uv := func(x: float, z: float) -> Vector2:
+		var melhor := Vector3(1e9, 0, 0)   # dist, u, v
+		for i in range(rio.size() - 1):
+			var a := Vector2(rio[i][0], rio[i][1])
+			var b := Vector2(rio[i + 1][0], rio[i + 1][1])
+			var ab := b - a
+			var t := clampf((Vector2(x, z) - a).dot(ab) / ab.length_squared(), 0, 1)
+			var c := a + ab * t
+			var d := Vector2(x, z).distance_to(c)
+			if d < melhor.x:
+				# lado: a malha tem u = 0 do lado norte (z menor)
+				var lado := signf(ab.x * (z - c.y) - ab.y * (x - c.x))
+				melhor = Vector3(d, .5 + lado * d / ARROIO_LARG, (float(acum[i]) + ab.length() * t) * v_por_m)
+		return Vector2(melhor.y, melhor.z)
+	for grupo in ["Arroio", "Vegetacao", "Natureza"]:
+		for g in mundo.find_children(grupo, "Node3D", false, false):
+			for n in g.get_children():
+				# InstanciasFixas: lê as cópias de "dados" (o MultiMesh do headless não guarda o buffer)
+				if not (n is MultiMeshInstance3D) or not ("dados" in n) or n.malha == null:
+					continue
+				var nome := String(n.name).to_lower()
+				if not (nome.contains("pebble") or nome.contains("pedra") or nome.contains("rock")):
+					continue
+				var d: PackedFloat32Array = n.dados
+				var passo := 16 if n.usa_cor else 12
+				var tam: Vector3 = (n.malha as Mesh).get_aabb().size
+				for i in range(0, d.size() - 11, passo):
+					var p: Vector3 = (n as Node3D).global_transform * Vector3(d[i + 3], d[i + 7], d[i + 11])
+					if p.z < 28.0 or p.z > 35.0:
+						continue
+					var uv: Vector2 = ponto_uv.call(p.x, p.z)
+					if uv.x < -0.15 or uv.x > 1.15:
+						continue
+					var esc := Vector3(d[i], d[i + 4], d[i + 8]).length()
+					achadas.append([uv.x, uv.y, clampf(maxf(tam.x, tam.z) * esc * .5, .08, .6)])
+	# algumas pedras dentro da água, para a correnteza ter onde bater
+	var modelo_pedra := mundo.find_child("Pedra2", true, false) as MultiMeshInstance3D
+	for pd in PEDRAS_NA_AGUA:
+		var i0 := clampi(int(pd[0] + 2.0), 0, rio.size() - 1)
+		var cx := float(pd[0])
+		var cz: float = float(rio[i0][1]) + (float(pd[1]) - .5) * ARROIO_LARG
+		var mi := MeshInstance3D.new()
+		mi.name = "PedraNoArroio"
+		mi.mesh = load("res://assets/malhas/malha_natureza_pedra2.res")
+		if modelo_pedra:
+			mi.material_override = modelo_pedra.material_override
+		mi.position = Vector3(cx, -.06, cz)
+		mi.rotation.y = float(pd[0]) * 1.7
+		mi.scale = Vector3.ONE * float(pd[2])
+		mundo.add_child(mi)
+		var uvp: Vector2 = ponto_uv.call(cx, cz)
+		var tam_p: Vector3 = mi.mesh.get_aabb().size
+		achadas.append([uvp.x, uvp.y, clampf(maxf(tam_p.x, tam_p.z) * float(pd[2]) * .45, .1, .6)])
+	# pilares da ponte, nas duas beiras
+	for br in mapa.get("bridges", []):
+		for dx in [-.7, .7]:
+			for lado in [.08, .92]:
+				var uv0: Vector2 = ponto_uv.call(float(br.x) + dx, float(br.z))
+				achadas.append([lado, uv0.y, .12])
+	# as mais dentro da água primeiro
+	achadas.sort_custom(func(a, b): return absf(a[0] - .5) < absf(b[0] - .5))
+	var lista := PackedVector4Array()
+	for k in mini(achadas.size(), ARROIO_MAX_PEDRAS):
+		lista.append(Vector4(achadas[k][0], achadas[k][1], achadas[k][2], 0))
+	mat_arroio.set_shader_parameter("pedras", lista)
+	mat_arroio.set_shader_parameter("n_pedras", lista.size())
+
 func registrar_predio(n: Node) -> void:
 	var p: Dictionary = predios[int(n.get_meta("predio"))]
 	p.mats.clear()
