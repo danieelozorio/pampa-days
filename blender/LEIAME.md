@@ -73,3 +73,11 @@ ou já tratadas são puladas. Cópia dos .glb antigos em `assets/modelos/origina
 
 Precisa do Blender como módulo Python (`pip install bpy`, Python 3.13). Rodar o
 config_import.py de novo devolve as peças para o mat_pintado e desliga o relevo.
+
+## Parado, andar e correr próprios do Juca (2026-12-12)
+- Pedido do Ozório: "deixar ele mais vivo parado e refazer o andar e o correr".
+- scripts/movimento.py (`python movimento.py -- modelos/juca.blend <saida>`) roda sobre o juca.blend que já tem as animações KayKit e os gestos (gestos.py). Troca parado/andar/correr por versões próprias (as da KayKit ficam no .blend como *_kaykit, sem exportar) e acrescenta parado_olhar, parado_pe e parado_alongar.
+- Tudo é calculado quadro a quadro: pernas por IK de dois ossos com o pé numa trilha no chão (apoio andando para trás em velocidade constante, balanço em arco, calcanhar sobe atrás na corrida), quadril sobe e desce e gira, peito gira ao contrário, cabeça olha à frente, braços partem da pose do parado KayKit (retos para baixo) e balançam contra a perna.
+- Pé de apoio: andar 2,0 m/s (0,47 s por ciclo), correr 4,2 m/s (0,4 s). No jogo (projeto/scripts/juca_mov.gd) o andar é 2,8 m/s e o correr 6 m/s; o pé desliza ~15% para as pernas não ficarem frenéticas.
+- O jogo toca um dos gestos do parado depois de 6 a 11 s parado.
+- Capturas: capturas/juca-movimento/ (juca_hoje = antes, juca_novo = depois). Quadros de lado ou de cima: projeto/ferramentas/captura_juca.gd.

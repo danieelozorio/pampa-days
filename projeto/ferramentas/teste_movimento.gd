@@ -23,7 +23,7 @@ func _process(dt: float) -> bool:
 		return false
 	t += minf(.05, dt)
 	# cada passo espera o tempo pedido antes de rodar
-	var espera := {4: 0.0, 30: 0.6, 60: 0.8, 75: 0.6, 80: 0.4, 90: 0.12, 91: 0.0, 95: 0.0}
+	var espera := {4: 0.0, 30: 0.6, 60: 0.8, 75: 0.6, 80: 0.4, 90: 0.12, 91: 0.0, 92: 1.6, 93: 1.0, 94: 0.3, 95: 0.0}
 	var prox := q + 1
 	while prox < 96 and not espera.has(prox) and prox != 3:
 		prox += 1
@@ -42,7 +42,7 @@ func _process(dt: float) -> bool:
 		30:
 			_ok(absf(m.mov.v.length() - JucaMov.VEL_ANDAR) < .01, "chega a %.1f m/s andando" % m.mov.v.length())
 			_ok(m.anim_jogador.current_animation == "andar", "anima andar")
-			_ok(absf(m.anim_jogador.speed_scale - JucaMov.VEL_ANDAR / 1.9) < .01, "pernas no ritmo (%.2fx)" % m.anim_jogador.speed_scale)
+			_ok(absf(m.anim_jogador.speed_scale - JucaMov.VEL_ANDAR / JucaMov.PASSO.andar) < .01, "pernas no ritmo (%.2fx)" % m.anim_jogador.speed_scale)
 			Input.action_press("correr")
 		60:
 			_ok(m.anim_jogador.current_animation == "correr", "anima correr")
@@ -67,6 +67,15 @@ func _process(dt: float) -> bool:
 		91:
 			_ok(m.mov.v.length() == 0 and m.anim_jogador.speed_scale == 1.0, "gesto com ferramenta para o Juca e toca em 1x")
 			Input.action_release("esquerda")
+		92:
+			m.acao_t = 0.0
+			m.mov._espera = 0.3
+		93:
+			_ok(m.anim_jogador.current_animation in JucaMov.GESTOS_PARADO, "parado um tempo faz um gesto (%s)" % m.anim_jogador.current_animation)
+			Input.action_press("direita")
+		94:
+			_ok(m.anim_jogador.current_animation == "andar", "andar interrompe o gesto")
+			Input.action_release("direita")
 		95:
 			print("falhas: ", falhas)
 			return true
