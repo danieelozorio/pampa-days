@@ -988,6 +988,17 @@ func abrir_menu_jogo() -> void:
 		perguntar("Começar de novo?", "O jogo salvo é apagado e o Juca volta ao primeiro dia, com o sítio abandonado. Não dá para desfazer.",
 			[["Apagar e começar", func(): jogo.comecar_de_novo()], ["Cancelar", func(): pass]]))
 	_botao(hb, "Fechar", "Fechar (Esc)", func(): fechar_painel())
+	# gráficos: alto ou leve
+	if jogo.graficos:
+		var gl := _texto("Gráficos: %s. O modo leve tira o serrilhado mais caro, desenha a cena um pouco menor e simplifica a sombra: use se o jogo travar." % jogo.graficos.modo)
+		p_corpo.move_child(gl, 1)
+		var hg := HBoxContainer.new(); hg.add_theme_constant_override("separation", 10); hg.alignment = BoxContainer.ALIGNMENT_END
+		p_corpo.add_child(hg)
+		p_corpo.move_child(hg, 2)
+		for m in [["alto", "Gráficos altos"], ["leve", "Gráficos leves"]]:
+			_botao(hg, m[1], "Trocar a qualidade dos gráficos", func():
+				jogo.graficos.escolher(m[0])
+				gl.text = "Gráficos: %s. O modo leve tira o serrilhado mais caro, desenha a cena um pouco menor e simplifica a sombra: use se o jogo travar." % m[0])
 	_centralizar()
 
 # ---------------------------------------------------------------- dormir
