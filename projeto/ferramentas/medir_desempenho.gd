@@ -6,7 +6,7 @@ var m: Node
 var passo := 0
 var cfg := 0
 var t0 := 0
-var CONFIGS := ["base", "sem_agua", "chao_simples", "sem_sombra", "sem_vegetacao", "sem_arvores", "sem_msaa", "fxaa", "escala_075", "modo_leve", "tudo_simples"]
+var CONFIGS := ["base", "sem_agua", "chao_simples", "sem_sombra", "sem_vegetacao", "sem_arvores", "sem_msaa", "escala_075", "modo_leve", "tudo_simples"]
 var guard := {}
 const AQUEC := 15
 const MEDE := 40
@@ -51,9 +51,6 @@ func _ligar(nome: String, on: bool) -> void:
 			root.scaling_3d_scale = 0.75 if on else 1.0
 		"msaa_off_escala":
 			_ligar("sem_msaa", on); _ligar("escala_075", on)
-		"fxaa":
-			root.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if on else Viewport.SCREEN_SPACE_AA_DISABLED
-			_ligar("sem_msaa", on)
 		"modo_leve":
 			m.graficos.aplicar("leve" if on else "alto")
 		"tudo_simples":

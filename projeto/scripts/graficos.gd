@@ -1,8 +1,9 @@
 extends Node
 ## Qualidade dos gráficos: "alto" (padrão) ou "leve" (para PC fraco).
 ##
-## Leve: sem MSAA (usa FXAA, que custa quase nada), cena 3D desenhada em 80% da
-## resolução e esticada, mapa de sombra de 1024 e sombra sem suavização extra.
+## Leve: sem MSAA (o que mais pesa; o renderer Compatibility não tem FXAA), cena 3D
+## desenhada em 75% da resolução e esticada (o esticar disfarça o serrilhado),
+## mapa de sombra de 1024 e sombra sem suavização extra.
 ## A escolha fica em user://graficos.cfg (no navegador, IndexedDB).
 ## Sem escolha salva, o jogo mede os primeiros segundos: se ficar abaixo de
 ## 40 quadros por segundo, liga o modo leve sozinho e avisa.
@@ -30,9 +31,8 @@ func aplicar(m: String) -> void:
 	var vp := get_viewport()
 	var leve := m == "leve"
 	vp.msaa_3d = Viewport.MSAA_DISABLED if leve else Viewport.MSAA_2X
-	vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if leve else Viewport.SCREEN_SPACE_AA_DISABLED
 	vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR
-	vp.scaling_3d_scale = 0.8 if leve else 1.0
+	vp.scaling_3d_scale = 0.75 if leve else 1.0
 	RenderingServer.directional_shadow_atlas_set_size(1024 if leve else 2048, true)
 	RenderingServer.directional_soft_shadow_filter_set_quality(
 		RenderingServer.SHADOW_QUALITY_SOFT_VERY_LOW if leve else RenderingServer.SHADOW_QUALITY_SOFT_LOW)
