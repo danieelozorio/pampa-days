@@ -401,23 +401,40 @@ func _preparar_cenario() -> void:
 ## máscara marca o barranco. Aqui: mais vértices no chão, o chão de fora vira uma
 ## moldura (senão cobriria o leito), e tudo o que está no barranco desce junto.
 const FUNDO_ARROIO := 0.75
+const RELEVO_CAMPO := 0.14
 var _mascara: Image
+var _ruido: Image
 var _mapa_tam := Vector2(56, 50)
 
-## Mesma conta do terreno.gdshader (afundar): 0 no chão, negativo no barranco.
+## Lê uma imagem com filtro linear (uv de 0 a 1), presa na borda ou repetindo.
+static func _amostra(img: Image, u: float, v: float, repete: bool) -> Color:
+	var w := img.get_width()
+	var h := img.get_height()
+	var px := u * w - .5
+	var pz := v * h - .5
+	if not repete:
+		px = clampf(px, 0, w - 1.001); pz = clampf(pz, 0, h - 1.001)
+	var x0 := int(floor(px)); var z0 := int(floor(pz))
+	var fx := px - x0; var fz := pz - z0
+	var x1 := x0 + 1; var z1 := z0 + 1
+	if repete:
+		x0 = posmod(x0, w); x1 = posmod(x1, w); z0 = posmod(z0, h); z1 = posmod(z1, h)
+	return img.get_pixel(x0, z0).lerp(img.get_pixel(x1, z0), fx).lerp(img.get_pixel(x0, z1).lerp(img.get_pixel(x1, z1), fx), fz)
+
+## Mesma conta do terreno.gdshader (afundar): leito do arroio e ondulação do campo.
 func altura_chao(x: float, z: float) -> float:
 	if _mascara == null:
 		return 0.0
-	var w := _mascara.get_width()
-	var h := _mascara.get_height()
-	var px := clampf(x / _mapa_tam.x * w - .5, 0, w - 1.001)
-	var pz := clampf(z / _mapa_tam.y * h - .5, 0, h - 1.001)
-	var x0 := int(px); var z0 := int(pz)
-	var fx := px - x0; var fz := pz - z0
-	var a := lerpf(lerpf(_mascara.get_pixel(x0, z0).a, _mascara.get_pixel(x0 + 1, z0).a, fx),
-		lerpf(_mascara.get_pixel(x0, z0 + 1).a, _mascara.get_pixel(x0 + 1, z0 + 1).a, fx), fz)
-	var borda := smoothstep(0.0, 1.2, x) * smoothstep(_mapa_tam.x, _mapa_tam.x - 1.2, x)
-	return -FUNDO_ARROIO * smoothstep(0.15, 0.8, a) * borda
+	var m := _amostra(_mascara, x / _mapa_tam.x, z / _mapa_tam.y, false)
+	var borda := smoothstep(0.0, 1.2, x) * smoothstep(_mapa_tam.x, _mapa_tam.x - 1.2, x) \
+		* smoothstep(0.0, 1.2, z) * smoothstep(_mapa_tam.y, _mapa_tam.y - 1.2, z)
+	var leito := -FUNDO_ARROIO * smoothstep(0.15, 0.8, m.a)
+	var livre := (1.0 - smoothstep(0.15, 0.45, m.r)) * (1.0 - smoothstep(0.1, 0.3, m.g)) \
+		* (1.0 - smoothstep(0.1, 0.35, m.b)) * (1.0 - smoothstep(0.0, 0.2, m.a))
+	var onda := 0.0
+	if _ruido and livre > 0.0:
+		onda = (_amostra(_ruido, x / 46.0, z / 46.0, true).r - .5) + (_amostra(_ruido, x / 11.0, z / 11.0, true).g - .5) * .5
+	return (leito + RELEVO_CAMPO * onda * livre) * borda
 
 func _preparar_barranco() -> void:
 	var chao := mundo.find_child("Chao", true, false) as MeshInstance3D
@@ -433,13 +450,19 @@ func _preparar_barranco() -> void:
 	var tam = mat.get_shader_parameter("tamanho")
 	if tam is Vector2:
 		_mapa_tam = tam
+	var tr := mat.get_shader_parameter("ruido") as Texture2D
+	if tr:
+		_ruido = tr.get_image()
+		if _ruido.is_compressed():
+			_ruido.decompress()
 	mat.set_shader_parameter("fundo_arroio", FUNDO_ARROIO)
+	mat.set_shader_parameter("relevo_campo", RELEVO_CAMPO)
 	# chão com um vértice a cada 25 cm, para o barranco ter forma
 	var pm := chao.mesh as PlaneMesh
 	if pm:
 		pm.subdivide_width = int(pm.size.x * 4) - 1
 		pm.subdivide_depth = int(pm.size.y * 4) - 1
-		chao.custom_aabb = AABB(Vector3(-pm.size.x / 2, -FUNDO_ARROIO - .1, -pm.size.y / 2), Vector3(pm.size.x, FUNDO_ARROIO + .2, pm.size.y))
+		chao.custom_aabb = AABB(Vector3(-pm.size.x / 2, -FUNDO_ARROIO - .2, -pm.size.y / 2), Vector3(pm.size.x, FUNDO_ARROIO + .4, pm.size.y))
 	# o chão de fora vira uma moldura em volta do sítio (não passa mais por baixo do leito)
 	var fora := mundo.find_child("ChaoFora", true, false) as MeshInstance3D
 	if fora and fora.mesh is PlaneMesh:
@@ -457,7 +480,7 @@ func _preparar_barranco() -> void:
 				st.set_uv(Vector2((v.x + t.x) / (2 * t.x), (v.z + t.y) / (2 * t.y)))
 				st.add_vertex(v)
 		fora.mesh = st.commit()
-	# o que está no barranco desce junto (pedras, capim, flores...)
+	# o que está no chão acompanha o relevo (pedras, capim, flores, árvores...)
 	for n in mundo.find_children("*", "MultiMeshInstance3D", true, false):
 		if not ("dados" in n) or (n.dados as PackedFloat32Array).is_empty():
 			continue
@@ -467,10 +490,8 @@ func _preparar_barranco() -> void:
 		var gt: Transform3D = (n as Node3D).global_transform
 		for i in range(0, d.size() - 11, passo):
 			var p := gt * Vector3(d[i + 3], d[i + 7], d[i + 11])
-			if p.z < 27.0 or p.z > 36.0:
-				continue
 			var y := altura_chao(p.x, p.z)
-			if y < -0.005:
+			if absf(y) > 0.005:
 				d[i + 7] += y
 				mudou = true
 		if mudou:
@@ -695,7 +716,7 @@ func deck_y(x: float, z: float) -> float:
 		var q := -dx * sin(b.a) + dz * cos(b.a)
 		if absf(s) < b.l / 2 and absf(q) < b.w / 2:
 			return (.32 if b.has("deck") else .12 + .38 * cos(s / b.l * PI)) + .05
-	return minf(0.0, altura_chao(x, z))
+	return altura_chao(x, z)
 
 func _mover(dt: float) -> void:
 	if acao_t > 0:
