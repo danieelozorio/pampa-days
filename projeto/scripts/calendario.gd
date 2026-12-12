@@ -7,7 +7,7 @@ class_name Calendario
 ##
 ## A estação mexe em:
 ## - quanto dura o dia (o sol nasce cedo e se põe tarde no verão, o contrário no inverno);
-## - a chance de chuva (o inverno gaúcho é o mais chuvoso);
+## - a chance de chuva e de neve (só no inverno: neve cobre o campo e o arroio congela);
 ## - a cor do campo (verde no verão, dourado no outono, palha queimada de geada no
 ##   inverno, verde novo na primavera);
 ## - o que dá para plantar: cada cultura tem suas estações (Itens.CULTURAS.estacoes).
@@ -19,8 +19,30 @@ const DIAS_ANO := DIAS_ESTACAO * 4
 const SEMANA := ["Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado", "Domingo"]
 const SEMANA_CURTA := ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"]
 
-## Chance de amanhecer chovendo, por estação.
-const CHUVA := [0.15, 0.20, 0.30, 0.22]
+## Chance de amanhecer chovendo e nevando, por estação (neve só no inverno).
+const CHUVA := [0.15, 0.20, 0.20, 0.22]
+const NEVE := [0.0, 0.0, 0.22, 0.0]
+## Quanto a neve no chão derrete por dia sem nevar (1 = tudo branco). Chuva derrete tudo.
+const DERRETE := 0.34
+## No inverno, o arroio fica congelado nestes dias (e em qualquer dia com neve no chão).
+const GELO_DE := 8
+const GELO_ATE := 21
+
+## Sorteia o tempo do dia: "sol", "chuva" ou "neve".
+static func sortear_tempo(dia: int, r: float) -> String:
+	var e := estacao_idx(dia)
+	if r < NEVE[e]:
+		return "neve"
+	if r < NEVE[e] + CHUVA[e]:
+		return "chuva"
+	return "sol"
+
+## O arroio congela no meio do inverno e quando há neve no chão.
+static func congelado(dia: int, neve_chao: float) -> bool:
+	if estacao_idx(dia) != 2:
+		return false
+	var d := dia_estacao(dia)
+	return neve_chao > 0.0 or (d >= GELO_DE and d <= GELO_ATE)
 
 ## Cores do campo por estação: grama quente, grama, grama fechada, mato da lavoura,
 ## capim alto (multiplica a textura) e chão de fora do sítio.

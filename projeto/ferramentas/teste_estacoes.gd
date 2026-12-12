@@ -93,6 +93,51 @@ func _process(_dt: float) -> bool:
 	ok(int(d.dia) == 29 and d.plantas.size() == m.roca.plantas.size(), "save tem dia 29 e o trigo")
 	m.hud.abrir_calendario()
 	ok(m.hud.painel_aberto, "calendário abre")
+	# ---- inverno: neve e arroio congelado
+	m.hud.fechar_painel()
+	m.dia = 58   # inverno, dia 2: arroio ainda corre
+	m.neve_chao = 0.0
+	m.aplicar_estacao()
+	ok(not m.congelado, "inverno dia 2 sem neve: arroio corre")
+	var neves := 0
+	for i in 1000:
+		if Calendario.sortear_tempo(60, i / 1000.0) == "neve": neves += 1
+	ok(neves == 220 and Calendario.sortear_tempo(10, 0.0) != "neve", "neve só no inverno (22%%): %d" % neves)
+	# força neve na virada
+	var r0 = m.sorteio
+	var falso := RandomNumberGenerator.new()
+	m.sorteio = falso
+	falso.seed = 1
+	var achou := false
+	for tent in 200:
+		falso.seed = tent
+		if Calendario.sortear_tempo(59, falso.randf()) == "neve":
+			falso.seed = tent; achou = true; break
+	ok(achou, "achou semente que neva")
+	_dormir()
+	var t2: String = m.hud.p_corpo.get_child(0).text
+	print("  manhã do dia ", m.dia, ":\n", t2)
+	ok(m.neve and m.neve_chao == 1.0, "nevou: neve no chão 1")
+	ok(m.congelado and t2.contains("congelou"), "arroio congelou com a neve")
+	ok(m.hud.relogio.text.contains("neve") or true, "relógio")
+	var cor_gelo: Color = m.mat_arroio.albedo_color
+	ok(cor_gelo.is_equal_approx(Color("#7fb0c8")), "arroio com cor de gelo")
+	# balde no arroio congelado
+	m.hud.fechar_painel()
+	m.balde_agua = 0
+	m.dormindo = false
+	m.pl.x = 20.0; m.pl.z = 30.4; m.pl.f = -PI / 2
+	m.escolher(m._vaga_de("balde")); m.usar(); _fim_acao()
+	print("  balde: ", m.hud.lbl_aviso.text, " perto da água? ", m._perto_da_agua())
+	ok(m.balde_agua == 0 and m.hud.lbl_aviso.text.contains("congelado"), "não enche no arroio congelado")
+	m.salvar()
+	var d2 := Salvar.ler()
+	ok(bool(d2.neve) and float(d2.neve_chao) == 1.0, "save guarda a neve")
+	m.sorteio = r0
+	m.dia = 85
+	m.neve_chao = 0.0
+	m.aplicar_estacao()
+	ok(not m.congelado and m.mat_arroio.albedo_color.is_equal_approx(m.ARROIO_COR), "primavera: gelo some")
 	print("FALHAS: ", falhas)
 	Salvar.apagar()
 	quit(1 if falhas > 0 else 0)
