@@ -73,7 +73,7 @@ func iniciar(j: Node) -> void:
 	topo.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	var vb := VBoxContainer.new(); vb.add_theme_constant_override("separation", -6); topo.add_child(vb)
 	vb.add_child(_lbl("Pampa Days", 20, true))
-	relogio = _lbl("Verão, dia 1 · 08:00", 14)
+	relogio = _lbl("Seg, Verão, dia 1 · 08:00", 14)
 	vb.add_child(relogio)
 	lbl_pilas = _lbl("200 pilas", 15, true)
 	lbl_pilas.add_theme_color_override("font_color", OURO)
@@ -112,6 +112,7 @@ func iniciar(j: Node) -> void:
 	bts.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	raiz.add_child(bts)
 	_botao(bts, "Jogo", "Salvar ou começar de novo", func(): abrir_menu_jogo())
+	_botao(bts, "Calendário", "Calendário e estações (C)", func(): abrir_calendario())
 	_botao(bts, "+3h", "Avançar 3 horas (H)", func(): jogo.avancar_hora())
 	_botao(bts, "Mapa", "Mapa (M)", func(): alternar_mapa())
 	_botao(bts, "−", "Afastar (-)", func(): jogo.set_zoom(jogo.zoom_u / 1.2))
@@ -119,7 +120,7 @@ func iniciar(j: Node) -> void:
 	# dica de teclas
 	dica = _placa(coluna)
 	dica.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	var dl := _lbl("Andar: WASD · Correr: Shift · Usar: F\nItem: 1 a 0 ou Q · Ver área: E · Mapa: M · Hora: H", 13)
+	var dl := _lbl("Andar: WASD · Correr: Shift · Usar: F\nItem: 1 a 0 ou Q · Ver área: E · Mapa: M · Calendário: C · Hora: H", 13)
 	dica.add_child(dl)
 	dica.visible = not toque
 	# ficha da área
@@ -233,8 +234,8 @@ func atualizar(zona: Array) -> void:
 	var cm: float = jogo.clock_m
 	var hh := int(floor(cm / 60)) % 24
 	var mm := int(floor(fmod(cm, 60) / 10)) * 10
-	var dia_est := (int(jogo.dia) - 1) % Itens.DIAS_ESTACAO + 1
-	relogio.text = "%s, dia %d · %02d:%02d%s" % [jogo.estacao(), dia_est, hh, mm, " · chuva" if jogo.chuva else ""]
+	var d: int = jogo.dia
+	relogio.text = "%s, %s · %02d:%02d%s" % [Calendario.semana_curta(d), Calendario.titulo(d), hh, mm, " · chuva" if jogo.chuva else (" · geada" if jogo.geada_agora > 0.05 else "")]
 	relogio.add_theme_color_override("font_color", Color("#ffb08a") if cm >= 24 * 60 else CREME)
 	lbl_pilas.text = "%d pilas" % jogo.pilas
 	var e: float = clampf(jogo.energia / jogo.ENERGIA_MAX, 0, 1)
@@ -492,6 +493,24 @@ func _modelo_icone(n: Node3D, id: String) -> void:
 		o.rotation.y = -.5
 		n.add_child(o)
 		return
+	if id.begins_with("obra_"):
+		# construção do jeito que vai ficar (o campo do sul usa a ponte de enfeite)
+		var oid := id.substr(5)
+		var glb := "res://assets/modelos/sitio/ponte.glb"
+		if oid != "campo":
+			var nv: int = mini(jogo.obras.nivel(oid) + 1, Itens.AMPLIACOES[oid].size() + 1)
+			glb = "res://assets/modelos/sitio/%s_n%d.glb" % [oid, nv]
+		var ob := (load(glb) as PackedScene).instantiate() as Node3D
+		ob.rotation.y = -.5
+		n.add_child(ob)
+		return
+	if id == "pilas":
+		var mi := MeshInstance3D.new()
+		var cm := CylinderMesh.new(); cm.top_radius = .5; cm.bottom_radius = .5; cm.height = .12
+		var mt := StandardMaterial3D.new(); mt.albedo_color = Color("#e2b23c"); mt.metallic = .6; mt.roughness = .4
+		mi.mesh = cm; mi.material_override = mt; mi.rotation.x = 1.1
+		n.add_child(mi)
+		return
 	var tipo: String = Itens.ITENS[id].tipo
 	match tipo:
 		"ferramenta":
@@ -597,6 +616,12 @@ func _fruto(n: Node3D, id: String) -> void:
 			c.position.y = .1
 			n.add_child(c)
 			jogo.roca.montar_cultura(c, "cenoura", 2)
+		"trigo":
+			var c := Node3D.new()
+			c.rotation = Vector3(0, 0, -.5)
+			c.scale = Vector3.ONE * 1.2
+			n.add_child(c)
+			jogo.roca.montar_cultura(c, "trigo", 2)
 		"milho", "abobora":
 			var mi := MeshInstance3D.new()
 			mi.mesh = load("res://assets/malhas/malha_%s.res" % ("corn" if id == "milho" else "pumpkin"))
@@ -646,7 +671,7 @@ func abrir_loja(aba: String = "sementes") -> void:
 	_limpar_painel("Caixa de remessa")
 	var abas := HBoxContainer.new(); abas.add_theme_constant_override("separation", 8)
 	p_corpo.add_child(abas)
-	for x in [["sementes", "Sementes"], ["materiais", "Materiais"], ["bichos", "Bichos"]]:
+	for x in [["sementes", "Sementes"], ["materiais", "Materiais"], ["bichos", "Bichos"], ["obras", "Obras"]]:
 		var bt := _botao(abas, x[1], x[1], func(): abrir_loja(x[0]))
 		if x[0] == aba:
 			var st: StyleBoxFlat = (bt.get_theme_stylebox("normal") as StyleBoxFlat).duplicate()
@@ -668,7 +693,9 @@ func abrir_loja(aba: String = "sementes") -> void:
 		"sementes":
 			for id in Itens.SEMENTES_LOJA:
 				var it: Dictionary = Itens.ITENS[id]
-				_linha_item(id, it.nome, "%s · %d pilas" % [it.dica, it.preco], "Comprar", func(_l: Label):
+				var fora: String = Calendario.erro_plantar(it.cultura, jogo.dia)
+				var sub_s := "%s · %d pilas%s" % [it.dica, it.preco, "\nFora de época: não pega %s." % Calendario.com("no", jogo.estacao()) if fora != "" else ""]
+				_linha_item(id, it.nome, sub_s, "Comprar", func(_l: Label):
 					var erro: String = jogo.comprar(id)
 					aviso_l.text = erro if erro != "" else "Comprou 1 saco de %s." % it.nome.to_lower()
 					atualizar_info.call())
@@ -680,7 +707,7 @@ func abrir_loja(aba: String = "sementes") -> void:
 				var bi: Dictionary = Itens.BICHOS[tipo]
 				var sub := func() -> String:
 					var e: String = jogo.bichos.pode_comprar(tipo)
-					var t2 := "%d pilas · dá %s · tem %d de %d" % [bi.preco, Itens.nome(bi.produto).to_lower(), jogo.bichos.quantos(tipo), bi.vagas]
+					var t2 := "%d pilas · dá %s · tem %d de %d" % [bi.preco, Itens.nome(bi.produto).to_lower(), jogo.bichos.quantos(tipo), jogo.bichos.vagas(tipo)]
 					return t2 + ("\n" + e if e != "" and not e.begins_with("Faltam") else "")
 				var bt := _linha_item("bicho_" + tipo, bi.nome, sub.call(), "Comprar", func(l: Label):
 					var r: String = jogo.bichos.comprar(tipo)
@@ -689,6 +716,30 @@ func abrir_loja(aba: String = "sementes") -> void:
 					atualizar_info.call())
 				bt.disabled = jogo.bichos.pode_comprar(tipo).begins_with("Conserte")
 			_linha_lote("trato", aviso_l, atualizar_info)
+		"obras":
+			# reformas: o pedido é feito na própria construção (F), aqui só a lista
+			for id in Itens.OBRAS_LOJA:
+				var p: Dictionary = jogo.obras.proxima(id)
+				var nome_o: String = Itens.NOMES_OBRA[id]
+				if p.is_empty():
+					_linha_item("obra_" + id, nome_o, "Pronto: já está do tamanho máximo.", "", Callable())
+					continue
+				var bl: String = jogo.obras.bloqueio(id)
+				var sub_o := "%s · %d pilas, %s\n%s" % [p.ganho, int(p.pilas), Itens.lista(p.custo),
+					("Conserte o %s primeiro." % nome_o.to_lower()) if bl != "" else "Vá até %s e aperte F." % ("a casa" if id == "casa" else "o " + nome_o.to_lower())]
+				_linha_item("obra_" + id, p.nome, sub_o, "", Callable())
+			# o campo do vizinho, ao sul: compra aqui mesmo
+			var cs: Dictionary = Itens.CAMPO_SUL
+			var bc: String = jogo.obras.bloqueio_campo()
+			var sub_c: String = ("Já é seu." if jogo.obras.campo_sul else "%s · %d pilas%s" % [cs.texto, int(cs.pilas), ("\n" + bc) if bc != "" else ""])
+			var btc := _linha_item("obra_campo", cs.nome, sub_c, "" if jogo.obras.campo_sul else "Comprar", func(l: Label):
+				var r: String = jogo.comprar_campo()
+				aviso_l.text = r
+				if jogo.obras.campo_sul:
+					l.text = "Já é seu."
+				atualizar_info.call())
+			if btc:
+				btc.disabled = bc != ""
 	p_corpo.add_child(aviso_l)
 	var hb2 := HBoxContainer.new(); hb2.alignment = BoxContainer.ALIGNMENT_END
 	p_corpo.add_child(hb2)
@@ -777,6 +828,117 @@ func abrir_conserto(cid: String) -> void:
 	_botao(hb2, "Fechar", "Fechar (Esc)", func(): fechar_painel())
 	_centralizar()
 
+# ---------------------------------------------------------------- reformar e ampliar
+func abrir_obra(id: String) -> void:
+	var p: Dictionary = jogo.obras.proxima(id)
+	_limpar_painel(p.nome)
+	_texto(p.texto, 15)
+	var g := _texto(p.ganho, 14)
+	g.add_theme_color_override("font_color", OURO)
+	var falta: String = jogo.obras.falta(p.custo, int(p.pilas))
+	_linha_item("pilas", "Pilas: %d de %d" % [mini(jogo.pilas, int(p.pilas)), int(p.pilas)], "", "", Callable())
+	for mid in p.custo:
+		var tem: int = jogo.contar(mid)
+		var precisa: int = p.custo[mid]
+		var onde: String = {"tabua": "Serre lenha na bancada do pai ou compre na caixa de remessa.",
+			"prego": "Compre na caixa de remessa.", "corda": "Compre na caixa de remessa.",
+			"pedra": "Quebre as pedras da lavoura com a picareta."}.get(mid, "")
+		_linha_item(mid, "%s: %d de %d" % [Itens.nome(mid), mini(tem, precisa), precisa], ("Pronto. " if tem >= precisa else "") + onde, "", Callable())
+	var hb2 := HBoxContainer.new(); hb2.add_theme_constant_override("separation", 10); hb2.alignment = BoxContainer.ALIGNMENT_END
+	p_corpo.add_child(hb2)
+	if falta == "":
+		_botao(hb2, "Fazer a obra", "Gasta as pilas e o material e faz a obra", func():
+			fechar_painel()
+			jogo.fazer_obra(id))
+	else:
+		var l := _texto(falta + ".", 14)
+		l.add_theme_color_override("font_color", Color("#ffb08a"))
+		p_corpo.move_child(l, hb2.get_index())
+	_botao(hb2, "Fechar", "Fechar (Esc)", func(): fechar_painel())
+	_centralizar()
+
+# ---------------------------------------------------------------- calendário
+func abrir_calendario() -> void:
+	var d: int = jogo.dia
+	var est := Calendario.estacao_idx(d)
+	_limpar_painel("Calendário · Ano %d" % Calendario.ano(d))
+	# as quatro estações, a de agora em destaque
+	var hb_est := HBoxContainer.new(); hb_est.add_theme_constant_override("separation", 6)
+	p_corpo.add_child(hb_est)
+	for i in 4:
+		var pl := PanelContainer.new()
+		var st := _estilo(4)
+		st.bg_color = Color("#" + Calendario.CAMPO[i][1]).darkened(.35) if i == est else Color("#3a2416")
+		st.border_color = OURO if i == est else BORDA
+		st.set_border_width_all(3 if i == est else 2)
+		pl.add_theme_stylebox_override("panel", st)
+		pl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var l := _lbl(Calendario.ESTACOES[i], 15, i == est)
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		if i != est:
+			l.modulate.a = .6
+		pl.add_child(l)
+		hb_est.add_child(pl)
+	# grade do mês: 4 semanas de segunda a domingo (o dia 1 é sempre segunda)
+	var grade := GridContainer.new()
+	grade.columns = 7
+	grade.add_theme_constant_override("h_separation", 4)
+	grade.add_theme_constant_override("v_separation", 4)
+	p_corpo.add_child(grade)
+	for nome in Calendario.SEMANA_CURTA:
+		var l := _lbl(nome, 13, true)
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		l.add_theme_color_override("font_color", OURO)
+		grade.add_child(l)
+	var hoje := Calendario.dia_estacao(d)
+	for i in range(1, Calendario.DIAS_ESTACAO + 1):
+		var c := PanelContainer.new()
+		var st := StyleBoxFlat.new()
+		st.set_corner_radius_all(6)
+		st.bg_color = LUZ_MADEIRA if i == hoje else (Color("#2e1c10") if i < hoje else Color("#3a2416"))
+		st.border_color = OURO if i == hoje else BORDA
+		st.set_border_width_all(3 if i == hoje else 1)
+		c.add_theme_stylebox_override("panel", st)
+		c.custom_minimum_size = Vector2(58, 40)
+		var l := _lbl(str(i), 16, i == hoje)
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		if i < hoje:
+			l.modulate.a = .4
+		c.add_child(l)
+		grade.add_child(c)
+	# o que a estação muda
+	var np := Calendario.nascer_por(d)
+	var plantar: Array = []
+	for cult in Itens.CULTURAS:
+		if Calendario.cultura_serve(cult, est):
+			plantar.append(Itens.CULTURAS[cult].nome.to_lower())
+	var restam := Calendario.dias_restantes(d)
+	var prox := (est + 1) % 4
+	var morrem: Array = []
+	for cult in Itens.CULTURAS:
+		if Calendario.cultura_serve(cult, est) and not Calendario.cultura_serve(cult, prox):
+			morrem.append(Itens.CULTURAS[cult].nome.to_lower())
+	var t := "Hoje: %s, dia %d de %d. O sol nasce às %s e se põe às %s." % [
+		Calendario.semana(d).to_lower(), hoje, Calendario.DIAS_ESTACAO, _hm(np.x), _hm(np.y)]
+	var cg := Calendario.chance_geada(d, false)
+	t += "\nDá para plantar: %s. Chance de chuva: %d%%%s." % [Itens.juntar(plantar), int(Calendario.CHUVA[est] * 100),
+		(", de geada de manhã: %d%%" % int(cg * 100)) if cg > 0 else ""]
+	if Calendario.GEADA[est] > 0:
+		t += "\nGeada vem nas manhãs limpas, mais depois de chuva, e some com o sol. Geada forte queima milho e abóbora e gela o açude."
+	t += "\n%s." % (("Amanhã chega " + Calendario.com("o", Calendario.proxima(d))) if restam == 1 else "Faltam %d dias %s" % [restam, Calendario.com("para o", Calendario.proxima(d))])
+	if not morrem.is_empty():
+		t += " Na virada murcha: %s." % Itens.juntar(morrem)
+	_texto(t, 15)
+	var hb := HBoxContainer.new(); hb.alignment = BoxContainer.ALIGNMENT_END
+	p_corpo.add_child(hb)
+	_botao(hb, "Fechar", "Fechar (Esc)", func(): fechar_painel())
+	_centralizar()
+
+func _hm(h: float) -> String:
+	var m := int(round(h * 60.0 / 5.0)) * 5
+	return "%dh%02d" % [m / 60, m % 60]
+
 # ---------------------------------------------------------------- jogo salvo
 func abrir_menu_jogo() -> void:
 	_limpar_painel("Jogo")
@@ -797,6 +959,17 @@ func abrir_menu_jogo() -> void:
 		perguntar("Começar de novo?", "O jogo salvo é apagado e o Juca volta ao primeiro dia, com o sítio abandonado. Não dá para desfazer.",
 			[["Apagar e começar", func(): jogo.comecar_de_novo()], ["Cancelar", func(): pass]]))
 	_botao(hb, "Fechar", "Fechar (Esc)", func(): fechar_painel())
+	# gráficos: alto ou leve
+	if jogo.graficos:
+		var gl := _texto("Gráficos: %s. O modo leve tira o serrilhado mais caro, desenha a cena um pouco menor e simplifica a sombra: use se o jogo travar." % jogo.graficos.modo)
+		p_corpo.move_child(gl, 1)
+		var hg := HBoxContainer.new(); hg.add_theme_constant_override("separation", 10); hg.alignment = BoxContainer.ALIGNMENT_END
+		p_corpo.add_child(hg)
+		p_corpo.move_child(hg, 2)
+		for m in [["alto", "Gráficos altos"], ["leve", "Gráficos leves"]]:
+			_botao(hg, m[1], "Trocar a qualidade dos gráficos", func():
+				jogo.graficos.escolher(m[0])
+				gl.text = "Gráficos: %s. O modo leve tira o serrilhado mais caro, desenha a cena um pouco menor e simplifica a sombra: use se o jogo travar." % m[0])
 	_centralizar()
 
 # ---------------------------------------------------------------- dormir
@@ -810,8 +983,8 @@ func escurecer(depois: Callable) -> void:
 	tw.tween_callback(depois)
 
 func resumo_manha(linhas: Array, fim: Callable) -> void:
-	var dia_est := (int(jogo.dia) - 1) % Itens.DIAS_ESTACAO + 1
-	perguntar("%s, dia %d" % [jogo.estacao(), dia_est], "\n".join(linhas), [["Bom dia!", func():
+	var d: int = jogo.dia
+	perguntar("%s, %s" % [Calendario.semana(d), Calendario.titulo(d)], "\n".join(linhas), [["Bom dia!", func():
 		var tw := create_tween()
 		tw.tween_property(cortina, "modulate:a", 0.0, .7)
 		tw.tween_callback(func():

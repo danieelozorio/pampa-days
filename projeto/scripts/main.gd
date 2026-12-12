@@ -45,6 +45,7 @@ var pl := {"x": 33.0, "z": 9.2, "f": -PI / 2, "mv": false}
 var jogador: Node3D
 var anim_jogador: AnimationPlayer
 var correndo := false
+var mov := JucaMov.new()   # embalo, freada, virada e ritmo das pernas (juca_mov.gd)
 
 # NPCs, animais e bichos soltos
 var npcs: Array = []
@@ -67,6 +68,7 @@ var quadrado_sel := Vector2i(-1, -1)
 const ROCA := preload("res://scripts/roca.gd")
 const LIMPEZA := preload("res://scripts/limpeza.gd")
 const OBRAS := preload("res://scripts/obras.gd")
+const GRAFICOS := preload("res://scripts/graficos.gd")
 const BICHOS := preload("res://scripts/bichos.gd")
 const PORTA_CASA := Vector2(26.5, 10.3)
 const POCO := Vector2(32.25, 9.75)
@@ -76,6 +78,7 @@ const VAGAS := 10
 var roca: Node3D
 var limpeza: Node3D   # tocos e pedras da lavoura (limpeza.gd)
 var obras: Node3D     # bancada do pai, ponte e consertos (obras.gd)
+var graficos: Node    # qualidade dos gráficos: alto ou leve (graficos.gd)
 var bichos: Node3D    # galinhas, porcos, vacas e ovelhas (bichos.gd)
 var niveis := {"machado": 1, "picareta": 1}
 ## Lenha, pedra, tábua, prego e corda não ocupam a barra: ficam no "paiol"
@@ -87,9 +90,14 @@ var sel := 0
 var balde_agua := Itens.BALDE_MAX
 var caixa := {}              # item -> quantidade (paga na manhã seguinte)
 var chuva := false
+var choveu_ontem := false
+var geada := 0.0           # força da geada desta manhã (0 = sem geada); derrete com o sol
+var geada_agora := 0.0     # quanto dela ainda está no chão nesta hora
+var acude_gelado := false  # geada forte: lâmina de gelo no açude de manhã
 var dormindo := false
 # energia do Juca: cada trabalho gasta (Itens.ENERGIA), dormir recupera, comer a colheita repõe um pouco
-const ENERGIA_MAX := 100.0
+## Sobe com a reforma da casa (Itens.AMPLIACOES: 120 e 140).
+var ENERGIA_MAX := 100.0
 const HORA_ACORDA := 6.0 * 60.0
 const HORA_ACORDA_DESMAIO := 9.0 * 60.0
 var energia := ENERGIA_MAX
@@ -104,7 +112,8 @@ var chuva_fx: CPUParticles3D
 var mats_janela: Array = []
 var lampioes: Array = []
 var luz_casa: OmniLight3D
-var mat_arroio: StandardMaterial3D
+var mat_arroio: ShaderMaterial   # agua.gdshader: anima sozinho; "gelo" congela
+var mat_acude: ShaderMaterial    # açude do campo do sul: mesma água, quase parada; congela junto
 var predios: Array = []   # {x,z,w,d,h,mats:[]}
 var ceu: ProceduralSkyMaterial
 
@@ -151,6 +160,10 @@ func _ready() -> void:
 	bichos.name = "Bichos"
 	add_child(bichos)
 	bichos.iniciar(self)
+	graficos = GRAFICOS.new()
+	graficos.name = "Graficos"
+	add_child(graficos)
+	graficos.iniciar(self)
 	sorteio.randomize()
 	mochila.resize(VAGAS)
 	var salvo := Salvar.ler()
@@ -159,6 +172,7 @@ func _ready() -> void:
 			guardar(it[0], it[1])
 	else:
 		Salvar.aplicar(self, salvo)
+	aplicar_estacao()
 	_criar_chuva()
 	chuva_fx.emitting = chuva
 	# na versão web, ?hora=18.5 no endereço começa o dia nessa hora (bom para testar a luz)
@@ -185,8 +199,7 @@ func salvar() -> bool:
 	return ok
 
 func _quando() -> String:
-	var dia_est := (dia - 1) % Itens.DIAS_ESTACAO + 1
-	return "%s, dia %d, %02d:%02d" % [estacao(), dia_est, int(clock_m / 60.0) % 24, int(fmod(clock_m, 60.0))]
+	return "%s, %02d:%02d" % [Calendario.titulo(dia), int(clock_m / 60.0) % 24, int(fmod(clock_m, 60.0))]
 
 ## No navegador: salva quando a aba some ou a página fecha (o localStorage grava na hora).
 func _ligar_salvar_web() -> void:
@@ -244,7 +257,7 @@ func _oferecer_comer(id: String) -> void:
 func _registrar_teclas() -> void:
 	var mapa_teclas := {
 		"cima": [KEY_W, KEY_UP], "baixo": [KEY_S, KEY_DOWN], "esquerda": [KEY_A, KEY_LEFT], "direita": [KEY_D, KEY_RIGHT],
-		"correr": [KEY_SHIFT], "ver_area": [KEY_E, KEY_SPACE, KEY_ENTER], "mapa": [KEY_M], "hora": [KEY_H],
+		"correr": [KEY_SHIFT], "ver_area": [KEY_E, KEY_SPACE, KEY_ENTER], "mapa": [KEY_M], "hora": [KEY_H], "calendario": [KEY_C],
 		"fechar": [KEY_ESCAPE], "usar": [KEY_F], "proximo": [KEY_Q, KEY_TAB], "aproximar": [KEY_EQUAL, KEY_PLUS, KEY_KP_ADD], "afastar": [KEY_MINUS, KEY_KP_SUBTRACT]}
 	for acao in mapa_teclas:
 		if not InputMap.has_action(acao):
@@ -276,6 +289,8 @@ func _unhandled_input(ev: InputEvent) -> void:
 		hud.alternar_ficha()
 	elif ev.is_action_pressed("mapa"):
 		hud.alternar_mapa()
+	elif ev.is_action_pressed("calendario"):
+		hud.abrir_calendario()
 	elif ev.is_action_pressed("hora"):
 		avancar_hora()
 	elif ev.is_action_pressed("usar"):
@@ -338,6 +353,12 @@ func _preparar_cenario() -> void:
 		if r:
 			roupas.append(r)
 	mat_arroio = (mundo.find_child("Arroio", true, false) as GeometryInstance3D).material_override
+	var acude := mundo.find_child("Acude", true, false) as GeometryInstance3D
+	if acude:
+		mat_acude = acude.material_override as ShaderMaterial
+	_preparar_barranco()
+	_pedras_no_arroio()
+	_dividir_instancias()
 	# ponte: as tábuas novas só aparecem depois do conserto
 	var conserto := mundo.find_child("Conserto", true, false)
 	if conserto:
@@ -386,6 +407,202 @@ func _preparar_cenario() -> void:
 
 ## Materiais próprios de um prédio (.glb com meta "predio"), para ficar transparente
 ## quando o Juca passa atrás. Usado também quando um prédio consertado troca de modelo.
+# ---------------------------------------------------------------- barranco do arroio
+## O leito do arroio fica abaixo do chão: o shader do terreno afunda o chão onde a
+## máscara marca o barranco. Aqui: mais vértices no chão, o chão de fora vira uma
+## moldura (senão cobriria o leito), e tudo o que está no barranco desce junto.
+const FUNDO_ARROIO := 0.75
+const RELEVO_CAMPO := 0.14
+var _mascara: Image
+var _ruido: Image
+var _mapa_tam := Vector2(56, 76)
+
+## Lê uma imagem com filtro linear (uv de 0 a 1), presa na borda ou repetindo.
+static func _amostra(img: Image, u: float, v: float, repete: bool) -> Color:
+	var w := img.get_width()
+	var h := img.get_height()
+	var px := u * w - .5
+	var pz := v * h - .5
+	if not repete:
+		px = clampf(px, 0, w - 1.001); pz = clampf(pz, 0, h - 1.001)
+	var x0 := int(floor(px)); var z0 := int(floor(pz))
+	var fx := px - x0; var fz := pz - z0
+	var x1 := x0 + 1; var z1 := z0 + 1
+	if repete:
+		x0 = posmod(x0, w); x1 = posmod(x1, w); z0 = posmod(z0, h); z1 = posmod(z1, h)
+	return img.get_pixel(x0, z0).lerp(img.get_pixel(x1, z0), fx).lerp(img.get_pixel(x0, z1).lerp(img.get_pixel(x1, z1), fx), fz)
+
+## Mesma conta do terreno.gdshader (afundar): leito do arroio e ondulação do campo.
+func altura_chao(x: float, z: float) -> float:
+	if _mascara == null:
+		return 0.0
+	var m := _amostra(_mascara, x / _mapa_tam.x, z / _mapa_tam.y, false)
+	var borda := smoothstep(0.0, 1.2, x) * smoothstep(_mapa_tam.x, _mapa_tam.x - 1.2, x) \
+		* smoothstep(0.0, 1.2, z) * smoothstep(_mapa_tam.y, _mapa_tam.y - 1.2, z)
+	var leito := -FUNDO_ARROIO * smoothstep(0.15, 0.8, m.a)
+	var livre := (1.0 - smoothstep(0.15, 0.45, m.r)) * (1.0 - smoothstep(0.1, 0.3, m.g)) \
+		* (1.0 - smoothstep(0.1, 0.35, m.b)) * (1.0 - smoothstep(0.0, 0.2, m.a))
+	var onda := 0.0
+	if _ruido and livre > 0.0:
+		onda = (_amostra(_ruido, x / 46.0, z / 46.0, true).r - .5) + (_amostra(_ruido, x / 11.0, z / 11.0, true).g - .5) * .5
+	return (leito + RELEVO_CAMPO * onda * livre) * borda
+
+## Capim, flores e árvores vêm num MultiMesh por peça, do tamanho do mapa: a câmera
+## desenhava todas as cópias mesmo fora da tela. Divididos em pedaços de 8 m, só
+## os pedaços visíveis vão para a placa de vídeo (e para a sombra).
+const PEDACO := 14.0
+func _dividir_instancias() -> void:
+	for grupo in ["Vegetacao", "Arvores", "Horta", "Cercas"]:
+		var g := mundo.find_child(grupo, false, false)
+		if g == null:
+			continue
+		for n in g.get_children():
+			if n is InstanciasFixas:
+				(n as InstanciasFixas).dividir(PEDACO, grupo != "Cercas")
+
+func _preparar_barranco() -> void:
+	var chao := mundo.find_child("Chao", true, false) as MeshInstance3D
+	if chao == null or not (chao.material_override is ShaderMaterial):
+		return
+	var mat := chao.material_override as ShaderMaterial
+	var tex := mat.get_shader_parameter("mascara") as Texture2D
+	if tex == null:
+		return
+	_mascara = tex.get_image()
+	if _mascara.is_compressed():
+		_mascara.decompress()
+	# tamanho do sítio vem do mapa.json (cresceu para o sul com o campo do vizinho)
+	_mapa_tam = Vector2(MW, MH)
+	mat.set_shader_parameter("tamanho", _mapa_tam)
+	var tr := mat.get_shader_parameter("ruido") as Texture2D
+	if tr:
+		_ruido = tr.get_image()
+		if _ruido.is_compressed():
+			_ruido.decompress()
+	mat.set_shader_parameter("fundo_arroio", FUNDO_ARROIO)
+	mat.set_shader_parameter("relevo_campo", RELEVO_CAMPO)
+	# chão com um vértice a cada 25 cm, para o barranco ter forma
+	var pm := chao.mesh as PlaneMesh
+	if pm:
+		pm.subdivide_width = int(pm.size.x * 4) - 1
+		pm.subdivide_depth = int(pm.size.y * 4) - 1
+		chao.custom_aabb = AABB(Vector3(-pm.size.x / 2, -FUNDO_ARROIO - .2, -pm.size.y / 2), Vector3(pm.size.x, FUNDO_ARROIO + .4, pm.size.y))
+	# o chão de fora vira uma moldura em volta do sítio (não passa mais por baixo do leito)
+	var fora := mundo.find_child("ChaoFora", true, false) as MeshInstance3D
+	if fora and fora.mesh is PlaneMesh:
+		var t := (fora.mesh as PlaneMesh).size / 2.0
+		var c := Vector2(chao.global_position.x - fora.global_position.x, chao.global_position.z - fora.global_position.z)
+		var r0 := c - _mapa_tam / 2.0
+		var r1 := c + _mapa_tam / 2.0
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		st.set_normal(Vector3.UP)
+		for q in [[-t.x, -t.y, t.x, r0.y], [-t.x, r1.y, t.x, t.y], [-t.x, r0.y, r0.x, r1.y], [r1.x, r0.y, t.x, r1.y]]:
+			var a := Vector3(q[0], 0, q[1]); var b := Vector3(q[2], 0, q[1])
+			var cc := Vector3(q[2], 0, q[3]); var d := Vector3(q[0], 0, q[3])
+			for v in [a, b, cc, a, cc, d]:
+				st.set_uv(Vector2((v.x + t.x) / (2 * t.x), (v.z + t.y) / (2 * t.y)))
+				st.add_vertex(v)
+		fora.mesh = st.commit()
+	# o que está no chão acompanha o relevo (pedras, capim, flores, árvores...)
+	for n in mundo.find_children("*", "MultiMeshInstance3D", true, false):
+		if not ("dados" in n) or (n.dados as PackedFloat32Array).is_empty():
+			continue
+		var d: PackedFloat32Array = n.dados
+		var passo := 16 if n.usa_cor else 12
+		var mudou := false
+		var gt: Transform3D = (n as Node3D).global_transform
+		for i in range(0, d.size() - 11, passo):
+			var p := gt * Vector3(d[i + 3], d[i + 7], d[i + 11])
+			var y := altura_chao(p.x, p.z)
+			if absf(y) > 0.005:
+				d[i + 7] += y
+				mudou = true
+		if mudou:
+			n.dados = d
+
+## A água contorna o que está dentro ou na beira do arroio: acha as pedras e os
+## pilares da ponte e passa para o shader (agua.gdshader) em coordenadas da malha
+## do arroio: u de margem a margem (0 a 1) e v ao longo da correnteza.
+const ARROIO_LARG := 2.4
+const ARROIO_MAX_PEDRAS := 40
+## Pedras no meio do arroio: [x, u (0 margem norte, 1 margem sul), escala]. Longe da ponte (x 26,5).
+const PEDRAS_NA_AGUA := [[7.5, .38, 1.05], [14.2, .64, 1.25], [20.6, .45, .9], [33.8, .6, 1.15], [40.5, .36, 1.0], [47.3, .55, 1.3]]
+func _pedras_no_arroio() -> void:
+	var rio: Array = mapa.river
+	# comprimento acumulado do eixo do arroio (a malha tem v proporcional a ele)
+	var acum: Array = [0.0]
+	for i in range(1, rio.size()):
+		acum.append(acum[i - 1] + Vector2(rio[i][0] - rio[i - 1][0], rio[i][1] - rio[i - 1][1]).length())
+	var v_por_m := 15.0431 / float(acum[-1])
+	var achadas: Array = []   # [u, v, raio em metros]
+	var ponto_uv := func(x: float, z: float) -> Vector2:
+		var melhor := Vector3(1e9, 0, 0)   # dist, u, v
+		for i in range(rio.size() - 1):
+			var a := Vector2(rio[i][0], rio[i][1])
+			var b := Vector2(rio[i + 1][0], rio[i + 1][1])
+			var ab := b - a
+			var t := clampf((Vector2(x, z) - a).dot(ab) / ab.length_squared(), 0, 1)
+			var c := a + ab * t
+			var d := Vector2(x, z).distance_to(c)
+			if d < melhor.x:
+				# lado: a malha tem u = 0 do lado norte (z menor)
+				var lado := signf(ab.x * (z - c.y) - ab.y * (x - c.x))
+				melhor = Vector3(d, .5 + lado * d / ARROIO_LARG, (float(acum[i]) + ab.length() * t) * v_por_m)
+		return Vector2(melhor.y, melhor.z)
+	for grupo in ["Arroio", "Vegetacao", "Natureza"]:
+		for g in mundo.find_children(grupo, "Node3D", false, false):
+			for n in g.get_children():
+				# InstanciasFixas: lê as cópias de "dados" (o MultiMesh do headless não guarda o buffer)
+				if not (n is MultiMeshInstance3D) or not ("dados" in n) or n.malha == null:
+					continue
+				var nome := String(n.name).to_lower()
+				if not (nome.contains("pebble") or nome.contains("pedra") or nome.contains("rock")):
+					continue
+				var d: PackedFloat32Array = n.dados
+				var passo := 16 if n.usa_cor else 12
+				var tam: Vector3 = (n.malha as Mesh).get_aabb().size
+				for i in range(0, d.size() - 11, passo):
+					var p: Vector3 = (n as Node3D).global_transform * Vector3(d[i + 3], d[i + 7], d[i + 11])
+					if p.z < 28.0 or p.z > 35.0:
+						continue
+					var uv: Vector2 = ponto_uv.call(p.x, p.z)
+					if uv.x < -0.15 or uv.x > 1.15:
+						continue
+					var esc := Vector3(d[i], d[i + 4], d[i + 8]).length()
+					achadas.append([uv.x, uv.y, clampf(maxf(tam.x, tam.z) * esc * .5, .08, .6)])
+	# algumas pedras dentro da água, para a correnteza ter onde bater
+	var modelo_pedra := mundo.find_child("Pedra2", true, false) as MultiMeshInstance3D
+	for pd in PEDRAS_NA_AGUA:
+		var i0 := clampi(int(pd[0] + 2.0), 0, rio.size() - 1)
+		var cx := float(pd[0])
+		var cz: float = float(rio[i0][1]) + (float(pd[1]) - .5) * ARROIO_LARG
+		var mi := MeshInstance3D.new()
+		mi.name = "PedraNoArroio"
+		mi.mesh = load("res://assets/malhas/malha_natureza_pedra2.res")
+		if modelo_pedra:
+			mi.material_override = modelo_pedra.material_override
+		mi.position = Vector3(cx, altura_chao(cx, cz) + .05, cz)
+		mi.rotation.y = float(pd[0]) * 1.7
+		mi.scale = Vector3.ONE * float(pd[2])
+		mundo.add_child(mi)
+		var uvp: Vector2 = ponto_uv.call(cx, cz)
+		var tam_p: Vector3 = mi.mesh.get_aabb().size
+		achadas.append([uvp.x, uvp.y, clampf(maxf(tam_p.x, tam_p.z) * float(pd[2]) * .45, .1, .6)])
+	# pilares da ponte, nas duas beiras
+	for br in mapa.get("bridges", []):
+		for dx in [-.7, .7]:
+			for lado in [.08, .92]:
+				var uv0: Vector2 = ponto_uv.call(float(br.x) + dx, float(br.z))
+				achadas.append([lado, uv0.y, .12])
+	# as mais dentro da água primeiro
+	achadas.sort_custom(func(a, b): return absf(a[0] - .5) < absf(b[0] - .5))
+	var lista := PackedVector4Array()
+	for k in mini(achadas.size(), ARROIO_MAX_PEDRAS):
+		lista.append(Vector4(achadas[k][0], achadas[k][1], achadas[k][2], 0))
+	mat_arroio.set_shader_parameter("pedras", lista)
+	mat_arroio.set_shader_parameter("n_pedras", lista.size())
+
 func registrar_predio(n: Node) -> void:
 	var p: Dictionary = predios[int(n.get_meta("predio"))]
 	p.mats.clear()
@@ -396,6 +613,26 @@ func registrar_predio(n: Node) -> void:
 			p.mats.append(nm)
 			if nm.get_meta("janela", false):
 				mats_janela.append(nm)
+
+## Prédio ampliado: a área que fica transparente quando o Juca passa atrás cresce junto.
+## r: [x0, z0, x1, z1] da parte nova. A casa com sobrado também fica mais alta.
+func aumentar_predio(no: String, r: Array) -> void:
+	var i: int = ["Casa", "Galinheiro", "Chiqueiro", "Celeiro", "Estabulo"].find(no)
+	if i < 0 or i >= predios.size():
+		return
+	var p: Dictionary = predios[i]
+	var x0: float = minf(p.x, r[0]); var z0: float = minf(p.z, r[1])
+	var x1: float = maxf(p.x + p.w, r[2]); var z1: float = maxf(p.z + p.d, r[3])
+	p.x = x0; p.z = z0; p.w = x1 - x0; p.d = z1 - z0
+	if no == "Casa" and obras.nivel("casa") >= 3:
+		p.h = 6.9
+
+## Libera células de colisão (cerca ou muro que saiu numa ampliação).
+func marcar_livre(x0: float, z0: float, x1: float, z1: float) -> void:
+	for j in range(int(floor(z0 * 2)), int(ceil(z1 * 2))):
+		for i in range(int(floor(x0 * 2)), int(ceil(x1 * 2))):
+			if i >= 0 and j >= 0 and i < CW and j < CH:
+				colisao[j * CW + i] = 0
 
 ## Marca células de colisão como sólidas (retângulo em metros).
 func marcar_solido(x0: float, z0: float, x1: float, z1: float) -> void:
@@ -523,10 +760,11 @@ func deck_y(x: float, z: float) -> float:
 		var q := -dx * sin(b.a) + dz * cos(b.a)
 		if absf(s) < b.l / 2 and absf(q) < b.w / 2:
 			return (.32 if b.has("deck") else .12 + .38 * cos(s / b.l * PI)) + .05
-	return 0.0
+	return altura_chao(x, z)
 
 func _mover(dt: float) -> void:
 	if acao_t > 0:
+		mov.parar()
 		pl.mv = false
 		return
 	var mx := Input.get_axis("esquerda", "direita")
@@ -536,26 +774,27 @@ func _mover(dt: float) -> void:
 	if joy.on and jl > 10:
 		mx = joy.dx; mz = joy.dy
 	var L := Vector2(mx, mz).length()
-	pl.mv = L > 0
-	if L == 0:
-		return
-	if hud.ficha_aberta:
-		hud.fechar_ficha()
-	mx /= L; mz /= L
-	var ax := mx * CY + mz * SY
-	var az := -mx * SY + mz * CY
-	mx = ax; mz = az
-	correndo = Input.is_action_pressed("correr") or jl > 90
-	var sp := (6.0 if correndo else 3.6) * dt
-	if energia <= 10.0:
-		sp *= .7   # cansado, arrasta os pés
-	var nx: float = pl.x + mx * sp
-	var nz: float = pl.z + mz * sp
+	var dir := Vector2.ZERO
+	if L > 0:
+		if hud.ficha_aberta:
+			hud.fechar_ficha()
+		mx /= L; mz /= L
+		dir = Vector2(mx * CY + mz * SY, -mx * SY + mz * CY)
+		pl.f = atan2(-dir.y, dir.x)
+	var quer_correr := Input.is_action_pressed("correr") or jl > 90
+	var d := mov.passo(dir, quer_correr, energia <= 10.0, dt)   # cansado arrasta os pés
+	var nx: float = pl.x + d.x
+	var nz: float = pl.z + d.y
 	if _livre(nx, pl.z):
 		pl.x = nx
+	else:
+		mov.v.x = 0.0
 	if _livre(pl.x, nz):
 		pl.z = nz
-	pl.f = atan2(-mz, mx)
+	else:
+		mov.v.y = 0.0
+	pl.mv = mov.movendo()
+	correndo = mov.correndo
 
 func _livre(x: float, z: float) -> bool:
 	var r := .28
@@ -591,6 +830,10 @@ func zona_em(x: float, z: float) -> Array:
 func _luz_do_dia(h: float) -> void:
 	# sol, lua, céu, ambiente e sombras ficam em sol.gd
 	sol.atualizar(h, alvo, chuva)
+	var g := Calendario.geada_na_hora(dia, geada, h)
+	if absf(g - geada_agora) > 0.01 or (g == 0.0 and geada_agora > 0.0):
+		geada_agora = g
+		_aplicar_geada()
 	var n: float = sol.noite
 	for m in mats_janela:
 		m.emission_energy_multiplier = n * 1.6
@@ -620,9 +863,12 @@ func _process(delta: float) -> void:
 		_mover(dt)
 		_animais(dt)
 		_npcs(dt, fmod(clock_m / 60.0, 24.0))
+	else:
+		mov.parar()
+		pl.mv = false
 	_luz_do_dia(fmod(clock_m / 60.0, 24.0))
 	jogador.position = Vector3(pl.x, deck_y(pl.x, pl.z), pl.z)
-	jogador.rotation.y += _ang(pl.f - jogador.rotation.y) * minf(1, dt * 12)
+	mov.corpo(jogador, pl.f, energia <= 10.0, dt)
 	if acao_t > 0:
 		acao_t -= dt
 		if acao_meio >= 0 and acao_t <= acao_meio:
@@ -633,8 +879,6 @@ func _process(delta: float) -> void:
 				mao_ferr[n].visible = false
 	_animar_jogador(pl.mv, correndo)
 	_cachorro(dt)
-	# água: a textura corre pelo uv1_offset (v invertido)
-	mat_arroio.uv1_offset.y = 1.0 + tm * .125
 	for i in roupas.size():
 		roupas[i].rotation.x = sin(tm * 2 + i) * .18
 	for i in fumacas.size():
@@ -679,7 +923,7 @@ func _process(delta: float) -> void:
 func _ang(d: float) -> float:
 	return fmod(d + PI * 3, PI * 2) - PI
 
-## Juca: animações feitas no Blender (parado, andar, correr)
+## Juca: parado, andar e correr; o ritmo das pernas segue a velocidade (juca_mov.gd)
 func _animar_jogador(mv: bool, corre: bool) -> void:
 	if anim_jogador == null:
 		anim_jogador = jogador.find_child("AnimationPlayer", true, false)
@@ -688,9 +932,7 @@ func _animar_jogador(mv: bool, corre: bool) -> void:
 		_preparar_ferramentas()
 	if acao_t > 0:
 		return
-	var nome := ("correr" if corre else "andar") if mv else "parado"
-	if anim_jogador.current_animation != nome:
-		anim_jogador.play(nome, 0.15)
+	mov.animar(anim_jogador, minf(.05, get_process_delta_time()))
 
 func _andar(o: Node3D, mv: bool, sp: float = 10.0) -> void:
 	var s := sin(tm * sp) if mv else 0.0
@@ -948,6 +1190,8 @@ func _acao(anim: String, ferramenta: String, efeito: Callable = Callable(), dura
 	acao_t = duracao if duracao > 0 else (a.length if a.loop_mode == Animation.LOOP_NONE else a.length * maxf(1.0, ceil(1.8 / a.length)))
 	acao_efeito = efeito
 	acao_meio = acao_t * .45 if efeito.is_valid() else -1.0
+	mov.parar()
+	anim_jogador.speed_scale = 1.0
 	anim_jogador.play(anim, 0.15)
 	return true
 
@@ -978,6 +1222,9 @@ func usar() -> void:
 		return
 	# balde: enche no poço ou no arroio
 	if id == "balde" and (pos.distance_to(POCO) < 1.8 or _perto_da_agua()):
+		if acude_gelado and pos.distance_to(POCO) >= 1.8 and Vector2((pl.x - 12.5) / 7.5, (pl.z - 59.5) / 5.5).length() < 1.0:
+			hud.aviso("A geada deixou uma lâmina de gelo no açude. Espere o sol derreter ou encha no arroio.")
+			return
 		if balde_agua >= Itens.BALDE_MAX:
 			hud.aviso("O balde já está cheio.")
 			return
@@ -1014,6 +1261,16 @@ func usar() -> void:
 		var cid: String = obras.conserto_da_zona(zn[0])
 		if cid != "":
 			hud.abrir_conserto(cid)
+			return
+		var oid: String = obras.obra_da_zona(zn[0])
+		if oid != "":
+			hud.abrir_obra(oid)
+			return
+		if zn[0] == "Potreiro" and obras.campo_sul:
+			bichos.potreiro_ligado = not bichos.potreiro_ligado
+			hud.aviso("As vacas e as ovelhas vão passar o dia no potreiro (comem o pasto, sem trato, fora do inverno)." if bichos.potreiro_ligado \
+				else "As vacas e as ovelhas ficam na mangueira, perto do celeiro.")
+			bichos._soltar()
 			return
 	var q := quadrado_sel
 	if q.x < 0:
@@ -1073,11 +1330,16 @@ func usar() -> void:
 					hud.aviso("O saco cobre 3 × 3: precisa de terra afofada e livre em volta do quadrado.")
 					return
 				var cult: String = Itens.ITENS[id].cultura
+				var fora: String = Calendario.erro_plantar(cult, dia)
+				if fora != "":
+					hud.aviso(fora)
+					return
 				_acao("jogar", "", func():
 					var n: int = roca.plantar_saco(q, cult)
 					if n > 0:
 						tirar(sel, 1)
-						hud.aviso("Plantou %d pés de %s." % [n, Itens.CULTURAS[cult].nome.to_lower()])
+						var tarde: String = Calendario.aviso_tarde(cult, dia)
+						hud.aviso("Plantou %d pés de %s.%s" % [n, Itens.CULTURAS[cult].nome.to_lower(), (" " + tarde) if tarde != "" else ""])
 						cansar("plantar"))
 			elif Itens.ITENS[id].has("energia"):
 				_oferecer_comer(id)
@@ -1093,6 +1355,10 @@ func _estado_planta(q: Vector2i) -> String:
 	var c: Dictionary = Itens.CULTURAS[p.cultura]
 	var falta: int = int(c.dias) - int(p.dias)
 	var agua := "Já foi regada hoje." if roca.esta_molhado(q) else "Precisa de água hoje."
+	var prox := (Calendario.estacao_idx(dia) + 1) % 4
+	if not Calendario.cultura_serve(p.cultura, prox):
+		var r := Calendario.dias_restantes(dia)
+		agua += " Murcha %s (%s)." % [Calendario.com("no", Calendario.proxima(dia)), "amanhã" if r == 1 else "em %d dias" % r]
 	return "%s: falta%s %d dia%s regado%s. %s" % [c.nome, "" if falta == 1 else "m", falta, "" if falta == 1 else "s", "" if falta == 1 else "s", agua]
 
 func _perto_da_agua() -> bool:
@@ -1140,6 +1406,30 @@ func fazer_conserto(cid: String) -> void:
 		hud.aviso(c.feito)
 		cansar("conserto")
 		salvar(), 2.6)
+
+## Reforma paga no painel: o Juca martela e a construção cresce.
+func fazer_obra(id: String) -> void:
+	var p: Dictionary = obras.proxima(id)
+	obras.pagar(p.custo, int(p.pilas))
+	hud.atualizar_barra()
+	_acao("martelar", "Martelo", func():
+		obras.ampliar(id)
+		hud.aviso(p.feito)
+		cansar("obra")
+		salvar(), 2.6)
+
+## Compra do campo do vizinho (aba Obras da caixa de remessa).
+func comprar_campo() -> String:
+	var b: String = obras.bloqueio_campo()
+	if b != "":
+		return b
+	if pilas < int(Itens.CAMPO_SUL.pilas):
+		return "Faltam %d pilas." % (int(Itens.CAMPO_SUL.pilas) - pilas)
+	pilas -= int(Itens.CAMPO_SUL.pilas)
+	obras.abrir_campo_sul()
+	hud.atualizar_barra()
+	salvar()
+	return Itens.CAMPO_SUL.feito
 
 func serrar_tabuas(n: int) -> String:
 	var erro: String = obras.serrar(n)
@@ -1267,6 +1557,7 @@ func dormir(desmaiou: bool, por_cansaco: bool = false) -> void:
 		return
 	dormindo = true
 	pl.mv = false
+	mov.parar()
 	hud.escurecer(func(): _virar_dia(desmaiou, por_cansaco))
 
 func _virar_dia(desmaiou: bool, por_cansaco: bool = false) -> void:
@@ -1296,14 +1587,41 @@ func _virar_dia(desmaiou: bool, por_cansaco: bool = false) -> void:
 		pilas += total
 		caixa.clear()
 	dia += 1
-	chuva = dia > 2 and sorteio.randf() < .2
+	var est := Calendario.estacao_idx(dia)
+	var virou := est if Calendario.dia_estacao(dia) == 1 else -1
+	var tempo := Calendario.sortear_tempo(dia, sorteio.randf()) if dia > 2 else "sol"
+	choveu_ontem = chuva
+	chuva = tempo == "chuva"
+	geada = Calendario.sortear_geada(dia, chuva, choveu_ontem, sorteio.randf(), sorteio.randf()) if dia > 2 else 0.0
+	var forte := geada >= Calendario.GEADA_FORTE
+	if virou >= 0:
+		linhas.append(_chegou_estacao(virou))
 	linhas.append_array(bichos.nova_manha())
-	var r: Dictionary = roca.nova_manha(chuva)
+	var r: Dictionary = roca.nova_manha(chuva, virou, forte)
+	for cult in r.murchas:
+		var n: int = r.murchas[cult]
+		linhas.append("%d pé%s de %s murch%s com a chegada %s." % [n, "" if n == 1 else "s", Itens.CULTURAS[cult].nome.to_lower(),
+			"ou" if n == 1 else "aram", Calendario.com("do", Calendario.estacao(dia))])
 	if r.prontas > 0:
 		linhas.append("%d pé%s pronto%s para colher." % [r.prontas, "" if r.prontas == 1 else "s", "" if r.prontas == 1 else "s"])
 	if r.secas > 0:
 		linhas.append("1 pé ficou sem água ontem e não cresceu." if r.secas == 1 else "%d pés ficaram sem água ontem e não cresceram." % r.secas)
-	linhas.append("Hoje chove: a roça já amanhece molhada." if chuva else "Dia de sol: lembre de regar.")
+	if r.queimadas > 0:
+		linhas.append("A geada queimou as folhas de %d pé%s de milho ou abóbora: não cresce%s esta noite." % [r.queimadas, "" if r.queimadas == 1 else "s", "u" if r.queimadas == 1 else "ram"])
+	if chuva:
+		linhas.append("Hoje chove: a roça já amanhece molhada.")
+	elif forte:
+		linhas.append("Geada forte! O campo amanheceu branco e o açude tem uma lâmina de gelo. Some com o sol, lá pelas %s. Lembre de regar." % _hm_hora(Calendario.nascer_por(dia).x + 3.5))
+	elif geada > 0.0:
+		linhas.append("Geada de manhã: o capim amanheceu branquinho. Derrete com o sol. Lembre de regar.")
+	elif choveu_ontem and Calendario.chance_geada(dia, false) > 0.0:
+		linhas.append("Dia de sol: lembre de regar. Céu limpo depois da chuva: amanhã cedo pode gear.")
+	else:
+		linhas.append("Dia de sol: lembre de regar.")
+	var aviso_fim := _aviso_fim_estacao()
+	if aviso_fim != "":
+		linhas.append(aviso_fim)
+	aplicar_estacao()
 	clock_m = acorda
 	pl.x = PORTA_CASA.x; pl.z = PORTA_CASA.y + .9; pl.f = -PI / 2
 	jogador.rotation.y = pl.f
@@ -1316,7 +1634,87 @@ func _virar_dia(desmaiou: bool, por_cansaco: bool = false) -> void:
 	hud.resumo_manha(linhas, func(): dormindo = false)
 
 func estacao() -> String:
-	return Itens.ESTACOES[int((dia - 1) / Itens.DIAS_ESTACAO) % 4]
+	return Calendario.estacao(dia)
+
+## Luz do dia (nascer e pôr) e cor do campo da estação de hoje.
+func aplicar_estacao() -> void:
+	var np := Calendario.nascer_por(dia)
+	sol.definir_dia(np.x, np.y)
+	var c: Array = Calendario.CAMPO[Calendario.estacao_idx(dia)]
+	var terreno := load("res://assets/materiais/mat_terreno_sitio.tres") as ShaderMaterial
+	if terreno:
+		terreno.set_shader_parameter("grama_quente", Color("#" + c[0]))
+		terreno.set_shader_parameter("grama", Color("#" + c[1]))
+		terreno.set_shader_parameter("grama_fechada", Color("#" + c[2]))
+		terreno.set_shader_parameter("mato", Color("#" + c[3]))
+	var capim := load("res://assets/materiais/mat_capim_vento.tres") as ShaderMaterial
+	if capim:
+		capim.set_shader_parameter("tinta", Color("#" + c[4]))
+	for m in ["mat_vegetacao_grass_common_short", "mat_vegetacao_clover_1"]:
+		var sm := load("res://assets/materiais/%s.tres" % m) as StandardMaterial3D
+		if sm:
+			sm.albedo_color = Color("#" + c[4])
+	geada_agora = Calendario.geada_na_hora(dia, geada, fmod(clock_m / 60.0, 24.0))
+	_aplicar_geada()
+
+## Geada no chão, no capim e na grama; lâmina de gelo no açude se a geada é forte.
+## O arroio corre sempre: água corrente não congela.
+func _aplicar_geada() -> void:
+	var c: Array = Calendario.CAMPO[Calendario.estacao_idx(dia)]
+	var fora := load("res://assets/materiais/mat_terreno_chaofora.tres") as StandardMaterial3D
+	if fora:
+		fora.albedo_color = Color("#" + c[5]).lerp(Color("#b9c4cc"), geada_agora * .6)
+	var terreno := load("res://assets/materiais/mat_terreno_sitio.tres") as ShaderMaterial
+	if terreno:
+		terreno.set_shader_parameter("geada", geada_agora)
+	var capim := load("res://assets/materiais/mat_capim_vento.tres") as ShaderMaterial
+	if capim:
+		capim.set_shader_parameter("geada", geada_agora)
+	for m in ["mat_vegetacao_grass_common_short", "mat_vegetacao_clover_1"]:
+		var sm := load("res://assets/materiais/%s.tres" % m) as StandardMaterial3D
+		if sm:
+			sm.albedo_color = Color("#" + c[4]).lerp(Color("#dfe6ec"), geada_agora * .55)
+	acude_gelado = geada >= Calendario.GEADA_FORTE and geada_agora > 0.15
+	if mat_arroio:
+		mat_arroio.set_shader_parameter("gelo", 0.0)
+		mat_arroio.set_shader_parameter("geada", 0.0)
+	if mat_acude:
+		mat_acude.set_shader_parameter("gelo", clampf(geada_agora / geada * 1.6, 0.0, 1.0) if geada >= Calendario.GEADA_FORTE else 0.0)
+		mat_acude.set_shader_parameter("geada", geada_agora)
+
+static func _hm_hora(h: float) -> String:
+	var m := int(round(h * 4.0)) * 15
+	return "%dh%02d" % [m / 60, m % 60]
+
+func _chegou_estacao(est: int) -> String:
+	var plantar: Array = []
+	for cult in Itens.CULTURAS:
+		if Calendario.cultura_serve(cult, est):
+			plantar.append(Itens.CULTURAS[cult].nome.to_lower())
+	var frase: String = ["Chegou o verão: dias longos e quentes.", "Chegou o outono: o campo amarela e os dias encurtam.",
+		"Chegou o inverno: dias curtos e manhãs de geada, mais ainda depois de uma chuva. Geada forte queima milho e abóbora.", "Chegou a primavera: o campo rebrota verde."][est]
+	if est == 0 and dia > 1:
+		frase = "Ano %d! %s" % [Calendario.ano(dia), frase]
+	return frase + " Dá para plantar: %s." % Itens.juntar(plantar)
+
+## Na última semana da estação, avisa o que vai murchar na virada.
+func _aviso_fim_estacao() -> String:
+	var restam := Calendario.dias_restantes(dia)
+	if restam > 3:
+		return ""
+	var prox := (Calendario.estacao_idx(dia) + 1) % 4
+	var vai: Dictionary = {}
+	for q in roca.plantas:
+		var cult: String = roca.plantas[q].cultura
+		if not Calendario.cultura_serve(cult, prox):
+			vai[cult] = int(vai.get(cult, 0)) + 1
+	var quando := ("Hoje é o último dia %s." % Calendario.com("do", estacao())) if restam == 1 else ("Faltam %d dias %s." % [restam, Calendario.com("para o", Calendario.proxima(dia))])
+	if vai.is_empty():
+		return quando
+	var p: Array = []
+	for cult in vai:
+		p.append("%d pé%s de %s" % [vai[cult], "" if vai[cult] == 1 else "s", Itens.CULTURAS[cult].nome.to_lower()])
+	return quando + " Na virada murcham: %s. Colha antes!" % Itens.juntar(p)
 
 func _criar_chuva() -> void:
 	chuva_fx = CPUParticles3D.new()

@@ -13,14 +13,17 @@ const ITENS := {
 	"prego": {"nome": "Prego", "um": "1 prego", "varios": "%d pregos", "tipo": "material", "preco": 30, "lote": 10, "dica": "Serve para consertar. Pacote de 10"},
 	"corda": {"nome": "Corda", "um": "1 corda", "varios": "%d cordas", "tipo": "material", "preco": 60, "lote": 1, "dica": "Serve para consertar a ponte e as construções"},
 	"sem_cenoura": {"nome": "Semente de cenoura", "tipo": "semente", "cultura": "cenoura", "preco": 60,
-		"dica": "Planta 3 × 3 em terra afofada. Colhe em 4 dias"},
+		"dica": "Planta 3 × 3 em terra afofada. Colhe em 4 dias. Dá o ano todo"},
 	"sem_milho": {"nome": "Semente de milho", "tipo": "semente", "cultura": "milho", "preco": 100,
-		"dica": "Planta 3 × 3 em terra afofada. Colhe em 6 dias"},
+		"dica": "Planta 3 × 3 em terra afofada. Colhe em 6 dias. Primavera e verão"},
 	"sem_abobora": {"nome": "Semente de abóbora", "tipo": "semente", "cultura": "abobora", "preco": 180,
-		"dica": "Planta 3 × 3 em terra afofada. Colhe em 9 dias"},
+		"dica": "Planta 3 × 3 em terra afofada. Colhe em 9 dias. Verão e outono"},
+	"sem_trigo": {"nome": "Semente de trigo", "tipo": "semente", "cultura": "trigo", "preco": 70,
+		"dica": "Planta 3 × 3 em terra afofada. Colhe em 5 dias. Outono e inverno"},
 	"cenoura": {"nome": "Cenoura", "um": "1 cenoura", "varios": "%d cenouras", "tipo": "colheita", "venda": 18, "energia": 12, "dica": "Vende na caixa de remessa, ou coma (F) para recuperar energia"},
 	"milho": {"nome": "Milho", "um": "1 espiga de milho", "varios": "%d espigas de milho", "tipo": "colheita", "venda": 30, "energia": 20, "dica": "Vende na caixa de remessa, ou coma (F) para recuperar energia"},
 	"abobora": {"nome": "Abóbora", "um": "1 abóbora", "varios": "%d abóboras", "tipo": "colheita", "venda": 75, "energia": 45, "dica": "Vende na caixa de remessa, ou coma (F) para recuperar energia"},
+	"trigo": {"nome": "Trigo", "um": "1 feixe de trigo", "varios": "%d feixes de trigo", "tipo": "colheita", "venda": 26, "dica": "Vende na caixa de remessa. Não dá para comer cru"},
 	"trato": {"nome": "Trato", "um": "1 porção de trato", "varios": "%d porções de trato", "tipo": "material", "preco": 40, "lote": 10,
 		"dica": "Ração dos bichos: 1 porção por bicho por dia, no cocho. Pacote de 10"},
 	"ovo": {"nome": "Ovo", "um": "1 ovo", "varios": "%d ovos", "tipo": "produto", "venda": 30, "energia": 10, "dica": "Da galinha. Vende na caixa de remessa, ou coma (F)"},
@@ -46,17 +49,20 @@ const AMIZADE := {"carinho": 15, "comeu": 8, "fome": -30, "max": 1000}
 const BICHOS_LOJA := ["galinha", "porco", "ovelha", "vaca"]
 
 ## dias: dias regados até ficar pronta. item: o que a colheita rende.
+## estacoes: em que estações pega (0 verão, 1 outono, 2 inverno, 3 primavera; ver Calendario).
+## Na virada da estação, o que não serve mais para a estação nova murcha.
 const CULTURAS := {
-	"cenoura": {"nome": "Cenoura", "dias": 4, "item": "cenoura"},
-	"milho": {"nome": "Milho", "dias": 6, "item": "milho"},
-	"abobora": {"nome": "Abóbora", "dias": 9, "item": "abobora"},
+	"cenoura": {"nome": "Cenoura", "dias": 4, "item": "cenoura", "estacoes": [0, 1, 2, 3]},
+	"milho": {"nome": "Milho", "dias": 6, "item": "milho", "estacoes": [3, 0]},
+	"abobora": {"nome": "Abóbora", "dias": 9, "item": "abobora", "estacoes": [0, 1]},
+	"trigo": {"nome": "Trigo", "dias": 5, "item": "trigo", "estacoes": [1, 2]},
 }
 
 ## Energia do Juca (cheia = 100). Quanto cada ação gasta.
 ## Colher, encher o balde, vender e andar não gastam.
-const ENERGIA := {"arar": 2, "regar": 1, "plantar": 1, "golpe": 2, "serrar": 1, "conserto": 15, "trato": 1, "tirar": 1}
+const ENERGIA := {"arar": 2, "regar": 1, "plantar": 1, "golpe": 2, "serrar": 1, "conserto": 15, "obra": 25, "trato": 1, "tirar": 1}
 
-const SEMENTES_LOJA := ["sem_cenoura", "sem_milho", "sem_abobora"]
+const SEMENTES_LOJA := ["sem_cenoura", "sem_milho", "sem_abobora", "sem_trigo"]
 const MATERIAIS_LOJA := ["tabua", "prego", "corda"]
 
 ## Ferramentas que sobem de nível no ferreiro (na cidade, ainda por fazer).
@@ -112,8 +118,57 @@ const ZONAS_CONSERTADAS := {
 	"Estábulo": ["Estábulo", "Estábulo de uma baia com porta nova e telhado inteiro.", "Abrigar o cavalo"],
 	"Piquete": ["Piquete", "O piquete do cavalo, junto do estábulo.", "Soltar o cavalo"],
 }
-const ESTACOES := ["Verão", "Outono", "Inverno", "Primavera"]
-const DIAS_ESTACAO := 28
+## Reformar e ampliar (2026-12-12, pedido do Ozório): a casa duas vezes, as outras construções
+## uma vez cada, depois do conserto. Cada passo: pilas + material; a obra fica pronta na hora
+## (o Juca martela, como no conserto) e o modelo vira <id>_n<nivel>.glb (sitio.py, ampliado()).
+## vagas: bichos a mais. energia: energia máxima do Juca (a casa maior descansa melhor).
+## O interior das construções vem depois: obras.nivel(id) diz qual planta usar.
+const AMPLIACOES := {
+	"casa": [
+		{"nome": "Reformar a casa e fazer o puxado", "pilas": 2500, "custo": {"tabua": 30, "pedra": 20, "prego": 40},
+			"texto": "Caiar tudo de novo, trocar as telhas quebradas, abrir as janelas tapadas e erguer um puxado para a cozinha do lado oeste.",
+			"ganho": "Energia máxima do Juca: 100 para 120.", "energia": 120,
+			"feito": "Casa reformada! Paredes caiadas, telhado inteiro e um puxado novo para a cozinha. O Juca descansa melhor: energia máxima 120."},
+		{"nome": "Fazer o sobrado", "pilas": 6000, "custo": {"tabua": 60, "pedra": 30, "prego": 80, "corda": 4},
+			"texto": "Subir um segundo andar com sacada e estender o alpendre na frente toda da casa.",
+			"ganho": "Energia máxima do Juca: 120 para 140.", "energia": 140,
+			"feito": "O sobrado ficou pronto! Quarto novo lá em cima e alpendre na frente toda. Energia máxima 140."},
+	],
+	"galinheiro": [
+		{"nome": "Ampliar o galinheiro", "pilas": 1200, "custo": {"tabua": 15, "prego": 20, "corda": 2},
+			"texto": "Casinha mais larga e funda, com mais ninhos, e o cercado de tela mais comprido, com poleiro.",
+			"ganho": "Galinhas: 4 para 8.", "vagas": {"galinha": 4},
+			"feito": "Galinheiro ampliado: cabem 8 galinhas."},
+	],
+	"chiqueiro": [
+		{"nome": "Ampliar o chiqueiro", "pilas": 1500, "custo": {"pedra": 40, "tabua": 8, "prego": 15},
+			"texto": "O abrigo de pedra e o muro do cercado crescem para o oeste, com um segundo cocho de pedra.",
+			"ganho": "Porcos: 3 para 6.", "vagas": {"porco": 3},
+			"feito": "Chiqueiro ampliado: cabem 6 porcos."},
+	],
+	"celeiro": [
+		{"nome": "Ampliar o celeiro", "pilas": 3000, "custo": {"tabua": 35, "pedra": 20, "prego": 50, "corda": 3},
+			"texto": "Um puxado de zinco no lado leste e a mangueira mais larga, até perto do piquete.",
+			"ganho": "Vacas: 4 para 6. Ovelhas: 4 para 6.", "vagas": {"vaca": 2, "ovelha": 2},
+			"feito": "Celeiro ampliado: cabem 6 vacas e 6 ovelhas."},
+	],
+	"estabulo": [
+		{"nome": "Ampliar o estábulo", "pilas": 2000, "custo": {"tabua": 25, "pedra": 10, "prego": 30, "corda": 2},
+			"texto": "Uma segunda baia com selaria e o piquete mais comprido para o leste.",
+			"ganho": "Segunda baia pronta para um segundo cavalo (a compra de cavalos vem depois) e piquete maior.",
+			"feito": "Estábulo ampliado: segunda baia e piquete maior."},
+	],
+}
+## Ordem em que aparecem na aba Obras da caixa de remessa.
+const OBRAS_LOJA := ["casa", "galinheiro", "chiqueiro", "celeiro", "estabulo"]
+const NOMES_OBRA := {"casa": "Casa", "galinheiro": "Galinheiro", "chiqueiro": "Chiqueiro", "celeiro": "Celeiro", "estabulo": "Estábulo"}
+
+## Comprar o campo do vizinho, ao sul (croqui aprovado em 2026-12-12): açude, potreiro e
+## mais 12 sacos de lavoura. Só depois de consertar tudo (ponte e as 4 construções).
+const CAMPO_SUL := {"nome": "Campo do vizinho", "pilas": 8000,
+	"texto": "O vizinho do sul vende o campo dele: um açude, um potreiro para as vacas e as ovelhas pastarem e terra para mais 12 sacos de semente.",
+	"feito": "O campo do sul é do Juca! A porteira sul está aberta: açude, potreiro e a lavoura nova."}
+
 const BALDE_MAX := 12
 
 static func nome(id: String) -> String:

@@ -26,6 +26,12 @@ const CAMADA_JUCA := 2      # camada de render só do Juca (bit 2)
 ## ambiente é uma cor (tirada do céu e do chão da hora) e o sol pesa mais.
 const GANHO_SOL := 7.0
 const GANHO_AMB := 0.32
+## No Forward+ (versão de Windows, gráfico completo) a mesma luz sai mais escura:
+## estes fatores deixam a cena com o brilho do Compatibility (calibrado por captura).
+const FP_SOL := 1.6
+const FP_AMB := 1.6
+var ganho_sol := GANHO_SOL
+var ganho_amb := GANHO_AMB
 
 ## [hora, cor do sol, energia do sol, céu em cima, céu no horizonte, chão, ambiente, opacidade da sombra]
 ## Energias na escala do three.js (main.gd multiplica por K_LUZ / K_AMB).
@@ -50,6 +56,22 @@ var env: Environment
 var preench: OmniLight3D
 var k_luz := 1.0
 var k_amb := 1.0
+## Nascer e pôr do sol de hoje (Calendario.nascer_por). A tabela CORES é escrita para
+## um dia "padrão" de 6h às 19h; a hora de verdade é esticada ou encolhida para ela.
+var nasce_hoje := NASCE
+var poe_hoje := POE
+
+func definir_dia(nasce: float, poe: float) -> void:
+	nasce_hoje = nasce
+	poe_hoje = poe
+
+## Hora de verdade -> hora da tabela (6h no nascer, 19h no pôr).
+func hora_padrao(h: float) -> float:
+	if h >= nasce_hoje and h < poe_hoje:
+		return NASCE + (h - nasce_hoje) / (poe_hoje - nasce_hoje) * (POE - NASCE)
+	var hh := h if h >= poe_hoje else h + 24.0
+	var noite_real := nasce_hoje + 24.0 - poe_hoje
+	return fmod(POE + (hh - poe_hoje) / noite_real * (NASCE + 24.0 - POE), 24.0)
 
 ## Valores da última atualização (main.gd e hud podem ler)
 var cor_sol := Color.WHITE
@@ -60,6 +82,12 @@ var direcao := Vector3.UP  # do chão para o sol (ou lua)
 func iniciar(l: DirectionalLight3D, ambiente: Environment, juca: Node3D, kl: float, ka: float) -> void:
 	luz = l
 	env = ambiente
+	if RenderingServer.get_current_rendering_method() == "forward_plus":
+		ganho_sol = GANHO_SOL * FP_SOL
+		ganho_amb = GANHO_AMB * FP_AMB
+		env.adjustment_saturation = 0.95
+		# o Forward+ reflete o céu nas folhas e no chão (brilho esbranquiçado): desliga
+		env.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
 	ceu = env.sky.sky_material
 	k_luz = kl
 	k_amb = ka
@@ -127,7 +155,8 @@ func direcao_em(h: float) -> Vector3:
 	var el := deg_to_rad(lerpf(e0, e1, sin(a)))
 	return (rumo * cos(el) + Vector3.UP * sin(el)).normalized()
 
-func atualizar(h: float, alvo: Vector3, chuva: bool) -> void:
+func atualizar(hora: float, alvo: Vector3, chuva: bool) -> void:
+	var h := hora_padrao(hora)
 	var k := _chave(h)
 	# luz some perto do nascer e do pôr, para trocar sol por lua sem salto
 	var troca := minf(absf(h - NASCE), absf(h - POE))
@@ -137,7 +166,7 @@ func atualizar(h: float, alvo: Vector3, chuva: bool) -> void:
 	energia = k[2] * f
 	direcao = direcao_em(h)
 	luz.light_color = cor_sol
-	luz.light_energy = energia * k_luz * GANHO_SOL
+	luz.light_energy = energia * k_luz * ganho_sol
 	luz.shadow_opacity = k[7]
 	luz.visible = energia > 0.01
 	luz.look_at_from_position(alvo + direcao * 40.0, alvo, Vector3.UP if absf(direcao.y) < .99 else Vector3.FORWARD)
@@ -146,7 +175,7 @@ func atualizar(h: float, alvo: Vector3, chuva: bool) -> void:
 	ceu.ground_bottom_color = k[5]
 	ceu.ground_horizon_color = k[5]
 	env.ambient_light_color = (k[3] as Color).lerp(k[5], .35)
-	env.ambient_light_energy = k[6] * GANHO_AMB
+	env.ambient_light_energy = k[6] * ganho_amb
 	noite = 1.0 if (h < 5.8 or h > 19.2) else ((6.8 - h) if h < 6.8 else ((h - 18.4) / .8 if h > 18.4 else 0.0))
 	noite = minf(1.0, noite)
 	if chuva:
