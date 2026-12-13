@@ -14,7 +14,9 @@ var jogo: Node
 var feitos := {}   # id do conserto -> true
 var niveis := {}   # construção -> nível depois de reformar e ampliar (1 = como era)
 var campo_sul := false   # comprou o campo do vizinho (área nova ao sul)
-var previa := 0   # 0: modelos de verdade; 1 a 3: só a aparência daquele nível (menu Jogo, não vai no save)
+var previa := 0   # 0: modelos de verdade; 1 a 3: modelo e colisão daquele nível (menu Jogo, não vai no save)
+var _colisao_base := PackedByteArray()   # colisão do sítio com tudo no nível 1 (fim do iniciar)
+var _colisao_real := PackedByteArray()   # colisão de verdade guardada enquanto mostra outro nível
 
 ## O que muda no mapa em cada ampliação (metros do mundo; ver sitio/proposta_ampliacao.png).
 ## livre: células que deixam de ser sólidas (cerca ou muro velho que saiu);
@@ -59,6 +61,7 @@ func iniciar(j: Node) -> void:
 	jogo = j
 	_montar_bancada()
 	jogo.marcar_livre(CASA_FUNDOS_LIVRE[0], CASA_FUNDOS_LIVRE[1], CASA_FUNDOS_LIVRE[2], CASA_FUNDOS_LIVRE[3])
+	_colisao_base = jogo.colisao.duplicate()   # tudo no nível 1 (base para ver os outros níveis)
 	# o "no jogo" das áreas passa a mostrar o custo de verdade
 	for id in Itens.CONSERTOS:
 		var c: Dictionary = Itens.CONSERTOS[id]
@@ -157,16 +160,68 @@ func modelo_real(id: String) -> String:
 		return modelo_glb(id, nivel(id))
 	return "res://assets/modelos/sitio/%s.glb" % id
 
-## Mostra todas as construções no nível p (o maior que cada uma tem, se for menos), só a aparência:
-## colisão, bichos e o jogo salvo ficam como estão. p = 0 volta aos modelos de verdade.
+## Mostra todas as construções no nível p (o maior que cada uma tem, se for menos), com a
+## colisão daquele nível, para andar em volta. Bichos e o jogo salvo ficam como estão.
+## p = 0 volta aos modelos e à colisão de verdade.
 func mostrar_nivel(p: int) -> String:
-	previa = p
+	if p != 0 and previa == 0:
+		_colisao_real = jogo.colisao.duplicate()
+	var alvo := {}
 	for id in NOS:
 		var maximo: int = 1 + (Itens.AMPLIACOES.get(id, []) as Array).size()
-		_trocar_modelo(NOS[id], modelo_real(id) if p == 0 else modelo_glb(id, mini(p, maximo)))
+		alvo[id] = mini(p, maximo)
+		_trocar_modelo(NOS[id], modelo_real(id) if p == 0 else modelo_glb(id, alvo[id]))
+	if p == 0:
+		if previa != 0 and not _colisao_real.is_empty():
+			jogo.colisao = _colisao_real
+		_colisao_real = PackedByteArray()
+	else:
+		jogo.colisao = colisao_nos_niveis(alvo)
+	previa = p
+	_desencalhar()
 	if p == 0:
 		return "As construções voltaram a ser como estão no seu jogo."
-	return "Vendo as construções no nível %d (a casa vai até o 3, as outras até o 2). É só a aparência: nada muda no jogo salvo." % p
+	return "Vendo as construções no nível %d (a casa vai até o 3, as outras até o 2), com a colisão desse nível. Nada muda no jogo salvo." % p
+
+## Colisão do sítio com cada construção no nível pedido (id -> n): parte do nível 1 e
+## refaz as ampliações em ordem, os cochos que já apareceram e o campo do sul.
+func colisao_nos_niveis(alvo: Dictionary) -> PackedByteArray:
+	var guardada: PackedByteArray = jogo.colisao
+	jogo.colisao = _colisao_base.duplicate()
+	for id in alvo:
+		for n in range(2, int(alvo[id]) + 1):
+			_aplicar_colisao(GEOMETRIA.get("%s_%d" % [id, n], {}))
+	for c in jogo.bichos.ativos:
+		jogo.bichos.marcar_cocho(c)
+	if campo_sul:
+		for r in jogo.mapa.get("sul", {}).get("livre", []):
+			jogo.marcar_livre(r[0], r[1], r[2], r[3])
+	var feita: PackedByteArray = jogo.colisao
+	jogo.colisao = guardada
+	return feita
+
+func _aplicar_colisao(g: Dictionary) -> void:
+	for r in g.get("livre", []):
+		jogo.marcar_livre(r[0], r[1], r[2], r[3])
+	for r in g.get("solido", []):
+		jogo.marcar_solido(r[0], r[1], r[2], r[3])
+	for l in g.get("linhas", []):
+		_linha_solida(l[0], l[1], l[2], l[3])
+
+## Se a colisão nova caiu em cima do Juca, põe ele no lugar livre mais perto.
+func _desencalhar() -> void:
+	var pl: Dictionary = jogo.pl
+	if jogo._livre(pl.x, pl.z):
+		return
+	for raio in range(1, 13):
+		for k in 16:
+			var a := TAU * k / 16.0
+			var x: float = pl.x + cos(a) * raio * .5
+			var z: float = pl.z + sin(a) * raio * .5
+			if jogo._livre(x, z):
+				pl.x = x; pl.z = z
+				jogo.mov.parar()
+				return
 
 # ---------------------------------------------------------------- reformar e ampliar
 func nivel(id: String) -> int:
@@ -201,12 +256,7 @@ func ampliar(id: String) -> void:
 	niveis[id] = n
 	_trocar_modelo(NOS[id], "res://assets/modelos/sitio/%s_n%d.glb" % [id, n])
 	var g: Dictionary = GEOMETRIA.get("%s_%d" % [id, n], {})
-	for r in g.get("livre", []):
-		jogo.marcar_livre(r[0], r[1], r[2], r[3])
-	for r in g.get("solido", []):
-		jogo.marcar_solido(r[0], r[1], r[2], r[3])
-	for l in g.get("linhas", []):
-		_linha_solida(l[0], l[1], l[2], l[3])
+	_aplicar_colisao(g)
 	esconder_instancias(g.get("esconder", []))
 	var zs: Dictionary = g.get("zonas", {})
 	for z in jogo.mapa.zones:

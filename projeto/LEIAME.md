@@ -19,7 +19,10 @@ Renderizador: Compatibility (roda no navegador e no editor web).
 - scripts/main.gd: movimento, colisão, câmera, relógio, dia e noite, NPCs e animais.
   Colisão: grade de 0,5 m do mapa.json (prédios, cercas, árvores, moitas, pedras e tocos de enfeite, água) e, para o que anda,
   cápsulas (main.CORPO): o Juca esbarra em bichos, cães e pessoas e eles param antes de entrar nele; quem já está encostado
-  sempre consegue sair. Teste: ferramentas/teste_colisao.gd.
+  sempre consegue sair. As cápsulas são menores que o modelo (só o miolo), e galinha e pintinho não barram.
+  O cão contorna cerca e parede pelos lados e, se ficar 2 s sem sair do lugar, aparece perto de onde ia.
+  Ver nível 1, 2 ou 3 (menu Jogo) troca também a colisão das construções (obras.colisao_nos_niveis).
+  Teste: ferramentas/teste_colisao.gd.
 - scripts/interiores.gd: o Juca entra nas construções. F na porta de casa entra; a sala (7 × 5 m: cama, fogão a lenha, mesa do chimarrão,
   cômoda com lampião) fica montada longe do mapa (ORIGEM), na mesma cena, então o tempo, os bichos e o salvar seguem iguais.
   Cortina escura na troca, câmera parada no meio da sala e mais perto, parede da frente baixinha (vista em corte).

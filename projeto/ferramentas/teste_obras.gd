@@ -44,7 +44,9 @@ func _process(_dt: float) -> bool:
 		# ver os níveis (menu Jogo): só troca o modelo
 		var modelo := func(no: String) -> String:
 			return m.mundo.find_child("Construcoes", true, false).get_node(no + "/Modelo").scene_file_path
+		var real: PackedByteArray = m.colisao.duplicate()
 		m.obras.mostrar_nivel(3)
+		_ok(m.celula(30.0, 7.0) == 1 and m.celula(3.5, 6.0) == 1, "ver nível 3: colisão do puxado e do chiqueiro ampliado")
 		_ok(modelo.call("Casa").ends_with("casa_n3.glb") and modelo.call("Galinheiro").ends_with("galinheiro_n2.glb"), "ver nível 3: sobrado e galinheiro ampliado")
 		m.obras.mostrar_nivel(2)
 		_ok(modelo.call("Casa").ends_with("casa_n2.glb") and modelo.call("Celeiro").ends_with("celeiro_n2.glb"), "ver nível 2")
@@ -52,6 +54,7 @@ func _process(_dt: float) -> bool:
 		_ok(modelo.call("Casa").ends_with("casa.glb") and modelo.call("Estabulo").ends_with("estabulo_ok.glb"), "ver nível 1: consertado")
 		_ok(m.obras.nivel("casa") == 1 and m.obras.feitos.is_empty(), "ver os níveis não muda o jogo")
 		m.obras.mostrar_nivel(0)
+		_ok(m.colisao == real, "colisão voltou à de verdade (nível 1)")
 		_ok(modelo.call("Casa").ends_with("casa.glb") and modelo.call("Chiqueiro").ends_with("chiqueiro.glb"), "voltou ao que é de verdade")
 		m.hud.abrir_menu_jogo()
 		_ok(m.hud.painel_aberto, "menu Jogo abre com os botões de nível")

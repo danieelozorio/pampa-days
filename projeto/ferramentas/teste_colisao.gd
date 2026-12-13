@@ -103,6 +103,18 @@ func _process(dt: float) -> bool:
 		8:
 			_ok(m.pl.x < alvo.x - .4, "Juca não atravessa a mãe (x %.2f, mãe em %.2f)" % [m.pl.x, alvo.x])
 			_soltar_teclas()
+			# Pingo atrás da casa e o Juca na frente: contorna (ou reaparece) em vez de travar na parede
+			var p: Dictionary = m.caes.caes[0]
+			p.casa = m.caes.CASA_PINGO
+			p.x = 27.0; p.z = 4.7; p.preso = 0.0
+			m.pl.x = 27.0; m.pl.z = 11.6
+			m.mov.parar()
+		9, 10, 11, 12:
+			pass   # dá tempo de contornar ou de reaparecer
+		13:
+			var p: Dictionary = m.caes.caes[0]
+			var dd := Vector2(p.x - m.pl.x, p.z - m.pl.z).length()
+			_ok(dd < 2.5, "Pingo preso atrás da casa chega perto do Juca (%.1f m)" % dd)
 			# moitas do capão e postes do varal agora são sólidos
 			var mapa: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://dados/mapa.json"))
 			_ok(m.hit(18.6, 10.3) and m.hit(20.9, 10.3), "postes do varal são sólidos")
