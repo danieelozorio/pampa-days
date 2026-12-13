@@ -81,6 +81,55 @@ func _process(dt: float) -> bool:
 			m.hud.fechar_painel()
 			m.dormindo = false
 			_ok(it.dentro == "" and m.pl.x < 60, "desmaiado acorda lá fora")
+			# abrigos dos bichos: fechados antes do conserto
+			_ok(it.porta_perto(16.3, 7.6) == "", "galinheiro quebrado não abre a porta")
+			m.liberar_tudo()
+			for id in it.SALAS:
+				if id == "casa":
+					continue
+				var f: Vector2 = it.SALAS[id].fora
+				_ok(it.porta_perto(f.x, f.y) == id, "%s consertado: F na porta entra" % id)
+				_ok(m._livre(f.x, f.y), "%s: a porta de fora está livre" % id)
+				it.entrar(id, true)
+				_ok(it.dentro == id and m._livre(m.pl.x, m.pl.z), "%s: entra num lugar livre da sala" % id)
+				it.sair(true)
+				_ok(it.dentro == "" and Vector2(m.pl.x, m.pl.z).distance_to(f) < .1, "%s: sai na porta de fora" % id)
+			m.clock_m = 22 * 60.0   # de noite os bichos somem do cercado (estão dormindo)
+		7:
+			# de noite as galinhas dormem no galinheiro
+			m.clock_m = 22 * 60.0
+			var f: Vector2 = it.SALAS.galinheiro.fora
+			m.pl.x = f.x; m.pl.z = f.y; m.pl.f = PI / 2
+			m.usar()
+		8:
+			var o: Vector2 = it.origem("galinheiro")
+			_ok(it.dentro == "galinheiro", "F na porta do galinheiro entra")
+			var gal: Array = it.moradores("galinheiro")
+			_ok(gal.size() > 0, "tem galinhas (%d)" % gal.size())
+			var todas := true
+			for a in gal:
+				if not a.o.visible or a.x < o.x or a.x > o.x + 5 or a.z < o.y or a.z > o.y + 4:
+					todas = false
+			_ok(todas, "de noite as galinhas aparecem dentro do galinheiro")
+			var g: Dictionary = gal[0]
+			_ok(not m.bichos.bicho_perto(g.x, g.z).is_empty(), "dá para fazer carinho lá dentro")
+			var salvo: Dictionary = m.bichos.coletar()
+			_ok(float(salvo.lista[0].x) < 60, "salvar lá dentro grava a galinha no cercado de fora")
+			m.pl.x = o.x + 4.25; m.pl.z = o.y + 2.6; m.pl.f = -PI / 2
+			for a in gal:
+				a.x = o.x + .8; a.z = o.y + 1.3; a.tx = a.x; a.tz = a.z; a.w = 99.0
+			m.hud.lbl_aviso.text = ""
+			m.usar()
+			_ok(m.acao_t > 0 or m.hud.lbl_aviso.text.contains("cocho") or m.hud.lbl_aviso.text.contains("trato"), "F no cocho de dentro põe trato (%s)" % m.hud.lbl_aviso.text)
+			m.hud.fechar_painel()
+			it.sair(true)
+			_ok(g.x < 60 and not g.has("fora"), "ao sair as galinhas voltam para o lugar delas")
+			# o cavalo dorme no estábulo
+			it.entrar("estabulo", true)
+			var cav: Array = it.moradores("estabulo")
+			_ok(cav.size() == 1 and cav[0].x > it.origem("estabulo").x, "de noite o cavalo está na baia")
+			it.sair(true)
+			_ok(cav[0].x < 60, "o cavalo volta para o piquete")
 			print("FIM: %d falha(s)" % falhas)
 			quit(1 if falhas > 0 else 0)
 	return false

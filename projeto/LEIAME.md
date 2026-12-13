@@ -21,9 +21,12 @@ Renderizador: Compatibility (roda no navegador e no editor web).
   cápsulas (main.CORPO): o Juca esbarra em bichos, cães e pessoas e eles param antes de entrar nele; quem já está encostado
   sempre consegue sair. Teste: ferramentas/teste_colisao.gd.
 - scripts/interiores.gd: o Juca entra nas construções. F na porta de casa entra; a sala (7 × 5 m: cama, fogão a lenha, mesa do chimarrão,
-  cômoda com lampião) fica montada longe do mapa (ORIGEM), na mesma cena, então o tempo, os bichos e o salvar seguem iguais.
+  cômoda com lampião) fica montada longe do mapa (cada sala tem a sua "origem"), na mesma cena, então o tempo, os bichos e o salvar seguem iguais.
+  Depois do conserto, F na porta do galinheiro (ninhos, poleiro), do chiqueiro (cama de palha, lamaçal), do celeiro (cocho comprido, feno,
+  latões de leite) e do estábulo (baia, arreio do pai) também entra. De noite (20h às 6h) os bichos dormem lá dentro: com o Juca na sala
+  eles aparecem ali, dá para fazer carinho e pôr trato no cocho de dentro; o cavalo dorme na baia. De dia os abrigos ficam vazios.
   Cortina escura na troca, câmera parada no meio da sala e mais perto, parede da frente baixinha (vista em corte).
-  Sai andando pela porta ou com F nela. Salvar lá dentro grava a porta de fora. Móveis feitos de caixas e cilindros no próprio script.
+  Sai andando pela porta ou com F nela. Salvar lá dentro grava a porta de fora e os bichos no cercado. Móveis feitos de caixas e cilindros no próprio script.
   Teste: ferramentas/teste_interiores.gd; capturas: captura_interiores.gd (xvfb).
 - scripts/hud.gd: placas do HUD, barra de itens (ícones renderizados na hora), avisos, painéis (dormir, caixa de remessa, resumo da manhã), ficha da área e mapa (tecla M).
 - scripts/roca.gd: a roça. Quadrados de 1 m afofados e molhados, pés plantados e o crescimento a cada noite.
@@ -69,7 +72,7 @@ Arrastar na tela (toque ou mouse) também anda. No toque aparecem os botões Usa
 - De noite cada bicho come 1 porção. Quem comeu amanhece com o produto: ovo (galinha, todo dia), leite (vaca, todo dia), cogumelo (porco fuça, a cada 2 dias), lã (ovelha, a cada 3 dias). Produto pronto aparece em cima do bicho; F pega. O que sobra no cocho estraga de noite.
 - F num bicho sem produto pronto: carinho (1 por dia, coração sobe). Amizade de 0 a 1000 (5 corações): carinho +15, comer +8, ficar sem trato −30, dia sem carinho −5. Com 700 ou mais, às vezes dá produto em dobro.
 - Ovo, leite e cogumelo se comem (F) para energia; tudo se vende na caixa de remessa.
-- Das 20h às 6h os bichos ficam dentro da construção.
+- Das 20h às 6h os bichos ficam dentro da construção (entrando lá, o Juca vê os bichos dormindo: scripts/interiores.gd).
 - Vaca e ovelha são os modelos do Tripo, com esqueleto e animações (parado, pastar, andar) feitos no Blender (../blender/LEIAME.md). Cada vaca comprada vem numa pelagem (preta, caramelo, marrom, avermelhada) e cada ovelha também (branca, marrom, preta); a pelagem fica salva. Galinha (amarela, carijó, ruiva, branca, preta, pintada) e porco também são do Tripo, animados. Quem tem a animação "olhar" (ovelha, galinha, porco) às vezes olha em volta quando está parado.
 - Teste: ferramentas/teste_bichos.gd (sem tela) e captura_bichos.gd (xvfb).
 
