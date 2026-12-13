@@ -11,6 +11,8 @@ Frente do modelo é o -Y do Blender, que vira +Z (sul) no Godot.
 """
 import bpy, bmesh, sys, os, numpy as np
 from mathutils import Vector, Matrix
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
+from prancha import recolorir_imagem_bpy
 
 args = sys.argv[sys.argv.index('--') + 1:]
 ENTRADA, SAIDA = args[0], args[1]
@@ -124,6 +126,11 @@ v = np.array([p.co[:] for p in o.data.vertices])
 print('triângulos', n0, '->', len(o.data.polygons))
 print('x', v[:, 0].min().round(2), v[:, 0].max().round(2), 'y', v[:, 1].min().round(2), v[:, 1].max().round(2), 'z max', v[:, 2].max().round(2))
 print('mundo x', (26.5 + v[:, 0].min()).round(2), (26.5 + v[:, 0].max()).round(2), 'mundo z', (7 - v[:, 1].max()).round(2), (7 - v[:, 1].min()).round(2))
+
+# cores puxadas para a prancha do jogo (telhado, creme da casa, madeira e pedra; ../prancha.py)
+for img in bpy.data.images:
+    if img.size[0] > 0:
+        recolorir_imagem_bpy(img, 'casa')
 
 if PREVIA:
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
