@@ -4,7 +4,7 @@ Jogo de fazenda aconchegante em 3D com tema gaúcho, em Godot 4.8 (o mesmo do si
 Tudo em português: código (nomes de variáveis e funções), comentários, LEIAME, mensagens de commit.
 
 ## Como trabalhamos (duas pessoas ao mesmo tempo)
-O Daniel e o Gabriel pedem trabalho ao Claude ao mesmo tempo, cada um na própria sessão na nuvem.
+O Daniel e outro colaborador pedem trabalho ao Claude ao mesmo tempo, cada um na própria sessão na nuvem.
 O `main` é o ponto de encontro: o que um faz tem que chegar logo ao `main` para o outro ver.
 - **Começo da sessão:** o hook `.claude/hooks/session-start.sh` junta o `origin/main` no branch e lista as
   novidades. Leia a lista: pode ser que o outro mexeu no mesmo lugar.
@@ -44,3 +44,10 @@ O ambiente instala tudo com `preparar_nuvem.sh` (veja o README). Se faltar algo,
 - `sitio/gerar.py` → `kit.json` → `projeto/ferramentas/construir_sitio.gd` monta `cenas/Mundo.tscn`.
 - `migracao/`, `prototipo-web/` — histórico do protótipo three.js, só referência.
 - Créditos e licenças: `CREDITOS.md` (atualize ao trazer modelo novo do Tripo ou de kit).
+
+## Pendências (atualize ao resolver)
+- Casa: o nível 1 é o modelo Hunyuan3D do Daniel (`blender/scripts/casas_tripo/casa_hunyuan.py`); os níveis 2 e 3
+  (`casa_n2/n3.glb`, reformas) ainda são as casas do Tripo, em outro estilo. Quando vierem as versões novas, encaixar
+  do mesmo jeito (escala, porta no x 26,5) e rever `CASA_FUNDOS_LIVRE`/`CASA_ANTIGA` em `obras.gd`.
+- Licença do Hunyuan3D-2 (ver `CREDITOS.md`): conferir antes de publicar o jogo.
+- Ainda não existem: a cidade e o ferreiro (melhoria das ferramentas pronta em `Itens.MELHORIA`), a estação matando a lavoura.
