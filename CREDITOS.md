@@ -18,7 +18,7 @@ e pede licença da Tencent acima de 1 milhão de usuários por mês. Confira os 
 
 ## Kits CC0 (domínio público, crédito opcional)
 - KayKit Character Animations, RPG Tools Bits e Resource Bits — Kay Lousberg (kaylousberg.com)
-- Kenney Building Kit, Nature Kit e Food Kit — Kenney (kenney.nl)
+- Kenney Building Kit, Nature Kit, Food Kit e Furniture Kit (móveis dos interiores, projeto/assets/modelos/moveis) — Kenney (kenney.nl)
 - Stylized Nature MegaKit — Quaternius (quaternius.com)
 
 ## Fonte
