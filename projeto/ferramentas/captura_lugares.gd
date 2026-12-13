@@ -1,6 +1,6 @@
 extends SceneTree
 ## Capturas dos abrigos por dentro, nível 1 e ampliado, de noite: cada bicho no seu lugar
-## na frente do cocho (com tela: xvfb-run + opengl3).
+## na frente do seu cochinho (com tela: xvfb-run + opengl3).
 ## godot --rendering-driver opengl3 --path projeto --script res://ferramentas/captura_lugares.gd -- <pasta>
 var m: Node
 var passo := 0
@@ -50,4 +50,4 @@ func _process(_dt: float) -> bool:
 ## Trato para uns e não para outros: dá para ver os lugares cheios e vazios.
 func _trato() -> void:
 	for c in m.bichos.cochos:
-		m.bichos.cochos[c] = maxi(0, m.bichos.quantos_no(c) - 2)
+		m.bichos.encher_caixas(c, maxi(0, m.bichos.quantos_no(c) - 2))

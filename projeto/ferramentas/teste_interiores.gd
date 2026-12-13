@@ -126,12 +126,28 @@ func _process(dt: float) -> bool:
 				vistos[chave] = true
 			_ok(lugares_ok, "cada galinha dorme no seu lugar, na frente do seu espaço no cocho")
 			_ok(it._montes.galinheiro.size() == m.bichos.capacidade("galinheiro"), "cocho de dentro com %d lugares" % it._montes.galinheiro.size())
-			m.pl.x = o.x + 1.4; m.pl.z = o.y + 1.9; m.pl.f = PI
+			var c0: Vector2 = it.caixas_de("galinheiro")[0]
+			m.pl.x = o.x + c0.x; m.pl.z = o.y + c0.y + .7; m.pl.f = PI / 2
 			for a in gal:
-				a.x = o.x + 3.0; a.z = o.y + 3.2; a.tx = a.x; a.tz = a.z; a.w = 99.0
+				a.x = o.x + float(it.sala("galinheiro").w) - 1.0; a.z = o.y + float(it.sala("galinheiro").d) - 1.6; a.tx = a.x; a.tz = a.z; a.w = 99.0
 			m.hud.lbl_aviso.text = ""
 			m.usar()
-			_ok(m.acao_t > 0 or m.hud.lbl_aviso.text.contains("cocho") or m.hud.lbl_aviso.text.contains("trato"), "F no cocho de dentro põe trato (%s)" % m.hud.lbl_aviso.text)
+			_ok(m.acao_t > 0 or m.hud.lbl_aviso.text.contains("cocho") or m.hud.lbl_aviso.text.contains("trato"), "F no cochinho de dentro põe trato (%s)" % m.hud.lbl_aviso.text)
+			# a caixa de trato de dentro dá as porções que faltam aqui
+			if m.acao_t > 0 and m.acao_efeito.is_valid() and m.acao_meio >= 0:
+				m.acao_meio = -1.0
+				m.acao_efeito.call()
+			m.acao_t = 0.0
+			m.guardar("trato", 30)
+			var antes: int = m.contar("porcao")
+			var tc: Array = (it.sala("galinheiro").coisas.filter(func(c): return c[0] == "Caixa de trato"))[0]
+			m.pl.x = o.x + tc[1] + .9; m.pl.z = o.y + tc[2]; m.pl.f = PI
+			m.usar()
+			if m.acao_t > 0 and m.acao_efeito.is_valid() and m.acao_meio >= 0:
+				m.acao_meio = -1.0
+				m.acao_efeito.call()
+			m.acao_t = 0.0
+			_ok(m.contar("porcao") > antes, "a caixa de trato de dentro dá porções (%d -> %d) | %s" % [antes, m.contar("porcao"), m.hud.lbl_aviso.text])
 			m.hud.fechar_painel()
 			it.sair(true)
 			_ok(g.x < 60 and not g.has("fora"), "ao sair as galinhas voltam para o lugar delas")

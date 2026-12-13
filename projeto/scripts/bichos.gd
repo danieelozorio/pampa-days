@@ -46,7 +46,8 @@ const ALTO_MARCA := {"galinha": .68, "porco": .82, "ovelha": 1.25, "vaca": 1.45}
 
 var jogo: Node
 var lista: Array = []     # {tipo, nome, amizade, comeu, carinho, pronto, cont, a (entrada em jogo.animais), marca}
-var cochos := {}          # cercado -> porções no cocho de dentro (interiores.gd desenha um lugar por bicho)
+var cochos := {}          # cercado -> porções nos cochinhos de dentro (sempre = quantos cheios)
+var cheios := {}          # cercado -> [bool]: qual cochinho tem trato (um cochinho por vaga, interiores.gd)
 var coracao: Texture2D
 var rets := {}            # cercado -> área depois da ampliação (obras.gd GEOMETRIA)
 var potreiro_ligado := true   # depois de comprar o campo do sul: vacas e ovelhas pastam no potreiro de dia
@@ -59,6 +60,7 @@ func iniciar(j: Node) -> void:
 	coracao = _textura_coracao()
 	for c in CERCADOS:
 		cochos[c] = 0
+		cheios[c] = []
 	_montar_deposito()
 
 # ---------------------------------------------------------------- depósito de trato
@@ -101,21 +103,23 @@ func marcar_deposito() -> void:
 func deposito_perto(x: float, z: float) -> bool:
 	return Vector2(x, z).distance_to(DEPOSITO.pos) < 1.2
 
-## Quantas porções ainda faltam nos cochos hoje (todos os cercados com bicho).
-func falta_hoje() -> int:
+## Quantas porções ainda faltam nos cochos hoje (num cercado, ou em todos).
+func falta_hoje(so: String = "") -> int:
 	var n := 0
 	for c in CERCADOS:
-		n += maxi(0, quantos_no(c) - int(cochos[c]))
+		if so == "" or so == c:
+			n += maxi(0, quantos_no(c) - int(cochos[c]))
 	return n
 
-## F no depósito: tira do estoque as porções que faltam para os bichos de hoje
-## (descontando as que já estão na mochila) e põe na mochila.
-func pegar_trato() -> void:
-	if lista.is_empty():
-		jogo.hud.aviso("Ainda não tem bichos. Compre na caixa de remessa.")
+## F no depósito (ou na caixa de trato de dentro de uma construção, com o cercado dela):
+## tira do estoque as porções que faltam para os bichos de hoje (descontando as que já
+## estão na mochila) e põe na mochila.
+func pegar_trato(so: String = "") -> void:
+	if lista.is_empty() or (so != "" and quantos_no(so) == 0):
+		jogo.hud.aviso("Ainda não tem bichos aqui. Compre na caixa de remessa.")
 		return
 	var na_mao: int = jogo.contar("porcao")
-	var precisa: int = falta_hoje() - na_mao
+	var precisa: int = falta_hoje(so) - na_mao
 	if precisa <= 0:
 		jogo.hud.aviso("Já leva %s: dá para todos os bichos de hoje." % Itens.plural("porcao", na_mao) if na_mao > 0
 			else "Os cochos já têm trato para todos os bichos de hoje.")
@@ -134,12 +138,14 @@ func pegar_trato() -> void:
 		var onde: Array = []
 		for c in CERCADOS:
 			var f := quantos_no(c) - int(cochos[c])
-			if f > 0:
+			if f > 0 and (so == "" or so == c):
 				onde.append("%d %s" % [f, {"galinheiro": "no galinheiro", "chiqueiro": "no chiqueiro", "mangueira": "no celeiro"}[c]])
 		var resto := "" if n >= precisa else " O depósito acabou: faltam %d. Compre mais trato na caixa de remessa." % (precisa - n)
-		jogo.hud.aviso("Pegou %s. Leve até os cochos, dentro das construções: %s.%s" % [Itens.plural("porcao", n), Itens.juntar(onde), resto]))
+		if so != "":
+			jogo.hud.aviso("Pegou %s. Ponha 1 em cada cochinho (F).%s" % [Itens.plural("porcao", n), resto])
+		else:
+			jogo.hud.aviso("Pegou %s. Leve até os cochinhos, dentro das construções: %s.%s" % [Itens.plural("porcao", n), Itens.juntar(onde), resto]))
 
-## Cocho perto do ponto (vazio se nenhum).
 func quantos_no(cercado: String) -> int:
 	var n := 0
 	for b in lista:
@@ -154,35 +160,58 @@ func quantos(tipo: String) -> int:
 			n += 1
 	return n
 
-## Enche o cocho (F no cocho de dentro da construção): 1 porção de trato (da mochila) por bicho; sem trato, o milho na mão vale 2 porções.
-func encher(c: String) -> void:
-	var precisa := quantos_no(c) - int(cochos[c])
+## Cochinhos do cercado: um por vaga da construção (cresce quando ela é ampliada).
+func caixas(c: String) -> Array:
+	var l: Array = cheios[c]
+	var n := capacidade(CERCADOS[c].casa)
+	while l.size() < n:
+		l.append(false)
+	return l
+
+func _contar_cheios(c: String) -> void:
+	cochos[c] = caixas(c).count(true)
+
+## F num cochinho de dentro: 1 porção de trato da mochila naquele cochinho. Sem porção,
+## o milho na mão vale 2: enche este e o próximo vazio.
+func por_na_caixa(c: String, i: int) -> void:
+	var l := caixas(c)
+	if i < 0 or i >= l.size():
+		return
 	if quantos_no(c) == 0:
 		jogo.hud.aviso("Ainda não tem bicho aqui. Compre na caixa de remessa.")
 		return
-	if precisa <= 0:
-		jogo.hud.aviso("O cocho já tem trato para todos os bichos de hoje.")
+	if l[i]:
+		jogo.hud.aviso("Este cochinho já tem trato.")
 		return
-	var pos: int = mini(precisa, jogo.contar("porcao"))
-	var milhos := 0
+	if int(cochos[c]) >= quantos_no(c):
+		jogo.hud.aviso("Já tem trato para todos os bichos de hoje.")
+		return
 	var it = jogo.mochila[jogo.sel]
-	if pos < precisa and it != null and it.id == "milho":
-		milhos = mini(int(ceil((precisa - pos) / 2.0)), int(it.n))
-	if pos + milhos == 0:
-		jogo.hud.aviso("Sem porções de trato na mochila. Pegue no depósito de trato, ao lado do galinheiro, ou ponha milho no cocho (escolha o milho na barra).")
+	var milho: bool = jogo.contar("porcao") == 0 and it != null and it.id == "milho"
+	if jogo.contar("porcao") == 0 and not milho:
+		jogo.hud.aviso("Sem porções de trato na mochila. Pegue na caixa de trato daqui de dentro (ou no depósito, ao lado do galinheiro), ou escolha o milho na barra.")
 		return
 	jogo._acao("interagir", "", func():
-		if pos > 0:
-			jogo.gastar("porcao", pos)
-		if milhos > 0:
-			jogo.tirar(jogo.sel, milhos)
-		cochos[c] = mini(quantos_no(c), int(cochos[c]) + pos + milhos * 2)
+		l[i] = true
+		if milho:
+			jogo.tirar(jogo.sel, 1)
+			var k := l.find(false)
+			if k >= 0 and l.count(true) < quantos_no(c):
+				l[k] = true
+		else:
+			jogo.gastar("porcao", 1)
+		_contar_cheios(c)
 		jogo.cansar("trato")
 		var falta := quantos_no(c) - int(cochos[c])
-		var de := Itens.plural("porcao", pos) if pos > 0 else ""
-		if milhos > 0:
-			de = Itens.juntar([de, Itens.plural("milho", milhos)] if de != "" else [Itens.plural("milho", milhos)])
-		jogo.hud.aviso("Pôs %s no cocho.%s" % [de, " Ainda falta para %d bicho%s." % [falta, "" if falta == 1 else "s"] if falta > 0 else " Todos vão comer hoje."]))
+		jogo.hud.aviso("Pôs %s no cochinho.%s" % ["milho" if milho else "1 porção de trato",
+			" Faltam %d." % falta if falta > 0 else " Todos vão comer hoje."]))
+
+## Enche os n primeiros cochinhos (testes, capturas e saves antigos).
+func encher_caixas(c: String, n: int) -> void:
+	var l := caixas(c)
+	for i in l.size():
+		l[i] = i < n
+	_contar_cheios(c)
 
 # ---------------------------------------------------------------- comprar
 ## Erro de compra (vazio se pode).
@@ -397,7 +426,7 @@ func nova_manha() -> Array:
 		b.carinho = false
 		b.marca.visible = int(b.pronto) > 0
 	for c in CERCADOS:
-		cochos[c] = 0   # o que sobrou no cocho estraga de noite
+		encher_caixas(c, 0)   # o que sobrou no cocho estraga de noite
 	if not prontos.is_empty():
 		var p: Array = []
 		for id in prontos:
@@ -463,7 +492,10 @@ func coletar() -> Dictionary:
 		var p: Array = b.a.get("fora", [b.a.x, b.a.z])   # dormindo lá dentro: salva onde estava
 		l.append({"tipo": b.tipo, "nome": b.nome, "pelagem": b.pelagem, "amizade": int(b.amizade), "carinho": b.carinho,
 			"pronto": int(b.pronto), "cont": int(b.cont), "x": snappedf(float(p[0]), .01), "z": snappedf(float(p[1]), .01)})
-	return {"lista": l, "cochos": cochos.duplicate()}
+	var cx := {}
+	for c in CERCADOS:
+		cx[c] = caixas(c).duplicate()
+	return {"lista": l, "cochos": cochos.duplicate(), "caixas": cx}
 
 func restaurar(d: Dictionary) -> void:
 	for x in d.get("lista", []):
@@ -472,4 +504,11 @@ func restaurar(d: Dictionary) -> void:
 	var c: Dictionary = d.get("cochos", {})
 	for k in c:
 		if cochos.has(k):
-			cochos[k] = int(c[k])
+			encher_caixas(k, int(c[k]))
+	var cx: Dictionary = d.get("caixas", {})
+	for k in cx:
+		if cheios.has(k):
+			var l := caixas(k)
+			for i in mini(l.size(), (cx[k] as Array).size()):
+				l[i] = bool(cx[k][i])
+			_contar_cheios(k)
