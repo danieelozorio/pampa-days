@@ -1103,8 +1103,18 @@ func abrir_menu_jogo() -> void:
 	for nv in [[1, "Nível 1"], [2, "Nível 2"], [3, "Nível 3"], [0, "Como estão"]]:
 		_botao(hn, nv[1], "Ver as construções no nível %d" % nv[0] if nv[0] > 0 else "Voltar às construções do seu jogo", func():
 			aviso_l.text = jogo.obras.mostrar_nivel(nv[0]))
+	# cachorros: seguem o Juca ou ficam em casa (também dá com F no cão, depois do carinho)
+	var tc := _texto("Cachorros: %s." % ("vão atrás do Juca" if jogo.caes.seguem() else "ficam em casa"))
+	var hc := HBoxContainer.new(); hc.add_theme_constant_override("separation", 10); hc.alignment = BoxContainer.ALIGNMENT_END
+	p_corpo.add_child(hc)
+	for op in [[true, "Seguir o Juca"], [false, "Ficar em casa"]]:
+		_botao(hc, op[1], "Os cachorros seguem o Juca" if op[0] else "Os cachorros param de seguir e ficam perto da casinha", func():
+			aviso_l.text = jogo.caes.todos_seguem(op[0])
+			tc.text = "Cachorros: %s." % ("vão atrás do Juca" if op[0] else "ficam em casa"))
 	p_corpo.move_child(tn, hb.get_index())
 	p_corpo.move_child(hn, hb.get_index())
+	p_corpo.move_child(tc, hb.get_index())
+	p_corpo.move_child(hc, hb.get_index())
 	# gráficos: alto ou leve
 	if jogo.graficos:
 		var gl := _texto("Gráficos: %s. O modo leve tira o serrilhado mais caro, desenha a cena um pouco menor e simplifica a sombra: use se o jogo travar." % jogo.graficos.modo)

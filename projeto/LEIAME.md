@@ -86,6 +86,7 @@ Arrastar na tela (toque ou mouse) também anda. No toque aparecem os botões Usa
 
 ## Cachorros
 - scripts/caes.gd. O Pingo (velhinho) segue o Juca perto de casa. Na manhã do dia 3 chega um filhote de pastor alemão (sem nome: o jogador escolhe no primeiro F, numa caixa de texto do hud.pedir_nome), que segue o Juca mais longe e dá voltinhas perto dele.
+- Parar de seguir: depois do carinho do dia, F no cão alterna entre "fica" (volta para perto da casinha e dá voltinhas lá) e "vem" (segue de novo). No menu Jogo, os botões Seguir o Juca e Ficar em casa valem para todos. Fica no save (campo fica).
 - Carinho com F uma vez por dia: +8 de amizade (5 corações = 1000, uns 125 dias, mais de um ano de 112 dias). O filhote vai ficando maior aos poucos e, na manhã em que chega a 5 corações, vira o pastor adulto. Tudo fica salvo (Salvar, chave "caes").
 - Teste: ferramentas/teste_caes.gd; capturas: captura_caes.gd.
 

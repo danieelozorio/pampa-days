@@ -36,8 +36,17 @@ func _process(_dt: float) -> bool:
 		m.pl.x = p.x; m.pl.z = p.z + .45; m.pl.f = PI / 2
 		m.usar(); _fim_acao()
 		ok(p.carinho and int(p.amizade) == m.caes.CARINHO, "carinho no Pingo: %d" % p.amizade)
+		ok(m.caes.ficha(p)[2] == "Mandar ficar em casa (F)", "depois do carinho, F oferece mandar ficar")
 		m.usar(); _fim_acao()
 		ok(int(p.amizade) == m.caes.CARINHO, "só um carinho por dia")
+		ok(p.fica and m.caes.ficha(p)[2] == "Chamar para seguir (F)", "F de novo: Pingo fica em casa")
+		m.usar(); _fim_acao()
+		ok(not p.fica, "F de novo: Pingo volta a seguir")
+		m.caes.todos_seguem(false)
+		ok(p.fica and not m.caes.seguem(), "menu Jogo: cachorros ficam em casa")
+		m.hud.abrir_menu_jogo()
+		ok(m.hud.p_corpo.find_children("*", "Button", true, false).any(func(b): return b.text == "Ficar em casa"), "menu Jogo tem o botão Ficar em casa")
+		m.hud.fechar_painel()
 		m._virar_dia(false)
 		ok(m.caes.pastor().is_empty(), "dia 2: filhote ainda não chegou")
 		m._virar_dia(false)
@@ -67,9 +76,21 @@ func _process(_dt: float) -> bool:
 		var g: Dictionary = m.caes.pastor()
 		ok(m.caes.caes.size() == 2 and g.cena == "PastorAdulto" and int(g.amizade) == 1000 and g.nome == "Bidu", "salvou e carregou os cachorros")
 		ok(m.caes.caes[0].id == "pingo", "Pingo continua primeiro")
+		ok(m.caes.caes[0].fica, "ficar em casa vai no save")
+		# mandado ficar, não segue: Juca longe dentro do alcance, Pingo continua perto da casinha
+		m.pl.x = 27.0; m.pl.z = 11.5
+		m.caes.caes[0].x = 32.8; m.caes.caes[0].z = 7.6
 		# 125 dias de carinho para 5 corações: mais que um ano (112 dias)
 		ok(1000.0 / m.caes.CARINHO > Calendario.DIAS_ANO, "crescer leva mais de um ano")
-	if passo == 10:
+	if passo == 200:
+		var pg: Dictionary = m.caes.caes[0]
+		ok(Vector2(pg.x, pg.z).distance_to(m.caes.CASA_PINGO) < 3.0 and Vector2(pg.x - m.pl.x, pg.z - m.pl.z).length() > 3.5,
+			"Pingo mandado ficar não vai atrás do Juca (%.1f, %.1f)" % [pg.x, pg.z])
+		m.caes.todos_seguem(true)
+	if passo == 400:
+		var pg: Dictionary = m.caes.caes[0]
+		ok(Vector2(pg.x - m.pl.x, pg.z - m.pl.z).length() < 2.5, "chamado de volta, vai atrás do Juca")
+	if passo == 410:
 		for c in m.caes.caes:
 			ok(c.anim.current_animation != "", "%s animado: %s" % [c.nome, c.anim.current_animation])
 		print("FALHAS: ", falhas)
