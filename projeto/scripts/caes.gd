@@ -59,7 +59,8 @@ func _criar(id: String, nome: String, cena: String, d: Dictionary) -> Dictionary
 	var c := {"id": id, "nome": nome, "cena": cena, "o": null, "anim": null,
 		"x": float(d.get("x", casa.x + 1)), "z": float(d.get("z", casa.y + .6)), "f": float(d.get("f", 0.0)),
 		"amizade": int(d.get("amizade", 0)), "carinho": bool(d.get("carinho", false)),
-		"casa": casa, "ph": randf() * 6, "w": 0.0, "tx": casa.x, "tz": casa.y, "ot": 0.0, "preso": 0.0, "janela": 0.0, "marco": Vector2.ZERO}
+		"casa": casa, "ph": randf() * 6, "w": 0.0, "tx": casa.x, "tz": casa.y, "ot": 0.0, "preso": 0.0, "janela": 0.0, "marco": Vector2.ZERO,
+		"fica": bool(d.get("fica", false))}
 	caes.append(c)
 	_vestir(c)
 	return c
@@ -87,7 +88,14 @@ func _andar(c: Dictionary, dt: float) -> void:
 	var tem := false
 	var tx := 0.0
 	var tz := 0.0
-	if dp < alcance and dd > 1.3:
+	if c.fica:
+		# mandado ficar: volta para perto da casinha e dá voltinhas por ali
+		c.w -= dt
+		if c.w <= 0:
+			c.w = randf_range(3, 7)
+			c.tx = casa.x + 1 + randf_range(-1.2, 1.2); c.tz = casa.y + .6 + randf_range(-.4, 1.2)
+		tx = c.tx; tz = c.tz; tem = true
+	elif dp < alcance and dd > 1.3:
 		tx = pl.x + lado; tz = pl.z + .4; tem = true
 	elif dp >= alcance:
 		tx = casa.x + 1; tz = casa.y + .6; tem = true
@@ -196,7 +204,8 @@ func carinho(c: Dictionary) -> void:
 			jogo.hud.atualizar(jogo.zona_em(jogo.pl.x, jogo.pl.z)))
 		return
 	if c.carinho:
-		jogo.hud.aviso("%s já ganhou carinho hoje. Amanhã tem mais." % c.nome)
+		# depois do carinho do dia, o F manda ficar em casa ou chama para seguir
+		seguir(c, c.fica)
 		return
 	jogo._acao("interagir", "", func():
 		c.carinho = true
@@ -217,7 +226,32 @@ func ficha(c: Dictionary) -> Array:
 		_:
 			txt = "%s, pastor alemão adulto. Cuida do sítio e vai atrás do Juca." % nome_de(c)
 	txt += " Amizade: %d de 5 corações. %s" % [coracoes(c), "Já ganhou carinho hoje." if c.carinho else "Ainda não ganhou carinho hoje."]
-	return [nome_de(c), txt, "Fazer carinho (F)" if not c.carinho else "Já ganhou carinho hoje"]
+	if c.fica:
+		txt += " Está ficando em casa."
+	var acao := "Fazer carinho (F)"
+	if c.carinho:
+		acao = "Chamar para seguir (F)" if c.fica else "Mandar ficar em casa (F)"
+	return [nome_de(c), txt, acao]
+
+## Manda o cão seguir o Juca (true) ou ficar em casa (false).
+func seguir(c: Dictionary, sim: bool) -> void:
+	c.fica = not sim
+	c.w = 0.0
+	jogo.hud.aviso(("%s, vem! Ele vai atrás do Juca de novo." if sim else "%s, fica! Ele volta para a casinha e espera lá.") % nome_de(c))
+	jogo.hud.atualizar(jogo.zona_em(jogo.pl.x, jogo.pl.z))
+
+## Todos os cães seguem (true) ou ficam em casa (false). Menu Jogo.
+func todos_seguem(sim: bool) -> String:
+	for c in caes:
+		c.fica = not sim
+		c.w = 0.0
+	return "Os cachorros vão atrás do Juca." if sim else "Os cachorros ficam em casa (perto da casinha)."
+
+func seguem() -> bool:
+	for c in caes:
+		if c.fica:
+			return false
+	return true
 
 # ---------------------------------------------------------------- dia
 ## Virada do dia (dia já é o novo): carinho zera, o filhote chega e cresce.
@@ -240,7 +274,7 @@ func coletar() -> Array:
 	var r: Array = []
 	for c in caes:
 		r.append({"id": c.id, "nome": c.nome, "cena": c.cena, "x": c.x, "z": c.z, "f": c.f,
-			"amizade": c.amizade, "carinho": c.carinho})
+			"amizade": c.amizade, "carinho": c.carinho, "fica": c.fica})
 	return r
 
 func restaurar(lista: Array) -> void:
