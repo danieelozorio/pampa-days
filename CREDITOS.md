@@ -17,7 +17,7 @@ A licença do modelo (Tencent Hunyuan 3D 2.0 Community License) não vale na Uni
 e pede licença da Tencent acima de 1 milhão de usuários por mês. Confira os termos antes de publicar o jogo.
 
 ## Kits CC0 (domínio público, crédito opcional)
-- KayKit Character Animations, RPG Tools Bits e Resource Bits — Kay Lousberg (kaylousberg.com)
+- KayKit Character Animations, RPG Tools Bits, Resource Bits e Furniture Bits (móveis dos interiores, projeto/assets/modelos/moveis_kaykit, textura repintada) — Kay Lousberg (kaylousberg.com)
 - Kenney Building Kit, Nature Kit, Food Kit e Furniture Kit (móveis dos interiores, projeto/assets/modelos/moveis) — Kenney (kenney.nl)
 - Stylized Nature MegaKit — Quaternius (quaternius.com)
 

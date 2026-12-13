@@ -26,7 +26,7 @@ const SALAS := {
 	"casa": {
 		"nome": "Casa", "w": 7.0, "d": 5.0, "porta": [3.0, 4.0], "origem": Vector2(150.0, 20.0),
 		"fora": Vector2(26.5, 11.2), "obra": "",
-		"solido": [[0.0, 0.0, 1.35, 2.4], [0.2, 2.4, 1.3, 3.0], [2.25, 0.0, 3.55, 0.55],
+		"solido": [[0.0, 0.0, 1.35, 2.4], [0.2, 2.4, 1.3, 3.0], [0.25, 3.5, 1.2, 4.4], [0.1, 4.4, 0.7, 4.95], [2.25, 0.0, 3.55, 0.55],
 			[5.3, 0.0, 7.0, 1.0], [6.2, 1.0, 7.0, 1.6], [4.05, 2.45, 5.75, 3.35],
 			[4.2, 1.85, 4.65, 2.4], [5.9, 2.65, 6.35, 3.15], [6.3, 4.1, 6.95, 4.95], [1.75, 3.95, 2.3, 4.5]],
 		"coisas": [
@@ -67,7 +67,7 @@ const SALAS := {
 	"celeiro": {
 		"nome": "Celeiro", "w": 9.0, "d": 6.5, "porta": [3.9, 5.1], "origem": Vector2(240.0, 20.0),
 		"fora": Vector2(39.0, 9.9), "obra": "celeiro", "cercado": "mangueira", "bichos": [0.7, 2.6, 6.4, 5.4], "zoom": 1.5,
-		"solido": [[0.3, 1.6, 6.7, 2.1], [6.9, 0.0, 9.0, 2.7], [7.9, 4.9, 8.8, 5.9], [0.0, 0.0, 0.4, 1.6], [0.2, 4.95, 1.1, 5.6]],
+		"solido": [[0.3, 1.6, 6.7, 2.1], [6.9, 0.0, 9.0, 2.7], [7.9, 4.9, 8.8, 5.9], [0.0, 0.0, 0.4, 1.6], [0.2, 4.95, 1.1, 5.6], [7.15, 5.15, 7.65, 5.65]],
 		"coisas": [
 			["Cocho", 3.5, 2.0, 1.0, "O cocho comprido das vacas e das ovelhas. Cada bicho come 1 porção de trato por dia.", "Pôr trato (F)"],
 			["Fardos de feno", 7.9, 1.4, 1.3, "Feno do verão passado, empilhado até o teto.", "O feno do inverno"],
@@ -402,8 +402,14 @@ func _luz(pai: Node3D, pos: Vector3, cor: String, alcance: float, dia: float, no
 const MOVEIS := "res://assets/modelos/moveis/%s.glb"
 const CORES_KENNEY := {"wood": "#b08352", "woodDark": "#6b4a2e", "carpet": "#a8392f", "carpetDarker": "#7a2a22"}
 var _mats_kenney := {}
-func _movel(pai: Node3D, nome: String, x: float, z: float, giro: float, escala: Vector3, y := 0.0) -> Node3D:
-	var cena: Node3D = (load(MOVEIS % nome) as PackedScene).instantiate()
+## Móveis do KayKit Furniture Bits (CC0, assets/modelos/moveis_kaykit): a textura do kit foi
+## repintada (azul virou vermelho de coberta, amarelo virou couro). Na parede: z é a face da parede.
+const MOVEIS_KAYKIT := "res://assets/modelos/moveis_kaykit/%s.gltf"
+func _kaykit(pai: Node3D, nome: String, x: float, z: float, giro: float, escala: Vector3, y := 0.0, na_parede := false) -> Node3D:
+	return _movel(pai, nome, x, z, giro, escala, y, MOVEIS_KAYKIT % nome, na_parede)
+
+func _movel(pai: Node3D, nome: String, x: float, z: float, giro: float, escala: Vector3, y := 0.0, caminho := "", na_parede := false) -> Node3D:
+	var cena: Node3D = (load(caminho if caminho != "" else MOVEIS % nome) as PackedScene).instantiate()
 	var ab := AABB()
 	var primeiro := true
 	for mi in cena.find_children("*", "MeshInstance3D", true, false):
@@ -425,7 +431,7 @@ func _movel(pai: Node3D, nome: String, x: float, z: float, giro: float, escala: 
 	no.position = Vector3(x, y, z)
 	no.rotation.y = deg_to_rad(giro)
 	no.scale = escala
-	cena.position = -Vector3(ab.position.x + ab.size.x / 2, ab.position.y, ab.position.z + ab.size.z / 2)
+	cena.position = -Vector3(ab.position.x + ab.size.x / 2, ab.position.y, ab.position.z if na_parede else ab.position.z + ab.size.z / 2)
 	no.add_child(cena)
 	pai.add_child(no)
 	return no
@@ -480,33 +486,24 @@ func _montar_casa(s: Node3D) -> void:
 	_assoalho(s, w, d, ["#a87a4c", "#9c7045", "#b08352", "#a2754a"])
 	_paredes(s, w, d, q.porta, "#ece0c6", "#7a5433")
 	_janela(s, 4.6, 1.1, 1.1, .9)
-	# cama: estrado, colchão, cobertor xadrez e travesseiro
-	_caixa(s, .25, 0, .2, 1.3, .35, 2.35, "#7a5433")
-	_caixa(s, .22, 0, .12, 1.33, .95, .26, "#6b4a2e")
-	_caixa(s, .3, .35, .28, 1.25, .5, 2.3, "#f2ead8")
-	_caixa(s, .28, .5, .85, 1.27, .56, 2.32, "#a8392f")
-	for k in 4:
-		_caixa(s, .28 + k * .26, .561, .85, .28 + k * .26 + .07, .565, 2.32, "#2f4f3a")
-	_caixa(s, .4, .5, .32, 1.15, .62, .72, "#fbf6ea")
+	# cama (KayKit, coberta vermelha)
+	_kaykit(s, "bed_single_A", .8, 1.25, 0.0, Vector3.ONE * .6)
 	# baú no pé da cama
 	_caixa(s, .3, 0, 2.45, 1.2, .5, 2.95, "#5e3d24")
 	_caixa(s, .28, .5, 2.43, 1.22, .55, 2.97, "#4a2f1b")
-	# retrato do pai em cima da cama
-	_caixa(s, .55, 1.45, .0, 1.05, 1.95, .04, "#4a2f1b")
-	_caixa(s, .6, 1.5, .03, 1.0, 1.9, .05, "#d9c49a")
+	# retratos em cima da cama (KayKit)
+	_kaykit(s, "pictureframe_medium", .8, .0, 0.0, Vector3.ONE * .6, 1.45, true)
+	_kaykit(s, "pictureframe_small_A", 1.45, .0, 0.0, Vector3.ONE * .5, 1.55, true)
 	# pelego no chão
 	var pelego := _cilindro(s, 2.1, 0, 1.6, .55, .04, "#f3eee2")
 	pelego.scale = Vector3(1.0, 1.0, .7)
-	# cômoda (Kenney) com o rádio e o lampião
-	_movel(s, "sideTableDrawers", 2.9, .3, 180.0, Vector3(2.25, 2.2, 1.3))
-	_movel(s, "radio", 3.25, .3, 0.0, Vector3.ONE * 1.25, .84)
-	_cilindro(s, 2.6, .84, .3, .09, .06, "#3b3b3b")
-	_cilindro(s, 2.6, .9, .3, .07, .2, "#ffcf6b", .05)
-	_luz(s, Vector3(2.6, 1.3, .55), "#ffcf7a", 6.5, 1.0, 5.0)
-	# prateleira com potes
-	_caixa(s, 2.2, 1.55, .0, 3.6, 1.6, .28, "#6b4a2e")
-	for k in 4:
-		_cilindro(s, 2.4 + k * .33, 1.6, .14, .08, .18 + (k % 2) * .06, ["#c96f3c", "#d9c49a", "#7aa35a", "#b5523a"][k])
+	# cômoda com enfeites (KayKit) e o lampião
+	_kaykit(s, "cabinet_medium_decorated", 2.9, .28, 0.0, Vector3(.6, .5, .55))
+	_cilindro(s, 2.45, .92, .3, .09, .06, "#3b3b3b")
+	_cilindro(s, 2.45, .98, .3, .07, .2, "#ffcf6b", .05)
+	_luz(s, Vector3(2.45, 1.4, .55), "#ffcf7a", 6.5, 1.0, 5.0)
+	# prateleira com livros e enfeites (KayKit)
+	_kaykit(s, "shelf_B_large_decorated", 2.9, .0, 0.0, Vector3.ONE * .65, 1.75, true)
 	# fogão a lenha: base de tijolo, chapa de ferro, chaminé e chaleira
 	_caixa(s, 5.4, 0, .05, 6.9, .72, .85, "#9a4a32")
 	_caixa(s, 5.35, .72, .0, 6.95, .8, .9, "#2b2b2e")
@@ -520,11 +517,11 @@ func _montar_casa(s: Node3D) -> void:
 		var tora := _cilindro(s, 6.6, 0, 1.12 + (k % 3) * .16, .07, .55, "#7a5433")
 		tora.rotation.z = PI / 2
 		tora.position.y = .08 + floorf(k / 3.0) * .14
-	# mesa com toalha, duas cadeiras e o tapete (Kenney); cuia e térmica em cima
+	# tapete (Kenney), mesa e duas cadeiras (KayKit); cuia e térmica em cima
 	_movel(s, "rugRectangle", 4.95, 2.85, 0.0, Vector3(1.5, 1.0, 1.6))
-	_movel(s, "tableCloth", 4.9, 2.9, 0.0, Vector3(2.0, 2.25, 2.0))
-	_movel(s, "chair", 4.42, 2.12, 0.0, Vector3.ONE * 2.25)
-	_movel(s, "chair", 6.12, 2.9, -90.0, Vector3.ONE * 2.25)
+	_kaykit(s, "table_medium", 4.9, 2.9, 0.0, Vector3(.75, .75, .55))
+	_kaykit(s, "chair_A_wood", 4.42, 2.1, 0.0, Vector3.ONE * .6)
+	_kaykit(s, "chair_A_wood", 6.12, 2.9, -90.0, Vector3.ONE * .6)
 	_cilindro(s, 4.7, .745, 2.85, .06, .1, "#6b8a3a", .075)
 	_cilindro(s, 4.7, .845, 2.85, .008, .08, "#c9c9c9")
 	_cilindro(s, 5.0, .745, 2.9, .07, .3, "#c23b2e")
@@ -539,6 +536,9 @@ func _montar_casa(s: Node3D) -> void:
 	_cilindro(s, 2.02, 1.65, 4.22, .11, .12, "#5a3a22", .1)
 	_movel(s, "pottedPlant", 6.62, 4.52, 0.0, Vector3.ONE * 2.25)
 	_movel(s, "plantSmall2", 4.25, .14, 0.0, Vector3.ONE * 1.0, 1.0)
+	# poltrona do pai com abajur de pé, no canto da frente (KayKit)
+	_kaykit(s, "armchair_pillows", .75, 3.95, 90.0, Vector3.ONE * .5)
+	_kaykit(s, "lamp_standing", .4, 4.65, 0.0, Vector3.ONE * .6)
 
 ## Chão de tábuas (tons alternados) ou de terra batida com palha espalhada.
 func _assoalho(s: Node3D, w: float, d: float, tons: Array) -> void:
@@ -632,6 +632,7 @@ func _montar_celeiro(s: Node3D) -> void:
 		_fardo(s, 7.1, .42, .3 + k * .7, 8.8, .85 + k * .7)
 	_fardo(s, 7.3, .84, .6, 8.6, 1.4)
 	_movel(s, "cardboardBoxOpen", .65, 5.28, 0.0, Vector3.ONE * 2.25)
+	_kaykit(s, "chair_stool_wood", 7.4, 5.4, 0.0, Vector3.ONE * .55)
 	# forcado encostado e latões de leite
 	var garfo := _caixa(s, .1, 0, .6, .15, 1.6, .65, "#8d6340")
 	garfo.rotation.x = .15
@@ -667,4 +668,5 @@ func _montar_estabulo(s: Node3D) -> void:
 	_fardo(s, 4.7, 0, 3.05, 5.8, 3.85)
 	_cilindro(s, 3.1, 0, .4, .18, .3, "#8a8f96", .21)
 	_movel(s, "bench", 3.92, .3, 0.0, Vector3.ONE * 2.25)
+	_kaykit(s, "shelf_A_small", 1.5, .0, 0.0, Vector3.ONE * .6, 1.5, true)
 	_luz(s, Vector3(3.0, 1.9, 1.8), "#ffd9a0", 6.0, .7, 5.0)
