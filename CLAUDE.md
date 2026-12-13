@@ -46,8 +46,7 @@ O ambiente instala tudo com `preparar_nuvem.sh` (veja o README). Se faltar algo,
 - Créditos e licenças: `CREDITOS.md` (atualize ao trazer modelo novo do Tripo ou de kit).
 
 ## Pendências (atualize ao resolver)
-- Casa: o nível 1 é o modelo Hunyuan3D do Daniel (`blender/scripts/casas_tripo/casa_hunyuan.py`); os níveis 2 e 3
-  (`casa_n2/n3.glb`, reformas) ainda são as casas do Tripo, em outro estilo. Quando vierem as versões novas, encaixar
-  do mesmo jeito (escala, porta no x 26,5) e rever `CASA_FUNDOS_LIVRE`/`CASA_ANTIGA` em `obras.gd`.
+- Casa: os três níveis são modelos Hunyuan3D (`blender/scripts/casas_tripo/casa_hunyuan.py` e `casa_hunyuan_n2n3.py`).
+  Falta confirmar a origem das casas 2 e 3 (vieram do Gabriel) para os créditos.
 - Licença do Hunyuan3D-2 (ver `CREDITOS.md`): conferir antes de publicar o jogo.
 - Ainda não existem: a cidade e o ferreiro (melhoria das ferramentas pronta em `Itens.MELHORIA`), a estação matando a lavoura.

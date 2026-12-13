@@ -59,7 +59,7 @@ func _process(_dt: float) -> bool:
 			_ok(n == Itens.AMPLIACOES[id].size(), "%s ampliou %d vez(es), nível %d" % [id, n, m.obras.nivel(id)])
 		_ok(m.ENERGIA_MAX == 140.0, "energia máxima 140 com o sobrado")
 		_ok(m.bichos.vagas("galinha") == 8 and m.bichos.vagas("porco") == 6 and m.bichos.vagas("vaca") == 6 and m.bichos.vagas("ovelha") == 6, "vagas 8/6/6/6")
-		_ok(m.celula(22.9, 6.0) == 1 and m.celula(22.2, 6.0) == 1, "puxado da casa é sólido")
+		_ok(m.celula(22.9, 6.5) == 1 and m.celula(22.9, 8.2) == 1 and m.celula(21.9, 6.5) == 0, "puxado da casa é sólido (e o oeste dele livre)")
 		_ok(m.celula(15.6, 9.25) == 0 and m.celula(14.5, 10.85) == 1, "galinheiro: tela velha saiu, nova entrou")
 		_ok(m.celula(5.0, 8.5) == 0 and m.celula(2.4, 8.5) == 1, "chiqueiro: muro velho saiu, novo entrou")
 		_ok(m.celula(43.0, 11.0) == 0 and m.celula(45.2, 11.0) == 1, "mangueira maior")
@@ -102,7 +102,7 @@ func _process(_dt: float) -> bool:
 	elif passo == 12:
 		var depois := _resumo(m)
 		_ok(depois.obras == antes.obras, "obras voltaram do save: %s" % [depois.obras])
-		_ok(m.ENERGIA_MAX == 140.0 and m.celula(26.5, 48.5) == 0 and m.celula(22.9, 6.0) == 1 and m.celula(22.2, 6.0) == 1, "energia, porteira e puxado depois de carregar")
+		_ok(m.ENERGIA_MAX == 140.0 and m.celula(26.5, 48.5) == 0 and m.celula(22.9, 6.5) == 1 and m.celula(21.9, 6.5) == 0, "energia, porteira e puxado depois de carregar")
 		_ok(m.bichos.quantos("galinha") == 8, "8 galinhas depois de carregar")
 		_ok(m.limpeza.total == m.mapa.obstaculos.size(), "obstáculos: %d" % m.limpeza.total)
 		print("FALHAS: ", falhas)
