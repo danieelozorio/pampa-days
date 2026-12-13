@@ -391,7 +391,7 @@ func _desenhar_mapa() -> void:
 	var f := fonte_b
 	for z in m.zones:
 		var nome: String = z.nome
-		if nome.contains("Casinha") or nome.contains("Bancada") or nome.contains("Poço") or nome.contains("Caixa") or nome.contains("Cocho") or nome.contains("Saída") or nome.contains("Capão") or nome.contains("Primeiro"):
+		if nome.contains("Casinha") or nome.contains("Bancada") or nome.contains("Poço") or nome.contains("Caixa") or nome.contains("Cocho") or nome.contains("Depósito") or nome.contains("Saída") or nome.contains("Capão") or nome.contains("Primeiro"):
 			continue
 		var r: Array = z.ret
 		var centro := o + Vector2(r[0] + r[2] / 2.0, r[1] + r[3] / 2.0) * s
@@ -621,6 +621,15 @@ func _modelo_icone(n: Node3D, id: String) -> void:
 			palha.position.y = .56
 			palha.rotation.y = .6
 			n.add_child(palha)
+		"racao":
+			# a porção: um montinho de trato numa gamela de madeira
+			var gm := CylinderMesh.new(); gm.top_radius = .42; gm.bottom_radius = .32; gm.height = .22
+			_peca(n, gm, Color("#8a6040"), Vector3(0, .11, 0))
+			var mm := SphereMesh.new(); mm.radius = .36; mm.height = .4
+			_peca(n, mm, Color("#e2c068"), Vector3(0, .24, 0), Vector3(1, .6, 1))
+			var gr := SphereMesh.new(); gr.radius = .07; gr.height = .14
+			for k in 4:
+				_peca(n, gr, Color("#c99a3c"), Vector3(cos(k * 1.7) * .18, .36, sin(k * 1.7) * .18))
 		"material":
 			if kit_rec == null:
 				kit_rec = (load("res://assets/modelos/conserto/recursos.glb") as PackedScene).instantiate()
@@ -831,7 +840,8 @@ func abrir_loja(aba: String = "sementes") -> void:
 				var bi: Dictionary = Itens.BICHOS[tipo]
 				var sub := func() -> String:
 					var e: String = jogo.bichos.pode_comprar(tipo)
-					var t2 := "%d pilas · dá %s · tem %d de %d" % [bi.preco, Itens.nome(bi.produto).to_lower(), jogo.bichos.quantos(tipo), jogo.bichos.vagas(tipo)]
+					var t2 := "%d pilas · dá %s · tem %d · %s: %d de %d" % [bi.preco, Itens.nome(bi.produto).to_lower(), jogo.bichos.quantos(tipo),
+						Itens.NOMES_OBRA[bi.casa], jogo.bichos.quantos_no(bi.cercado), jogo.bichos.vagas(tipo)]
 					return t2 + ("\n" + e if e != "" and not e.begins_with("Faltam") else "")
 				var bt := _linha_item("bicho_" + tipo, bi.nome, sub.call(), "Comprar", func(l: Label):
 					var r: String = jogo.bichos.comprar(tipo)
@@ -875,7 +885,7 @@ func _linha_lote(id: String, aviso_l: Label, atualizar_info: Callable) -> void:
 	var it: Dictionary = Itens.ITENS[id]
 	var lote: int = it.get("lote", 1)
 	var desc := Itens.plural(id, lote)
-	var extra := " · 1 por bicho por dia" if id == "trato" else ""
+	var extra := " no depósito · 1 por bicho por dia" if id == "trato" else ""
 	_linha_item(id, desc.substr(0, 1).to_upper() + desc.substr(1), "%d pilas · você tem %d%s" % [it.preco, jogo.contar(id), extra], "Comprar", func(info_l: Label):
 		var erro: String = jogo.comprar(id)
 		aviso_l.text = erro if erro != "" else "Comprou %s." % desc

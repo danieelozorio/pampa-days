@@ -29,7 +29,7 @@ Renderizador: Compatibility (roda no navegador e no editor web).
   latões de leite) e do estábulo (baia, arreio do pai) também entra. De noite (20h às 6h) os bichos dormem lá dentro: com o Juca na sala
   eles aparecem ali, dá para fazer carinho e pôr trato no cocho de dentro; o cavalo dorme na baia. De dia os abrigos ficam vazios.
   Cortina escura na troca, câmera parada no meio da sala e mais perto, parede da frente baixinha (vista em corte).
-  Sai andando pela porta ou com F nela. Salvar lá dentro grava a porta de fora e os bichos no cercado. Móveis: mesa com toalha, cadeiras, tapete, cômoda, rádio, cabide, plantas, banco e caixote do Kenney Furniture Kit (CC0, assets/modelos/moveis, cores trocadas para as da casa em interiores.gd); o resto (cama, fogão a lenha, ninhos, baia, feno) é feito de caixas e cilindros no próprio script.
+  Sai andando pela porta ou com F nela. Salvar lá dentro grava a porta de fora e os bichos no cercado. Móveis: cama, cômoda, prateleira, retratos, mesa, cadeiras, poltrona, abajur e banquinho do KayKit Furniture Bits (CC0, assets/modelos/moveis_kaykit; a textura do kit foi repintada: azul virou vermelho de coberta, amarelo virou couro); tapete, cabide, plantas, capacho, banco e caixote do Kenney Furniture Kit (CC0, assets/modelos/moveis, cores trocadas em interiores._movel); o resto (cama, fogão a lenha, ninhos, baia, feno) é feito de caixas e cilindros no próprio script.
   Teste: ferramentas/teste_interiores.gd; capturas: captura_interiores.gd (xvfb).
 - scripts/hud.gd: placas do HUD, barra de itens (ícones renderizados na hora), avisos, painéis (dormir, caixa de remessa, resumo da manhã), ficha da área e mapa (tecla M).
   A ficha fica acima da barra e abaixo do relógio, dos botões e do nome da área, em qualquer tamanho de janela (o texto rola se não couber); os painéis também rolam. Capturas em vários tamanhos, fora e dentro da casa: captura_fichas.gd (xvfb).
@@ -72,14 +72,15 @@ Arrastar na tela (toque ou mouse) também anda. No toque aparecem os botões Usa
 - Tocos e pedras não voltam a nascer.
 
 ## Bichos
-- scripts/bichos.gd. Comprar na caixa de remessa, aba Bichos (provisório, até existir a cidade). Só depois do conserto: galinha (300 pilas, até 4) no galinheiro, porco (700, até 3) no chiqueiro, vaca (1200, até 4) e ovelha (900, até 4) na mangueira do celeiro. Cada um ganha um nome (Mimosa, Pintada, Toicinho...).
-- Trato: pacote de 10 porções na caixa de remessa (40 pilas), guardado no paiol. F no cocho põe 1 porção por bicho daquele cercado. Sem trato, milho na mão vale 2 porções.
+- scripts/bichos.gd. Comprar na caixa de remessa, aba Bichos (provisório, até existir a cidade). Só depois do conserto: galinha (300 pilas) no galinheiro, porco (700) no chiqueiro, vaca (1200) e ovelha (900) na mangueira do celeiro. Cada um ganha um nome (Mimosa, Pintada, Toicinho...).
+- Quantos cabem (Itens.CAPACIDADE, nível 1 / ampliado): galinheiro 5 / 10 galinhas, chiqueiro 5 / 10 porcos, celeiro 10 / 20 entre vacas e ovelhas somadas, estábulo 1 / 3 cavalos (a compra de cavalos ainda não existe).
+- Trato: pacote de 10 porções na caixa de remessa (40 pilas). Vai para o depósito de trato (tulha entre o galinheiro e a casa, bichos.DEPOSITO); o estoque aparece embaixo das pilas. F no depósito tira para a mochila as porções que faltam nos cochos hoje (item "Porção de trato"). Leve até o cocho: F põe 1 porção por bicho daquele cercado. Cada bicho tem o seu lugar no cocho (um montinho por bicho; lugar vazio = bicho sem trato). Sem porção, milho na mão vale 2 porções.
 - De noite cada bicho come 1 porção. Quem comeu amanhece com o produto: ovo (galinha, todo dia), leite (vaca, todo dia), cogumelo (porco fuça, a cada 2 dias), lã (ovelha, a cada 3 dias). Produto pronto aparece em cima do bicho; F pega. O que sobra no cocho estraga de noite.
 - F num bicho sem produto pronto: carinho (1 por dia, coração sobe). Amizade de 0 a 1000 (5 corações): carinho +15, comer +8, ficar sem trato −30, dia sem carinho −5. Com 700 ou mais, às vezes dá produto em dobro.
 - Ovo, leite e cogumelo se comem (F) para energia; tudo se vende na caixa de remessa.
 - Das 20h às 6h os bichos ficam dentro da construção (entrando lá, o Juca vê os bichos dormindo: scripts/interiores.gd).
 - Vaca e ovelha são os modelos do Tripo, com esqueleto e animações (parado, pastar, andar) feitos no Blender (../blender/LEIAME.md). Cada vaca comprada vem numa pelagem (preta, caramelo, marrom, avermelhada) e cada ovelha também (branca, marrom, preta); a pelagem fica salva. Galinha (amarela, carijó, ruiva, branca, preta, pintada) e porco também são do Tripo, animados. Quem tem a animação "olhar" (ovelha, galinha, porco) às vezes olha em volta quando está parado.
-- Teste: ferramentas/teste_bichos.gd (sem tela) e captura_bichos.gd (xvfb).
+- Teste: ferramentas/teste_bichos.gd (sem tela), captura_bichos.gd e captura_trato.gd (xvfb).
 
 ## Cachorros
 - scripts/caes.gd. O Pingo (velhinho) segue o Juca perto de casa. Na manhã do dia 3 chega um filhote de pastor alemão (sem nome: o jogador escolhe no primeiro F, numa caixa de texto do hud.pedir_nome), que segue o Juca mais longe e dá voltinhas perto dele.

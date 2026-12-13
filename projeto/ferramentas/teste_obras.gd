@@ -76,7 +76,7 @@ func _process(_dt: float) -> bool:
 				n += 1
 			_ok(n == Itens.AMPLIACOES[id].size(), "%s ampliou %d vez(es), nível %d" % [id, n, m.obras.nivel(id)])
 		_ok(m.ENERGIA_MAX == 140.0, "energia máxima 140 com o sobrado")
-		_ok(m.bichos.vagas("galinha") == 8 and m.bichos.vagas("porco") == 6 and m.bichos.vagas("vaca") == 6 and m.bichos.vagas("ovelha") == 6, "vagas 8/6/6/6")
+		_ok(m.bichos.vagas("galinha") == 10 and m.bichos.vagas("porco") == 10 and m.bichos.vagas("vaca") == 20 and m.bichos.vagas("ovelha") == 20 and m.bichos.capacidade("estabulo") == 3, "vagas 10/10/20 (celeiro dividido)/3 cavalos")
 		_ok(m.celula(30.0, 6.5) == 1 and m.celula(30.0, 8.2) == 1 and m.celula(30.7, 6.5) == 0, "puxado da casa é sólido (e o leste dele livre)")
 		_ok(m.celula(15.6, 9.25) == 0 and m.celula(14.5, 10.85) == 1, "galinheiro: tela velha saiu, nova entrou")
 		_ok(m.celula(5.0, 8.5) == 0 and m.celula(2.4, 8.5) == 1, "chiqueiro: muro velho saiu, novo entrou")

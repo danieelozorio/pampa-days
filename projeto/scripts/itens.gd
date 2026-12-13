@@ -25,7 +25,10 @@ const ITENS := {
 	"abobora": {"nome": "Abóbora", "um": "1 abóbora", "varios": "%d abóboras", "tipo": "colheita", "venda": 75, "energia": 45, "dica": "Vende na caixa de remessa, ou coma (F) para recuperar energia"},
 	"trigo": {"nome": "Trigo", "um": "1 feixe de trigo", "varios": "%d feixes de trigo", "tipo": "colheita", "venda": 26, "dica": "Vende na caixa de remessa. Não dá para comer cru"},
 	"trato": {"nome": "Trato", "um": "1 porção de trato", "varios": "%d porções de trato", "tipo": "material", "preco": 40, "lote": 10,
-		"dica": "Ração dos bichos: 1 porção por bicho por dia, no cocho. Pacote de 10"},
+		"dica": "Ração dos bichos. Vai para o depósito de trato, ao lado do galinheiro. Pacote de 10"},
+	## Porção tirada do depósito (bichos.gd DEPOSITO): vai na mochila até o cocho.
+	"porcao": {"nome": "Porção de trato", "um": "1 porção de trato", "varios": "%d porções de trato", "tipo": "racao",
+		"dica": "Leve até o cocho e aperte F: 1 porção por bicho por dia"},
 	"ovo": {"nome": "Ovo", "um": "1 ovo", "varios": "%d ovos", "tipo": "produto", "venda": 30, "energia": 10, "dica": "Da galinha. Vende na caixa de remessa, ou coma (F)"},
 	"leite": {"nome": "Leite", "um": "1 garrafa de leite", "varios": "%d garrafas de leite", "tipo": "produto", "venda": 70, "energia": 20, "dica": "Da vaca. Vende na caixa de remessa, ou beba (F)"},
 	"la": {"nome": "Lã", "um": "1 novelo de lã", "varios": "%d novelos de lã", "tipo": "produto", "venda": 180, "dica": "Da ovelha, a cada 3 dias. Vende na caixa de remessa"},
@@ -33,20 +36,24 @@ const ITENS := {
 }
 
 ## Bichos. casa: conserto que libera o bicho; cercado: onde ele anda (bichos.gd).
-## produto a cada N dias, se comeu no cocho na véspera. vagas: quantos cabem.
+## produto a cada N dias, se comeu no cocho na véspera. Quantos cabem: CAPACIDADE.
 const BICHOS := {
-	"galinha": {"nome": "Galinha", "casa": "galinheiro", "cercado": "galinheiro", "preco": 300, "vagas": 4, "produto": "ovo", "a_cada": 1,
-		"acao": "Pegar o ovo", "nomes": ["Pintada", "Carijó", "Ruiva", "Branquinha", "Penosa", "Cocó"]},
-	"porco": {"nome": "Porco", "casa": "chiqueiro", "cercado": "chiqueiro", "preco": 700, "vagas": 3, "produto": "cogumelo", "a_cada": 2,
-		"acao": "Pegar o cogumelo", "nomes": ["Toicinho", "Rosinha", "Bolota", "Fuça", "Linguiça"]},
-	"vaca": {"nome": "Vaca", "casa": "celeiro", "cercado": "mangueira", "preco": 1200, "vagas": 4, "produto": "leite", "a_cada": 1,
-		"acao": "Tirar o leite", "nomes": ["Mimosa", "Malhada", "Estrela", "Pitanga", "Jabuticaba", "Faceira"]},
-	"ovelha": {"nome": "Ovelha", "casa": "celeiro", "cercado": "mangueira", "preco": 900, "vagas": 4, "produto": "la", "a_cada": 3,
-		"acao": "Tosquiar", "nomes": ["Lanuda", "Nuvem", "Merina", "Chimarrita", "Algodão", "Floquinho"]},
+	"galinha": {"nome": "Galinha", "casa": "galinheiro", "cercado": "galinheiro", "preco": 300, "produto": "ovo", "a_cada": 1,
+		"acao": "Pegar o ovo", "nomes": ["Pintada", "Carijó", "Ruiva", "Branquinha", "Penosa", "Cocó", "Garnizé", "Pedrês", "Faceirinha", "Xica"]},
+	"porco": {"nome": "Porco", "casa": "chiqueiro", "cercado": "chiqueiro", "preco": 700, "produto": "cogumelo", "a_cada": 2,
+		"acao": "Pegar o cogumelo", "nomes": ["Toicinho", "Rosinha", "Bolota", "Fuça", "Linguiça", "Torresmo", "Pançudo", "Bacon", "Lambão", "Tutu"]},
+	"vaca": {"nome": "Vaca", "casa": "celeiro", "cercado": "mangueira", "preco": 1200, "produto": "leite", "a_cada": 1,
+		"acao": "Tirar o leite", "nomes": ["Mimosa", "Malhada", "Estrela", "Pitanga", "Jabuticaba", "Faceira", "Baronesa", "Moura", "Pintassilga", "Graúna", "Bonina", "Serena"]},
+	"ovelha": {"nome": "Ovelha", "casa": "celeiro", "cercado": "mangueira", "preco": 900, "produto": "la", "a_cada": 3,
+		"acao": "Tosquiar", "nomes": ["Lanuda", "Nuvem", "Merina", "Chimarrita", "Algodão", "Floquinho", "Pelega", "Neblina", "Cardada", "Fofura", "Geada", "Macela"]},
 }
 ## Amizade de 0 a 1000 (5 corações de 200). Quanto cada coisa muda por dia.
 const AMIZADE := {"carinho": 15, "comeu": 8, "fome": -30, "max": 1000}
 const BICHOS_LOJA := ["galinha", "porco", "ovelha", "vaca"]
+## Quantos bichos cabem em cada construção, por nível (1 = consertada, 2 = ampliada).
+## O celeiro é dividido: vacas e ovelhas somadas. Pedido do Gabriel (2026-12-13).
+## O estábulo já conta 3 cavalos, mas a compra de cavalos ainda não existe.
+const CAPACIDADE := {"galinheiro": [5, 10], "chiqueiro": [5, 10], "celeiro": [10, 20], "estabulo": [1, 3]}
 
 ## dias: dias regados até ficar pronta. item: o que a colheita rende.
 ## estacoes: em que estações pega (0 verão, 1 outono, 2 inverno, 3 primavera; ver Calendario).
@@ -121,7 +128,7 @@ const ZONAS_CONSERTADAS := {
 ## Reformar e ampliar (2026-12-12, pedido do Ozório): a casa duas vezes, as outras construções
 ## uma vez cada, depois do conserto. Cada passo: pilas + material; a obra fica pronta na hora
 ## (o Juca martela, como no conserto) e o modelo vira <id>_n<nivel>.glb (sitio.py, ampliado()).
-## vagas: bichos a mais. energia: energia máxima do Juca (a casa maior descansa melhor).
+## energia: energia máxima do Juca (a casa maior descansa melhor).
 ## O interior das construções vem depois: obras.nivel(id) diz qual planta usar.
 const AMPLIACOES := {
 	"casa": [
@@ -137,26 +144,26 @@ const AMPLIACOES := {
 	"galinheiro": [
 		{"nome": "Ampliar o galinheiro", "pilas": 1200, "custo": {"tabua": 15, "prego": 20, "corda": 2},
 			"texto": "Casinha mais larga e funda, com mais ninhos, e o cercado de tela mais comprido, com poleiro.",
-			"ganho": "Galinhas: 4 para 8.", "vagas": {"galinha": 4},
-			"feito": "Galinheiro ampliado: cabem 8 galinhas."},
+			"ganho": "Galinhas: 5 para 10.",
+			"feito": "Galinheiro ampliado: cabem 10 galinhas."},
 	],
 	"chiqueiro": [
 		{"nome": "Ampliar o chiqueiro", "pilas": 1500, "custo": {"pedra": 40, "tabua": 8, "prego": 15},
 			"texto": "O abrigo de pedra e o muro do cercado crescem para o oeste, com um segundo cocho de pedra.",
-			"ganho": "Porcos: 3 para 6.", "vagas": {"porco": 3},
-			"feito": "Chiqueiro ampliado: cabem 6 porcos."},
+			"ganho": "Porcos: 5 para 10.",
+			"feito": "Chiqueiro ampliado: cabem 10 porcos."},
 	],
 	"celeiro": [
 		{"nome": "Ampliar o celeiro", "pilas": 3000, "custo": {"tabua": 35, "pedra": 20, "prego": 50, "corda": 3},
 			"texto": "Um puxado de zinco no lado leste e a mangueira mais larga, até perto do piquete.",
-			"ganho": "Vacas: 4 para 6. Ovelhas: 4 para 6.", "vagas": {"vaca": 2, "ovelha": 2},
-			"feito": "Celeiro ampliado: cabem 6 vacas e 6 ovelhas."},
+			"ganho": "Vacas e ovelhas: 10 para 20.",
+			"feito": "Celeiro ampliado: cabem 20 bichos, entre vacas e ovelhas."},
 	],
 	"estabulo": [
 		{"nome": "Ampliar o estábulo", "pilas": 2000, "custo": {"tabua": 25, "pedra": 10, "prego": 30, "corda": 2},
 			"texto": "Uma segunda baia com selaria e o piquete mais comprido para o leste.",
-			"ganho": "Segunda baia pronta para um segundo cavalo (a compra de cavalos vem depois) e piquete maior.",
-			"feito": "Estábulo ampliado: segunda baia e piquete maior."},
+			"ganho": "Cavalos: 1 para 3 (a compra de cavalos vem depois) e piquete maior.",
+			"feito": "Estábulo ampliado: cabem 3 cavalos e o piquete ficou maior."},
 	],
 }
 ## Ordem em que aparecem na aba Obras da caixa de remessa.
