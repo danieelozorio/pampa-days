@@ -50,4 +50,4 @@ O ambiente instala tudo com `preparar_nuvem.sh` (veja o README). Se faltar algo,
   (`casa_n2/n3.glb`, reformas) ainda são as casas do Tripo, em outro estilo. Quando vierem as versões novas, encaixar
   do mesmo jeito (escala, porta no x 26,5) e rever `CASA_FUNDOS_LIVRE`/`CASA_ANTIGA` em `obras.gd`.
 - Licença do Hunyuan3D-2 (ver `CREDITOS.md`): conferir antes de publicar o jogo.
-- Ainda não existem: a cidade e o ferreiro (melhoria das ferramentas pronta em `Itens.MELHORIA`), a estação matando a lavoura.
+- Ainda não existem: a cidade e o ferreiro (melhoria das ferramentas pronta em `Itens.MELHORIA`).
