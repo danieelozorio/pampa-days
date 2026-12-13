@@ -99,7 +99,7 @@ const SALAS := {
 	},
 	"celeiro": {
 		"nome": "Celeiro", "w": 12.0, "d": 8.0, "porta": [5.4, 6.6], "origem": Vector2(240.0, 20.0),
-		"fora": Vector2(39.0, 9.9), "fora_n2": Vector2(36.8, 9.9), "obra": "celeiro", "cercado": "mangueira", "bichos": [0.7, 2.6, 10.0, 6.9], "zoom": 1.15,
+		"fora": Vector2(39.0, 9.9), "fora_n2": Vector2(36.65, 9.9), "obra": "celeiro", "cercado": "mangueira", "bichos": [0.7, 2.6, 10.0, 6.9], "zoom": 1.15,
 		"caixa": [0.75, 0.6], "fileiras": [[0.4, 10.4, 0.6, 10]],
 		"solido": [[10.6, 0.0, 12.0, 2.7], [11.1, 3.6, 12.0, 4.4], [10.9, 6.4, 11.8, 7.4], [10.15, 6.65, 10.65, 7.15], [0.2, 6.45, 1.1, 7.1]],
 		"coisas": [
