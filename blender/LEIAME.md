@@ -126,9 +126,21 @@ O `casa_kit` do sitio.py ficou como `casa_kit*.glb`, fora do jogo.
   soltos (ficam o banco e a roda da frente), põe no verso duas janelas com venezianas e a porta dos fundos verde com degrau,
   reduz para 40 mil triângulos (com 12 ou 24 mil o telhado abre frestas), escala 4,2 (porta de 1,8 m) e posiciona no nó
   Construcoes/Casa: porta no x 26,5 do mundo, parede da frente no z 9,0, paredes de x 23,3 a 29,7 e fundos no z 6,0.
-- Sai em `projeto/assets/modelos/sitio/casa.glb` (nível 1). Os níveis 2 e 3 (`casa_n2/n3.glb`) continuam as casas do Tripo.
-- A casa nova é mais rasa que a antiga: `obras.gd` libera a faixa de trás (z 4,0 a 5,5) no nível 1 e devolve a colisão
-  antiga (`CASA_ANTIGA`) na reforma.
+- Sai em `projeto/assets/modelos/sitio/casa.glb` (nível 1).
+- A casa nova é mais rasa que a antiga: `obras.gd` libera a faixa de trás (z 4,0 a 5,5) em todos os níveis.
+
+## Casas dos níveis 2 e 3 do Hunyuan3D (2026-12-13)
+- O Gabriel mandou `casa_nivel_2.glb` (com o puxado da cozinha) e `casa_nivel_3.glb` (sobrado com sacada e alpendre),
+  no mesmo formato da do nível 1 (120 mil triângulos, textura 2048). Não estão no repositório.
+- `scripts/casas_tripo/casa_hunyuan_n2n3.py -- <2|3> casa_nivel_N.glb <saida.glb> [--previa <pasta>]`: o mesmo tratamento do
+  nível 1 (base de grama, porta dos fundos, 40 mil triângulos, escala 4,2 para a porta ficar do mesmo tamanho), mais:
+  - não espelha: o puxado fica a leste como no modelo (parede no x 30,15, antes da casinha do cachorro) e a chaminé
+    grande a oeste, como no nível 1; os degraus da frente são guardados (a limpeza dos tufos apagava);
+  - nível 2: parede da frente no z 9,0 e fundos no z 6,0, como o nível 1; o verso vem liso e ganha duas janelas;
+  - nível 3: o sobrado é mais raso e tem alpendre fundo, então os fundos ficam no z 6,0, a parede no z 7,9 e o alpendre
+    chega ao z 9,2.
+- Saem em `projeto/assets/modelos/sitio/casa_n2.glb` e `casa_n3.glb`; `obras.gd` só acrescenta a colisão do puxado
+  (`PUXADO_N2`, `PUXADO_N3`).
 
 ## Personagem de IA para o Mixamo (2026-12-10)
 - scripts/mixamo/preparar_mixamo.py: importa (.glb/.gltf/.fbx/.obj), apaga câmeras, luzes, ossos e vazios, junta tudo numa malha, solda vértices repetidos, reduz para N triângulos mantendo UV e textura, deixa de pé olhando para a frente (descobre a frente pela ponta dos pés), centraliza na origem com os pés no chão, escala para a altura pedida e exporta FBX com a textura de cor embutida. Depois reabre o FBX para conferir.

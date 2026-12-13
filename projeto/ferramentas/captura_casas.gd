@@ -1,5 +1,5 @@
 extends SceneTree
-## Capturas da casa nos 3 níveis (modelos do Tripo). Com tela: xvfb-run + opengl3.
+## Capturas da casa nos 3 níveis (modelos do Hunyuan3D). Com tela: xvfb-run + opengl3.
 ## godot --rendering-driver opengl3 --path projeto --script res://ferramentas/captura_casas.gd -- <pasta>
 var m: Node
 var passo := 0

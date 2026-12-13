@@ -31,11 +31,12 @@ func _process(_dt: float) -> bool:
 		return false
 	if quadros < 5:
 		return false
-	# casa do nível 1 é mais rasa: atrás dela é livre, dentro é sólido
+	# as casas novas são mais rasas que a antiga: atrás delas é livre, dentro é sólido
 	_ok(m._livre(26.5, 4.6) and m._livre(24.0, 5.2), "atrás da casa nova é livre")
 	_ok(not m._livre(26.5, 7.5) and not m._livre(24.0, 6.5), "dentro da casa nova é sólido")
 	print(m.liberar_tudo())
-	_ok(not m._livre(26.5, 4.6), "casa reformada (antiga, mais funda) volta a ser sólida atrás")
+	_ok(m._livre(26.5, 4.6) and not m._livre(26.5, 7.5), "sobrado: atrás livre, dentro sólido")
+	_ok(m.celula(30.0, 7.0) == 1 and m.celula(30.7, 7.0) == 0, "puxado sólido, leste dele livre")
 	for cid in Itens.CONSERTOS:
 		_ok(m.obras.feitos.has(cid), "consertado: " + cid)
 	_ok(not m.mapa.bridges[0].quebrada, "ponte inteira")

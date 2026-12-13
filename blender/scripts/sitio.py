@@ -1090,7 +1090,7 @@ def ampliado(fn, nivel=2):
             CONSERTADO, NIVEL = False, 1
     return f
 
-# A casa do jogo (casa.glb, casa_n2.glb, casa_n3.glb) agora vem do Tripo: scripts/casas_tripo/.
+# A casa do jogo (casa.glb, casa_n2.glb, casa_n3.glb) agora vem do Hunyuan3D: scripts/casas_tripo/casa_hunyuan*.py.
 # Os modelos feitos aqui ficam com outro nome para não sobrescrever.
 MODELOS = {'casa_kit': casa_kit, 'casa_v1': casa, 'galinheiro': galinheiro_kit, 'chiqueiro': chiqueiro_kit, 'celeiro': celeiro_kit,
            'estabulo': estabulo_kit, 'galinheiro_v1': galinheiro, 'chiqueiro_v1': chiqueiro, 'celeiro_v1': celeiro, 'estabulo_v1': estabulo, 'ponte': ponte, 'poco': poco, 'casinha': casinha, 'remessa': remessa,

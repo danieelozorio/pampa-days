@@ -20,17 +20,18 @@ var campo_sul := false   # comprou o campo do vizinho (área nova ao sul)
 ## solido: retângulos [x0, z0, x1, z1]; linhas: cercas/muros novos [x1, z1, x2, z2];
 ## esconder: retângulos onde somem capim, flores e cercas velhas (InstanciasFixas);
 ## zonas: nova área [x, z, w, d] das zonas; cercados: nova área dos bichos.
-## A casa do nível 1 (Hunyuan3D, blender/scripts/casas_tripo/casa_hunyuan.py) é mais rasa que a antiga:
-## a parede de trás fica no z 6,0. A faixa de trás fica livre no nível 1 e volta a ser sólida
-## nos níveis 2 e 3, que ainda usam as casas antigas (até o z 4,0).
+## As casas dos três níveis (Hunyuan3D, blender/scripts/casas_tripo/casa_hunyuan*.py) têm os fundos no z 6,0:
+## a faixa de trás da colisão antiga (z 4,0 a 5,5) fica livre em todos os níveis.
+## O puxado dos níveis 2 e 3 fica no leste, como no modelo (parede no x 30,15), antes da casinha do cachorro.
 const CASA_FUNDOS_LIVRE := [23.2, 4.0, 29.8, 5.5]
-const CASA_ANTIGA := [23.2, 4.0, 29.8, 9.7]
+const PUXADO_N2 := [29.4, 6.0, 30.2, 8.9]
+const PUXADO_N3 := [29.4, 6.0, 30.2, 8.3]
 
 const GEOMETRIA := {
-	"casa_2": {"solido": [[22.5, 4.0, 23.6, 7.8], CASA_ANTIGA], "esconder": [[22.2, 3.8, 23.6, 8.0]],
-		"zonas": {"Casa": [22.2, 4, 7.8, 6.2]}},
-	"casa_3": {"solido": [[22.0, 3.9, 23.6, 8.3], [24.0, 9.0, 29.8, 9.8], CASA_ANTIGA], "esconder": [[21.8, 3.7, 23.6, 8.5], [23.9, 9.0, 29.9, 9.9]],
-		"zonas": {"Casa": [21.8, 3.8, 8.2, 6.4]}},
+	"casa_2": {"solido": [PUXADO_N2], "esconder": [[29.4, 5.8, 30.6, 9.1]],
+		"zonas": {"Casa": [23, 4, 7.6, 6.2]}},
+	"casa_3": {"solido": [PUXADO_N3], "esconder": [[29.4, 5.8, 30.6, 9.1]],
+		"zonas": {"Casa": [23, 4, 7.6, 6.2]}},
 	"galinheiro_2": {"livre": [[13.5, 9.0, 18.0, 9.5]], "solido": [[13.75, 3.8, 17.75, 6.8]],
 		"linhas": [[13.65, 6.8, 13.65, 10.85], [17.85, 6.8, 17.85, 10.85], [13.65, 10.85, 15.05, 10.85], [16.45, 10.85, 17.85, 10.85]],
 		"esconder": [[13.4, 3.4, 18.1, 4.7], [13.4, 9.3, 18.1, 11.1]],
