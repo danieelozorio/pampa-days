@@ -49,6 +49,18 @@ func _process(_dt: float) -> bool:
 		_ok(m.bichos.quantos(t) == m.bichos.vagas(t) and m.bichos.quantos(t) > 0, "%s: %d de %d" % [t, m.bichos.quantos(t), m.bichos.vagas(t)])
 	_ok(not m.caes.pastor().is_empty(), "filhote de pastor no sítio")
 	_ok(m.liberar_tudo() == "Já estava tudo liberado.", "segunda vez não faz nada")
+	# ver outro nível (menu Jogo) troca também a colisão, e volta igual
+	m.bichos._process(0.0)   # cochos das construções consertadas
+	var real: PackedByteArray = m.colisao.duplicate()
+	_ok(m.obras.colisao_nos_niveis(m.obras.niveis) == real, "colisão refeita a partir do nível 1 bate com a de verdade")
+	m.obras.mostrar_nivel(1)
+	_ok(m.celula(30.0, 7.0) == 0, "ver nível 1: sem o puxado da casa")
+	_ok(m.celula(3.5, 6.0) == 0 and m.celula(14.0, 4.0) == 0, "ver nível 1: chiqueiro e galinheiro sem a parte nova")
+	_ok(m.celula(6.5, 6.0) == 1 and not m._livre(26.5, 7.5), "ver nível 1: chiqueiro e casa velhos continuam sólidos")
+	m.obras.mostrar_nivel(2)
+	_ok(m.celula(30.0, 7.0) == 1 and m.celula(3.5, 6.0) == 1, "ver nível 2: puxado e chiqueiro ampliado sólidos")
+	m.obras.mostrar_nivel(0)
+	_ok(m.colisao == real, "voltou à colisão de verdade")
 	# monta o jogo de novo do zero: tem que voltar tudo do save
 	n_bichos = m.bichos.lista.size()
 	root.remove_child(m)

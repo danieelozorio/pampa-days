@@ -819,9 +819,11 @@ func _livre(x: float, z: float) -> bool:
 ## Bichos, cães e pessoas são corpos que andam: o Juca esbarra neles e eles nele.
 ## Cada corpo é uma cápsula deitada na direção em que o modelo olha:
 ## [meio comprimento, raio] em metros, na escala 1 do modelo.
-const R_JUCA := .25
-const CORPO := {"vaca": [.55, .4], "cavalo": [.85, .32], "ovelha": [.3, .33], "porco": [.3, .3],
-	"galinha": [.05, .2], "pinto": [.02, .14], "cao": [.17, .17], "pessoa": [0.0, .28]}
+## Menor que o modelo de propósito (só o miolo do corpo): o Juca passa raspando sem
+## ficar esbarrando. Galinha e pintinho não entram: são pequenos e saem da frente.
+const R_JUCA := .2
+const CORPO := {"vaca": [.45, .28], "cavalo": [.7, .24], "ovelha": [.2, .24], "porco": [.2, .2],
+	"cao": [.12, .12], "pessoa": [0.0, .2]}
 
 ## Distância do ponto até a borda do corpo (negativa dentro dele).
 static func dist_corpo(tipo: String, escala: float, ang: float, cx: float, cz: float, x: float, z: float) -> float:

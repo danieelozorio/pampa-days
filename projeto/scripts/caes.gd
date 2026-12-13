@@ -59,7 +59,7 @@ func _criar(id: String, nome: String, cena: String, d: Dictionary) -> Dictionary
 	var c := {"id": id, "nome": nome, "cena": cena, "o": null, "anim": null,
 		"x": float(d.get("x", casa.x + 1)), "z": float(d.get("z", casa.y + .6)), "f": float(d.get("f", 0.0)),
 		"amizade": int(d.get("amizade", 0)), "carinho": bool(d.get("carinho", false)),
-		"casa": casa, "ph": randf() * 6, "w": 0.0, "tx": casa.x, "tz": casa.y, "ot": 0.0}
+		"casa": casa, "ph": randf() * 6, "w": 0.0, "tx": casa.x, "tz": casa.y, "ot": 0.0, "preso": 0.0, "janela": 0.0, "marco": Vector2.ZERO}
 	caes.append(c)
 	_vestir(c)
 	return c
@@ -108,12 +108,27 @@ func _andar(c: Dictionary, dt: float) -> void:
 			corre = d > 3.0 and c.id != "pingo"
 			var vel := 4.0 if c.id == "pingo" else (5.5 if corre else 2.6)
 			var s := minf(d, vel * dt)
-			var nx: float = c.x + dx / d * s
-			var nz: float = c.z + dz / d * s
-			if not jogo.hit(nx, nz) and not jogo.esbarra_no_juca("cao", c.o.scale.x, c.o.rotation.y, c.x, c.z, nx, nz):
-				c.x = nx; c.z = nz
-			c.f = atan2(-dz, dx)
-			mv = true
+			# reto para o alvo; se bater em cerca ou parede, tenta de lado (contorna)
+			var base := atan2(dz, dx)
+			for desvio in DESVIOS:
+				var a: float = base + desvio
+				var nx: float = c.x + cos(a) * s
+				var nz: float = c.z + sin(a) * s
+				if _cabe(nx, nz, a) and not jogo.esbarra_no_juca("cao", c.o.scale.x, c.o.rotation.y, c.x, c.z, nx, nz):
+					c.x = nx; c.z = nz
+					c.f = atan2(-sin(a), cos(a))
+					mv = true
+					break
+			# quase não saiu do lugar num tempo (preso atrás de prédio ou cerca, indo e
+			# voltando no canto): aparece perto do alvo
+			c.janela += dt
+			if c.janela >= JANELA:
+				var andou := Vector2(c.x, c.z).distance_to(c.marco)
+				c.preso = c.preso + c.janela if andou < .6 else 0.0
+				c.janela = 0.0
+				c.marco = Vector2(c.x, c.z)
+				if c.preso >= PRESO_MAX:
+					_reaparecer(c, tx, tz)
 	var o: Node3D = c.o
 	o.position = Vector3(c.x, jogo.deck_y(c.x, c.z), c.z)
 	o.rotation.y += jogo._ang(c.f - o.rotation.y) * minf(1, dt * 8)
@@ -133,6 +148,29 @@ func _andar(c: Dictionary, dt: float) -> void:
 		nome = "olhar"
 	if c.anim.current_animation != nome:
 		c.anim.play(nome, .25)
+
+## Desvios (rad) tentados em ordem quando o caminho reto está fechado.
+const DESVIOS := [0.0, 0.6, -0.6, 1.2, -1.2, 1.75, -1.75]
+## A cada JANELA segundos confere se o cão andou; PRESO_MAX segundos parado querendo
+## andar e ele aparece perto do alvo.
+const JANELA := 1.0
+const PRESO_MAX := 2.0
+
+## O cão cabe ali (o ponto e um pouco à frente livres)?
+func _cabe(x: float, z: float, a: float) -> bool:
+	return not jogo.hit(x, z) and not jogo.hit(x + cos(a) * .25, z + sin(a) * .25)
+
+## Lugar livre mais perto do alvo (em volta dele), para o cão que ficou preso.
+func _reaparecer(c: Dictionary, tx: float, tz: float) -> void:
+	c.preso = 0.0
+	for raio in range(0, 10):
+		for k in 12:
+			var a := TAU * k / 12.0
+			var x := tx + cos(a) * raio * .4
+			var z := tz + sin(a) * raio * .4
+			if _cabe(x, z, a) and jogo.dist_corpo("cao", c.o.scale.x, 0.0, x, z, jogo.pl.x, jogo.pl.z) > jogo.R_JUCA + .1:
+				c.x = x; c.z = z
+				return
 
 # ---------------------------------------------------------------- carinho
 func cao_perto(x: float, z: float) -> Dictionary:

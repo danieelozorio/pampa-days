@@ -98,14 +98,19 @@ func _ativar_cocho(c: String) -> void:
 	ativos[c] = true
 	var info: Dictionary = CERCADOS[c]
 	nos_cocho[c].no.visible = true
+	marcar_cocho(c)
+	jogo.mapa.zones.append({"nome": "Cocho", "ret": [info.cocho.x - .5, info.cocho.y - .5, 1.0, 1.0],
+		"descricao": "O cocho do %s. Cada bicho come 1 porção de trato por dia." % info.nome.to_lower(),
+		"no_jogo": "Pôr trato (F)"})
+
+## Colisão do cocho (também usada ao ver as construções em outro nível).
+func marcar_cocho(c: String) -> void:
+	var info: Dictionary = CERCADOS[c]
 	var h: float = nos_cocho[c].larg / 2 + .05
 	if info.em_pe:
 		jogo.marcar_solido(info.cocho.x - .25, info.cocho.y - h, info.cocho.x + .25, info.cocho.y + h)
 	else:
 		jogo.marcar_solido(info.cocho.x - h, info.cocho.y - .25, info.cocho.x + h, info.cocho.y + .25)
-	jogo.mapa.zones.append({"nome": "Cocho", "ret": [info.cocho.x - .5, info.cocho.y - .5, 1.0, 1.0],
-		"descricao": "O cocho do %s. Cada bicho come 1 porção de trato por dia." % info.nome.to_lower(),
-		"no_jogo": "Pôr trato (F)"})
 
 func _atualizar_cocho(c: String) -> void:
 	nos_cocho[c].racao.visible = int(cochos[c]) > 0
