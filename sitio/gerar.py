@@ -126,6 +126,15 @@ def solido(x0, z0, x1, z1, v=1):
     for j in range(max(0, int(z0 * 2)), min(CH, int(math.ceil(z1 * 2)))):
         for i in range(max(0, int(x0 * 2)), min(CW, int(math.ceil(x1 * 2)))):
             col[j * CW + i] = max(col[j * CW + i], v)
+## Moitas, pedras e tocos de enfeite que o Juca contorna: (x, z, raio). Só viram
+## sólidas no fim (antes de gravar a colisão), para não mudar onde o resto é sorteado.
+moitas = []
+MOITA_R = {'Vegetacao/Bush_Common_Flowers': .3, 'Arbusto1': .45, 'Arbusto2': .45, 'ArbustoFlor': .35,
+           'ArbustoFrutas': .35, 'Touceira': .35, 'Pedra1': .3, 'Pedra2': .3, 'Pedra4': .3, 'Tora': .3, 'Toco': .25}
+def moita(tipo, x, z, f=1.0):
+    # perto dos prédios (z < 14) as ampliações apagam a vegetação: lá fica sem colisão
+    if tipo in MOITA_R and z >= 14:
+        moitas.append((x, z, MOITA_R[tipo] * f))
 def linha_solida(x1, z1, x2, z2):
     n = int(math.hypot(x2 - x1, z2 - z1) * 4) + 1
     for k in range(n + 1):
@@ -328,6 +337,7 @@ def esp(tipo, x, z, f=1.0, ry=None):
     g = rnd.uniform(0, 6.28) if ry is None else ry
     for n in range(len(k)):
         por(f'{tipo}#{n}', x, 0, z, g, (e, e, e))
+    moita(tipo, x, z, f)
 
 # grama e flores no gramado
 for _ in range(5200):
@@ -486,8 +496,11 @@ def espalha(nome, n, area, raio, f=(.85, 1.1), solido_r=0.0, tentativas=60):
         for _ in range(tentativas):
             x, z = rnd2.uniform(area[0], area[2]), rnd2.uniform(area[1], area[3])
             if livre_capao(x, z, raio):
-                e = kit['Misto/' + nome][0]['esc'] * rnd2.uniform(*f)
+                fe = rnd2.uniform(*f)
+                e = kit['Misto/' + nome][0]['esc'] * fe
                 por(f'Misto/{nome}#0', x, 0, z, rnd2.uniform(0, 6.28), (e, e, e))
+                if not solido_r:
+                    moita(nome, x, z, fe)
                 postos.append((x, z, raio))
                 if solido_r:
                     solido(x - solido_r, z - solido_r, x + solido_r, z + solido_r)
@@ -553,6 +566,7 @@ def esp3(tipo, x, z, f=1.0, ry=None):
     g = rnd3.uniform(0, 6.28) if ry is None else ry
     for n in range(len(k)):
         por(f'{tipo}#{n}', x, 0, z, g, (e, e, e))
+    moita(tipo, x, z, f)
 def na_trilha_sul(x, z, m=0.0):
     for (x1, z1, x2, z2, w) in TRILHAS_SUL:
         if x1 == x2:
@@ -748,6 +762,12 @@ lavouras = [dict(nome='Primeiro canteiro', r=list(CANTEIRO), arado=True, bloquea
     [dict(nome='Lavoura do sul', r=list(r), arado=False, bloqueada=True) for r in SUL]
 leaf_spots = [[a[0], a[1]] for a in arvores if 3.5 < a[1] < MH and 0 < a[0] < MW][:14] + [[a[0], a[1] + 1.5] for a in arvores if a[1] < 3][::4]
 cores_f = ['9dc46e', 'f07f21', '558323', 'E3C030']
+# moitas, pedras e tocos de enfeite e os postes do varal (no fim: não mexem no sorteio)
+for (x, z, r) in moitas:
+    solido(x - r, z - r, x + r, z + r)
+for vx in (18.6, 20.9):
+    solido(vx - .1, 10.2, vx + .1, 10.4)
+
 mapa = {
     'largura': MW, 'altura': MH, 'versao': 'sitio-1',
     'zones': [dict(nome=n, ret=list(r), descricao=de, no_jogo=nj) for (n, r, de, nj) in zonas],
@@ -765,7 +785,7 @@ mapa = {
     'animals': [dict(type='cavalo', b=[46, 9.5, 52, 13], x=49, z=11.3, w=2.0, ph=0.7, face=3.1416)],
     'flies': [dict(x=21.7, z=12, o=1.3), dict(x=10, z=12.5, o=4.2), dict(x=44, z=15.8, o=2.7), dict(x=52, z=36, o=5.1), dict(x=19.5, z=56.5, o=3.3)],
     'buildings': [dict(x=x, z=z, w=w, d=d_, h=h, telhado=t) for (n, x, z, w, d_, h, t) in PREDIOS],
-    'colisao': ''.join(chr(48 + v) for v in col),
+    'colisao': ''.join(chr(48 + v) for v in col),   # moitas e postes do varal já entram (acima)
     # campo do sul: o que muda ao comprar (obras.gd abrir_campo_sul)
     'sul': {
         'potreiro': [POTREIRO[0] + .8, POTREIRO[1] + .8, POTREIRO[0] + POTREIRO[2] - .8, POTREIRO[1] + POTREIRO[3] - .8],

@@ -791,11 +791,11 @@ func _mover(dt: float) -> void:
 	var d := mov.passo(dir, quer_correr, energia <= 10.0, dt)   # cansado arrasta os pés
 	var nx: float = pl.x + d.x
 	var nz: float = pl.z + d.y
-	if _livre(nx, pl.z):
+	if _livre(nx, pl.z) and not esbarra_em_alguem(pl.x, pl.z, nx, pl.z):
 		pl.x = nx
 	else:
 		mov.v.x = 0.0
-	if _livre(pl.x, nz):
+	if _livre(pl.x, nz) and not esbarra_em_alguem(pl.x, pl.z, pl.x, nz):
 		pl.z = nz
 	else:
 		mov.v.y = 0.0
@@ -805,6 +805,51 @@ func _mover(dt: float) -> void:
 func _livre(x: float, z: float) -> bool:
 	var r := .28
 	return not hit(x - r, z - r * .6) and not hit(x + r, z - r * .6) and not hit(x - r, z + r * .6) and not hit(x + r, z + r * .6)
+
+## Bichos, cães e pessoas são corpos que andam: o Juca esbarra neles e eles nele.
+## Cada corpo é uma cápsula deitada na direção em que o modelo olha:
+## [meio comprimento, raio] em metros, na escala 1 do modelo.
+const R_JUCA := .25
+const CORPO := {"vaca": [.55, .4], "cavalo": [.85, .32], "ovelha": [.3, .33], "porco": [.3, .3],
+	"galinha": [.05, .2], "pinto": [.02, .14], "cao": [.17, .17], "pessoa": [0.0, .28]}
+
+## Distância do ponto até a borda do corpo (negativa dentro dele).
+static func dist_corpo(tipo: String, escala: float, ang: float, cx: float, cz: float, x: float, z: float) -> float:
+	var c: Array = CORPO[tipo]
+	var meio: float = c[0] * escala
+	var eixo := Vector2(cos(ang), -sin(ang)) * meio
+	var p := Vector2(x - cx, z - cz)
+	var t := clampf(p.dot(eixo) / maxf(eixo.length_squared(), .0001), -1.0, 1.0)
+	return (p - eixo * t).length() - float(c[1]) * escala
+
+## Tudo o que anda e está à vista: [tipo do corpo, escala, ângulo, x, z, dono].
+func corpos() -> Array:
+	var r: Array = []
+	for a in animais:
+		var o: Node3D = a.o
+		if o.is_visible_in_tree() and CORPO.has(a.type):
+			r.append([a.type, o.scale.x, o.rotation.y, a.x, a.z, a])
+	if caes != null:
+		for c in caes.caes:
+			r.append(["cao", (c.o as Node3D).scale.x, (c.o as Node3D).rotation.y, c.x, c.z, c])
+	for n in npcs:
+		if (n.o as Node3D).visible:
+			r.append(["pessoa", 1.0, 0.0, n.x, n.z, n])
+	return r
+
+## O Juca indo de (x0, z0) para (x1, z1) entra em algum bicho ou pessoa?
+## Só barra o passo que aproxima: quem já está encostado sempre consegue sair.
+func esbarra_em_alguem(x0: float, z0: float, x1: float, z1: float) -> bool:
+	for c in corpos():
+		var d1 := dist_corpo(c[0], c[1], c[2], c[3], c[4], x1, z1)
+		if d1 < R_JUCA and d1 < dist_corpo(c[0], c[1], c[2], c[3], c[4], x0, z0) - .0001:
+			return true
+	return false
+
+## Um corpo (bicho, cão, pessoa) indo de (x0, z0) para (x1, z1) entra no Juca?
+func esbarra_no_juca(tipo: String, escala: float, ang: float, x0: float, z0: float, x1: float, z1: float) -> bool:
+	var d1 := dist_corpo(tipo, escala, ang, x1, z1, pl.x, pl.z)
+	return d1 < R_JUCA and d1 < dist_corpo(tipo, escala, ang, x0, z0, pl.x, pl.z) - .0001
 
 # ---------------------------------------------------------------- zonas
 ## Área onde o jogador está: [nome, descrição, "no jogo"] ou vazio.
@@ -963,9 +1008,15 @@ func _animais(dt: float) -> void:
 				a.w = rng.randf_range(1, 6 if a.type == "vaca" else 3)
 			else:
 				var s := minf(d, SPEED[a.type] * dt)
-				a.x += dx / d * s; a.z += dz / d * s
+				var nx: float = a.x + dx / d * s
+				var nz: float = a.z + dz / d * s
 				a.face = atan2(-dz, dx)
-				moving = true
+				if CORPO.has(a.type) and esbarra_no_juca(a.type, a.o.scale.x, a.o.rotation.y, a.x, a.z, nx, nz):
+					# o Juca está no caminho: espera um pouco e escolhe outro canto
+					a.w = rng.randf_range(.5, 1.5)
+				else:
+					a.x = nx; a.z = nz
+					moving = true
 		var o: Node3D = a.o
 		o.position = Vector3(a.x, altura_chao(a.x, a.z), a.z)
 		o.rotation.y += _ang(a.face - o.rotation.y) * minf(1, dt * 6)
@@ -995,8 +1046,11 @@ func _passo(n: Dictionary, tx: float, tz: float, dt: float, sp: float) -> bool:
 	if d < .05:
 		return true
 	var s := minf(d, sp * dt)
-	n.x += dx / d * s; n.z += dz / d * s
 	n.f = atan2(-dz, dx)
+	var nx: float = n.x + dx / d * s
+	var nz: float = n.z + dz / d * s
+	if not esbarra_no_juca("pessoa", 1.0, 0.0, n.x, n.z, nx, nz):   # o Juca no caminho: espera
+		n.x = nx; n.z = nz
 	return false
 
 func _npcs(dt: float, hora: float) -> void:
