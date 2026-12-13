@@ -71,6 +71,7 @@ const GRAFICOS := preload("res://scripts/graficos.gd")
 const BICHOS := preload("res://scripts/bichos.gd")
 const CAES := preload("res://scripts/caes.gd")
 const BORBOLETAS := preload("res://scripts/borboletas.gd")
+const INTERIORES := preload("res://scripts/interiores.gd")
 const PORTA_CASA := Vector2(26.5, 10.3)
 const POCO := Vector2(32.25, 9.75)
 const CAIXA := Vector2(51.5, 16.3)
@@ -81,6 +82,7 @@ var limpeza: Node3D   # tocos e pedras da lavoura (limpeza.gd)
 var obras: Node3D     # bancada do pai, ponte e consertos (obras.gd)
 var graficos: Node    # qualidade dos gráficos: alto ou leve (graficos.gd)
 var bichos: Node3D    # galinhas, porcos, vacas e ovelhas (bichos.gd)
+var interiores: Node3D   # dentro da casa e das construções (interiores.gd)
 var niveis := {"machado": 1, "picareta": 1}
 ## Lenha, pedra, tábua, prego e corda não ocupam a barra: ficam no "paiol"
 ## (placa embaixo das pilas).
@@ -165,6 +167,10 @@ func _ready() -> void:
 	caes.name = "Caes"
 	add_child(caes)
 	caes.iniciar(self)
+	interiores = INTERIORES.new()
+	interiores.name = "Interiores"
+	add_child(interiores)
+	interiores.iniciar(self)
 	graficos = GRAFICOS.new()
 	graficos.name = "Graficos"
 	add_child(graficos)
@@ -725,6 +731,8 @@ func celula(x: float, z: float) -> int:
 	return colisao[j * CW + i]
 
 func hit(x: float, z: float) -> bool:
+	if interiores != null and interiores.dentro != "":
+		return interiores.hit(x, z)
 	if x < .3 or z < .3 or x > MW - .3 or z > MH - .3:
 		return true
 	var c := celula(x, z)
@@ -753,6 +761,8 @@ func _ponte_quebrada() -> bool:
 
 ## Altura do piso das pontes (0 fora delas). Ponte quebrada não tem piso.
 func deck_y(x: float, z: float) -> float:
+	if interiores != null and interiores.dentro != "":
+		return 0.0
 	for b in mapa.bridges:
 		if b.get("quebrada", false):
 			continue
@@ -854,6 +864,8 @@ func esbarra_no_juca(tipo: String, escala: float, ang: float, x0: float, z0: flo
 # ---------------------------------------------------------------- zonas
 ## Área onde o jogador está: [nome, descrição, "no jogo"] ou vazio.
 func zona_em(x: float, z: float) -> Array:
+	if interiores != null and interiores.dentro != "":
+		return interiores.zona(x, z)
 	var best: Array = []
 	var ba := 1e9
 	for q in mapa.zones:
@@ -932,6 +944,7 @@ func _process(delta: float) -> void:
 				mao_ferr[n].visible = false
 	_animar_jogador(pl.mv, correndo)
 	caes.atualizar(dt)
+	interiores.atualizar(dt)
 	for i in roupas.size():
 		roupas[i].rotation.x = sin(tm * 2 + i) * .18
 	for i in fumacas.size():
@@ -961,8 +974,11 @@ func _process(delta: float) -> void:
 	alvo.z += (pl.z - alvo.z) * minf(1, dt * 6)
 	var hw := _meia_largura()
 	var hd := _meia_altura() / sin(PITCH)
-	alvo.x = MW / 2.0 if hw * 2 >= MW else clampf(alvo.x, hw, MW - hw)
-	alvo.z = MH / 2.0 if hd * 2 >= MH else clampf(alvo.z, hd - 2, MH - hd)
+	if interiores.dentro != "":
+		alvo = interiores.alvo_camera(alvo)
+	else:
+		alvo.x = MW / 2.0 if hw * 2 >= MW else clampf(alvo.x, hw, MW - hw)
+		alvo.z = MH / 2.0 if hd * 2 >= MH else clampf(alvo.z, hd - 2, MH - hd)
 	cam.position = alvo + Vector3(SY * cos(PITCH) * DIST, sin(PITCH) * DIST, CY * cos(PITCH) * DIST)
 	cam.look_at(alvo)
 	_transparencia_predios()
@@ -1238,6 +1254,8 @@ func usar() -> void:
 	var id: String = it.id if it != null else ""
 	var tipo: String = Itens.ITENS[id].tipo if id != "" else ""
 	var pos := Vector2(pl.x, pl.z)
+	if interiores.dentro != "" and interiores.usar():
+		return
 	# caixa de remessa: vende o que está na mão, ou abre o pedido de sementes
 	if pos.distance_to(CAIXA) < 1.8:
 		if tipo == "colheita" or tipo == "produto":
@@ -1250,10 +1268,9 @@ func usar() -> void:
 		else:
 			hud.abrir_loja()
 		return
-	# porta de casa: dormir
+	# porta de casa: entra (a cama para dormir fica lá dentro)
 	if pos.distance_to(PORTA_CASA) < 1.4:
-		hud.perguntar("Dormir?", "O dia termina e a roça cresce durante a noite. O que estiver na caixa de remessa é pago de manhã.",
-			[["Dormir", func(): dormir(false)], ["Ainda não", func(): pass]])
+		interiores.entrar("casa")
 		return
 	# balde: enche no poço ou no arroio
 	if id == "balde" and (pos.distance_to(POCO) < 1.8 or _perto_da_agua()):
@@ -1706,6 +1723,7 @@ func _virar_dia(desmaiou: bool, por_cansaco: bool = false) -> void:
 	pl.x = PORTA_CASA.x; pl.z = PORTA_CASA.y + .9; pl.f = -PI / 2
 	jogador.rotation.y = pl.f
 	alvo = Vector3(pl.x, 0, pl.z)
+	interiores.ao_acordar(desmaiou)   # dormiu na cama: acorda dentro de casa
 	chuva_fx.emitting = chuva
 	_hora_salva = int(clock_m / 60.0)
 	dormindo = false

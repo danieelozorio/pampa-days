@@ -34,7 +34,7 @@ static func coletar(j: Node) -> Dictionary:
 		"dia": j.dia, "minuto": j.clock_m, "chuva": j.chuva, "choveu_ontem": j.choveu_ontem, "geada": j.geada,
 		"pilas": j.pilas, "energia": j.energia, "balde": j.balde_agua, "sel": j.sel,
 		"mochila": mochila, "materiais": j.materiais, "caixa": j.caixa, "niveis": j.niveis,
-		"jogador": [j.pl.x, j.pl.z, j.pl.f],
+		"jogador": j.interiores.posicao_salva() if j.interiores != null else [j.pl.x, j.pl.z, j.pl.f],
 		"arado": _lista_q(roca.arado), "molhado": _lista_q(roca.molhado), "plantas": plantas,
 		"removidos": removidos, "golpes": golpes,
 		"consertos": j.obras.feitos.keys(),
