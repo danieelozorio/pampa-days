@@ -60,7 +60,12 @@ Arrastar na tela (toque ou mouse) também anda. No toque aparecem os botões Usa
 - F num bicho sem produto pronto: carinho (1 por dia, coração sobe). Amizade de 0 a 1000 (5 corações): carinho +15, comer +8, ficar sem trato −30, dia sem carinho −5. Com 700 ou mais, às vezes dá produto em dobro.
 - Ovo, leite e cogumelo se comem (F) para energia; tudo se vende na caixa de remessa.
 - Das 20h às 6h os bichos ficam dentro da construção.
-- Modelos provisórios do protótipo (cenas/personagens/Galinha, Porco, Vaca, Ovelha), reduzidos. Os do Tripo entram depois com esqueleto e animações, como o cavalo.
+- Vaca e ovelha são os modelos do Tripo, com esqueleto e animações (parado, pastar, andar) feitos no Blender (../blender/LEIAME.md). Cada vaca comprada vem numa pelagem (preta, caramelo, marrom, avermelhada) e cada ovelha também (branca, marrom, preta); a pelagem fica salva. Galinha (amarela, carijó, ruiva, branca, preta, pintada) e porco também são do Tripo, animados. Quem tem a animação "olhar" (ovelha, galinha, porco) às vezes olha em volta quando está parado.
 - Teste: ferramentas/teste_bichos.gd (sem tela) e captura_bichos.gd (xvfb).
+
+## Cachorros
+- scripts/caes.gd. O Pingo (velhinho) segue o Juca perto de casa. Na manhã do dia 3 chega um filhote de pastor alemão (sem nome: o jogador escolhe no primeiro F, numa caixa de texto do hud.pedir_nome), que segue o Juca mais longe e dá voltinhas perto dele.
+- Carinho com F uma vez por dia: +8 de amizade (5 corações = 1000, uns 125 dias, mais de um ano de 112 dias). O filhote vai ficando maior aos poucos e, na manhã em que chega a 5 corações, vira o pastor adulto. Tudo fica salvo (Salvar, chave "caes").
+- Teste: ferramentas/teste_caes.gd; capturas: captura_caes.gd.
 
 Créditos dos modelos: Quaternius Stylized Nature MegaKit e Kenney Nature/Food kits (CC0).
