@@ -629,8 +629,8 @@ func aumentar_predio(no: String, r: Array) -> void:
 	var x0: float = minf(p.x, r[0]); var z0: float = minf(p.z, r[1])
 	var x1: float = maxf(p.x + p.w, r[2]); var z1: float = maxf(p.z + p.d, r[3])
 	p.x = x0; p.z = z0; p.w = x1 - x0; p.d = z1 - z0
-	if no == "Casa" and obras.nivel("casa") >= 3:
-		p.h = 6.9
+	if no == "Casa":
+		p.h = [4.8, 5.0, 5.2][clampi(obras.nivel("casa") - 1, 0, 2)]
 
 ## Libera células de colisão (cerca ou muro que saiu numa ampliação).
 func marcar_livre(x0: float, z0: float, x1: float, z1: float) -> void:
@@ -769,20 +769,24 @@ func _mover(dt: float) -> void:
 		mov.parar()
 		pl.mv = false
 		return
-	var mx := Input.get_axis("esquerda", "direita")
-	var mz := Input.get_axis("cima", "baixo")
-	mx = signf(mx); mz = signf(mz)
+	# Teclado anda nas linhas da grade (as trilhas, cercas e lavouras seguem a
+	# grade; a câmera é que está girada 18°). Arrastar na tela segue a tela,
+	# mas gruda na grade quando passa perto de uma das 8 direções.
+	var mx := signf(Input.get_axis("esquerda", "direita"))
+	var mz := signf(Input.get_axis("cima", "baixo"))
+	var dir := Vector2(mx, mz)
 	var jl := Vector2(joy.dx, joy.dy).length()
 	if joy.on and jl > 10:
-		mx = joy.dx; mz = joy.dy
-	var L := Vector2(mx, mz).length()
-	var dir := Vector2.ZERO
+		var t := Vector2(joy.dx, joy.dy) / jl
+		dir = JucaMov.imantar(Vector2(t.x * CY + t.y * SY, -t.x * SY + t.y * CY))
+	var L := dir.length()
 	if L > 0:
 		if hud.ficha_aberta:
 			hud.fechar_ficha()
-		mx /= L; mz /= L
-		dir = Vector2(mx * CY + mz * SY, -mx * SY + mz * CY)
+		dir /= L
 		pl.f = atan2(-dir.y, dir.x)
+	elif not mov.movendo():
+		pl.f = mov.angulo_mira()   # parado, vira para o quadrado marcado
 	var quer_correr := Input.is_action_pressed("correr") or jl > 90
 	var d := mov.passo(dir, quer_correr, energia <= 10.0, dt)   # cansado arrasta os pés
 	var nx: float = pl.x + d.x
@@ -1095,11 +1099,12 @@ func lavoura_em(x: float, z: float) -> Dictionary:
 	return {}
 
 func _atualizar_cursor() -> void:
-	var fx := cos(float(pl.f))
-	var fz := -sin(float(pl.f))
-	var q := Vector2i(int(floor(pl.x + fx * .85)), int(floor(pl.z + fz * .85)))
-	# toco ou pedra na frente: o contorno marca o quadrado dele
-	var ob: Dictionary = limpeza.perto(pl.x + fx * .8, pl.z + fz * .8, .75)
+	# o quadrado marcado é sempre o vizinho do quadrado onde o Juca pisa, do
+	# lado da grade para onde ele está virado (frente, trás ou um dos lados)
+	mov.mira_de(float(pl.f))
+	var q := Vector2i(int(floor(pl.x)), int(floor(pl.z))) + mov.mira
+	# toco ou pedra grande que pega esse quadrado: o contorno marca o dele
+	var ob: Dictionary = limpeza.perto(q.x + .5, q.y + .5, .6)
 	if not ob.is_empty():
 		q = ob.q
 	if lavoura_em(q.x + .5, q.y + .5).is_empty():
