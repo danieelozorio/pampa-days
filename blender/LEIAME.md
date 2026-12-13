@@ -146,3 +146,12 @@ O `casa_kit` do sitio.py ficou como `casa_kit*.glb`, fora do jogo.
 - scripts/mixamo/preparar_mixamo.py: importa (.glb/.gltf/.fbx/.obj), apaga câmeras, luzes, ossos e vazios, junta tudo numa malha, solda vértices repetidos, reduz para N triângulos mantendo UV e textura, deixa de pé olhando para a frente (descobre a frente pela ponta dos pés), centraliza na origem com os pés no chão, escala para a altura pedida e exporta FBX com a textura de cor embutida. Depois reabre o FBX para conferir.
 - Uso: `python preparar_mixamo.py -- <entrada> <saida.fbx> [--tris 30000] [--altura 1.5] [--textura 2048] [--frente auto|-y|+y|-x|+x] [--deitado] [--girar G] [--facetado] [--previa]` (ou `blender -b -P preparar_mixamo.py -- ...`).
 - Teste: Juca.glb (4,95 milhões de triângulos) → mixamo/juca_mixamo.fbx, 30 mil triângulos, 4,3 MB, 1,5 m, textura 2K embutida, prévia em mixamo/juca_mixamo_previa.png. Leva ~2,5 min aqui, quase tudo na importação e na redução.
+
+## Celeiro do Hunyuan3D (2026-12-13)
+- O Gabriel mandou `celereiro_1.glb` (celeiro vermelho de telhado em gambrel, com anexo a leste e estrado dos latões a oeste;
+  120 mil triângulos, textura 2048). Não está no repositório.
+- `scripts/celeiro_hunyuan.py -- celeiro_1.glb <pasta_saida> [--previa <pasta>]`: reduz para 40 mil triângulos, escala 4,2 (a das casas),
+  sem espelhar; portão no x 39 do mundo, parede da frente no z 9,64 e fundos no z 3,8, como o celeiro antigo (a porta do interior,
+  em `interiores.gd`, continua no lugar). Sai `celeiro_ok.glb` (consertado) e `celeiro.glb` (largado: a mesma malha com a pintura
+  desbotada e mais escura).
+- No Godot os dois usam o material do próprio arquivo (`_subresources={}`), sem relevo. O nível 2 (`celeiro_n2.glb`) ainda é o antigo.
