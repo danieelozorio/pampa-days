@@ -41,6 +41,7 @@ Arrastar na tela (toque ou mouse) também anda. No toque aparecem os botões Usa
 - Pé pronto: F colhe com qualquer item na mão.
 - Caixa de remessa: com a colheita ou o produto escolhido, F põe tudo na caixa; paga na manhã seguinte. Sem nada para vender na mão, F abre o pedido (sementes, materiais e bichos, chegam na hora).
 - Dia: começa às 6h (o primeiro às 8h). F na porta de casa dorme; às 2h o Juca cai no sono onde estiver. Estações de 28 dias; 20% de chance de chuva a partir do dia 3.
+- Liberar tudo (botão Jogo → Liberar tudo, pergunta antes): de graça, conserta a ponte e as construções, faz todas as reformas, abre o campo do sul, dá machado e picareta de aço, enche os cercados de bichos e traz o filhote de pastor. Para testar e mostrar o jogo; fica no save. main.liberar_tudo(); teste: ferramentas/teste_liberar.gd.
 - Salvar: scripts/salvar.gd grava sozinho (cada hora do jogo, ao dormir, ao fechar a página) em user://pampa_days.json e no localStorage; botão Jogo salva ou recomeça. Teste: ferramentas/teste_salvar.gd.
 - Energia (100): gastos em Itens.ENERGIA; dormir enche (menos depois da meia-noite); comer colheita com F repõe; desmaio (2h ou energia 0) acorda às 9h com metade.
 - Ainda não tem: estação matando a lavoura.

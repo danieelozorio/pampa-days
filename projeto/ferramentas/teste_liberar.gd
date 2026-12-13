@@ -1,0 +1,54 @@
+extends SceneTree
+## Teste sem tela do "Liberar tudo" (menu Jogo):
+## godot --headless --path projeto --script res://ferramentas/teste_liberar.gd
+var m: Node
+var quadros := 0
+var falhas := 0
+var n_bichos := 0
+var recarregou := -1
+
+func _initialize() -> void:
+	Salvar.apagar()
+	m = (load("res://cenas/Main.tscn") as PackedScene).instantiate()
+	root.add_child(m)
+
+func _ok(cond: bool, txt: String) -> void:
+	print(("ok    " if cond else "FALHA ") + txt)
+	if not cond:
+		falhas += 1
+
+func _process(_dt: float) -> bool:
+	quadros += 1
+	if recarregou >= 0:
+		if quadros < recarregou + 5:
+			return false
+		_ok(m.obras.campo_sul and m.obras.feitos.size() == Itens.CONSERTOS.size(), "obras voltaram do save")
+		_ok(m.bichos.lista.size() == n_bichos, "bichos voltaram do save (%d)" % m.bichos.lista.size())
+		_ok(m.nivel_ferr("machado") == 2 and not m.caes.pastor().is_empty(), "aço e filhote voltaram do save")
+		print("FALHAS: %d" % falhas)
+		Salvar.apagar()
+		quit(1 if falhas > 0 else 0)
+		return false
+	if quadros < 5:
+		return false
+	print(m.liberar_tudo())
+	for cid in Itens.CONSERTOS:
+		_ok(m.obras.feitos.has(cid), "consertado: " + cid)
+	_ok(not m.mapa.bridges[0].quebrada, "ponte inteira")
+	for id in Itens.AMPLIACOES:
+		_ok(m.obras.proxima(id).is_empty(), "reformado até o fim: %s (nível %d)" % [id, m.obras.nivel(id)])
+	_ok(m.obras.campo_sul, "campo do sul aberto")
+	for f in Itens.MELHORIA:
+		_ok(m.nivel_ferr(f) == 2, "ferramenta de aço: " + f)
+	for t in Itens.BICHOS_LOJA:
+		_ok(m.bichos.quantos(t) == m.bichos.vagas(t) and m.bichos.quantos(t) > 0, "%s: %d de %d" % [t, m.bichos.quantos(t), m.bichos.vagas(t)])
+	_ok(not m.caes.pastor().is_empty(), "filhote de pastor no sítio")
+	_ok(m.liberar_tudo() == "Já estava tudo liberado.", "segunda vez não faz nada")
+	# monta o jogo de novo do zero: tem que voltar tudo do save
+	n_bichos = m.bichos.lista.size()
+	root.remove_child(m)
+	m.free()
+	m = (load("res://cenas/Main.tscn") as PackedScene).instantiate()
+	root.add_child(m)
+	recarregou = quadros
+	return false

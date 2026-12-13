@@ -28,7 +28,8 @@ O `main` é o ponto de encontro: o que um faz tem que chegar logo ao `main` para
 ## Ferramentas na nuvem
 O ambiente instala tudo com `preparar_nuvem.sh` (veja o README). Se faltar algo, rode `bash preparar_nuvem.sh`.
 - Godot: `godot --headless --path projeto --script res://ferramentas/teste_<x>.gd` roda os testes sem tela
-  (teste_salvar, teste_bichos, teste_limpeza, teste_obras, teste_estacoes, teste_movimento).
+  (teste_salvar, teste_bichos, teste_limpeza, teste_obras, teste_estacoes, teste_movimento, teste_liberar).
+  Ao criar algo novo que se destrava no jogo, inclua em `main.liberar_tudo()` (botão Jogo → Liberar tudo).
 - Exportar: `godot --headless --path projeto --export-release "Windows" ../build/windows/PampaDays.exe`
   (presets Web, Windows e Linux em `projeto/export_presets.cfg`). `build/` fica fora do git.
 - Se o Godot mudar `.import` ou cenas sem você ter mexido nelas, desfaça antes de commitar
