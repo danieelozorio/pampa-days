@@ -30,6 +30,7 @@ Renderizador: Compatibility (roda no navegador e no editor web).
   Teste: ferramentas/teste_interiores.gd; capturas: captura_interiores.gd (xvfb).
 - scripts/hud.gd: placas do HUD, barra de itens (ícones renderizados na hora), avisos, painéis (dormir, caixa de remessa, resumo da manhã), ficha da área e mapa (tecla M).
 - scripts/roca.gd: a roça. Quadrados de 1 m afofados e molhados, pés plantados e o crescimento a cada noite.
+  A terra afofada tem duas leiras arredondadas por metro e uma textura de torrões gerada no próprio script (sem arquivo), presa ao mundo para os quadrados emendarem; molhada fica mais escura. Captura: `ferramentas/captura_arado.gd`.
 - scripts/itens.gd: catálogo de itens e culturas (preços em pilas, dias para colher, tamanho do balde), tocos e pedras (OBSTACULOS), melhoria das ferramentas (MELHORIA) e consertos (CONSERTOS, com o custo de cada um).
 - scripts/limpeza.gd: tocos, toras e pedras da lavoura. Nível 2 aparece maior e mais escuro, bloqueia a passagem e só sai com ferramenta de aço.
 - scripts/obras.gd: bancada do pai (ao lado da casa), conserto da ponte e das construções. Construção consertada troca o modelo pelo *_ok.glb.
