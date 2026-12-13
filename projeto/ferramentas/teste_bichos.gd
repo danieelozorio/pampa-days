@@ -92,6 +92,9 @@ func _process(_dt: float) -> bool:
 		ok(not vaca.carinho and B.cochos.mangueira == 0, "carinho e cocho zerados de manhã")
 		# tira o leite
 		vaca.a.x = 39.0; vaca.a.z = 11.5
+		for b in B.lista:   # os outros bichos da mangueira longe da vaca (andam ao acaso)
+			if b != vaca and Vector2(b.a.x - 39.0, b.a.z - 11.5).length() < 1.5:
+				b.a.x = 36.0; b.a.z = 12.5; b.a.w = 99.0
 		_ir(39.0, 11.5)
 		m.usar(); _fim_acao()
 		ok(m.contar("leite") >= 1 and vaca.pronto == 0, "leite na mochila: %d | %s" % [m.contar("leite"), m.hud.lbl_aviso.text])
