@@ -134,8 +134,8 @@ O `casa_kit` do sitio.py ficou como `casa_kit*.glb`, fora do jogo.
   no mesmo formato da do nível 1 (120 mil triângulos, textura 2048). Não estão no repositório.
 - `scripts/casas_tripo/casa_hunyuan_n2n3.py -- <2|3> casa_nivel_N.glb <saida.glb> [--previa <pasta>]`: o mesmo tratamento do
   nível 1 (base de grama, porta dos fundos, 40 mil triângulos, escala 4,2 para a porta ficar do mesmo tamanho), mais:
-  - espelha em X: no modelo o puxado fica a leste, mas no jogo a leste estão a casinha do cachorro e o poço;
-    a oeste o puxado (parede no x 22,85) fica logo atrás e ao lado da bancada do pai;
+  - não espelha: o puxado fica a leste como no modelo (parede no x 30,15, antes da casinha do cachorro) e a chaminé
+    grande a oeste, como no nível 1; os degraus da frente são guardados (a limpeza dos tufos apagava);
   - nível 2: parede da frente no z 9,0 e fundos no z 6,0, como o nível 1; o verso vem liso e ganha duas janelas;
   - nível 3: o sobrado é mais raso e tem alpendre fundo, então os fundos ficam no z 6,0, a parede no z 7,9 e o alpendre
     chega ao z 9,2.

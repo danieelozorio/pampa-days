@@ -6,8 +6,9 @@ Mesmo tratamento da casa do nível 1 (casa_hunyuan.py), para as três trocarem s
 - tira a base de grama e os tufos soltos (ficam roda, banco, vasos e degraus);
 - põe a porta dos fundos verde (e no nível 2 duas janelas, porque o verso vem liso);
 - reduz para ~40 mil triângulos, escala 4,2 (a porta fica do tamanho da do nível 1);
-- espelha em X: no modelo o puxado fica a leste, mas no jogo a leste estão a casinha do cachorro
-  e o poço; a oeste há lugar (a bancada do pai fica na frente do puxado);
+- não espelha: o puxado fica a leste como no modelo (e a chaminé grande a oeste, como no nível 1);
+  cabe entre a casa e a casinha do cachorro;
+- guarda os degraus da frente (a limpeza dos tufos apagava como se fosse capim);
 - porta da frente no x 0 do nó Construcoes/Casa (mundo 26,5);
 - nível 2: parede da frente no mundo z 9,0 (como o nível 1), fundos no z 6,0;
 - nível 3: o sobrado é mais raso e tem alpendre fundo: os fundos ficam no z 6,0 (como os outros níveis)
@@ -27,11 +28,12 @@ ALVO_TRIS = int(os.environ.get("ALVO_TRIS", 40000))
 #  chao: topo da base de grama; porta_x: meio da porta da frente;
 #  ancora: (y no modelo, y local do Blender) que se casam (mundo z = 7 - y local);
 #  dentro: retângulo [x0, x1, y0, y1] da casa, onde o chão rente não é apagado;
+#  degraus: retângulo [x0, x1, y0, y1] na frente da porta onde as peças baixas ficam (degraus, vasos);
 #  janelas_verso: (x, z centro, largura, altura); porta_verso: (x, largura).
 CFG = {
-    2: {'chao': -0.69, 'porta_x': -0.07, 'ancora': (-0.32, -2.0), 'dentro': (-.80, .94, -.36, .43),
+    2: {'chao': -0.69, 'porta_x': -0.07, 'ancora': (-0.32, -2.0), 'dentro': (-.80, .94, -.36, .43), 'degraus': (-.40, .20, -.75, -.30),
         'janelas_verso': [(.10, -.29, .25, .28), (-.62, -.29, .25, .28)], 'porta_verso': (-.30, .24)},
-    3: {'chao': -0.705, 'porta_x': -0.06, 'ancora': (0.25, 1.0), 'dentro': (-.80, .94, -.25, .29),
+    3: {'chao': -0.705, 'porta_x': -0.06, 'ancora': (0.25, 1.0), 'dentro': (-.80, .94, -.25, .29), 'degraus': (-.40, .20, -.75, -.20),
         'janelas_verso': [], 'porta_verso': (-.10, .24)},
 }[NIVEL]
 CHAO = CFG['chao']
@@ -46,6 +48,7 @@ bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
 
 # ---------------------------------------------------------------- base de grama
 X0, X1, Y0, Y1 = CFG['dentro']
+DX0, DX1, DY0, DY1 = CFG['degraus']
 bm = bmesh.new(); bm.from_mesh(o.data)
 fora = [f for f in bm.faces if max(v.co.z for v in f.verts) < CHAO + .012
         and not (X0 < f.calc_center_median().x < X1 and Y0 < f.calc_center_median().y < Y1)]
@@ -63,6 +66,9 @@ for f in bm.faces:
             for h in e.link_faces:
                 if h.index not in vist:
                     vist.add(h.index); pilha.append(h)
+    c = sum((g.calc_center_median() for g in ilha), Vector()) / len(ilha)
+    if DX0 < c.x < DX1 and DY0 < c.y < DY1:
+        continue   # degraus da frente
     if len(ilha) < 600 and max(v.co.z for g in ilha for v in g.verts) < CHAO + .08:
         apagar += ilha   # tufos de capim que estavam na base
 print('tufos apagados (faces):', len(apagar))
@@ -123,18 +129,17 @@ for k in range(5):
 for (cx, cz, tw, th) in [(x - w * .47, (CHAO + zt) / 2, .07 * m, zt - CHAO + .04 * m), (x + w * .47, (CHAO + zt) / 2, .07 * m, zt - CHAO + .04 * m),
                          (x, zt + .03 * m, w + .06 * m, .08 * m)]:
     caixa(bm, idx['mold'], (cx, y + d, cz), (tw, d * 1.8, th))
-caixa(bm, idx['ferro'], (x - w * .3, y + d * 1.8, CHAO + .95 * m), (.04 * m, d, .03 * m))   # trinco (fica à direita depois de espelhar)
+caixa(bm, idx['ferro'], (x + w * .3, y + d * 1.8, CHAO + .95 * m), (.04 * m, d, .03 * m))   # trinco
 caixa(bm, idx['mold'], (x, y + .12 * m, CHAO + .06 * m), (w * 1.25, .3 * m, .12 * m))   # degrau
 bm.to_mesh(o.data); bm.free()
 
-# ---------------------------------------------------------------- reduzir, espelhar, escalar, posicionar
+# ---------------------------------------------------------------- reduzir, escalar, posicionar
 n0 = len(o.data.polygons)
 dm = o.modifiers.new('red', 'DECIMATE'); dm.ratio = min(1.0, ALVO_TRIS / n0)
 bpy.ops.object.modifier_apply(modifier='red')
 ym, yl = CFG['ancora']
-o.data.transform(Matrix.Translation((0, yl, 0)) @ Matrix.Diagonal((-S, S, S, 1))
+o.data.transform(Matrix.Translation((0, yl, 0)) @ Matrix.Scale(S, 4)
                  @ Matrix.Translation((-CFG['porta_x'], -ym, -CHAO)))
-o.data.flip_normals()   # o espelho vira as faces do avesso
 o.data.update()
 v = np.array([p.co[:] for p in o.data.vertices])
 print('triângulos', n0, '->', len(o.data.polygons))
