@@ -1308,6 +1308,11 @@ func usar() -> void:
 	if cocho != "":
 		bichos.encher(cocho)
 		return
+	# porta de uma construção consertada: entra
+	var porta: String = interiores.porta_perto(pl.x, pl.z)
+	if porta != "":
+		interiores.entrar(porta)
+		return
 	# bancada do pai e consertos (ponte e construções)
 	var zn := zona_em(pl.x, pl.z)
 	if not zn.is_empty():

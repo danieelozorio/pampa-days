@@ -393,11 +393,12 @@ func _process(_dt: float) -> void:
 	_fora_antes = fora
 	for b in lista:
 		var a: Dictionary = b.a
-		a.o.visible = fora
+		var abrigado: bool = a.get("abrigado", false)   # dormindo lá dentro com o Juca (interiores.gd)
+		a.o.visible = fora or abrigado
 		var m: Sprite3D = b.marca
 		if m.texture == null:
 			m.texture = jogo.hud.icone(Itens.BICHOS[b.tipo].produto)
-		m.visible = fora and int(b.pronto) > 0
+		m.visible = (fora or abrigado) and int(b.pronto) > 0
 		if m.visible:
 			var alto: float = ALTO_MARCA.get(b.tipo, 1.2)
 			m.position = Vector3(a.x, a.o.position.y + alto + sin(jogo.tm * 3 + a.ph) * .06, a.z)
@@ -435,8 +436,9 @@ func _textura_coracao() -> Texture2D:
 func coletar() -> Dictionary:
 	var l: Array = []
 	for b in lista:
+		var p: Array = b.a.get("fora", [b.a.x, b.a.z])   # dormindo lá dentro: salva onde estava
 		l.append({"tipo": b.tipo, "nome": b.nome, "pelagem": b.pelagem, "amizade": int(b.amizade), "carinho": b.carinho,
-			"pronto": int(b.pronto), "cont": int(b.cont), "x": snappedf(b.a.x, .01), "z": snappedf(b.a.z, .01)})
+			"pronto": int(b.pronto), "cont": int(b.cont), "x": snappedf(float(p[0]), .01), "z": snappedf(float(p[1]), .01)})
 	return {"lista": l, "cochos": cochos.duplicate()}
 
 func restaurar(d: Dictionary) -> void:
