@@ -12,7 +12,7 @@ Confira o plano usado antes de publicar o jogo.
 
 ## Modelos gerados no Hunyuan3D-2 (Tencent)
 A casa principal (nível 1) foi gerada pelo Daniel com o Hunyuan3D-2 rodando na máquina dele e preparada no Blender.
-As casas dos níveis 2 e 3 (puxado e sobrado) e o celeiro vieram do Gabriel no mesmo formato; supomos que também são do Hunyuan3D-2 (a confirmar).
+As casas dos níveis 2 e 3 (puxado e sobrado) e o celeiro vieram do Gabriel no mesmo formato; supomos que também são do Hunyuan3D-2 (a confirmar). O celeiro do nível 2 foi trocado por um modelo do Tripo que o Gabriel mandou (`celeiro novo 2.glb`), pintado com a prancha do jogo.
 A licença do modelo (Tencent Hunyuan 3D 2.0 Community License) não vale na União Europeia, no Reino Unido e na Coreia do Sul
 e pede licença da Tencent acima de 1 milhão de usuários por mês. Confira os termos antes de publicar o jogo.
 
