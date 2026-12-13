@@ -66,7 +66,7 @@ const SALAS := {
 	},
 	"celeiro": {
 		"nome": "Celeiro", "w": 9.0, "d": 6.5, "porta": [3.9, 5.1], "origem": Vector2(240.0, 20.0),
-		"fora": Vector2(39.0, 9.9), "obra": "celeiro", "cercado": "mangueira", "bichos": [0.7, 2.6, 6.4, 5.4], "zoom": 1.5,
+		"fora": Vector2(39.0, 9.9), "fora_n2": Vector2(36.8, 9.9), "obra": "celeiro", "cercado": "mangueira", "bichos": [0.7, 2.6, 6.4, 5.4], "zoom": 1.5,
 		"solido": [[0.3, 1.6, 6.7, 2.1], [6.9, 0.0, 9.0, 2.7], [7.9, 4.9, 8.8, 5.9], [0.0, 0.0, 0.4, 1.6], [0.2, 4.95, 1.1, 5.6]],
 		"coisas": [
 			["Cocho", 3.5, 2.0, 1.0, "O cocho comprido das vacas e das ovelhas. Cada bicho come 1 porção de trato por dia.", "Pôr trato (F)"],
@@ -115,16 +115,22 @@ func porta_perto(x: float, z: float) -> String:
 		var s: Dictionary = SALAS[id]
 		if s.obra == "" or not jogo.obras.feitos.has(s.obra):
 			continue
-		if Vector2(x, z).distance_to(s.fora) < 1.1:
+		if Vector2(x, z).distance_to(fora(id)) < 1.1:
 			return id
 	return ""
+
+## Porta lá fora no nível que aparece no mapa ("fora_n2": o celeiro duplo do nível 2 entra pelo portão da esquerda).
+func fora(id: String) -> Vector2:
+	var s: Dictionary = SALAS[id]
+	var n: int = jogo.obras.nivel_mostrado(s.obra) if s.obra != "" else 1
+	return s.get("fora_n%d" % n, s.fora)
 
 ## Onde o Juca aparece lá fora ao sair: [x, z, ângulo].
 func porta_fora(id: String) -> Vector3:
 	if id == "casa":
 		var p: Vector2 = jogo.PORTA_CASA
 		return Vector3(p.x, p.y + .9, -PI / 2)
-	var f: Vector2 = SALAS[id].fora
+	var f: Vector2 = fora(id)
 	return Vector3(f.x, f.y, -PI / 2)
 
 func entrar(id: String, imediato := false) -> void:

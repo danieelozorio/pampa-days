@@ -1,7 +1,12 @@
-"""Celeiro (nível 1) a partir do modelo Hunyuan3D que o Gabriel mandou (celeiro_1.glb).
+"""Celeiro (níveis 1 e 2) a partir dos modelos Hunyuan3D que o Gabriel mandou (celeiro_1.glb, celeiro_2.glb).
 
-Uso: python3 celeiro_hunyuan.py -- <celeiro_1.glb> <pasta_saida> [--previa <pasta>]
+Uso: python3 celeiro_hunyuan.py -- <1|2> <celeiro_N.glb> <pasta_saida> [--previa <pasta>]
 
+Nível 2 (dois celeiros ligados por um meio com passagem): sai só celeiro_n2.glb, escala 5,6 (portões de ~2,2 m;
+com 4,2 ficava baixo e com 7 não cabia entre a casinha do Pingo e o estábulo), ponta leste no x 45,2 (como o
+antigo), oeste no x 34,2, frente no z 9,64 e fundos no z 5,2. O portão do celeiro da esquerda fica no x 36,8.
+
+Nível 1:
 Sai em <pasta_saida>:
 - celeiro_ok.glb: o celeiro consertado, como no modelo (sem espelhar), com as cores puxadas para a prancha
   do jogo (prancha.py: parede do galpão, arremate, telhado das casas, pedra e madeira);
@@ -18,14 +23,13 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from prancha import recolorir, desbotar
 
 args = sys.argv[sys.argv.index('--') + 1:]
-ENTRADA, SAIDA = args[0], args[1]
+NIVEL, ENTRADA, SAIDA = int(args[0]), args[1], args[2]
 PREVIA = args[args.index('--previa') + 1] if '--previa' in args else ''
 
-S = 4.2
-CHAO = -0.79        # pé das paredes de pedra no modelo
-PORTAO_X = 0.0      # meio do portão de correr no modelo
-FRENTE_M = -0.71    # parede da frente no y do modelo
-FRENTE = -3.04      # parede da frente no y local do Blender (mundo z = 6,6 - y)
+# S: metros por unidade; CHAO: pé das paredes de pedra; PORTAO_X: x do modelo que vai no x 0 do nó (mundo 39);
+# FRENTE_M: parede da frente no y do modelo; FRENTE: ela no y local do Blender (mundo z = 6,6 - y)
+S, CHAO, PORTAO_X, FRENTE_M = {1: (4.2, -0.79, 0.0, -0.71), 2: (5.6, -0.505, -0.127, -0.32)}[NIVEL]
+FRENTE = -3.04
 ALVO_TRIS = int(os.environ.get("ALVO_TRIS", 40000))
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -65,6 +69,10 @@ img = [i for i in bpy.data.images if i.size[0] > 0][0]
 px = np.array(img.pixels[:], dtype=np.float32).reshape(-1, 4)
 px[:, :3] = recolorir(px[:, :3], 'celeiro')
 img.pixels[:] = px.ravel(); img.update()
+if NIVEL == 2:
+    exportar('celeiro_n2.glb')
+    previa('celeiro_n2')
+    sys.exit(0)
 exportar('celeiro_ok.glb')
 previa('celeiro_ok')
 

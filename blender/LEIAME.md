@@ -150,11 +150,14 @@ O `casa_kit` do sitio.py ficou como `casa_kit*.glb`, fora do jogo.
 ## Celeiro do Hunyuan3D (2026-12-13)
 - O Gabriel mandou `celereiro_1.glb` (celeiro vermelho de telhado em gambrel, com anexo a leste e estrado dos latões a oeste;
   120 mil triângulos, textura 2048). Não está no repositório.
-- `scripts/celeiro_hunyuan.py -- celeiro_1.glb <pasta_saida> [--previa <pasta>]`: reduz para 40 mil triângulos, escala 4,2 (a das casas),
+- `scripts/celeiro_hunyuan.py -- 1 celeiro_1.glb <pasta_saida> [--previa <pasta>]`: reduz para 40 mil triângulos, escala 4,2 (a das casas),
   sem espelhar; portão no x 39 do mundo, parede da frente no z 9,64 e fundos no z 3,8, como o celeiro antigo (a porta do interior,
   em `interiores.gd`, continua no lugar). Sai `celeiro_ok.glb` (consertado) e `celeiro.glb` (largado: a mesma malha com a pintura
   desbotada e mais escura).
-- No Godot os dois usam o material do próprio arquivo (`_subresources={}`), sem relevo. O nível 2 (`celeiro_n2.glb`) ainda é o antigo.
+- No Godot os dois usam o material do próprio arquivo (`_subresources={}`), sem relevo.
+- Nível 2 (`celereiro_2.glb` do Gabriel: dois celeiros ligados por um meio com passagem): `celeiro_hunyuan.py -- 2 celeiro_2.glb <pasta>`
+  sai `celeiro_n2.glb`, escala 5,6, do x 34,2 ao 45,2, frente no z 9,64 e fundos no z 5,2. A porta do interior passa para o
+  portão da esquerda (`fora_n2` em `interiores.gd`, x 36,8); colisão em `obras.gd` (`celeiro_2`).
 
 ## Cores da prancha nas casas e no celeiro (2026-12-13)
 - `scripts/prancha.py`: recolore a textura com a prancha do jogo (`prototipo-web/arte/paleta-conceito.json`, o PAL do `lib.py`).
