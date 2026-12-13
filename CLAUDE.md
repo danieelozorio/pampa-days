@@ -1,14 +1,27 @@
 # Pampa Days — contexto para o Claude
 
-Jogo de fazenda aconchegante em 3D com tema gaúcho, em Godot 4.7. Ozório é o diretor do projeto.
+Jogo de fazenda aconchegante em 3D com tema gaúcho, em Godot 4.7. Daniel Ozório (GitHub `danieelozorio`) é o diretor do projeto.
 Tudo em português: código (nomes de variáveis e funções), comentários, LEIAME, mensagens de commit.
 
-## Como trabalhamos
-- Duas pessoas pedem trabalho ao Claude, cada uma na própria sessão na nuvem.
-- Cada sessão trabalha num branch `claude/...` e abre PR para o `main`. O merge é feito pelo diretor.
-- Antes de começar, traga o `main` mais recente (`git fetch origin main && git merge origin/main`),
-  porque a outra pessoa pode ter mudado o mesmo arquivo. `main.gd` e `hud.gd` são grandes e muito mexidos:
-  prefira mudanças pequenas e separadas.
+## Como trabalhamos (duas pessoas ao mesmo tempo)
+O Daniel e o Gabriel pedem trabalho ao Claude ao mesmo tempo, cada um na própria sessão na nuvem.
+O `main` é o ponto de encontro: o que um faz tem que chegar logo ao `main` para o outro ver.
+- **Começo da sessão:** o hook `.claude/hooks/session-start.sh` junta o `origin/main` no branch e lista as
+  novidades. Leia a lista: pode ser que o outro mexeu no mesmo lugar.
+- **Antes de cada pedido:** `git fetch origin main && git merge origin/main` de novo (a sessão pode estar aberta há horas).
+- **Ao terminar cada pedido** (sem esperar o usuário pedir):
+  1. `git fetch origin main && git merge origin/main`; em conflito, junte as duas versões (nunca jogue fora
+     o trabalho do outro) e conte ao usuário o que juntou.
+  2. Rode o teste sem tela da parte que mudou (lista abaixo).
+  3. Commit, `git push -u origin <branch>`.
+  4. Abra o PR para o `main` (`gh api repos/danieelozorio/pampa-days/pulls -f head=<branch> -f base=main ...`)
+     e faça o merge na hora: `gh api -X PUT repos/danieelozorio/pampa-days/pulls/<n>/merge -f merge_method=merge`.
+     Os dois combinaram assim: não precisa esperar revisão.
+  5. Diga ao usuário o link do PR. O merge no `main` também publica o site
+     (https://danieelozorio.github.io/pampa-days/, `.github/workflows/site.yml`).
+  Depois continue no mesmo branch; o próximo pedido vira outro PR.
+- Se o teste falhar ou o merge der conflito que você não sabe resolver, não faça o merge: explique ao usuário.
+- `main.gd` e `hud.gd` são grandes e os dois mexem neles: mudanças pequenas e PRs frequentes evitam conflito.
 - Commits com título descritivo em português, dizendo o que mudou no jogo (veja `git log`).
 - Ao mudar algo que o LEIAME descreve, atualize `projeto/LEIAME.md` ou `blender/LEIAME.md` no mesmo commit.
 
