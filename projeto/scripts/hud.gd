@@ -987,6 +987,9 @@ func abrir_menu_jogo() -> void:
 	_botao(hb, "Começar de novo", "Apaga o jogo salvo", func():
 		perguntar("Começar de novo?", "O jogo salvo é apagado e o Juca volta ao primeiro dia, com o sítio abandonado. Não dá para desfazer.",
 			[["Apagar e começar", func(): jogo.comecar_de_novo()], ["Cancelar", func(): pass]]))
+	_botao(hb, "Liberar tudo", "Libera a ponte, as construções, as reformas e os bichos", func():
+		perguntar("Liberar tudo?", "Conserta a ponte e as construções, faz todas as reformas, abre o campo do sul, dá as ferramentas de aço e enche os cercados de bichos, de graça. Fica gravado no jogo salvo; para voltar atrás, só começando de novo.",
+			[["Liberar", func(): aviso(jogo.liberar_tudo())], ["Cancelar", func(): pass]]))
 	_botao(hb, "Fechar", "Fechar (Esc)", func(): fechar_painel())
 	# gráficos: alto ou leve
 	if jogo.graficos:

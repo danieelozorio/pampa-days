@@ -1432,6 +1432,46 @@ func melhorar_ferramenta(ferr: String) -> String:
 		hud.aviso("Machado de aço pronto! Agora corta tocos grandes e toras." if ferr == "machado" else "Picareta de aço pronta! Agora quebra pedregulhos.")
 	return erro
 
+## Opção do menu Jogo: libera de graça tudo o que o jogo já tem (para testar e mostrar):
+## consertos (ponte e construções), reformas até o fim, campo do sul, ferramentas de aço,
+## cercados cheios de bichos e o filhote de pastor. Devolve o resumo do que mudou.
+func liberar_tudo() -> String:
+	var feito: Array = []
+	for cid in Itens.CONSERTOS:
+		if not obras.feitos.has(cid):
+			obras.consertar(cid)
+			feito.append(Itens.CONSERTOS[cid].nome.to_lower())
+	var reformas := 0
+	for id in Itens.AMPLIACOES:
+		while not obras.proxima(id).is_empty() and obras.bloqueio(id) == "":
+			obras.ampliar(id)
+			reformas += 1
+	if not obras.campo_sul:
+		obras.abrir_campo_sul()
+		feito.append("campo do sul")
+	for ferr in Itens.MELHORIA:
+		if nivel_ferr(ferr) < 2:
+			niveis[ferr] = 2
+			feito.append(Itens.NIVEIS[ferr][1].to_lower() if Itens.NIVEIS.has(ferr) else ferr)
+	var novos := 0
+	for tipo in Itens.BICHOS_LOJA:
+		while bichos.quantos(tipo) < bichos.vagas(tipo):
+			bichos._criar(tipo, bichos._nome_livre(tipo), {})
+			novos += 1
+	if caes.pastor().is_empty():
+		caes._criar("pastor", "", "PastorFilhote", {})
+		feito.append("filhote de pastor")
+	if reformas > 0:
+		feito.append("%d reforma%s" % [reformas, "" if reformas == 1 else "s"])
+	if novos > 0:
+		feito.append("%d bicho%s" % [novos, "" if novos == 1 else "s"])
+	energia = ENERGIA_MAX
+	hud.atualizar_barra()
+	salvar()
+	if feito.is_empty():
+		return "Já estava tudo liberado."
+	return "Liberado: %s." % Itens.juntar(feito)
+
 ## Nome do item com o nível da ferramenta ("Machado de aço").
 func nome_item(id: String) -> String:
 	if Itens.NIVEIS.has(id):
