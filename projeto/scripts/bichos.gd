@@ -17,11 +17,28 @@ const CERCADOS := {
 }
 const HORA_RECOLHE := 20.0
 const HORA_SOLTA := 6.0
-const CORES_GALINHA := ["#fbf7ee", "#b8612f", "#c97a3c"]
-## Os modelos provisórios do protótipo vêm grandes demais perto do Juca (1,5 m).
-const ESCALA := {"vaca": .6, "ovelha": .65, "porco": .85, "galinha": 1.0}
+## Todos são do Tripo, pintados e animados no Blender (blender/scripts/<bicho>/).
+## Galinha (0,6 m) e porco (0,75 m) vêm altos perto do Juca (1,5 m).
+const ESCALA := {"vaca": 1.0, "ovelha": 1.0, "porco": .8, "galinha": .8}
+## Pelagens pintadas no Blender: cada bicho comprado pega a próxima.
+const PELAGENS := {"vaca": ["preta", "caramelo", "marrom", "avermelhada"], "ovelha": ["branca", "marrom", "preta"],
+	"galinha": ["amarela", "carijo", "ruiva", "branca", "preta", "pintada"], "porco": ["rosa"]}
+static var _mats := {}
+
+## Veste o modelo com a pelagem (textura 1K em assets/modelos/animais).
+static func pintar(o: Node, tipo: String, pelagem: String) -> void:
+	if not PELAGENS.has(tipo):
+		return
+	var chave := tipo + "_" + pelagem
+	if not _mats.has(chave):
+		var m := StandardMaterial3D.new()
+		m.albedo_texture = load("res://assets/modelos/animais/%s.png" % chave)
+		m.roughness = .92
+		_mats[chave] = m
+	for mi in o.find_children("*", "MeshInstance3D", true, false):
+		(mi as MeshInstance3D).material_override = _mats[chave]
 ## Altura da marca do produto pronto em cima do bicho (já na escala acima).
-const ALTO_MARCA := {"galinha": .95, "porco": 1.0, "ovelha": 1.25, "vaca": 1.55}
+const ALTO_MARCA := {"galinha": .68, "porco": .82, "ovelha": 1.25, "vaca": 1.45}
 
 var jogo: Node
 var lista: Array = []     # {tipo, nome, amizade, comeu, carinho, pronto, cont, a (entrada em jogo.animais), marca}
@@ -47,7 +64,7 @@ func _montar_cocho(c: String) -> void:
 	var info: Dictionary = CERCADOS[c]
 	var no := Node3D.new()
 	no.name = "Cocho_" + c
-	no.position = Vector3(info.cocho.x, 0, info.cocho.y)
+	no.position = Vector3(info.cocho.x, jogo.altura_chao(info.cocho.x, info.cocho.y), info.cocho.y)
 	if info.em_pe:
 		no.rotation.y = PI / 2
 	var madeira := StandardMaterial3D.new(); madeira.albedo_color = Color("#8a6040"); madeira.roughness = 1
@@ -183,8 +200,10 @@ func _criar(tipo: String, nome: String, d: Dictionary) -> Dictionary:
 	var info: Dictionary = Itens.BICHOS[tipo]
 	var r: Array = ret_de(info.cercado)
 	var o: Node3D = jogo._cena(jogo.CENAS_ANIMAIS[tipo])
-	if tipo == "galinha":
-		jogo._pintar(o, Color("#fbf7ee"), Color(CORES_GALINHA[quantos("galinha") % 3]))
+	var pelagem := ""
+	if PELAGENS.has(tipo):
+		pelagem = str(d.get("pelagem", PELAGENS[tipo][quantos(tipo) % PELAGENS[tipo].size()]))
+		pintar(o, tipo, pelagem)
 	o.scale = Vector3.ONE * float(ESCALA.get(tipo, 1.0))
 	add_child(o)
 	var x := float(d.get("x", rng.randf_range(r[0], r[2])))
@@ -192,7 +211,7 @@ func _criar(tipo: String, nome: String, d: Dictionary) -> Dictionary:
 	var a := {"o": o, "type": tipo, "b": [r[0] - .8, r[1] - .8, r[2] + .8, r[3] + .6], "x": x, "z": z, "tx": x, "tz": z,
 		"w": rng.randf_range(.5, 3), "ph": rng.randf() * 6, "face": rng.randf() * TAU, "isca": null,
 		"pernas": jogo._pernas(o), "anim": o.find_child("AnimationPlayer", true, false), "bicho": true}
-	o.position = Vector3(x, 0, z)
+	o.position = Vector3(x, jogo.altura_chao(x, z), z)
 	jogo.animais.append(a)
 	var marca := Sprite3D.new()
 	marca.billboard = BaseMaterial3D.BILLBOARD_ENABLED
@@ -204,7 +223,7 @@ func _criar(tipo: String, nome: String, d: Dictionary) -> Dictionary:
 	add_child(marca)
 	var bicho := {"tipo": tipo, "nome": nome, "amizade": int(d.get("amizade", 0)), "comeu": bool(d.get("comeu", false)),
 		"carinho": bool(d.get("carinho", false)), "pronto": int(d.get("pronto", 0)), "cont": int(d.get("cont", 0)),
-		"a": a, "marca": marca}
+		"a": a, "marca": marca, "pelagem": pelagem}
 	lista.append(bicho)
 	_atualizar_cocho(info.cercado)
 	return bicho
@@ -309,7 +328,8 @@ func _situacao(b: Dictionary) -> String:
 func ficha(b: Dictionary) -> Array:
 	var info: Dictionary = Itens.BICHOS[b.tipo]
 	var c := coracoes(b)
-	var linhas: Array = ["%s, %s. Amizade: %d de 5 corações." % [b.nome, info.nome.to_lower(), c]]
+	var quem: String = info.nome.to_lower() + ((" " + str(b.pelagem)) if str(b.pelagem) != "" else "")
+	var linhas: Array = ["%s, %s. Amizade: %d de 5 corações." % [b.nome, quem, c]]
 	linhas.append("Já ganhou carinho hoje." if b.carinho else "Ainda não ganhou carinho hoje.")
 	linhas.append("Tem trato no cocho." if int(cochos[info.cercado]) > 0 else "O cocho está vazio.")
 	var a_cada: int = info.a_cada
@@ -380,7 +400,7 @@ func _process(_dt: float) -> void:
 		m.visible = fora and int(b.pronto) > 0
 		if m.visible:
 			var alto: float = ALTO_MARCA.get(b.tipo, 1.2)
-			m.position = Vector3(a.x, alto + sin(jogo.tm * 3 + a.ph) * .06, a.z)
+			m.position = Vector3(a.x, a.o.position.y + alto + sin(jogo.tm * 3 + a.ph) * .06, a.z)
 
 # ---------------------------------------------------------------- coração do carinho
 func _soltar_coracao(p: Vector3) -> void:
@@ -415,7 +435,7 @@ func _textura_coracao() -> Texture2D:
 func coletar() -> Dictionary:
 	var l: Array = []
 	for b in lista:
-		l.append({"tipo": b.tipo, "nome": b.nome, "amizade": int(b.amizade), "carinho": b.carinho,
+		l.append({"tipo": b.tipo, "nome": b.nome, "pelagem": b.pelagem, "amizade": int(b.amizade), "carinho": b.carinho,
 			"pronto": int(b.pronto), "cont": int(b.cont), "x": snappedf(b.a.x, .01), "z": snappedf(b.a.z, .01)})
 	return {"lista": l, "cochos": cochos.duplicate()}
 
