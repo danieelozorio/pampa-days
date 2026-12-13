@@ -367,6 +367,9 @@ func _caixa(pai: Node3D, x0: float, y0: float, z0: float, x1: float, y1: float, 
 	bm.material = _mat(cor)
 	mi.mesh = bm
 	mi.position = Vector3((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2)
+	if y0 > .9 or z1 - z0 < .12 or x1 - x0 < .12:
+		# janela, prateleira, quadro e tábuas da parede: sem sombra (o sol de fora riscava o chão)
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	pai.add_child(mi)
 	return mi
 
@@ -447,11 +450,11 @@ func _paredes(s: Node3D, w: float, d: float, porta: Array, cor: String, rodape: 
 	fundo.mesh = pm
 	fundo.position = Vector3(w / 2, -.04, d / 2)
 	s.add_child(fundo)
-	_caixa(s, -e, 0, -e, w + e, h, 0, cor)
-	_caixa(s, -e, 0, 0, 0, h, d + e, cor)
-	_caixa(s, w, 0, 0, w + e, h, d + e, cor)
-	_caixa(s, -e, 0, d, porta[0], .4, d + e, cor)
-	_caixa(s, porta[1], 0, d, w + e, .4, d + e, cor)
+	# as paredes não fazem sombra no chão: o sol de fora desenhava a sombra do telhado na sala
+	for p in [[-e, 0, -e, w + e, h, 0], [-e, 0, 0, 0, h, d + e], [w, 0, 0, w + e, h, d + e],
+			[-e, 0, d, porta[0], .4, d + e], [porta[1], 0, d, w + e, .4, d + e]]:
+		var parede := _caixa(s, p[0], p[1], p[2], p[3], p[4], p[5], cor)
+		parede.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	# rodapé de madeira
 	_caixa(s, 0, 0, 0, w, .14, .03, rodape)
 	_caixa(s, 0, 0, 0, .03, .14, d, rodape)
