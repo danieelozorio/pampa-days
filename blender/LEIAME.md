@@ -155,3 +155,12 @@ O `casa_kit` do sitio.py ficou como `casa_kit*.glb`, fora do jogo.
   em `interiores.gd`, continua no lugar). Sai `celeiro_ok.glb` (consertado) e `celeiro.glb` (largado: a mesma malha com a pintura
   desbotada e mais escura).
 - No Godot os dois usam o material do próprio arquivo (`_subresources={}`), sem relevo. O nível 2 (`celeiro_n2.glb`) ainda é o antigo.
+
+## Cores da prancha nas casas e no celeiro (2026-12-13)
+- `scripts/prancha.py`: recolore a textura com a prancha do jogo (`prototipo-web/arte/paleta-conceito.json`, o PAL do `lib.py`).
+  Cada regra liga um tom do modelo (CIELAB) a um tom da prancha; cada pixel anda para o tom mais perto e guarda o próprio
+  detalhe. Casa: telha -> telhado `#7A563B`, reboco -> creme `#E9DCC0`, madeira, pedra; folhas ficam. Celeiro: parede -> galpão
+  `#542512`, arremate, telha -> o mesmo telhado das casas, pedra e madeira.
+- `casa_hunyuan.py`, `casa_hunyuan_n2n3.py` e `celeiro_hunyuan.py` já chamam a prancha antes de exportar.
+- `scripts/recolorir_prancha.py -- <casa|celeiro> <entrada.glb> <saida.glb>`: para um .glb já pronto (foi usado na casa do
+  nível 1, cujo bruto é do Daniel). Rodar uma vez só: de novo, puxa as cores outra vez.

@@ -3,7 +3,8 @@
 Uso: python3 celeiro_hunyuan.py -- <celeiro_1.glb> <pasta_saida> [--previa <pasta>]
 
 Sai em <pasta_saida>:
-- celeiro_ok.glb: o celeiro consertado, como no modelo (sem espelhar);
+- celeiro_ok.glb: o celeiro consertado, como no modelo (sem espelhar), com as cores puxadas para a prancha
+  do jogo (prancha.py: parede do galpão, arremate, telhado das casas, pedra e madeira);
 - celeiro.glb: o mesmo celeiro largado, com a pintura desbotada e mais escura (o modelo já tem
   janela quebrada e veneziana solta).
 Medidas: escala 4,2 (a mesma das casas: portão com ~2,8 m), portão no x 0 do nó Construcoes/Celeiro
@@ -13,6 +14,8 @@ Frente do modelo (portão) é o -Y do Blender, que vira +Z (sul, para a mangueir
 """
 import bpy, sys, os, numpy as np
 from mathutils import Matrix
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from prancha import recolorir, desbotar
 
 args = sys.argv[sys.argv.index('--') + 1:]
 ENTRADA, SAIDA = args[0], args[1]
@@ -58,17 +61,15 @@ def previa(nome):
     for lado, yaw in (('frente', 20), ('verso', 200)):
         render(os.path.join(PREVIA, '%s_%s.png' % (nome, lado)), (0, -.3, 2.6), 20, yaw, 25, 11, (900, 650))
 
+img = [i for i in bpy.data.images if i.size[0] > 0][0]
+px = np.array(img.pixels[:], dtype=np.float32).reshape(-1, 4)
+px[:, :3] = recolorir(px[:, :3], 'celeiro')
+img.pixels[:] = px.ravel(); img.update()
 exportar('celeiro_ok.glb')
 previa('celeiro_ok')
 
 # largado: pintura desbotada (menos cor) e mais escura, puxada para o marrom de poeira
-img = [i for i in bpy.data.images if i.size[0] > 0][0]
-px = np.array(img.pixels[:], dtype=np.float32).reshape(-1, 4)
-cinza = px[:, :3] @ np.array([.299, .587, .114], dtype=np.float32)
-rgb = px[:, :3] * .55 + cinza[:, None] * .45
-rgb = rgb * .78 + np.array([.05, .035, .02], dtype=np.float32)
-px[:, :3] = np.clip(rgb, 0, 1)
-img.pixels[:] = px.ravel()
-img.update()
+px[:, :3] = desbotar(px[:, :3])
+img.pixels[:] = px.ravel(); img.update()
 exportar('celeiro.glb')
 previa('celeiro')
