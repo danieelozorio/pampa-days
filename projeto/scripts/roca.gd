@@ -28,24 +28,134 @@ func iniciar(j: Node) -> void:
 					_afofar(Vector2i(x, z))
 
 func _preparar_materiais() -> void:
-	var cores := {"seco": "#6A3F25", "seco_leira": "#764830", "molhado": "#432513", "molhado_leira": "#4F2E1A", "talo": "#6F9A35"}
+	var cores := {"talo": "#6F9A35"}
 	for k in cores:
 		var m := StandardMaterial3D.new()
 		m.albedo_color = Color(cores[k])
 		m.roughness = 1.0
 		mats[k] = m
-	# quadrado afofado: base e duas leiras (sulcos de 0,5 m, como o canteiro pintado no chão)
+	# terra afofada: textura de torrões feita aqui (sem arquivo), presa ao mundo
+	# para os quadrados vizinhos emendarem sem costura; molhada fica escura e brilha um pouco
+	var tex := _texturas_terra()
+	for k in ["seco", "molhado"]:
+		var m := StandardMaterial3D.new()
+		m.albedo_texture = tex[0]
+		m.normal_enabled = true
+		m.normal_texture = tex[1]
+		m.normal_scale = 1.2
+		m.vertex_color_use_as_albedo = true
+		m.uv1_triplanar = true
+		m.uv1_world_triplanar = true
+		m.uv1_scale = Vector3.ONE * .8     # a textura cobre 1,25 m
+		m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+		if k == "seco":
+			m.roughness = 1.0
+		else:
+			m.albedo_color = Color(.6, .48, .42)
+			m.roughness = .72
+			m.normal_scale = .8
+		mats[k] = m
+	malha_tile = _malha_leiras()
+
+## Quadrado afofado: duas leiras arredondadas por metro (sulcos a cada 0,5 m, como o
+## canteiro pintado no chão). Topo das leiras mais claro, fundo do sulco mais escuro.
+func _malha_leiras() -> ArrayMesh:
+	const N := 32            # fatias ao longo de z
+	const ALTO := .06       # altura da leira acima do sulco
+	const FUNDO := -.012     # até onde descem as bordas
+	var alt := func(z: float) -> float:
+		var c := .5 + .5 * cos(TAU * 2.0 * (z - .25))   # 1 no topo (z = ±0,25), 0 no sulco
+		return ALTO * pow(c, .8)
+	var cor := func(h: float) -> Color:
+		var t := h / ALTO
+		return Color(.5, .47, .45).lerp(Color(1.12, 1.08, 1.04), t)
 	var st := SurfaceTool.new()
-	var base := BoxMesh.new(); base.size = Vector3(1.0, .03, 1.0)
-	var leira := BoxMesh.new(); leira.size = Vector3(1.0, .035, .2)
-	malha_tile = ArrayMesh.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	st.append_from(base, 0, Transform3D(Basis(), Vector3(0, .0, 0)))
-	malha_tile = st.commit()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	st.append_from(leira, 0, Transform3D(Basis(), Vector3(0, .025, -.25)))
-	st.append_from(leira, 0, Transform3D(Basis(), Vector3(0, .025, .25)))
-	st.commit(malha_tile)
+	for i in N:
+		var za := -.5 + float(i) / N
+		var zb := -.5 + float(i + 1) / N
+		var ha: float = alt.call(za)
+		var hb: float = alt.call(zb)
+		var na := Vector3(0, 1, -(alt.call(za + .002) - alt.call(za - .002)) / .004).normalized()
+		var nb := Vector3(0, 1, -(alt.call(zb + .002) - alt.call(zb - .002)) / .004).normalized()
+		# topo
+		for v in [[-.5, za, ha, na], [.5, za, ha, na], [.5, zb, hb, nb], [-.5, za, ha, na], [.5, zb, hb, nb], [-.5, zb, hb, nb]]:
+			st.set_normal(v[3]); st.set_color(cor.call(v[2]))
+			st.add_vertex(Vector3(v[0], v[2], v[1]))
+		# bordas leste e oeste (aparecem quando o vizinho não está afofado)
+		for lado in [-.5, .5]:
+			var n := Vector3(signf(lado), 0, 0)
+			var q := [[za, FUNDO], [za, ha], [zb, hb], [za, FUNDO], [zb, hb], [zb, FUNDO]]
+			if lado < 0:
+				q = [q[0], q[2], q[1], q[3], q[5], q[4]]
+			for v in q:
+				st.set_normal(n); st.set_color(cor.call(maxf(v[1], 0.0)) * .8)
+				st.add_vertex(Vector3(lado, v[1], v[0]))
+	# pontas norte e sul (no sulco, altura 0)
+	for z in [-.5, .5]:
+		var n := Vector3(0, 0, signf(z))
+		var q := [[-.5, FUNDO], [.5, FUNDO], [.5, 0.0], [-.5, FUNDO], [.5, 0.0], [-.5, 0.0]]
+		if z < 0:
+			q = [q[0], q[2], q[1], q[3], q[5], q[4]]
+		for v in q:
+			st.set_normal(n); st.set_color(Color(.5, .48, .46))
+			st.add_vertex(Vector3(v[0], v[1], z))
+	return st.commit()
+
+## Textura de terra revolvida (256 px, emenda nas bordas): torrões, grãos claros e
+## pontinhos de palha. Devolve [cor, normal].
+func _texturas_terra() -> Array:
+	const T := 256
+	var ruido := FastNoiseLite.new()
+	ruido.seed = 7
+	ruido.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+	ruido.frequency = .012
+	ruido.fractal_octaves = 4
+	var torrao := FastNoiseLite.new()
+	torrao.seed = 11
+	torrao.noise_type = FastNoiseLite.TYPE_CELLULAR
+	torrao.frequency = .1
+	torrao.cellular_return_type = FastNoiseLite.RETURN_DISTANCE2_SUB
+	torrao.fractal_type = FastNoiseLite.FRACTAL_NONE
+	var img_r := ruido.get_seamless_image(T, T)
+	var img_t := torrao.get_seamless_image(T, T)
+	var miudo := FastNoiseLite.new()
+	miudo.seed = 3
+	miudo.frequency = .09
+	miudo.fractal_octaves = 3
+	var img_g := miudo.get_seamless_image(T, T)
+	var cor := Image.create(T, T, false, Image.FORMAT_RGB8)
+	var alto := Image.create(T, T, false, Image.FORMAT_L8)
+	var escuro := Color("#3E2111")
+	var medio := Color("#6E4127")
+	var claro := Color("#93613D")
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5
+	for y in T:
+		for x in T:
+			var r := img_r.get_pixel(x, y).r            # manchas grandes
+			var t := clampf(img_t.get_pixel(x, y).r * 1.5, 0.0, 1.0)   # 0 entre torrões, 1 no meio
+			var g := img_g.get_pixel(x, y).r               # terra solta, miúda
+			var h := t * .55 + g * .25 + r * .2
+			var c := escuro.lerp(medio, smoothstep(.05, .45, h)).lerp(claro, smoothstep(.55, .95, h))
+			c = c.lerp(Color("#5A3A28"), (r - .5) * .5)
+			c = c * (.92 + rng.randf() * .16)
+			cor.set_pixel(x, y, c)
+			alto.set_pixel(x, y, Color(h, h, h))
+	# grãozinhos claros e fiapos de palha
+	for i in 260:
+		var x := rng.randi() % T
+		var y := rng.randi() % T
+		var c := Color("#B59A78") if i % 3 else Color("#C9B06A")
+		var comp := 1 if i % 3 else rng.randi_range(2, 4)
+		var dx := rng.randi_range(0, 1)
+		for k in comp:
+			cor.set_pixel((x + k * dx) % T, (y + k * (1 - dx)) % T, c * (.85 + rng.randf() * .2))
+			alto.set_pixel((x + k * dx) % T, (y + k * (1 - dx)) % T, Color.WHITE)
+	cor.generate_mipmaps()
+	alto.bump_map_to_normal_map(5.0)
+	alto.generate_mipmaps()
+	return [ImageTexture.create_from_image(cor), ImageTexture.create_from_image(alto)]
 
 ## A ponte abriu a lavoura de lá: o capim de lá também passa a sumir ao afofar.
 func reindexar_mato() -> void:
@@ -127,7 +237,6 @@ func _pintar_tile(q: Vector2i) -> void:
 	var t: MeshInstance3D = tiles[q]
 	var w := "molhado" if molhado.has(q) else "seco"
 	t.set_surface_override_material(0, mats[w])
-	t.set_surface_override_material(1, mats[w + "_leira"])
 
 ## Planta um saco em volta do quadrado (3 × 3). Devolve quantos pés pegaram.
 func plantar_saco(centro: Vector2i, cultura: String) -> int:
