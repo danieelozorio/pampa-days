@@ -1,0 +1,78 @@
+# Publica o jogo no GitHub Pages a cada push na main.
+# Endereço: https://danieelozorio.github.io/pampa-days/
+name: Publicar site
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+env:
+  GODOT_VERSAO: "4.8"
+
+jobs:
+  exportar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Guardar o Godot entre execuções
+        id: cache-godot
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/godot
+            ~/.local/share/godot/export_templates
+          key: godot-${{ env.GODOT_VERSAO }}-web-nothreads
+
+      - name: Baixar Godot e o modelo de exportação web
+        if: steps.cache-godot.outputs.cache-hit != 'true'
+        run: |
+          V="$GODOT_VERSAO-stable"
+          BASE="https://github.com/godotengine/godot/releases/download/$V"
+          mkdir -p ~/godot
+          curl -sSL -o /tmp/g.zip "$BASE/Godot_v${V}_linux.x86_64.zip"
+          unzip -q /tmp/g.zip -d ~/godot
+          mv ~/godot/Godot_v${V}_linux.x86_64 ~/godot/godot
+          curl -sSL -o /tmp/t.tpz "$BASE/Godot_v${V}_export_templates.tpz"
+          T=~/.local/share/godot/export_templates/${GODOT_VERSAO}.stable
+          mkdir -p "$T"
+          unzip -qj /tmp/t.tpz templates/web_nothreads_release.zip templates/version.txt -d "$T"
+          rm /tmp/t.tpz /tmp/g.zip
+
+      - name: Importar e exportar para a web
+        run: |
+          ~/godot/godot --headless --path projeto --import || true
+          mkdir -p build/web
+          ~/godot/godot --headless --path projeto --export-release Web ../build/web/index.html
+          test -s build/web/index.pck
+          test -s build/web/index.wasm
+
+      - name: Colocar o link de créditos na página
+        run: |
+          cp CREDITOS.md build/web/creditos.txt
+          sed -i 's|</body>|<a href="creditos.txt" target="_blank" style="position:fixed;right:6px;bottom:4px;font:11px sans-serif;color:#ddd;opacity:.6;z-index:9">Créditos (modelos gerados com Tripo AI, CC BY 4.0)</a></body>|' build/web/index.html
+          touch build/web/.nojekyll
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: build/web
+
+  publicar:
+    needs: exportar
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4
