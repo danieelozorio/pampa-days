@@ -77,6 +77,14 @@ func _process(_dt: float) -> bool:
 			_ok(n == Itens.AMPLIACOES[id].size(), "%s ampliou %d vez(es), nível %d" % [id, n, m.obras.nivel(id)])
 		_ok(m.ENERGIA_MAX == 140.0, "energia máxima 140 com o sobrado")
 		_ok(m.bichos.vagas("galinha") == 10 and m.bichos.vagas("porco") == 10 and m.bichos.vagas("vaca") == 20 and m.bichos.vagas("ovelha") == 20 and m.bichos.capacidade("estabulo") == 3, "vagas 10/10/20 (celeiro dividido)/3 cavalos")
+		# por dentro também cresce: sala maior e um lugar no cocho para cada bicho que cabe
+		var it = m.interiores
+		for id in ["galinheiro", "chiqueiro", "celeiro", "estabulo"]:
+			it.entrar(id, true)
+			var q: Dictionary = it.sala(id)
+			var lug: int = it._montes[id].size() if it._montes.has(id) else int(q.baias)
+			_ok(q.w > float(it.SALAS[id].w) and lug == m.bichos.capacidade(id), "%s por dentro: %.1f m de largura, %d lugares" % [id, q.w, lug])
+			it.sair(true)
 		_ok(m.celula(30.0, 6.5) == 1 and m.celula(30.0, 8.2) == 1 and m.celula(30.7, 6.5) == 0, "puxado da casa é sólido (e o leste dele livre)")
 		_ok(m.celula(15.6, 9.25) == 0 and m.celula(14.5, 10.85) == 1, "galinheiro: tela velha saiu, nova entrou")
 		_ok(m.celula(5.0, 8.5) == 0 and m.celula(2.4, 8.5) == 1, "chiqueiro: muro velho saiu, novo entrou")

@@ -4,18 +4,18 @@ extends Node3D
 ## Compra na caixa de remessa (provisório, até existir a cidade).
 ## Cada dia: trato no cocho (1 porção por bicho) e carinho. O trato comprado fica no
 ## depósito (DEPOSITO, ao lado do galinheiro): o Juca tira as porções para a mochila
-## e leva até cada cocho; cada bicho tem o seu lugar no cocho. Bicho que comeu
+## e leva até o cocho dentro de cada construção (interiores.gd), onde cada bicho tem o
+## seu lugar; a construção ampliada tem o dobro de lugares. Bicho que comeu
 ## na véspera amanhece com o produto pronto (ovo, leite, lã, cogumelo).
 ## De noite (20h às 6h) ficam dentro da construção.
 ## Modelos provisórios (cenas/personagens/*.tscn, do protótipo); os do Tripo
 ## entram depois com esqueleto e animações, como o cavalo.
 
-## Cercados: ret [x0, z0, x1, z1] onde o bicho anda, e o cocho (centro, gira 90° se "em_pe").
-## do_modelo: o chiqueiro já tem cocho de madeira no modelo (sitio.py); aqui só entra o trato.
+## Cercados: ret [x0, z0, x1, z1] onde o bicho anda. O cocho fica lá dentro (interiores.gd).
 const CERCADOS := {
-	"galinheiro": {"nome": "Galinheiro", "casa": "galinheiro", "ret": [14.0, 7.1, 17.5, 9.0], "cocho": Vector2(14.25, 7.6), "em_pe": true},
-	"chiqueiro": {"nome": "Chiqueiro", "casa": "chiqueiro", "ret": [5.6, 7.5, 10.5, 9.5], "cocho": Vector2(9.6, 8.4), "em_pe": false, "do_modelo": true},
-	"mangueira": {"nome": "Mangueira", "casa": "celeiro", "ret": [35.6, 10.0, 42.5, 13.0], "cocho": Vector2(42.1, 11.0), "em_pe": true},
+	"galinheiro": {"nome": "Galinheiro", "casa": "galinheiro", "ret": [14.0, 7.1, 17.5, 9.0]},
+	"chiqueiro": {"nome": "Chiqueiro", "casa": "chiqueiro", "ret": [5.6, 7.5, 10.5, 9.5]},
+	"mangueira": {"nome": "Mangueira", "casa": "celeiro", "ret": [35.6, 10.0, 42.5, 13.0]},
 }
 ## Depósito de trato: tulha de madeira entre o galinheiro e a casa (chão livre na grade).
 const DEPOSITO := {"pos": Vector2(20.4, 6.2), "nome": "Depósito de trato"}
@@ -46,9 +46,7 @@ const ALTO_MARCA := {"galinha": .68, "porco": .82, "ovelha": 1.25, "vaca": 1.45}
 
 var jogo: Node
 var lista: Array = []     # {tipo, nome, amizade, comeu, carinho, pronto, cont, a (entrada em jogo.animais), marca}
-var cochos := {}          # cercado -> porções no cocho
-var nos_cocho := {}       # cercado -> {no, montes (um por bicho), larg}
-var ativos := {}          # cercado -> true quando a construção já foi consertada (cocho aparece)
+var cochos := {}          # cercado -> porções no cocho de dentro (interiores.gd desenha um lugar por bicho)
 var coracao: Texture2D
 var rets := {}            # cercado -> área depois da ampliação (obras.gd GEOMETRIA)
 var potreiro_ligado := true   # depois de comprar o campo do sul: vacas e ovelhas pastam no potreiro de dia
@@ -61,84 +59,7 @@ func iniciar(j: Node) -> void:
 	coracao = _textura_coracao()
 	for c in CERCADOS:
 		cochos[c] = 0
-		_montar_cocho(c)
 	_montar_deposito()
-
-# ---------------------------------------------------------------- cochos
-func _montar_cocho(c: String) -> void:
-	var info: Dictionary = CERCADOS[c]
-	var no := Node3D.new()
-	no.name = "Cocho_" + c
-	no.position = Vector3(info.cocho.x, jogo.altura_chao(info.cocho.x, info.cocho.y), info.cocho.y)
-	if info.em_pe:
-		no.rotation.y = PI / 2
-	var madeira := StandardMaterial3D.new(); madeira.albedo_color = Color("#8a6040"); madeira.roughness = 1
-	var escura := StandardMaterial3D.new(); escura.albedo_color = Color("#5a3b26"); escura.roughness = 1
-	var palha := StandardMaterial3D.new(); palha.albedo_color = Color("#e2c068"); palha.roughness = 1
-	var larg := .7 if c == "galinheiro" else 1.0
-	var pecas: Array = [[Vector3(larg, .08, .42), Vector3(0, .14, 0), madeira], [Vector3(larg, .22, .06), Vector3(0, .26, .18), madeira],
-			[Vector3(larg, .22, .06), Vector3(0, .26, -.18), madeira], [Vector3(.06, .22, .42), Vector3(larg / 2, .26, 0), madeira],
-			[Vector3(.06, .22, .42), Vector3(-larg / 2, .26, 0), madeira],
-			[Vector3(.08, .12, .38), Vector3(larg / 2 - .08, .05, 0), escura], [Vector3(.08, .12, .38), Vector3(-larg / 2 + .08, .05, 0), escura]]
-	if info.get("do_modelo", false):
-		pecas.clear()
-		larg = 1.3
-		no.rotation.y = deg_to_rad(8)
-	for p in pecas:
-		var mi := MeshInstance3D.new()
-		var bm := BoxMesh.new(); bm.size = p[0]
-		mi.mesh = bm; mi.position = p[1]; mi.material_override = p[2]
-		no.add_child(mi)
-	var montes := Node3D.new()   # um montinho de trato por bicho (_atualizar_cocho)
-	montes.position.y = .27 if info.get("do_modelo", false) else .25
-	no.add_child(montes)
-	no.visible = false
-	jogo.mundo.add_child(no)
-	nos_cocho[c] = {"no": no, "montes": montes, "larg": larg, "palha": palha}
-
-## O cocho aparece quando a construção é consertada.
-func _ativar_cocho(c: String) -> void:
-	ativos[c] = true
-	var info: Dictionary = CERCADOS[c]
-	nos_cocho[c].no.visible = true
-	marcar_cocho(c)
-	jogo.mapa.zones.append({"nome": "Cocho", "ret": [info.cocho.x - .5, info.cocho.y - .5, 1.0, 1.0],
-		"descricao": "O cocho do %s. Cada bicho come 1 porção de trato por dia." % info.nome.to_lower(),
-		"no_jogo": "Pôr trato (F)"})
-
-## Colisão do cocho (também usada ao ver as construções em outro nível).
-func marcar_cocho(c: String) -> void:
-	var info: Dictionary = CERCADOS[c]
-	var h: float = nos_cocho[c].larg / 2 + .05
-	if info.em_pe:
-		jogo.marcar_solido(info.cocho.x - .25, info.cocho.y - h, info.cocho.x + .25, info.cocho.y + h)
-	else:
-		jogo.marcar_solido(info.cocho.x - h, info.cocho.y - .25, info.cocho.x + h, info.cocho.y + .25)
-
-## Cada bicho tem o seu lugar no cocho: um montinho de trato por bicho, em uma ou duas
-## fileiras ao longo do cocho. Lugar sem trato fica vazio.
-func _atualizar_cocho(c: String) -> void:
-	var nc: Dictionary = nos_cocho[c]
-	var montes: Node3D = nc.montes
-	var n := quantos_no(c)
-	if montes.get_child_count() != n:
-		for f in montes.get_children():
-			montes.remove_child(f)
-			f.queue_free()
-		var filas := 1 if n <= 5 else 2
-		var por_fila := int(ceil(float(n) / filas))
-		var passo: float = (float(nc.larg) - .1) / maxf(1.0, float(por_fila))
-		var fundo := .3 / filas
-		for i in n:
-			var mi := MeshInstance3D.new()
-			var bm := BoxMesh.new(); bm.size = Vector3(passo * .8, .08, fundo * .8)
-			mi.mesh = bm
-			mi.material_override = nc.palha
-			mi.position = Vector3(-(float(nc.larg) - .1) / 2 + passo * (i % por_fila + .5), 0,
-				0.0 if filas == 1 else (-.075 if i < por_fila else .075))
-			montes.add_child(mi)
-	for i in n:
-		(montes.get_child(i) as Node3D).visible = i < int(cochos[c])
 
 # ---------------------------------------------------------------- depósito de trato
 ## Tulha de tábuas com tampa e dois sacos de trato encostados.
@@ -216,15 +137,9 @@ func pegar_trato() -> void:
 			if f > 0:
 				onde.append("%d %s" % [f, {"galinheiro": "no galinheiro", "chiqueiro": "no chiqueiro", "mangueira": "no celeiro"}[c]])
 		var resto := "" if n >= precisa else " O depósito acabou: faltam %d. Compre mais trato na caixa de remessa." % (precisa - n)
-		jogo.hud.aviso("Pegou %s. Leve até os cochos: %s.%s" % [Itens.plural("porcao", n), Itens.juntar(onde), resto]))
+		jogo.hud.aviso("Pegou %s. Leve até os cochos, dentro das construções: %s.%s" % [Itens.plural("porcao", n), Itens.juntar(onde), resto]))
 
 ## Cocho perto do ponto (vazio se nenhum).
-func cocho_perto(x: float, z: float) -> String:
-	for c in ativos:
-		if Vector2(x, z).distance_to(CERCADOS[c].cocho) < 1.15:
-			return c
-	return ""
-
 func quantos_no(cercado: String) -> int:
 	var n := 0
 	for b in lista:
@@ -239,7 +154,7 @@ func quantos(tipo: String) -> int:
 			n += 1
 	return n
 
-## Enche o cocho: 1 porção de trato (da mochila) por bicho; sem trato, o milho na mão vale 2 porções.
+## Enche o cocho (F no cocho de dentro da construção): 1 porção de trato (da mochila) por bicho; sem trato, o milho na mão vale 2 porções.
 func encher(c: String) -> void:
 	var precisa := quantos_no(c) - int(cochos[c])
 	if quantos_no(c) == 0:
@@ -262,7 +177,6 @@ func encher(c: String) -> void:
 		if milhos > 0:
 			jogo.tirar(jogo.sel, milhos)
 		cochos[c] = mini(quantos_no(c), int(cochos[c]) + pos + milhos * 2)
-		_atualizar_cocho(c)
 		jogo.cansar("trato")
 		var falta := quantos_no(c) - int(cochos[c])
 		var de := Itens.plural("porcao", pos) if pos > 0 else ""
@@ -332,7 +246,6 @@ func _criar(tipo: String, nome: String, d: Dictionary) -> Dictionary:
 		"carinho": bool(d.get("carinho", false)), "pronto": int(d.get("pronto", 0)), "cont": int(d.get("cont", 0)),
 		"a": a, "marca": marca, "pelagem": pelagem}
 	lista.append(bicho)
-	_atualizar_cocho(info.cercado)
 	return bicho
 
 ## Quantos bichos cabem na construção do tipo (Itens.CAPACIDADE pelo nível). No celeiro
@@ -485,7 +398,6 @@ func nova_manha() -> Array:
 		b.marca.visible = int(b.pronto) > 0
 	for c in CERCADOS:
 		cochos[c] = 0   # o que sobrou no cocho estraga de noite
-		_atualizar_cocho(c)
 	if not prontos.is_empty():
 		var p: Array = []
 		for id in prontos:
@@ -498,9 +410,6 @@ func nova_manha() -> Array:
 func _process(_dt: float) -> void:
 	if jogo == null:
 		return
-	for c in CERCADOS:
-		if not ativos.has(c) and jogo.obras.feitos.has(CERCADOS[c].casa):
-			_ativar_cocho(c)
 	var h: float = fmod(jogo.clock_m / 60.0, 24.0)
 	var fora := h >= HORA_SOLTA and h < HORA_RECOLHE
 	if fora and not _fora_antes:
@@ -564,5 +473,3 @@ func restaurar(d: Dictionary) -> void:
 	for k in c:
 		if cochos.has(k):
 			cochos[k] = int(c[k])
-	for k in CERCADOS:
-		_atualizar_cocho(k)

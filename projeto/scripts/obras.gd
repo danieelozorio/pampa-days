@@ -184,15 +184,13 @@ func mostrar_nivel(p: int) -> String:
 	return "Vendo as construções no nível %d (a casa vai até o 3, as outras até o 2), com a colisão desse nível. Nada muda no jogo salvo." % p
 
 ## Colisão do sítio com cada construção no nível pedido (id -> n): parte do nível 1 e
-## refaz as ampliações em ordem, os cochos que já apareceram, o depósito de trato e o campo do sul.
+## refaz as ampliações em ordem, o depósito de trato e o campo do sul.
 func colisao_nos_niveis(alvo: Dictionary) -> PackedByteArray:
 	var guardada: PackedByteArray = jogo.colisao
 	jogo.colisao = _colisao_base.duplicate()
 	for id in alvo:
 		for n in range(2, int(alvo[id]) + 1):
 			_aplicar_colisao(GEOMETRIA.get("%s_%d" % [id, n], {}))
-	for c in jogo.bichos.ativos:
-		jogo.bichos.marcar_cocho(c)
 	jogo.bichos.marcar_deposito()
 	if campo_sul:
 		for r in jogo.mapa.get("sul", {}).get("livre", []):

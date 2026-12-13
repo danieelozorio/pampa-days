@@ -108,16 +108,27 @@ func _process(dt: float) -> bool:
 			_ok(gal.size() > 0, "tem galinhas (%d)" % gal.size())
 			var todas := true
 			for a in gal:
-				if not a.o.visible or a.x < o.x or a.x > o.x + 5 or a.z < o.y or a.z > o.y + 4:
+				if not a.o.visible or a.x < o.x or a.x > o.x + float(it.sala("galinheiro").w) or a.z < o.y or a.z > o.y + float(it.sala("galinheiro").d):
 					todas = false
 			_ok(todas, "de noite as galinhas aparecem dentro do galinheiro")
 			var g: Dictionary = gal[0]
 			_ok(not m.bichos.bicho_perto(g.x, g.z).is_empty(), "dá para fazer carinho lá dentro")
 			var salvo: Dictionary = m.bichos.coletar()
 			_ok(float(salvo.lista[0].x) < 60, "salvar lá dentro grava a galinha no cercado de fora")
-			m.pl.x = o.x + 4.25; m.pl.z = o.y + 2.6; m.pl.f = -PI / 2
+			# cada galinha no seu lugar: na frente do seu espaço no cocho, sem repetir lugar
+			var lugares_ok := true
+			var vistos := {}
+			for i in gal.size():
+				var lp: Vector3 = it.lugar_de("galinheiro", i, "galinha")
+				var chave := "%.2f,%.2f" % [lp.x, lp.y]
+				if vistos.has(chave) or Vector2(gal[i].x - o.x, gal[i].z - o.y).distance_to(Vector2(lp.x, lp.y)) > .05:
+					lugares_ok = false
+				vistos[chave] = true
+			_ok(lugares_ok, "cada galinha dorme no seu lugar, na frente do seu espaço no cocho")
+			_ok(it._montes.galinheiro.size() == m.bichos.capacidade("galinheiro"), "cocho de dentro com %d lugares" % it._montes.galinheiro.size())
+			m.pl.x = o.x + 1.4; m.pl.z = o.y + 1.9; m.pl.f = PI
 			for a in gal:
-				a.x = o.x + .8; a.z = o.y + 1.3; a.tx = a.x; a.tz = a.z; a.w = 99.0
+				a.x = o.x + 3.0; a.z = o.y + 3.2; a.tx = a.x; a.tz = a.z; a.w = 99.0
 			m.hud.lbl_aviso.text = ""
 			m.usar()
 			_ok(m.acao_t > 0 or m.hud.lbl_aviso.text.contains("cocho") or m.hud.lbl_aviso.text.contains("trato"), "F no cocho de dentro põe trato (%s)" % m.hud.lbl_aviso.text)
