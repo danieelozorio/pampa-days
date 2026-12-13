@@ -42,10 +42,10 @@ const GEOMETRIA := {
 	"chiqueiro_2": {"livre": [[4.5, 7.5, 5.5, 9.5]], "solido": [[2.6, 5.1, 5.0, 7.1]],
 		"linhas": [[2.4, 5.1, 2.4, 9.9], [2.4, 9.9, 5.0, 9.9]], "esconder": [[2.1, 4.8, 5.2, 10.2]],
 		"zonas": {"Chiqueiro": [2.3, 5, 8.7, 5]}, "cercados": {"chiqueiro": [3.0, 7.5, 10.5, 9.5]}},
-	"celeiro_2": {"livre": [[42.5, 9.5, 43.5, 13.25]], "solido": [[42.8, 4.2, 44.8, 9.4]],
+	"celeiro_2": {"livre": [[42.5, 9.5, 43.5, 13.25]], "solido": [[34.1, 5.1, 45.2, 9.5]],
 		"linhas": [[42.0, 13.5, 45.2, 13.5], [45.2, 9.4, 45.2, 13.5], [44.8, 9.4, 45.2, 9.4]],
-		"esconder": [[42.6, 3.5, 45.4, 9.5], [42.7, 9.3, 43.3, 13.4], [42.9, 13.2, 45.5, 13.8], [44.9, 9.2, 45.5, 13.8]],
-		"zonas": {"Celeiro": [35, 3.5, 10, 6], "Mangueira": [35, 10, 10.2, 3.5]}, "cercados": {"mangueira": [35.6, 10.0, 44.6, 13.0]}},
+		"esconder": [[34.0, 5.0, 45.4, 9.8], [42.7, 9.3, 43.3, 13.4], [42.9, 13.2, 45.5, 13.8], [44.9, 9.2, 45.5, 13.8]],
+		"zonas": {"Celeiro": [34, 3.5, 11.2, 6.2], "Mangueira": [35, 10, 10.2, 3.5]}, "cercados": {"mangueira": [35.6, 10.0, 44.6, 13.0]}},
 	"estabulo_2": {"livre": [[51.5, 8.5, 52.5, 12.75]], "solido": [[50.8, 4.3, 53.4, 8.3]],
 		"linhas": [[51.0, 13.0, 54.8, 13.0], [54.8, 8.3, 54.8, 13.0], [53.4, 8.3, 54.8, 8.3]],
 		"esconder": [[50.6, 3.9, 53.7, 8.4], [51.7, 8.2, 52.3, 12.8], [51.8, 12.7, 55.1, 13.3], [54.5, 8.0, 55.1, 13.3]],
@@ -225,6 +225,12 @@ func _desencalhar() -> void:
 				return
 
 # ---------------------------------------------------------------- reformar e ampliar
+## Nível que aparece no mapa agora (o de verdade, ou o do menu Jogo → Nível N).
+func nivel_mostrado(id: String) -> int:
+	if previa == 0:
+		return nivel(id)
+	return mini(previa, 1 + (Itens.AMPLIACOES.get(id, []) as Array).size())
+
 func nivel(id: String) -> int:
 	return int(niveis.get(id, 1))
 

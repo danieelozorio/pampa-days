@@ -87,7 +87,7 @@ func _process(dt: float) -> bool:
 			for id in it.SALAS:
 				if id == "casa":
 					continue
-				var f: Vector2 = it.SALAS[id].fora
+				var f: Vector2 = it.fora(id)
 				_ok(it.porta_perto(f.x, f.y) == id, "%s consertado: F na porta entra" % id)
 				_ok(m._livre(f.x, f.y), "%s: a porta de fora está livre" % id)
 				it.entrar(id, true)
