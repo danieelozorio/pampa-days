@@ -49,4 +49,4 @@ O ambiente instala tudo com `preparar_nuvem.sh` (veja o README). Se faltar algo,
 - Casa: os três níveis são modelos Hunyuan3D (`blender/scripts/casas_tripo/casa_hunyuan.py` e `casa_hunyuan_n2n3.py`).
   Falta confirmar a origem das casas 2 e 3 (vieram do Gabriel) para os créditos.
 - Licença do Hunyuan3D-2 (ver `CREDITOS.md`): conferir antes de publicar o jogo.
-- Ainda não existem: a cidade e o ferreiro (melhoria das ferramentas pronta em `Itens.MELHORIA`), a estação matando a lavoura.
+- Ainda não existem: a cidade e o ferreiro (melhoria das ferramentas pronta em `Itens.MELHORIA`).
