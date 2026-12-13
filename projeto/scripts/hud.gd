@@ -25,9 +25,14 @@ var ficha: PanelContainer
 var f_titulo: Label
 var f_texto: Label
 var f_jogo: Label
+var f_rolagem: ScrollContainer   # texto da ficha (rola se a tela for baixa)
+var coluna: VBoxContainer       # relógio, paiol e dica de teclas (canto de cima)
+var botoes_topo: HBoxContainer
+var caixa_b: VBoxContainer      # aviso, nome do item e barra (embaixo)
 var tela_mapa: Control
 var desenho_mapa: Control
 var btn_ver: Button
+var btn_usar: Button
 var lbl_pilas: Label
 # barra de itens, avisos e painéis
 var raiz: Control
@@ -39,6 +44,7 @@ var tw_aviso: Tween
 var painel: PanelContainer
 var p_titulo: Label
 var p_corpo: VBoxContainer
+var p_rolagem: ScrollContainer
 var painel_aberto := false
 var cortina: ColorRect
 var icones := {}
@@ -48,6 +54,8 @@ var paiol: HBoxContainer   # lenha, pedra, tábua, prego e corda (não ocupam a 
 var barra_energia: ColorRect
 var lbl_energia: Label
 const LARG_ENERGIA := 96.0
+const LARG_FICHA := 540.0
+const MARGEM := 12.0          # folga entre as janelas do HUD e a borda da tela
 
 func iniciar(j: Node) -> void:
 	jogo = j
@@ -64,7 +72,7 @@ func iniciar(j: Node) -> void:
 	tema.default_font_size = 16
 	raiz.theme = tema
 	# relógio (e, embaixo, o paiol e a dica de teclas)
-	var coluna := VBoxContainer.new()
+	coluna = VBoxContainer.new()
 	coluna.add_theme_constant_override("separation", 8)
 	coluna.position = Vector2(12, 12)
 	coluna.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -107,6 +115,7 @@ func iniciar(j: Node) -> void:
 	placa_zona.modulate.a = 0
 	# botões
 	var bts := HBoxContainer.new()
+	botoes_topo = bts
 	bts.add_theme_constant_override("separation", 6)
 	bts.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, 12)
 	bts.grow_horizontal = Control.GROW_DIRECTION_BEGIN
@@ -125,17 +134,22 @@ func iniciar(j: Node) -> void:
 	dica.visible = not toque
 	# ficha da área
 	ficha = _placa(raiz, 12)
-	ficha.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, 16)
-	ficha.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	ficha.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	ficha.custom_minimum_size.x = 540
+	# a posição sai de _encaixar_ficha(): acima da barra, sem cobrir o resto do HUD
+	ficha.custom_minimum_size.x = LARG_FICHA
 	var fv := VBoxContainer.new(); fv.add_theme_constant_override("separation", 2); ficha.add_child(fv)
 	var fh := HBoxContainer.new(); fv.add_child(fh)
 	f_titulo = _lbl("", 24, true); f_titulo.size_flags_horizontal = Control.SIZE_EXPAND_FILL; fh.add_child(f_titulo)
 	var bx := _botao(fh, "×", "Fechar", func(): fechar_ficha())
 	bx.custom_minimum_size = Vector2(36, 36)
-	f_texto = _lbl("", 16); f_texto.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; f_texto.custom_minimum_size.x = 500; fv.add_child(f_texto)
-	f_jogo = _lbl("", 14); f_jogo.add_theme_color_override("font_color", OURO); fv.add_child(f_jogo)
+	f_rolagem = ScrollContainer.new()
+	f_rolagem.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	fv.add_child(f_rolagem)
+	var ft := VBoxContainer.new(); ft.add_theme_constant_override("separation", 2)
+	ft.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	f_rolagem.add_child(ft)
+	f_texto = _lbl("", 16); f_texto.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; f_texto.custom_minimum_size.x = LARG_FICHA - 40; ft.add_child(f_texto)
+	f_jogo = _lbl("", 14); f_jogo.add_theme_color_override("font_color", OURO)
+	f_jogo.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; f_jogo.custom_minimum_size.x = LARG_FICHA - 40; ft.add_child(f_jogo)
 	ficha.visible = false
 	# botão Ver (telas de toque)
 	btn_ver = _botao(raiz, "Ver", "Ver área", func(): alternar_ficha())
@@ -144,7 +158,7 @@ func iniciar(j: Node) -> void:
 	btn_ver.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	btn_ver.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	btn_ver.visible = toque
-	var btn_usar := _botao(raiz, "Usar", "Usar (F)", func(): jogo.usar())
+	btn_usar = _botao(raiz, "Usar", "Usar (F)", func(): jogo.usar())
 	btn_usar.custom_minimum_size = Vector2(76, 76)
 	btn_usar.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT, Control.PRESET_MODE_MINSIZE, 18)
 	btn_usar.grow_horizontal = Control.GROW_DIRECTION_BEGIN
@@ -177,8 +191,19 @@ func iniciar(j: Node) -> void:
 	painel.custom_minimum_size.x = 460
 	var pv := VBoxContainer.new(); pv.add_theme_constant_override("separation", 8); painel.add_child(pv)
 	p_titulo = _lbl("", 24, true); pv.add_child(p_titulo)
-	p_corpo = VBoxContainer.new(); p_corpo.add_theme_constant_override("separation", 8); pv.add_child(p_corpo)
+	p_rolagem = ScrollContainer.new()
+	p_rolagem.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	pv.add_child(p_rolagem)
+	p_corpo = VBoxContainer.new(); p_corpo.add_theme_constant_override("separation", 8)
+	p_corpo.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	p_rolagem.add_child(p_corpo)
 	painel.visible = false
+	# janela mudou de tamanho: ficha e painel voltam a caber na tela
+	raiz.resized.connect(func():
+		_encaixar_topo()
+		_encaixar_ficha()
+		if painel_aberto:
+			_centralizar())
 	atualizar_barra()
 	atualizar_materiais()
 
@@ -249,6 +274,7 @@ func atualizar(zona: Array) -> void:
 		var tw := create_tween()
 		if zn != "":
 			lbl_zona.text = zn
+			_encaixar_topo()
 			tw.tween_property(placa_zona, "modulate:a", 1.0, .25)
 		else:
 			tw.tween_property(placa_zona, "modulate:a", 0.0, .25)
@@ -265,8 +291,68 @@ func alternar_ficha() -> void:
 	f_texto.text = zona_atual[1]
 	f_jogo.text = "No jogo: " + zona_atual[2]
 	ficha.visible = true
-	ficha.reset_size()
 	ficha_aberta = true
+	_encaixar_ficha()
+	# o texto quebra as linhas só depois que os contêineres arrumam as larguras
+	await get_tree().process_frame
+	_encaixar_ficha()
+
+## Nome da área no meio, em cima; se a tela for estreita e ele bater no relógio ou nos
+## botões, desce para baixo dos botões, encostado à direita.
+func _encaixar_topo() -> void:
+	placa_zona.reset_size()
+	var t := placa_zona.get_combined_minimum_size()
+	var esq := coluna.get_rect().end.x + MARGEM
+	var dir := botoes_topo.get_rect().position.x - MARGEM
+	var x := (raiz.size.x - t.x) / 2
+	if x >= esq and x + t.x <= dir:
+		placa_zona.position = Vector2(x, MARGEM)
+	elif dir - esq >= t.x:
+		placa_zona.position = Vector2((esq + dir - t.x) / 2, MARGEM)
+	else:
+		placa_zona.position = Vector2(raiz.size.x - MARGEM - t.x, botoes_topo.get_rect().end.y + 8)
+	placa_zona.size = t
+	_encaixar_ficha()
+
+## Põe a ficha logo acima do aviso/nome do item/barra, centrada, sem passar por cima
+## do relógio, dos botões de cima nem do nome da área. Se a tela for baixa, o texto rola.
+func _encaixar_ficha() -> void:
+	if not ficha.visible:
+		return
+	var tela := raiz.size
+	var larg := minf(LARG_FICHA, tela.x - 2 * MARGEM)
+	ficha.custom_minimum_size.x = larg
+	f_texto.custom_minimum_size.x = larg - 40
+	f_jogo.custom_minimum_size.x = larg - 40
+	var x0 := (tela.x - larg) / 2
+	var faixa := Rect2(x0, 0, larg, tela.y)
+	# o que está em cima e na mesma faixa da tela limita o topo da ficha
+	var topo := MARGEM
+	for c in [coluna, botoes_topo, placa_zona]:
+		var r: Rect2 = (c as Control).get_rect()
+		if (c as Control).visible and r.intersects(faixa):
+			topo = maxf(topo, r.end.y + MARGEM)
+	var baixo := _topo_baixo(faixa) - MARGEM
+	# altura do texto: inteiro se couber, senão rola
+	f_rolagem.custom_minimum_size.y = 0
+	var conteudo: float = (f_rolagem.get_child(0) as Control).get_combined_minimum_size().y
+	f_rolagem.custom_minimum_size.y = conteudo
+	ficha.reset_size()
+	var sobra := (baixo - topo) - ficha.get_combined_minimum_size().y
+	if sobra < 0:
+		f_rolagem.custom_minimum_size.y = maxf(40, conteudo + sobra)
+		ficha.reset_size()
+	ficha.size = ficha.get_combined_minimum_size()
+	ficha.position = Vector2(x0, maxf(topo, baixo - ficha.size.y))
+
+## Topo do que fica embaixo (aviso, nome do item e barra) e dos botões de toque que cruzam a faixa da ficha.
+func _topo_baixo(faixa: Rect2) -> float:
+	var y := caixa_b.position.y
+	for b in [btn_ver, btn_usar]:
+		var r: Rect2 = (b as Control).get_rect()
+		if (b as Control).visible and r.intersects(faixa):
+			y = minf(y, r.position.y)
+	return y
 
 func fechar_ficha() -> void:
 	ficha.visible = false
@@ -320,7 +406,7 @@ func _desenhar_mapa() -> void:
 
 # ---------------------------------------------------------------- barra de itens
 func _criar_barra() -> void:
-	var caixa_b := VBoxContainer.new()
+	caixa_b = VBoxContainer.new()
 	caixa_b.add_theme_constant_override("separation", 4)
 	caixa_b.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, 10)
 	caixa_b.grow_horizontal = Control.GROW_DIRECTION_BOTH
@@ -648,10 +734,18 @@ func _texto(t: String, tam: int = 16) -> Label:
 	return l
 
 func _centralizar() -> void:
+	# o corpo rola quando não cabe na tela (janela baixa, loja cheia)
+	p_rolagem.custom_minimum_size.y = 0
 	painel.reset_size()
 	await get_tree().process_frame
+	var conteudo := p_corpo.get_combined_minimum_size().y
+	p_rolagem.custom_minimum_size.y = conteudo
 	painel.reset_size()
-	painel.position = (raiz.size - painel.size) / 2
+	var sobra := (raiz.size.y - 2 * MARGEM) - painel.get_combined_minimum_size().y
+	if sobra < 0:
+		p_rolagem.custom_minimum_size.y = maxf(60, conteudo + sobra)
+	painel.reset_size()
+	painel.position = ((raiz.size - painel.size) / 2).max(Vector2(MARGEM, MARGEM))
 
 func fechar_painel() -> void:
 	painel.visible = false

@@ -29,6 +29,7 @@ Renderizador: Compatibility (roda no navegador e no editor web).
   Sai andando pela porta ou com F nela. Salvar lá dentro grava a porta de fora e os bichos no cercado. Móveis: mesa com toalha, cadeiras, tapete, cômoda, rádio, cabide, plantas, banco e caixote do Kenney Furniture Kit (CC0, assets/modelos/moveis, cores trocadas para as da casa em interiores.gd); o resto (cama, fogão a lenha, ninhos, baia, feno) é feito de caixas e cilindros no próprio script.
   Teste: ferramentas/teste_interiores.gd; capturas: captura_interiores.gd (xvfb).
 - scripts/hud.gd: placas do HUD, barra de itens (ícones renderizados na hora), avisos, painéis (dormir, caixa de remessa, resumo da manhã), ficha da área e mapa (tecla M).
+  A ficha fica acima da barra e abaixo do relógio, dos botões e do nome da área, em qualquer tamanho de janela (o texto rola se não couber); os painéis também rolam. Capturas em vários tamanhos, fora e dentro da casa: captura_fichas.gd (xvfb).
 - scripts/roca.gd: a roça. Quadrados de 1 m afofados e molhados, pés plantados e o crescimento a cada noite.
   A terra afofada tem duas leiras arredondadas por metro e uma textura de torrões gerada no próprio script (sem arquivo), presa ao mundo para os quadrados emendarem; molhada fica mais escura. Captura: `ferramentas/captura_arado.gd`.
 - scripts/itens.gd: catálogo de itens e culturas (preços em pilas, dias para colher, tamanho do balde), tocos e pedras (OBSTACULOS), melhoria das ferramentas (MELHORIA) e consertos (CONSERTOS, com o custo de cada um).
