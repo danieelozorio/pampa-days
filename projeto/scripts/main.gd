@@ -1310,6 +1310,10 @@ func usar() -> void:
 	if cocho != "":
 		bichos.encher(cocho)
 		return
+	# depósito de trato: porções do dia para a mochila
+	if bichos.deposito_perto(pl.x + fx, pl.z + fz):
+		bichos.pegar_trato()
+		return
 	# porta de uma construção consertada: entra
 	var porta: String = interiores.porta_perto(pl.x, pl.z)
 	if porta != "":
@@ -1533,7 +1537,7 @@ func liberar_tudo() -> String:
 			feito.append(Itens.NIVEIS[ferr][1].to_lower() if Itens.NIVEIS.has(ferr) else ferr)
 	var novos := 0
 	for tipo in Itens.BICHOS_LOJA:
-		while bichos.quantos(tipo) < bichos.vagas(tipo):
+		while bichos.quantos(tipo) < bichos.cota(tipo):
 			bichos._criar(tipo, bichos._nome_livre(tipo), {})
 			novos += 1
 	if caes.pastor().is_empty():

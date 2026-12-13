@@ -47,18 +47,36 @@ func _process(_dt: float) -> bool:
 		ok(B.lista.size() == 4 and m.pilas == 5000 - 600 - 1200 - 900, "comprou 4 bichos, pilas=%d" % m.pilas)
 		for i in 3:
 			B.comprar("galinha")
-		ok(B.quantos("galinha") == 4 and B.pode_comprar("galinha").begins_with("Não cabe"), "galinheiro cheio: " + B.pode_comprar("galinha"))
+		ok(B.quantos("galinha") == 5 and B.pode_comprar("galinha").begins_with("Não cabe"), "galinheiro cheio com 5: " + B.pode_comprar("galinha"))
 		ok(B.pode_comprar("porco").begins_with("Conserte"), "porco precisa do chiqueiro")
 		B._process(0.0)
 		ok(B.ativos.has("galinheiro") and B.ativos.has("mangueira") and not B.ativos.has("chiqueiro"), "cochos ativos: %s" % [B.ativos.keys()])
-		# trato: 10 porções; galinheiro precisa de 4, mangueira de 2
-		m.guardar("trato", 10)
+		# cocho sem porção na mochila não enche
 		var cg: Vector2 = B.CERCADOS.galinheiro.cocho
 		m.pl.x = cg.x + .8; m.pl.z = cg.y; m.pl.f = PI
 		m.usar(); _fim_acao()
-		ok(B.cochos.galinheiro == 4 and m.contar("trato") == 6, "cocho do galinheiro: %d, trato sobrando %d | %s" % [B.cochos.galinheiro, m.contar("trato"), m.hud.lbl_aviso.text])
+		ok(B.cochos.galinheiro == 0 and m.hud.lbl_aviso.text.contains("depósito"), "sem porção: " + m.hud.lbl_aviso.text)
+		# depósito: 6 no estoque; galinheiro precisa de 5, mangueira de 2 -> pega 6
+		m.guardar("trato", 6)
+		var dp: Vector2 = B.DEPOSITO.pos
+		m.pl.x = dp.x + .9; m.pl.z = dp.y; m.pl.f = PI
+		m.usar(); _fim_acao()
+		ok(m.contar("porcao") == 6 and m.contar("trato") == 0, "pegou 6 porções no depósito: %d | %s" % [m.contar("porcao"), m.hud.lbl_aviso.text])
+		m.guardar("trato", 10)
+		m.usar(); _fim_acao()
+		ok(m.contar("porcao") == 7 and m.contar("trato") == 9, "pegou só a que faltava: %d, estoque %d" % [m.contar("porcao"), m.contar("trato")])
+		m.usar(); _fim_acao()
+		ok(m.contar("porcao") == 7 and m.hud.lbl_aviso.text.contains("todos"), "não pega a mais: " + m.hud.lbl_aviso.text)
+		m.pl.x = cg.x + .8; m.pl.z = cg.y; m.pl.f = PI
+		m.usar(); _fim_acao()
+		ok(B.cochos.galinheiro == 5 and m.contar("porcao") == 2, "cocho do galinheiro: %d lugares cheios, porções sobrando %d | %s" % [B.cochos.galinheiro, m.contar("porcao"), m.hud.lbl_aviso.text])
+		var montes: Node3D = B.nos_cocho.galinheiro.montes
+		var cheios := 0
+		for f in montes.get_children():
+			cheios += 1 if f.visible else 0
+		ok(montes.get_child_count() == 5 and cheios == 5, "um lugar por galinha no cocho: %d/%d" % [cheios, montes.get_child_count()])
 		# mangueira: só com milho na mão e sem trato
-		m.gastar("trato", 6)
+		m.gastar("porcao", 2)
 		m.guardar("milho", 3)
 		m.escolher(m._vaga_de("milho"))
 		var cm: Vector2 = B.CERCADOS.mangueira.cocho
@@ -88,7 +106,7 @@ func _process(_dt: float) -> bool:
 		var galinhas_prontas := 0
 		for b in B.lista:
 			if b.tipo == "galinha" and b.pronto > 0: galinhas_prontas += 1
-		ok(galinhas_prontas == 4, "4 galinhas com ovo")
+		ok(galinhas_prontas == 5, "5 galinhas com ovo")
 		ok(not vaca.carinho and B.cochos.mangueira == 0, "carinho e cocho zerados de manhã")
 		# tira o leite
 		vaca.a.x = 39.0; vaca.a.z = 11.5
