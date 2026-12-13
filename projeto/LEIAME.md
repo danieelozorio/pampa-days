@@ -44,7 +44,7 @@ Arrastar na tela (toque ou mouse) também anda. No toque aparecem os botões Usa
 - Liberar tudo (botão Jogo → Liberar tudo, pergunta antes): de graça, conserta a ponte e as construções, faz todas as reformas, abre o campo do sul, dá machado e picareta de aço, enche os cercados de bichos e traz o filhote de pastor. Para testar e mostrar o jogo; fica no save. main.liberar_tudo(); teste: ferramentas/teste_liberar.gd.
 - Salvar: scripts/salvar.gd grava sozinho (cada hora do jogo, ao dormir, ao fechar a página) em user://pampa_days.json e no localStorage; botão Jogo salva ou recomeça. Teste: ferramentas/teste_salvar.gd.
 - Energia (100): gastos em Itens.ENERGIA; dormir enche (menos depois da meia-noite); comer colheita com F repõe; desmaio (2h ou energia 0) acorda às 9h com metade.
-- Ainda não tem: estação matando a lavoura.
+- Estação e lavoura: cada cultura pega só em algumas estações (cenoura o ano todo, milho primavera e verão, abóbora verão e outono, trigo outono e inverno; Itens.CULTURAS.estacoes). Na virada da estação o pé que não serve mais murcha e some (roca.nova_manha). Avisos: ao plantar tarde demais, ao olhar o pé e nos últimos 3 dias da estação. Teste: ferramentas/teste_estacoes.gd.
 
 ## Limpar e consertar o sítio
 - Machado tira tocos (3 feixes de lenha) e troncos (4); picareta quebra pedras (3 pedras). Dois golpes cada.
