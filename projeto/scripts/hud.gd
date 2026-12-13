@@ -312,7 +312,8 @@ func _desenhar_mapa() -> void:
 		var tw := f.get_string_size(nome, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x + 12
 		c.draw_rect(Rect2(centro - Vector2(tw / 2, 11), Vector2(tw, 20)), Color(74 / 255.0, 47 / 255.0, 28 / 255.0, .88))
 		c.draw_string(f, centro + Vector2(-tw / 2 + 6, 5), nome, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, CREME)
-	c.draw_arc(o + Vector2(jogo.pl.x, jogo.pl.z) * s, 14, 0, TAU, 32, OURO, 4, true)
+	var pj: Array = jogo.interiores.posicao_salva()   # lá dentro: marca a porta
+	c.draw_arc(o + Vector2(pj[0], pj[1]) * s, 14, 0, TAU, 32, OURO, 4, true)
 	var aviso := "Toque ou aperte M para voltar"
 	var aw := fonte.get_string_size(aviso, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
 	c.draw_string(fonte, Vector2((tam.x - aw) / 2, o.y + H + 30), aviso, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, CREME)

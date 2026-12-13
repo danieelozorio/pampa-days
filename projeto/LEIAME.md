@@ -20,6 +20,11 @@ Renderizador: Compatibility (roda no navegador e no editor web).
   Colisão: grade de 0,5 m do mapa.json (prédios, cercas, árvores, moitas, pedras e tocos de enfeite, água) e, para o que anda,
   cápsulas (main.CORPO): o Juca esbarra em bichos, cães e pessoas e eles param antes de entrar nele; quem já está encostado
   sempre consegue sair. Teste: ferramentas/teste_colisao.gd.
+- scripts/interiores.gd: o Juca entra nas construções. F na porta de casa entra; a sala (7 × 5 m: cama, fogão a lenha, mesa do chimarrão,
+  cômoda com lampião) fica montada longe do mapa (ORIGEM), na mesma cena, então o tempo, os bichos e o salvar seguem iguais.
+  Cortina escura na troca, câmera parada no meio da sala e mais perto, parede da frente baixinha (vista em corte).
+  Sai andando pela porta ou com F nela. Salvar lá dentro grava a porta de fora. Móveis feitos de caixas e cilindros no próprio script.
+  Teste: ferramentas/teste_interiores.gd; capturas: captura_interiores.gd (xvfb).
 - scripts/hud.gd: placas do HUD, barra de itens (ícones renderizados na hora), avisos, painéis (dormir, caixa de remessa, resumo da manhã), ficha da área e mapa (tecla M).
 - scripts/roca.gd: a roça. Quadrados de 1 m afofados e molhados, pés plantados e o crescimento a cada noite.
 - scripts/itens.gd: catálogo de itens e culturas (preços em pilas, dias para colher, tamanho do balde), tocos e pedras (OBSTACULOS), melhoria das ferramentas (MELHORIA) e consertos (CONSERTOS, com o custo de cada um).
@@ -43,7 +48,7 @@ Arrastar na tela (toque ou mouse) também anda. No toque aparecem os botões Usa
 - Balde: rega 1 quadrado, 12 regadas; enche no poço ou na beira do arroio. Só cresce o pé que foi regado no dia (ou com chuva).
 - Pé pronto: F colhe com qualquer item na mão.
 - Caixa de remessa: com a colheita ou o produto escolhido, F põe tudo na caixa; paga na manhã seguinte. Sem nada para vender na mão, F abre o pedido (sementes, materiais e bichos, chegam na hora).
-- Dia: começa às 6h (o primeiro às 8h). F na porta de casa dorme; às 2h o Juca cai no sono onde estiver. Estações de 28 dias; 20% de chance de chuva a partir do dia 3.
+- Dia: começa às 6h (o primeiro às 8h). F na cama, dentro de casa, dorme (e o Juca acorda lá dentro); às 2h o Juca cai no sono onde estiver. Estações de 28 dias; 20% de chance de chuva a partir do dia 3.
 - Liberar tudo (botão Jogo → Liberar tudo, pergunta antes): de graça, conserta a ponte e as construções, faz todas as reformas, abre o campo do sul, dá machado e picareta de aço, enche os cercados de bichos e traz o filhote de pastor. Para testar e mostrar o jogo; fica no save. main.liberar_tudo(); teste: ferramentas/teste_liberar.gd.
 - Salvar: scripts/salvar.gd grava sozinho (cada hora do jogo, ao dormir, ao fechar a página) em user://pampa_days.json e no localStorage; botão Jogo salva ou recomeça. Teste: ferramentas/teste_salvar.gd.
 - Energia (100): gastos em Itens.ENERGIA; dormir enche (menos depois da meia-noite); comer colheita com F repõe; desmaio (2h ou energia 0) acorda às 9h com metade.
