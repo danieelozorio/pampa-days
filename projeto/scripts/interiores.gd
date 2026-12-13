@@ -1,9 +1,11 @@
 extends Node3D
 ## Interiores: o Juca entra nas construções. Cada interior é uma sala montada longe do
-## mapa (em ORIGEM), na mesma cena: o tempo, os bichos e o salvar continuam iguais lá fora.
+## mapa (em "origem"), na mesma cena: o tempo, os bichos e o salvar continuam iguais lá fora.
 ## Entrar e sair passam por uma cortina escura; lá dentro a câmera fica parada no meio da
 ## sala, mais perto, e a parede da frente é baixinha (vista em corte).
-## Por enquanto: a casa (cama para dormir, fogão a lenha, mesa do chimarrão).
+## Casa: F na porta. Galinheiro, chiqueiro, celeiro e estábulo: F na porta, depois do conserto.
+## De noite (20h às 6h) os bichos dormem lá dentro: com o Juca na sala eles aparecem ali,
+## dá para fazer carinho e pôr trato no cocho de dentro. O cavalo dorme no estábulo.
 ## Teste: ferramentas/teste_interiores.gd.
 
 var jogo: Node
@@ -12,18 +14,21 @@ var _zoom_fora := 1.0
 var _salas := {}          # id -> Node3D
 var _luzes: Array = []    # {"l": OmniLight3D, "dia": energia de dia, "noite": de noite}
 var _vidros: Array = []
+var _abrigados: Array = []   # bichos (entradas de jogo.animais) trazidos para a sala nesta noite
 
-## Sala da casa: 7 × 5 m. Coordenadas locais em metros, (0, 0) no canto do fundo à esquerda;
-## a porta fica na parede da frente (z = D), no vão PORTA.
+## Cada sala: w × d m. Coordenadas locais em metros, (0, 0) no canto do fundo à esquerda;
+## a porta fica na parede da frente (z = d), no vão "porta". "fora": onde fica a porta lá
+## fora (o Juca aparece ali ao sair). "obra": conserto que abre a porta. "cercado": de quem
+## são os bichos que dormem ali (bichos.CERCADOS); "bichos": onde eles ficam na sala.
+## "solido": retângulos [x0, z0, x1, z1]; "coisas": [nome, x, z, raio, descrição, no jogo].
 const ORIGEM := Vector2(150.0, 20.0)
 const SALAS := {
 	"casa": {
-		"nome": "Casa", "w": 7.0, "d": 5.0, "porta": [3.0, 4.0],
-		# retângulos sólidos [x0, z0, x1, z1]
+		"nome": "Casa", "w": 7.0, "d": 5.0, "porta": [3.0, 4.0], "origem": Vector2(150.0, 20.0),
+		"fora": Vector2(26.5, 11.2), "obra": "",
 		"solido": [[0.0, 0.0, 1.35, 2.4], [0.2, 2.4, 1.3, 3.0], [2.25, 0.0, 3.55, 0.55],
 			[5.3, 0.0, 7.0, 1.0], [6.2, 1.0, 7.0, 1.6], [3.9, 2.35, 5.3, 3.25],
 			[3.35, 2.6, 3.75, 3.0], [5.45, 2.6, 5.85, 3.0]],
-		# o que o F e o E reconhecem: [nome, x, z, raio, descrição, no jogo]
 		"coisas": [
 			["Cama do Juca", 0.8, 1.3, 1.0, "A cama de quando o Juca era guri. A mãe guardou o cobertor xadrez do avô.", "Dormir e salvar o dia"],
 			["Fogão a lenha", 6.0, 0.6, 1.1, "O fogão a lenha da família, sempre com a chaleira em cima para o chimarrão.", "Esquentar a água do mate"],
@@ -31,6 +36,59 @@ const SALAS := {
 			["Porta", 3.5, 4.8, 0.8, "A porta que dá para o pátio.", "Sair"],
 		],
 		"descricao": "A sala da casinha: a cama do Juca, o fogão a lenha e a mesa do chimarrão.",
+		"no_jogo": "Dormir, tomar chimarrão e sair pela porta",
+	},
+	"galinheiro": {
+		"nome": "Galinheiro", "w": 5.0, "d": 4.0, "porta": [2.0, 3.0], "origem": Vector2(180.0, 20.0),
+		"fora": Vector2(16.3, 7.6), "obra": "galinheiro", "cercado": "galinheiro", "bichos": [0.6, 1.2, 3.0, 3.3],
+		"solido": [[0.0, 0.0, 2.9, 0.75], [3.3, 0.0, 5.0, 2.3], [3.75, 2.95, 4.75, 3.45], [0.2, 3.0, 0.8, 3.6]],
+		"coisas": [
+			["Ninhos", 1.45, 0.6, 1.0, "Três ninhos de palha onde as galinhas botam de manhã.", "As galinhas botam aqui"],
+			["Poleiro", 4.1, 1.2, 1.0, "As varas onde as galinhas dormem, uma em cima da outra.", "As galinhas dormem aqui"],
+			["Cocho", 4.25, 3.2, .9, "O cocho de dentro. Cada bicho come 1 porção de trato por dia.", "Pôr trato (F)"],
+			["Porta", 2.5, 3.8, 0.7, "A portinhola que dá para o cercado.", "Sair"],
+		],
+		"descricao": "O galinheiro por dentro: ninhos de palha, o poleiro e o cocho. De noite as galinhas dormem aqui.",
+		"no_jogo": "Ver as galinhas de noite, carinho e trato",
+	},
+	"chiqueiro": {
+		"nome": "Chiqueiro", "w": 6.0, "d": 4.5, "porta": [2.5, 3.5], "origem": Vector2(210.0, 20.0),
+		"fora": Vector2(7.2, 8.0), "obra": "chiqueiro", "cercado": "chiqueiro", "bichos": [0.7, 1.4, 5.3, 3.4],
+		"solido": [[3.6, 0.0, 5.6, 0.85], [5.3, 3.3, 5.9, 3.9]],
+		"coisas": [
+			["Cocho", 4.6, 0.6, 1.1, "O cocho de pedra dos porcos. Cada bicho come 1 porção de trato por dia.", "Pôr trato (F)"],
+			["Lamaçal", 3.8, 2.4, .9, "A poça de lama preferida dos porcos.", "Os porcos se refrescam aqui"],
+			["Cama de palha", 1.2, 0.9, 1.0, "Palha seca onde os porcos dormem amontoados.", "Os porcos dormem aqui"],
+			["Porta", 3.0, 4.3, 0.7, "A saída para o cercado.", "Sair"],
+		],
+		"descricao": "O abrigo de pedra dos porcos: cama de palha, lamaçal e o cocho. De noite os porcos dormem aqui.",
+		"no_jogo": "Ver os porcos de noite, carinho e trato",
+	},
+	"celeiro": {
+		"nome": "Celeiro", "w": 9.0, "d": 6.5, "porta": [3.9, 5.1], "origem": Vector2(240.0, 20.0),
+		"fora": Vector2(39.0, 9.9), "obra": "celeiro", "cercado": "mangueira", "bichos": [0.7, 2.6, 6.4, 5.4], "zoom": 1.5,
+		"solido": [[0.3, 1.6, 6.7, 2.1], [6.9, 0.0, 9.0, 2.7], [7.9, 4.9, 8.8, 5.9], [0.0, 0.0, 0.4, 1.6]],
+		"coisas": [
+			["Cocho", 3.5, 2.0, 1.0, "O cocho comprido das vacas e das ovelhas. Cada bicho come 1 porção de trato por dia.", "Pôr trato (F)"],
+			["Fardos de feno", 7.9, 1.4, 1.3, "Feno do verão passado, empilhado até o teto.", "O feno do inverno"],
+			["Latões de leite", 8.35, 5.4, .9, "Os latões onde o leite esperava o caminhão da cooperativa.", "Guardar o leite"],
+			["Porta", 4.5, 6.3, 0.8, "O portão de correr do celeiro.", "Sair"],
+		],
+		"descricao": "O celeiro por dentro: o cocho comprido, o feno e os latões de leite. De noite as vacas e as ovelhas dormem aqui.",
+		"no_jogo": "Ver as vacas e as ovelhas de noite, carinho e trato",
+	},
+	"estabulo": {
+		"nome": "Estábulo", "w": 6.0, "d": 4.5, "porta": [3.4, 4.4], "origem": Vector2(270.0, 20.0),
+		"fora": Vector2(48.5, 8.8), "obra": "estabulo", "cavalo": true, "bichos": [0.9, 0.9, 2.4, 1.9],
+		"solido": [[0.0, 2.65, 2.6, 2.85], [2.6, 0.0, 2.8, 2.85], [4.5, 0.2, 5.9, 1.2], [4.6, 3.0, 5.9, 3.9]],
+		"coisas": [
+			["Baia", 1.3, 1.4, 1.4, "A baia do cavalo, com cama de palha e o bebedouro.", "O cavalo dorme aqui"],
+			["Arreio do pai", 5.2, 0.7, 1.1, "O arreio do pai, ainda pendurado no cavalete: sela, pelego e as rédeas de couro trançado.", "Lembrança do pai"],
+			["Feno", 5.25, 3.45, .9, "Um fardo de feno para o cavalo.", "Comida do cavalo"],
+			["Porta", 3.9, 4.3, 0.7, "A porta que dá para o piquete.", "Sair"],
+		],
+		"descricao": "O estábulo por dentro: a baia do cavalo e o arreio do pai. De noite o cavalo dorme aqui.",
+		"no_jogo": "Ver o cavalo de noite",
 	},
 }
 
@@ -39,30 +97,51 @@ func iniciar(j: Node) -> void:
 	for id in SALAS:
 		var s := Node3D.new()
 		s.name = "Sala_" + id
-		s.position = Vector3(ORIGEM.x, 0, ORIGEM.y)
+		var o: Vector2 = SALAS[id].origem
+		s.position = Vector3(o.x, 0, o.y)
 		s.visible = false
 		add_child(s)
 		_salas[id] = s
 		call("_montar_" + id, s)
 
+func origem(id := "") -> Vector2:
+	return SALAS[id if id != "" else dentro].origem
+
 # ---------------------------------------------------------------- entrar e sair
-## Junto da porta de casa lá fora.
+## Porta de alguma construção perto do ponto ("" se nenhuma ou se ainda não foi consertada).
+## A casa fica de fora: a porta dela é a PORTA_CASA do main.
+func porta_perto(x: float, z: float) -> String:
+	for id in SALAS:
+		var s: Dictionary = SALAS[id]
+		if s.obra == "" or not jogo.obras.feitos.has(s.obra):
+			continue
+		if Vector2(x, z).distance_to(s.fora) < 1.1:
+			return id
+	return ""
+
+## Onde o Juca aparece lá fora ao sair: [x, z, ângulo].
 func porta_fora(id: String) -> Vector3:
-	var p: Vector2 = jogo.PORTA_CASA
-	return Vector3(p.x, p.y + .9, -PI / 2)
+	if id == "casa":
+		var p: Vector2 = jogo.PORTA_CASA
+		return Vector3(p.x, p.y + .9, -PI / 2)
+	var f: Vector2 = SALAS[id].fora
+	return Vector3(f.x, f.y, -PI / 2)
 
 func entrar(id: String, imediato := false) -> void:
 	if dentro != "" or not SALAS.has(id):
 		return
 	_trocar(func():
 		var s: Dictionary = SALAS[id]
+		var o: Vector2 = s.origem
 		dentro = id
 		_salas[id].visible = true
 		_zoom_fora = jogo.zoom_u
-		jogo.set_zoom(maxf(jogo.zoom_u, 1.8))
-		jogo.pl.x = ORIGEM.x + (s.porta[0] + s.porta[1]) / 2.0
-		jogo.pl.z = ORIGEM.y + s.d - .6
+		jogo.set_zoom(float(s.get("zoom", 1.8)))
+		jogo.pl.x = o.x + (s.porta[0] + s.porta[1]) / 2.0
+		jogo.pl.z = o.y + s.d - .6
 		jogo.pl.f = PI / 2
+		if _noite():
+			_recolher()
 		_parar_juca(), imediato)
 
 func sair(imediato := false) -> void:
@@ -70,6 +149,7 @@ func sair(imediato := false) -> void:
 		return
 	_trocar(func():
 		var p := porta_fora(dentro)
+		_devolver()
 		_salas[dentro].visible = false
 		dentro = ""
 		jogo.set_zoom(_zoom_fora)
@@ -115,10 +195,11 @@ func _trocar(troca: Callable, imediato: bool) -> void:
 func ao_acordar(desmaiou: bool) -> void:
 	if dentro == "":
 		return
-	if desmaiou:
+	if desmaiou or dentro != "casa":
 		sair(true)
 		return
-	jogo.pl.x = ORIGEM.x + 1.75; jogo.pl.z = ORIGEM.y + 1.5; jogo.pl.f = 0.0
+	var o := origem()
+	jogo.pl.x = o.x + 1.75; jogo.pl.z = o.y + 1.5; jogo.pl.f = 0.0
 	_parar_juca()
 
 ## Onde salvar o Juca: lá dentro, salva na porta de fora (o save não guarda interiores).
@@ -128,9 +209,59 @@ func posicao_salva() -> Array:
 	var p := porta_fora(dentro)
 	return [p.x, p.y, p.z]
 
+# ---------------------------------------------------------------- bichos dormindo lá dentro
+func _noite() -> bool:
+	var h: float = fmod(jogo.clock_m / 60.0, 24.0)
+	return h >= jogo.bichos.HORA_RECOLHE or h < jogo.bichos.HORA_SOLTA
+
+## Quem dorme nesta sala: os bichos do cercado e, no estábulo, o cavalo.
+func moradores(id: String) -> Array:
+	var s: Dictionary = SALAS[id]
+	var l: Array = []
+	if s.has("cercado"):
+		for b in jogo.bichos.lista:
+			if Itens.BICHOS[b.tipo].cercado == s.cercado:
+				l.append(b.a)
+	if s.get("cavalo", false):
+		for a in jogo.animais:
+			if a.get("type", "") == "cavalo":
+				l.append(a)
+	return l
+
+## Traz os bichos para dentro (de noite, com o Juca na sala); guarda onde estavam.
+func _recolher() -> void:
+	var s: Dictionary = SALAS[dentro]
+	if not s.has("bichos"):
+		return
+	var o := origem()
+	var r: Array = s.bichos
+	for a in moradores(dentro):
+		if a.has("fora"):
+			continue
+		a.fora = [a.x, a.z, a.b]
+		a.abrigado = true
+		a.x = o.x + randf_range(r[0], r[2]); a.z = o.y + randf_range(r[1], r[3])
+		a.tx = a.x; a.tz = a.z; a.w = randf_range(1, 4)
+		a.b = [o.x + r[0] - .8, o.y + r[1] - .8, o.x + r[2] + .8, o.y + r[3] + .6]
+		a.o.position = Vector3(a.x, 0, a.z)
+		_abrigados.append(a)
+
+## Devolve os bichos para onde estavam lá fora.
+func _devolver() -> void:
+	for a in _abrigados:
+		if not a.has("fora"):
+			continue
+		var f: Array = a.fora
+		a.x = f[0]; a.z = f[1]; a.b = f[2]
+		a.tx = a.x; a.tz = a.z
+		a.o.position = Vector3(a.x, jogo.altura_chao(a.x, a.z), a.z)
+		a.erase("fora")
+		a.erase("abrigado")
+	_abrigados.clear()
+
 # ---------------------------------------------------------------- dentro da sala
 func _local(x: float, z: float) -> Vector2:
-	return Vector2(x - ORIGEM.x, z - ORIGEM.y)
+	return Vector2(x, z) - origem()
 
 ## Colisão lá dentro (main.hit pergunta aqui enquanto o Juca está dentro).
 func hit(x: float, z: float) -> bool:
@@ -146,7 +277,8 @@ func hit(x: float, z: float) -> bool:
 
 func alvo_camera(_a: Vector3) -> Vector3:
 	var s: Dictionary = SALAS[dentro]
-	return Vector3(ORIGEM.x + s.w / 2.0, 0, ORIGEM.y + s.d / 2.0 - .2)
+	var o := origem()
+	return Vector3(o.x + s.w / 2.0, 0, o.y + s.d / 2.0 - .2)
 
 func _coisa_perto(x: float, z: float) -> Array:
 	var s: Dictionary = SALAS[dentro]
@@ -162,16 +294,26 @@ func _coisa_perto(x: float, z: float) -> Array:
 
 ## Ficha da área (E) e nome no HUD.
 func zona(x: float, z: float) -> Array:
+	var b: Dictionary = jogo.bichos.bicho_perto(x, z)
+	if not b.is_empty():
+		return jogo.bichos.ficha(b)
 	var c := _coisa_perto(x, z)
 	if not c.is_empty():
 		return [c[0], c[4], c[5]]
 	var s: Dictionary = SALAS[dentro]
-	return [s.nome, s.descricao, "Dormir, tomar chimarrão e sair pela porta"]
+	var desc: String = s.descricao
+	if s.has("bichos") and not _noite():
+		desc += " De dia os bichos ficam lá fora."
+	return [s.nome, desc, s.no_jogo]
 
 ## F lá dentro. Devolve true se usou alguma coisa da sala.
 func usar() -> bool:
 	var fx := cos(float(jogo.pl.f)) * .45
 	var fz := -sin(float(jogo.pl.f)) * .45
+	var b: Dictionary = jogo.bichos.bicho_perto(jogo.pl.x + fx, jogo.pl.z + fz)
+	if not b.is_empty():
+		jogo.bichos.tratar(b)
+		return true
 	var c := _coisa_perto(jogo.pl.x + fx, jogo.pl.z + fz)
 	if c.is_empty():
 		c = _coisa_perto(jogo.pl.x, jogo.pl.z)
@@ -183,10 +325,14 @@ func usar() -> bool:
 				[["Dormir", func(): jogo.dormir(false)], ["Ainda não", func(): pass]])
 		"Porta":
 			sair()
+		"Cocho":
+			jogo.bichos.encher(SALAS[dentro].cercado)
 		"Fogão a lenha":
 			jogo.hud.aviso("O fogão está quente e a chaleira chiando. A água do mate está no ponto.")
 		"Mesa":
 			jogo.hud.aviso("O Juca tomou uma cuia de chimarrão. Bah, que bom!")
+		_:
+			jogo.hud.aviso(c[4])
 	return true
 
 func atualizar(_dt: float) -> void:
@@ -196,6 +342,11 @@ func atualizar(_dt: float) -> void:
 	# passou pela porta: sai
 	if not _trocando and _local(jogo.pl.x, jogo.pl.z).y > s.d + .1:
 		sair()
+	# os bichos chegam às 20h e saem às 6h, mesmo com o Juca lá dentro
+	if _noite() and _abrigados.is_empty():
+		_recolher()
+	elif not _noite() and not _abrigados.is_empty():
+		_devolver()
 	var n: float = jogo.sol.noite
 	for l in _luzes:
 		l.l.light_energy = lerpf(l.dia, l.noite, n) * jogo.K_LUZ
@@ -281,12 +432,7 @@ func _montar_casa(s: Node3D) -> void:
 	var q: Dictionary = SALAS.casa
 	var w: float = q.w
 	var d: float = q.d
-	# assoalho de tábuas
-	var tons := ["#a87a4c", "#9c7045", "#b08352", "#a2754a"]
-	var n := int(w / .35) + 1
-	for i in n:
-		var x0 := i * .35
-		_caixa(s, x0, -.05, 0, minf(x0 + .34, w), 0.0, d, tons[i % tons.size()])
+	_assoalho(s, w, d, ["#a87a4c", "#9c7045", "#b08352", "#a2754a"])
 	_paredes(s, w, d, q.porta, "#ece0c6", "#7a5433")
 	_janela(s, 4.6, 1.1, 1.1, .9)
 	# cama: estrado, colchão, cobertor xadrez e travesseiro
@@ -345,3 +491,130 @@ func _montar_casa(s: Node3D) -> void:
 		_caixa(s, .051, .95 + k * .3, 3.4, .06, 1.05 + k * .3, 4.1, "#e0b84a")
 	# capacho na porta
 	_caixa(s, 3.05, 0, 4.4, 3.95, .02, 4.95, "#8a6a3c")
+
+## Chão de tábuas (tons alternados) ou de terra batida com palha espalhada.
+func _assoalho(s: Node3D, w: float, d: float, tons: Array) -> void:
+	var n := int(w / .35) + 1
+	for i in n:
+		var x0 := i * .35
+		_caixa(s, x0, -.05, 0, minf(x0 + .34, w), 0.0, d, tons[i % tons.size()])
+
+func _terra(s: Node3D, w: float, d: float, cor: String, palha: String, quantas: int) -> void:
+	_caixa(s, 0, -.05, 0, w, 0.0, d, cor)
+	var r := RandomNumberGenerator.new()
+	r.seed = int(w * 100 + d)
+	for i in quantas:
+		var x := r.randf_range(.2, w - .5)
+		var z := r.randf_range(.2, d - .4)
+		var t := _caixa(s, x, 0, z, x + r.randf_range(.15, .4), .012, z + .04, palha)
+		t.rotation.y = r.randf() * PI
+
+func _fardo(s: Node3D, x0: float, y0: float, z0: float, x1: float, z1: float) -> void:
+	_caixa(s, x0, y0, z0, x1, y0 + .42, z1, "#d9b85c")
+	_caixa(s, x0 + .1, y0, z0 - .005, x0 + .14, y0 + .425, z1 + .005, "#8a6a3c")
+	_caixa(s, x1 - .14, y0, z0 - .005, x1 - .1, y0 + .425, z1 + .005, "#8a6a3c")
+
+func _cocho(s: Node3D, x0: float, z0: float, x1: float, z1: float, cor: String) -> void:
+	_caixa(s, x0, 0, z0, x1, .35, z1, cor)
+	_caixa(s, x0 + .06, .3, z0 + .06, x1 - .06, .36, z1 - .06, "#4a3220")
+
+func _montar_galinheiro(s: Node3D) -> void:
+	var q: Dictionary = SALAS.galinheiro
+	_terra(s, q.w, q.d, "#b08d5c", "#e2c068", 60)
+	_paredes(s, q.w, q.d, q.porta, "#b89a70", "#6b4a2e")
+	_janela(s, 3.9, 1.3, .6, .5)
+	# ninhos: três caixotes de palha encostados no fundo
+	_caixa(s, .2, 0, .05, 2.8, .45, .7, "#7a5433")
+	for k in 3:
+		var x := .3 + k * .85
+		_caixa(s, x, .45, .05, x + .75, .9, .7, "#8d6340")
+		_caixa(s, x + .06, .5, .3, x + .69, .62, .72, "#e2c068")
+	_caixa(s, .15, .9, .0, 2.85, .96, .75, "#6b4a2e")
+	# poleiro: escadinha de varas
+	for k in 3:
+		var vz := .35 + k * .65
+		var v := _cilindro(s, 4.1, .35 + k * .25, vz, .035, 1.5, "#8d6340")
+		v.rotation.z = PI / 2
+		v.position.y = .35 + k * .25
+	for px in [3.4, 4.8]:
+		var p := _caixa(s, px - .04, 0, .2, px + .04, 1.0, 1.95, "#6b4a2e")
+		p.rotation.x = .25
+	# cocho, saco de milho e rampa da portinhola
+	_cocho(s, 3.8, 3.0, 4.7, 3.4, "#8a6040")
+	_cilindro(s, .5, 0, 3.3, .22, .55, "#cdb98a", .18)
+	_luz(s, Vector3(2.5, 1.8, 2.0), "#ffd9a0", 5.0, .8, 5.0)
+
+func _montar_chiqueiro(s: Node3D) -> void:
+	var q: Dictionary = SALAS.chiqueiro
+	_terra(s, q.w, q.d, "#7a5a3c", "#d6b25a", 40)
+	_paredes(s, q.w, q.d, q.porta, "#8f8c84", "#5c5a55")
+	# pedras na parede do fundo
+	var r := RandomNumberGenerator.new()
+	r.seed = 7
+	for i in 14:
+		var x := r.randf_range(.2, q.w - .6)
+		var y := r.randf_range(.3, 2.2)
+		_caixa(s, x, y, .0, x + r.randf_range(.3, .55), y + r.randf_range(.18, .3), .04, ["#a29f97", "#7c7972", "#96938a"][i % 3])
+	# cama de palha no canto e o lamaçal
+	_caixa(s, .15, 0, .15, 2.3, .08, 1.7, "#d9b85c")
+	var lama := _cilindro(s, 3.8, 0, 2.4, .9, .02, "#4a3322")
+	lama.scale = Vector3(1.0, 1.0, .6)
+	# cocho de pedra e balde
+	_cocho(s, 3.7, .1, 5.5, .8, "#8f8c84")
+	_cilindro(s, 5.6, 0, 3.6, .2, .35, "#8a8f96", .23)
+	_luz(s, Vector3(3.0, 1.8, 1.8), "#ffd9a0", 6.0, .7, 5.0)
+
+func _montar_celeiro(s: Node3D) -> void:
+	var q: Dictionary = SALAS.celeiro
+	_assoalho(s, q.w, q.d, ["#7a5a3c", "#6e5036", "#836242"])
+	_paredes(s, q.w, q.d, q.porta, "#8b2e24", "#e8dcc4")
+	# tábuas brancas em X na parede do fundo, como o portão de fora
+	for x in [1.5, 5.5]:
+		var t1 := _caixa(s, x - 1.0, 1.4, .01, x + 1.0, 1.5, .05, "#e8dcc4")
+		t1.rotation.z = .5
+		var t2 := _caixa(s, x - 1.0, 1.4, .01, x + 1.0, 1.5, .05, "#e8dcc4")
+		t2.rotation.z = -.5
+	# palha no fundo e o cocho comprido
+	_caixa(s, .4, 0, .1, 6.8, .05, 1.6, "#d9b85c")
+	_cocho(s, .3, 1.6, 6.7, 2.1, "#8a6040")
+	# fardos de feno empilhados
+	for k in 4:
+		_fardo(s, 7.0, 0, .2 + k * .6, 8.9, .75 + k * .6)
+	for k in 3:
+		_fardo(s, 7.1, .42, .3 + k * .7, 8.8, .85 + k * .7)
+	_fardo(s, 7.3, .84, .6, 8.6, 1.4)
+	# forcado encostado e latões de leite
+	var garfo := _caixa(s, .1, 0, .6, .15, 1.6, .65, "#8d6340")
+	garfo.rotation.x = .15
+	for p in [[8.1, 5.15], [8.55, 5.5], [8.1, 5.65]]:
+		_cilindro(s, p[0], 0, p[1], .2, .55, "#b8bcc2", .14)
+		_cilindro(s, p[0], .55, p[1], .1, .08, "#9aa0a6")
+	_luz(s, Vector3(4.5, 2.4, 3.0), "#ffd9a0", 9.0, .7, 5.5)
+
+func _montar_estabulo(s: Node3D) -> void:
+	var q: Dictionary = SALAS.estabulo
+	_terra(s, q.w, q.d, "#8a6a48", "#d9b85c", 50)
+	_paredes(s, q.w, q.d, q.porta, "#8a6a48", "#5e3d24")
+	_janela(s, 4.2, 1.4, .7, .5)
+	# a baia: cama de palha, cerquinha baixa e bebedouro
+	_caixa(s, .1, 0, .1, 2.6, .06, 2.6, "#c4a458")
+	_caixa(s, 0, .3, 2.65, 2.6, .42, 2.8, "#7a5433")
+	_caixa(s, 0, .75, 2.65, 2.6, .87, 2.8, "#7a5433")
+	for x in [.05, 1.3, 2.55]:
+		_caixa(s, x - .05, 0, 2.62, x + .05, 1.0, 2.83, "#5e3d24")
+	_caixa(s, 2.6, 0, 0, 2.8, 1.0, 2.85, "#7a5433")
+	_cocho(s, .15, .15, 1.0, .55, "#8a8f96")
+	# o arreio do pai: cavalete com a sela e o pelego, rédeas penduradas
+	_caixa(s, 4.6, .55, .3, 5.8, .65, 1.1, "#6b4a2e")
+	for x in [4.7, 5.7]:
+		_caixa(s, x - .05, 0, .35, x + .05, .6, 1.05, "#5e3d24")
+	_caixa(s, 4.75, .65, .35, 5.65, .72, 1.05, "#f3eee2")
+	_caixa(s, 4.85, .72, .4, 5.55, .9, 1.0, "#5a3218")
+	_caixa(s, 4.95, .9, .45, 5.15, 1.02, .95, "#5a3218")
+	for k in 3:
+		_caixa(s, 4.6 + k * .3, 1.1, .0, 4.64 + k * .3, 1.8, .05, "#3e2414")
+	_caixa(s, 4.5, 1.8, .0, 5.5, 1.85, .1, "#6b4a2e")
+	# fardo de feno e balde
+	_fardo(s, 4.7, 0, 3.05, 5.8, 3.85)
+	_cilindro(s, 3.1, 0, .4, .18, .3, "#8a8f96", .21)
+	_luz(s, Vector3(3.0, 1.9, 1.8), "#ffd9a0", 6.0, .7, 5.0)
