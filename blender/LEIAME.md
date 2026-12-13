@@ -129,3 +129,8 @@ O `casa_kit` do sitio.py ficou como `casa_kit*.glb`, fora do jogo.
 - Sai em `projeto/assets/modelos/sitio/casa.glb` (nível 1). Os níveis 2 e 3 (`casa_n2/n3.glb`) continuam as casas do Tripo.
 - A casa nova é mais rasa que a antiga: `obras.gd` libera a faixa de trás (z 4,0 a 5,5) no nível 1 e devolve a colisão
   antiga (`CASA_ANTIGA`) na reforma.
+
+## Personagem de IA para o Mixamo (2026-12-10)
+- scripts/mixamo/preparar_mixamo.py: importa (.glb/.gltf/.fbx/.obj), apaga câmeras, luzes, ossos e vazios, junta tudo numa malha, solda vértices repetidos, reduz para N triângulos mantendo UV e textura, deixa de pé olhando para a frente (descobre a frente pela ponta dos pés), centraliza na origem com os pés no chão, escala para a altura pedida e exporta FBX com a textura de cor embutida. Depois reabre o FBX para conferir.
+- Uso: `python preparar_mixamo.py -- <entrada> <saida.fbx> [--tris 30000] [--altura 1.5] [--textura 2048] [--frente auto|-y|+y|-x|+x] [--deitado] [--girar G] [--facetado] [--previa]` (ou `blender -b -P preparar_mixamo.py -- ...`).
+- Teste: Juca.glb (4,95 milhões de triângulos) → mixamo/juca_mixamo.fbx, 30 mil triângulos, 4,3 MB, 1,5 m, textura 2K embutida, prévia em mixamo/juca_mixamo_previa.png. Leva ~2,5 min aqui, quase tudo na importação e na redução.
