@@ -992,6 +992,15 @@ func abrir_menu_jogo() -> void:
 		perguntar("Liberar tudo?", "Conserta a ponte e as construções, faz todas as reformas, abre o campo do sul, dá as ferramentas de aço e enche os cercados de bichos, de graça. Fica gravado no jogo salvo; para voltar atrás, só começando de novo.",
 			[["Liberar", func(): aviso(jogo.liberar_tudo())], ["Cancelar", func(): pass]]))
 	_botao(hb, "Fechar", "Fechar (Esc)", func(): fechar_painel())
+	# ver as construções reformadas, sem reformar (só a aparência)
+	var tn := _texto("Ver as construções: mostra a casa e as outras construções em cada nível de reforma, sem gastar nada e sem mudar o jogo salvo.")
+	var hn := HBoxContainer.new(); hn.add_theme_constant_override("separation", 10); hn.alignment = BoxContainer.ALIGNMENT_END
+	p_corpo.add_child(hn)
+	for nv in [[1, "Nível 1"], [2, "Nível 2"], [3, "Nível 3"], [0, "Como estão"]]:
+		_botao(hn, nv[1], "Ver as construções no nível %d" % nv[0] if nv[0] > 0 else "Voltar às construções do seu jogo", func():
+			aviso_l.text = jogo.obras.mostrar_nivel(nv[0]))
+	p_corpo.move_child(tn, hb.get_index())
+	p_corpo.move_child(hn, hb.get_index())
 	# gráficos: alto ou leve
 	if jogo.graficos:
 		var gl := _texto("Gráficos: %s. O modo leve tira o serrilhado mais caro, desenha a cena um pouco menor e simplifica a sombra: use se o jogo travar." % jogo.graficos.modo)
