@@ -18,3 +18,7 @@ Jogo de fazenda aconchegante em 3D com tema gaúcho, feito em Godot 4.7 (rendere
 Modelos brutos do Tripo (100+ MB), zips dos kits CC0 e a exportação web são grandes e podem ser gerados ou baixados de novo; estão no `.gitignore`.
 
 Créditos e licenças: [CREDITOS.md](CREDITOS.md).
+
+## Jogar no navegador
+O jogo fica em **https://danieelozorio.github.io/pampa-days/**. A cada push na `main`, a automação
+`.github/workflows/site.yml` exporta o Godot (web, sem threads) e publica o site sozinha em poucos minutos.
