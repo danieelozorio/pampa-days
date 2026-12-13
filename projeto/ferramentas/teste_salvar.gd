@@ -24,6 +24,9 @@ func _olhar(x: float, z: float) -> void:
 func _resumo(j: Node) -> Dictionary:
 	var d := Salvar.coletar(j)
 	d.erase("salvo_em")
+	# os cachorros andam entre salvar e conferir: compara sem a posição
+	for c in d.get("caes", []):
+		c.erase("x"); c.erase("z"); c.erase("f")
 	return d
 
 func _process(_dt: float) -> bool:

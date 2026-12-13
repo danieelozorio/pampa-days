@@ -1,53 +1,8 @@
 [gd_scene format=3]
 
-[ext_resource type="Material" path="res://assets/materiais/mat_personagens_c97a3c.tres" id="1_35l6h"]
-[ext_resource type="ArrayMesh" path="res://assets/malhas/malha_esfera.res" id="2_v73q2"]
-[ext_resource type="Material" path="res://assets/materiais/mat_personagens_f2a93b.tres" id="3_yxhca"]
-[ext_resource type="ArrayMesh" path="res://assets/malhas/malha_cone.res" id="4_gar21"]
-[ext_resource type="Material" path="res://assets/materiais/mat_varal_e3402f.tres" id="5_uea0w"]
-[ext_resource type="ArrayMesh" path="res://assets/malhas/malha_paredes.res" id="6_gn43l"]
-[ext_resource type="Material" path="res://assets/materiais/mat_personagens_pata0.tres" id="7_fpr0p"]
+[ext_resource type="PackedScene" path="res://assets/modelos/animais/galinha.glb" id="1_galinha"]
 
-[node name="Galinha" type="Node3D" unique_id=1713985201]
+[node name="Galinha" type="Node3D"]
 
-[node name="Peca" type="MeshInstance3D" parent="." unique_id=648816984]
-transform = Transform3D(0.42, 0, 0, 0, 0.36, 0, 0, 0, 0.32, 0, 0.28, 0)
-material_override = ExtResource("1_35l6h")
-mesh = ExtResource("2_v73q2")
-metadata/mat_uuid = "98446c31-5988-48bb-966e-d7d5e44cf810"
-
-[node name="Peca2" type="MeshInstance3D" parent="." unique_id=680697563]
-transform = Transform3D(0.2, 0, 0, 0, 0.22, 0, 0, 0, 0.2, 0.18, 0.48, 0)
-material_override = ExtResource("1_35l6h")
-mesh = ExtResource("2_v73q2")
-metadata/mat_uuid = "98446c31-5988-48bb-966e-d7d5e44cf810"
-
-[node name="Peca3" type="MeshInstance3D" parent="." unique_id=1712341565]
-transform = Transform3D(1.3322676e-17, 0.1, 0, -0.06, 2.220446e-17, 0, 0, 0, 0.06, 0.3, 0.48, 0)
-material_override = ExtResource("3_yxhca")
-mesh = ExtResource("4_gar21")
-metadata/mat_uuid = "a34901f8-8418-4972-8938-344c5d820c18"
-
-[node name="Peca4" type="MeshInstance3D" parent="." unique_id=1980077154]
-transform = Transform3D(0.12, 0, 0, 0, 0.08, 0, 0, 0, 0.03, 0.18, 0.6, 0)
-material_override = ExtResource("5_uea0w")
-mesh = ExtResource("6_gn43l")
-metadata/mat_uuid = "3784d973-e9e9-4e6e-8ec9-c7d4db97dc5c"
-
-[node name="Peca5" type="MeshInstance3D" parent="." unique_id=37106181]
-transform = Transform3D(0.0932415, -0.19583173, 0, 0.11749904, 0.1554025, 0, 0, 0, 0.15, -0.24, 0.38, 0)
-material_override = ExtResource("1_35l6h")
-mesh = ExtResource("4_gar21")
-metadata/mat_uuid = "98446c31-5988-48bb-966e-d7d5e44cf810"
-
-[node name="Pata0" type="MeshInstance3D" parent="." unique_id=198336700]
-transform = Transform3D(0.03, 0, 0, 0, 0.12, 0, 0, 0, 0.03, 0, 0.06, 0.05)
-material_override = ExtResource("7_fpr0p")
-mesh = ExtResource("6_gn43l")
-metadata/mat_uuid = "6018cbf1-9554-49ed-b83d-4cc62fbbef0b"
-
-[node name="Pata1" type="MeshInstance3D" parent="." unique_id=837397091]
-transform = Transform3D(0.03, 0, 0, 0, 0.12, 0, 0, 0, 0.03, 0, 0.06, -0.05)
-material_override = ExtResource("7_fpr0p")
-mesh = ExtResource("6_gn43l")
-metadata/mat_uuid = "6018cbf1-9554-49ed-b83d-4cc62fbbef0b"
+[node name="Modelo" parent="." instance=ExtResource("1_galinha")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 0, 0, 0)

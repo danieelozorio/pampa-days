@@ -3,6 +3,7 @@
 *.translation
 export/
 /web/
+/build/
 
 # Exportação web e pacotes (gerados de novo a partir do projeto)
 *.zip
@@ -31,3 +32,5 @@ projeto/assets/modelos/ferramentas/ferramentas_ferramentas_cor.png*
 projeto/assets/modelos/juca_juca_cor.jpg*
 projeto/ferramentas/malhas_natureza.gd.uid
 projeto/assets/modelos/originais/
+/VACA.glb
+*ovelha 3d modelo*.glb

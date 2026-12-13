@@ -490,6 +490,7 @@ func _modelo_icone(n: Node3D, id: String) -> void:
 	if id.begins_with("bicho_"):
 		var tipo_b := id.substr(6)
 		var o: Node3D = jogo._cena(jogo.CENAS_ANIMAIS[tipo_b])
+		jogo.BICHOS.pintar(o, tipo_b, jogo.BICHOS.PELAGENS.get(tipo_b, [""])[0])
 		o.rotation.y = -.5
 		n.add_child(o)
 		return
@@ -666,6 +667,34 @@ func perguntar(titulo: String, texto: String, botoes: Array) -> void:
 			fechar_painel()
 			acao.call())
 	_centralizar()
+
+## Caixa para o jogador escrever um nome (filhote). ok recebe o nome escolhido.
+func pedir_nome(titulo: String, texto: String, ok: Callable) -> void:
+	_limpar_painel(titulo)
+	_texto(texto)
+	var campo := LineEdit.new()
+	campo.max_length = 16
+	campo.placeholder_text = "Nome"
+	campo.custom_minimum_size = Vector2(260, 40)
+	campo.add_theme_font_size_override("font_size", 20)
+	p_corpo.add_child(campo)
+	var aviso_l := _lbl("", 14)
+	aviso_l.add_theme_color_override("font_color", OURO)
+	p_corpo.add_child(aviso_l)
+	var confirmar := func():
+		var nome := campo.text.strip_edges()
+		if nome == "":
+			aviso_l.text = "Escreva um nome."
+			return
+		fechar_painel()
+		ok.call(nome)
+	campo.text_submitted.connect(func(_t): confirmar.call())
+	var hb := HBoxContainer.new(); hb.add_theme_constant_override("separation", 10); hb.alignment = BoxContainer.ALIGNMENT_END
+	p_corpo.add_child(hb)
+	_botao(hb, "Pronto", "Dar esse nome", confirmar)
+	_botao(hb, "Depois", "Escolher o nome depois (Esc)", func(): fechar_painel())
+	_centralizar()
+	campo.grab_focus()
 
 func abrir_loja(aba: String = "sementes") -> void:
 	_limpar_painel("Caixa de remessa")
@@ -958,6 +987,9 @@ func abrir_menu_jogo() -> void:
 	_botao(hb, "Começar de novo", "Apaga o jogo salvo", func():
 		perguntar("Começar de novo?", "O jogo salvo é apagado e o Juca volta ao primeiro dia, com o sítio abandonado. Não dá para desfazer.",
 			[["Apagar e começar", func(): jogo.comecar_de_novo()], ["Cancelar", func(): pass]]))
+	_botao(hb, "Liberar tudo", "Libera a ponte, as construções, as reformas e os bichos", func():
+		perguntar("Liberar tudo?", "Conserta a ponte e as construções, faz todas as reformas, abre o campo do sul, dá as ferramentas de aço e enche os cercados de bichos, de graça. Fica gravado no jogo salvo; para voltar atrás, só começando de novo.",
+			[["Liberar", func(): aviso(jogo.liberar_tudo())], ["Cancelar", func(): pass]]))
 	_botao(hb, "Fechar", "Fechar (Esc)", func(): fechar_painel())
 	# gráficos: alto ou leve
 	if jogo.graficos:

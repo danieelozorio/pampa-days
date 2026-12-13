@@ -1,4 +1,4 @@
-# Pampa Days (Godot 4.7)
+# Pampa Days (Godot 4.8)
 
 Projeto Godot do Pampa Days, migrado do protótipo em three.js.
 Renderizador: Compatibility (roda no navegador e no editor web).
@@ -41,6 +41,7 @@ Arrastar na tela (toque ou mouse) também anda. No toque aparecem os botões Usa
 - Pé pronto: F colhe com qualquer item na mão.
 - Caixa de remessa: com a colheita ou o produto escolhido, F põe tudo na caixa; paga na manhã seguinte. Sem nada para vender na mão, F abre o pedido (sementes, materiais e bichos, chegam na hora).
 - Dia: começa às 6h (o primeiro às 8h). F na porta de casa dorme; às 2h o Juca cai no sono onde estiver. Estações de 28 dias; 20% de chance de chuva a partir do dia 3.
+- Liberar tudo (botão Jogo → Liberar tudo, pergunta antes): de graça, conserta a ponte e as construções, faz todas as reformas, abre o campo do sul, dá machado e picareta de aço, enche os cercados de bichos e traz o filhote de pastor. Para testar e mostrar o jogo; fica no save. main.liberar_tudo(); teste: ferramentas/teste_liberar.gd.
 - Salvar: scripts/salvar.gd grava sozinho (cada hora do jogo, ao dormir, ao fechar a página) em user://pampa_days.json e no localStorage; botão Jogo salva ou recomeça. Teste: ferramentas/teste_salvar.gd.
 - Energia (100): gastos em Itens.ENERGIA; dormir enche (menos depois da meia-noite); comer colheita com F repõe; desmaio (2h ou energia 0) acorda às 9h com metade.
 - Ainda não tem: estação matando a lavoura.
@@ -60,7 +61,12 @@ Arrastar na tela (toque ou mouse) também anda. No toque aparecem os botões Usa
 - F num bicho sem produto pronto: carinho (1 por dia, coração sobe). Amizade de 0 a 1000 (5 corações): carinho +15, comer +8, ficar sem trato −30, dia sem carinho −5. Com 700 ou mais, às vezes dá produto em dobro.
 - Ovo, leite e cogumelo se comem (F) para energia; tudo se vende na caixa de remessa.
 - Das 20h às 6h os bichos ficam dentro da construção.
-- Modelos provisórios do protótipo (cenas/personagens/Galinha, Porco, Vaca, Ovelha), reduzidos. Os do Tripo entram depois com esqueleto e animações, como o cavalo.
+- Vaca e ovelha são os modelos do Tripo, com esqueleto e animações (parado, pastar, andar) feitos no Blender (../blender/LEIAME.md). Cada vaca comprada vem numa pelagem (preta, caramelo, marrom, avermelhada) e cada ovelha também (branca, marrom, preta); a pelagem fica salva. Galinha (amarela, carijó, ruiva, branca, preta, pintada) e porco também são do Tripo, animados. Quem tem a animação "olhar" (ovelha, galinha, porco) às vezes olha em volta quando está parado.
 - Teste: ferramentas/teste_bichos.gd (sem tela) e captura_bichos.gd (xvfb).
+
+## Cachorros
+- scripts/caes.gd. O Pingo (velhinho) segue o Juca perto de casa. Na manhã do dia 3 chega um filhote de pastor alemão (sem nome: o jogador escolhe no primeiro F, numa caixa de texto do hud.pedir_nome), que segue o Juca mais longe e dá voltinhas perto dele.
+- Carinho com F uma vez por dia: +8 de amizade (5 corações = 1000, uns 125 dias, mais de um ano de 112 dias). O filhote vai ficando maior aos poucos e, na manhã em que chega a 5 corações, vira o pastor adulto. Tudo fica salvo (Salvar, chave "caes").
+- Teste: ferramentas/teste_caes.gd; capturas: captura_caes.gd.
 
 Créditos dos modelos: Quaternius Stylized Nature MegaKit e Kenney Nature/Food kits (CC0).

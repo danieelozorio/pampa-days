@@ -1,71 +1,8 @@
 [gd_scene format=3]
 
-[ext_resource type="Material" path="res://assets/materiais/mat_personagens_a8703e.tres" id="1_xlcw6"]
-[ext_resource type="ArrayMesh" path="res://assets/malhas/malha_esfera.res" id="2_58h6t"]
-[ext_resource type="Material" path="res://assets/materiais/mat_personagens_6b4423.tres" id="3_yhke4"]
-[ext_resource type="Material" path="res://assets/materiais/mat_caminhonete_2a2420.tres" id="4_b5ucn"]
-[ext_resource type="ArrayMesh" path="res://assets/malhas/malha_catavento.res" id="5_ra20v"]
-[ext_resource type="Material" path="res://assets/materiais/mat_personagens_pata0_2.tres" id="6_2gw63"]
-[ext_resource type="ArrayMesh" path="res://assets/malhas/malha_paredes.res" id="7_4gkkm"]
+[ext_resource type="PackedScene" path="res://assets/modelos/animais/cao_pingo.glb" id="1_cao_pingo"]
 
-[node name="Pingo" type="Node3D" unique_id=1944439930]
+[node name="Pingo" type="Node3D"]
 
-[node name="Peca" type="MeshInstance3D" parent="." unique_id=671422254]
-transform = Transform3D(0.75, 0, 0, 0, 0.38, 0, 0, 0, 0.34, 0, 0.42, 0)
-material_override = ExtResource("1_xlcw6")
-mesh = ExtResource("2_58h6t")
-metadata/mat_uuid = "8dee0ea1-0345-436e-ba2b-5a341c7e314c"
-
-[node name="Peca2" type="MeshInstance3D" parent="." unique_id=1141684066]
-transform = Transform3D(0.3, 0, 0, 0, 0.3, 0, 0, 0, 0.28, 0.42, 0.62, 0)
-material_override = ExtResource("1_xlcw6")
-mesh = ExtResource("2_58h6t")
-metadata/mat_uuid = "8dee0ea1-0345-436e-ba2b-5a341c7e314c"
-
-[node name="Peca3" type="MeshInstance3D" parent="." unique_id=303837823]
-transform = Transform3D(0.08, 0, 0, 0, 0.18, 0, 0, 0, 0.06, 0.4, 0.72, 0.13)
-material_override = ExtResource("3_yhke4")
-mesh = ExtResource("2_58h6t")
-metadata/mat_uuid = "676ece98-f8dd-4278-9766-959b4838ee25"
-
-[node name="Peca4" type="MeshInstance3D" parent="." unique_id=860078012]
-transform = Transform3D(0.08, 0, 0, 0, 0.18, 0, 0, 0, 0.06, 0.4, 0.72, -0.13)
-material_override = ExtResource("3_yhke4")
-mesh = ExtResource("2_58h6t")
-metadata/mat_uuid = "676ece98-f8dd-4278-9766-959b4838ee25"
-
-[node name="Peca5" type="MeshInstance3D" parent="." unique_id=2105257782]
-transform = Transform3D(0.07, 0, 0, 0, 0.07, 0, 0, 0, 0.07, 0.58, 0.6, 0)
-material_override = ExtResource("4_b5ucn")
-mesh = ExtResource("2_58h6t")
-metadata/mat_uuid = "28354cad-378c-4e26-8c0c-3a15d2055e0a"
-
-[node name="Rabo" type="MeshInstance3D" parent="." unique_id=1912110335]
-transform = Transform3D(0.041802403, -0.25107464, -8.3266725e-19, 0.040760964, 0.23092793, 0.01927076, -0.013823997, -0.07831873, 0.056821104, -0.42, 0.55, 0)
-material_override = ExtResource("1_xlcw6")
-mesh = ExtResource("5_ra20v")
-metadata/mat_uuid = "8dee0ea1-0345-436e-ba2b-5a341c7e314c"
-
-[node name="Pata0" type="MeshInstance3D" parent="." unique_id=404352300]
-transform = Transform3D(0.07287956, 0.10722881, 0, -0.03299348, 0.23685858, 0, 0, 0, 0.08, -0.22, 0.13, 0.1)
-material_override = ExtResource("6_2gw63")
-mesh = ExtResource("7_4gkkm")
-metadata/mat_uuid = "52b2b144-e6d8-4ebb-a223-aa1f1f0deff0"
-
-[node name="Pata1" type="MeshInstance3D" parent="." unique_id=2041095398]
-transform = Transform3D(0.07287956, -0.10722881, 0, 0.03299348, 0.23685858, 0, 0, 0, 0.08, -0.22, 0.13, -0.1)
-material_override = ExtResource("6_2gw63")
-mesh = ExtResource("7_4gkkm")
-metadata/mat_uuid = "52b2b144-e6d8-4ebb-a223-aa1f1f0deff0"
-
-[node name="Pata2" type="MeshInstance3D" parent="." unique_id=1762758286]
-transform = Transform3D(0.07287956, 0.10722881, 0, -0.03299348, 0.23685858, 0, 0, 0, 0.08, 0.22, 0.13, 0.1)
-material_override = ExtResource("6_2gw63")
-mesh = ExtResource("7_4gkkm")
-metadata/mat_uuid = "52b2b144-e6d8-4ebb-a223-aa1f1f0deff0"
-
-[node name="Pata3" type="MeshInstance3D" parent="." unique_id=418915624]
-transform = Transform3D(0.07287956, -0.10722881, 0, 0.03299348, 0.23685858, 0, 0, 0, 0.08, 0.22, 0.13, -0.1)
-material_override = ExtResource("6_2gw63")
-mesh = ExtResource("7_4gkkm")
-metadata/mat_uuid = "52b2b144-e6d8-4ebb-a223-aa1f1f0deff0"
+[node name="Modelo" parent="." instance=ExtResource("1_cao_pingo")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 0, 0, 0)
