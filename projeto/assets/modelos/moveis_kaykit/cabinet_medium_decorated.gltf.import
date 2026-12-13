@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://cyxy2q7yuikmu"
-path="res://.godot/imported/sideTableDrawers.glb-65867ed4954705d0762908e590531bdf.scn"
+uid="uid://co3l7asbpr2w0"
+path="res://.godot/imported/cabinet_medium_decorated.gltf-8b3af013bd0fa87f5b5601179a53687e.scn"
 
 [deps]
 
-source_file="res://assets/modelos/moveis/sideTableDrawers.glb"
-dest_files=["res://.godot/imported/sideTableDrawers.glb-65867ed4954705d0762908e590531bdf.scn"]
+source_file="res://assets/modelos/moveis_kaykit/cabinet_medium_decorated.gltf"
+dest_files=["res://.godot/imported/cabinet_medium_decorated.gltf-8b3af013bd0fa87f5b5601179a53687e.scn"]
 
 [params]
 

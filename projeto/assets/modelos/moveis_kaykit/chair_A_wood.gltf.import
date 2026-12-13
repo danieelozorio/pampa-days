@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://djwgi8io3rot2"
-path="res://.godot/imported/radio.glb-e324578bfe021ac36e4a2b92de694480.scn"
+uid="uid://btyqwwmmfatd8"
+path="res://.godot/imported/chair_A_wood.gltf-dfa66d7b9a14466af24e08df5eaf1465.scn"
 
 [deps]
 
-source_file="res://assets/modelos/moveis/radio.glb"
-dest_files=["res://.godot/imported/radio.glb-e324578bfe021ac36e4a2b92de694480.scn"]
+source_file="res://assets/modelos/moveis_kaykit/chair_A_wood.gltf"
+dest_files=["res://.godot/imported/chair_A_wood.gltf-dfa66d7b9a14466af24e08df5eaf1465.scn"]
 
 [params]
 
