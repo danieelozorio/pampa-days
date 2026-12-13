@@ -34,7 +34,7 @@ func _process(_dt: float) -> bool:
 				m.bichos.comprar(t)
 			m.guardar("trato", 20)
 			for c in m.bichos.cochos:
-				m.bichos.cochos[c] = m.bichos.quantos_no(c)
+				m.bichos.encher_caixas(c, m.bichos.quantos_no(c))
 			for b in m.bichos.lista:
 				b.pronto = 1 if b.tipo != "ovelha" else 0
 			m.bichos.lista[6].carinho = false

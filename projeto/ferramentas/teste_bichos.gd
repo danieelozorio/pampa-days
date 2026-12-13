@@ -50,8 +50,8 @@ func _process(_dt: float) -> bool:
 		ok(B.quantos("galinha") == 5 and B.pode_comprar("galinha").begins_with("Não cabe"), "galinheiro cheio com 5: " + B.pode_comprar("galinha"))
 		ok(B.pode_comprar("porco").begins_with("Conserte"), "porco precisa do chiqueiro")
 		B._process(0.0)
-		# cocho (dentro do galinheiro) sem porção na mochila não enche
-		_no_cocho("galinheiro")
+		# cochinho (dentro do galinheiro) sem porção na mochila não enche
+		_no_cocho("galinheiro", true)
 		ok(B.cochos.galinheiro == 0 and m.hud.lbl_aviso.text.contains("depósito"), "sem porção: " + m.hud.lbl_aviso.text)
 		# depósito: 6 no estoque; galinheiro precisa de 5, mangueira de 2 -> pega 6
 		m.guardar("trato", 6)
@@ -72,13 +72,13 @@ func _process(_dt: float) -> bool:
 		var cheios := 0
 		for f in montes:
 			cheios += 1 if f.visible else 0
-		ok(montes.size() == 5 and cheios == 5, "um lugar por galinha no cocho de dentro: %d/%d" % [cheios, montes.size()])
+		ok(montes.size() == 5 and cheios == 5, "um cochinho por galinha, todos com trato: %d/%d" % [cheios, montes.size()])
 		m.interiores.sair(true)
 		# mangueira: só com milho na mão e sem trato
 		m.gastar("porcao", 2)
 		m.guardar("milho", 3)
 		m.escolher(m._vaga_de("milho"))
-		_no_cocho("celeiro")
+		_no_cocho("celeiro", true)
 		ok(B.cochos.mangueira == 2 and m.contar("milho") == 2, "milho no cocho da mangueira: %d, milho sobrando %d | %s" % [B.cochos.mangueira, m.contar("milho"), m.hud.lbl_aviso.text])
 		# carinho na vaca
 		var vaca: Dictionary = {}
@@ -148,17 +148,14 @@ func _process(_dt: float) -> bool:
 		quit(1 if falhas > 0 else 0)
 	return false
 
-## Entra na construção, para na frente do cocho de dentro, aperta F e sai.
-func _no_cocho(id: String) -> void:
+## Entra na construção e aperta F na frente de cada cochinho (ou só do primeiro), depois sai.
+func _no_cocho(id: String, so_um := false) -> void:
 	var it = m.interiores
 	it.entrar(id, true)
 	var q: Dictionary = it.sala(id)
-	var c: Array = q.cocho
-	var f: Vector2 = q.frente
 	var o: Vector2 = it.origem(id)
-	var meio := Vector2((c[0] + c[2]) / 2.0, (c[1] + c[3]) / 2.0)
-	var borda: float = (c[2] - c[0]) / 2.0 if f.x != 0 else (c[3] - c[1]) / 2.0
-	var p: Vector2 = meio + f * (borda + .5)
-	m.pl.x = o.x + p.x; m.pl.z = o.y + p.y; m.pl.f = atan2(f.y, -f.x)
-	m.usar(); _fim_acao()
+	var cx: Array = it.caixas_de(id)
+	for i in (1 if so_um else cx.size()):
+		m.pl.x = o.x + cx[i].x; m.pl.z = o.y + cx[i].y + float(q.caixa[1]) / 2.0 + .5; m.pl.f = PI / 2
+		m.usar(); _fim_acao()
 	it.sair(true)
