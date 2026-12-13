@@ -46,7 +46,7 @@ func _process(_dt: float) -> bool:
 	for f in Itens.MELHORIA:
 		_ok(m.nivel_ferr(f) == 2, "ferramenta de aço: " + f)
 	for t in Itens.BICHOS_LOJA:
-		_ok(m.bichos.quantos(t) == m.bichos.vagas(t) and m.bichos.quantos(t) > 0, "%s: %d de %d" % [t, m.bichos.quantos(t), m.bichos.vagas(t)])
+		_ok(m.bichos.quantos(t) == m.bichos.cota(t) and m.bichos.quantos(t) > 0 and m.bichos.pode_comprar(t).begins_with("Não cabe"), "%s: %d (%d vagas)" % [t, m.bichos.quantos(t), m.bichos.vagas(t)])
 	_ok(not m.caes.pastor().is_empty(), "filhote de pastor no sítio")
 	_ok(m.liberar_tudo() == "Já estava tudo liberado.", "segunda vez não faz nada")
 	# ver outro nível (menu Jogo) troca também a colisão, e volta igual
