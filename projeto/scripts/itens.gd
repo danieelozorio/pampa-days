@@ -28,7 +28,7 @@ const ITENS := {
 		"dica": "Ração dos bichos. Vai para o depósito de trato, ao lado do galinheiro. Pacote de 10"},
 	## Porção tirada do depósito (bichos.gd DEPOSITO): vai na mochila até o cocho.
 	"porcao": {"nome": "Porção de trato", "um": "1 porção de trato", "varios": "%d porções de trato", "tipo": "racao",
-		"dica": "Leve até o cocho e aperte F: 1 porção por bicho por dia"},
+		"dica": "Leve até o cocho, dentro da construção, e aperte F: 1 porção por bicho por dia"},
 	"ovo": {"nome": "Ovo", "um": "1 ovo", "varios": "%d ovos", "tipo": "produto", "venda": 30, "energia": 10, "dica": "Da galinha. Vende na caixa de remessa, ou coma (F)"},
 	"leite": {"nome": "Leite", "um": "1 garrafa de leite", "varios": "%d garrafas de leite", "tipo": "produto", "venda": 70, "energia": 20, "dica": "Da vaca. Vende na caixa de remessa, ou beba (F)"},
 	"la": {"nome": "Lã", "um": "1 novelo de lã", "varios": "%d novelos de lã", "tipo": "produto", "venda": 180, "dica": "Da ovelha, a cada 3 dias. Vende na caixa de remessa"},
@@ -121,7 +121,7 @@ const ZONAS_CONSERTADAS := {
 	"Galinheiro": ["Galinheiro", "Galinheiro caiado, consertado: telhado sem goteira, portinhola e tela no lugar.", "Ter galinhas (compre na caixa de remessa)"],
 	"Chiqueiro": ["Chiqueiro", "Abrigo de pedra com muro fechado e telhado de zinco novo.", "Criar porcos (compre na caixa de remessa)"],
 	"Celeiro": ["Celeiro", "Celeiro vermelho consertado, portão no trilho e telhado inteiro.", "Criar vacas e ovelhas (compre na caixa de remessa)"],
-	"Mangueira": ["Mangueira", "O curral do celeiro, pronto para receber os bichos.", "As vacas e as ovelhas pastam aqui. O cocho fica no canto"],
+	"Mangueira": ["Mangueira", "O curral do celeiro, pronto para receber os bichos.", "As vacas e as ovelhas pastam aqui. O cocho fica dentro do celeiro"],
 	"Estábulo": ["Estábulo", "Estábulo de uma baia com porta nova e telhado inteiro.", "Abrigar o cavalo"],
 	"Piquete": ["Piquete", "O piquete do cavalo, junto do estábulo.", "Soltar o cavalo"],
 }

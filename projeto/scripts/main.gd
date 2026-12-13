@@ -1287,7 +1287,7 @@ func usar() -> void:
 			hud.atualizar_barra()
 			hud.aviso("Balde cheio: dá para regar %d quadrados." % Itens.BALDE_MAX))
 		return
-	# bichos: produto pronto ou carinho; cocho: pôr trato
+	# bichos: produto pronto ou carinho (o cocho fica dentro da construção)
 	var fx := cos(float(pl.f)) * .45
 	var fz := -sin(float(pl.f)) * .45
 	var cao: Dictionary = caes.cao_perto(pl.x + fx, pl.z + fz)
@@ -1295,20 +1295,8 @@ func usar() -> void:
 		caes.carinho(cao)
 		return
 	var bicho: Dictionary = bichos.bicho_perto(pl.x + fx, pl.z + fz)
-	var cocho: String = bichos.cocho_perto(pl.x + fx, pl.z + fz)
-	if cocho != "" and not bicho.is_empty():
-		# o que estiver mais perto da frente do Juca
-		var dc: float = Vector2(pl.x + fx, pl.z + fz).distance_to(bichos.CERCADOS[cocho].cocho)
-		var db: float = Vector2(pl.x + fx, pl.z + fz).distance_to(Vector2(bicho.a.x, bicho.a.z))
-		if dc < .7 or dc < db:
-			bicho = {}
-		else:
-			cocho = ""
 	if not bicho.is_empty():
 		bichos.tratar(bicho)
-		return
-	if cocho != "":
-		bichos.encher(cocho)
 		return
 	# depósito de trato: porções do dia para a mochila
 	if bichos.deposito_perto(pl.x + fx, pl.z + fz):

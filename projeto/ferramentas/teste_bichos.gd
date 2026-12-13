@@ -50,11 +50,8 @@ func _process(_dt: float) -> bool:
 		ok(B.quantos("galinha") == 5 and B.pode_comprar("galinha").begins_with("Não cabe"), "galinheiro cheio com 5: " + B.pode_comprar("galinha"))
 		ok(B.pode_comprar("porco").begins_with("Conserte"), "porco precisa do chiqueiro")
 		B._process(0.0)
-		ok(B.ativos.has("galinheiro") and B.ativos.has("mangueira") and not B.ativos.has("chiqueiro"), "cochos ativos: %s" % [B.ativos.keys()])
-		# cocho sem porção na mochila não enche
-		var cg: Vector2 = B.CERCADOS.galinheiro.cocho
-		m.pl.x = cg.x + .8; m.pl.z = cg.y; m.pl.f = PI
-		m.usar(); _fim_acao()
+		# cocho (dentro do galinheiro) sem porção na mochila não enche
+		_no_cocho("galinheiro")
 		ok(B.cochos.galinheiro == 0 and m.hud.lbl_aviso.text.contains("depósito"), "sem porção: " + m.hud.lbl_aviso.text)
 		# depósito: 6 no estoque; galinheiro precisa de 5, mangueira de 2 -> pega 6
 		m.guardar("trato", 6)
@@ -67,21 +64,21 @@ func _process(_dt: float) -> bool:
 		ok(m.contar("porcao") == 7 and m.contar("trato") == 9, "pegou só a que faltava: %d, estoque %d" % [m.contar("porcao"), m.contar("trato")])
 		m.usar(); _fim_acao()
 		ok(m.contar("porcao") == 7 and m.hud.lbl_aviso.text.contains("todos"), "não pega a mais: " + m.hud.lbl_aviso.text)
-		m.pl.x = cg.x + .8; m.pl.z = cg.y; m.pl.f = PI
-		m.usar(); _fim_acao()
+		_no_cocho("galinheiro")
 		ok(B.cochos.galinheiro == 5 and m.contar("porcao") == 2, "cocho do galinheiro: %d lugares cheios, porções sobrando %d | %s" % [B.cochos.galinheiro, m.contar("porcao"), m.hud.lbl_aviso.text])
-		var montes: Node3D = B.nos_cocho.galinheiro.montes
+		m.interiores.entrar("galinheiro", true)
+		m.interiores.atualizar(0.0)
+		var montes: Array = m.interiores._montes.galinheiro
 		var cheios := 0
-		for f in montes.get_children():
+		for f in montes:
 			cheios += 1 if f.visible else 0
-		ok(montes.get_child_count() == 5 and cheios == 5, "um lugar por galinha no cocho: %d/%d" % [cheios, montes.get_child_count()])
+		ok(montes.size() == 5 and cheios == 5, "um lugar por galinha no cocho de dentro: %d/%d" % [cheios, montes.size()])
+		m.interiores.sair(true)
 		# mangueira: só com milho na mão e sem trato
 		m.gastar("porcao", 2)
 		m.guardar("milho", 3)
 		m.escolher(m._vaga_de("milho"))
-		var cm: Vector2 = B.CERCADOS.mangueira.cocho
-		m.pl.x = cm.x - .8; m.pl.z = cm.y; m.pl.f = 0.0
-		m.usar(); _fim_acao()
+		_no_cocho("celeiro")
 		ok(B.cochos.mangueira == 2 and m.contar("milho") == 2, "milho no cocho da mangueira: %d, milho sobrando %d | %s" % [B.cochos.mangueira, m.contar("milho"), m.hud.lbl_aviso.text])
 		# carinho na vaca
 		var vaca: Dictionary = {}
@@ -150,3 +147,18 @@ func _process(_dt: float) -> bool:
 		print("FALHAS: ", falhas)
 		quit(1 if falhas > 0 else 0)
 	return false
+
+## Entra na construção, para na frente do cocho de dentro, aperta F e sai.
+func _no_cocho(id: String) -> void:
+	var it = m.interiores
+	it.entrar(id, true)
+	var q: Dictionary = it.sala(id)
+	var c: Array = q.cocho
+	var f: Vector2 = q.frente
+	var o: Vector2 = it.origem(id)
+	var meio := Vector2((c[0] + c[2]) / 2.0, (c[1] + c[3]) / 2.0)
+	var borda: float = (c[2] - c[0]) / 2.0 if f.x != 0 else (c[3] - c[1]) / 2.0
+	var p: Vector2 = meio + f * (borda + .5)
+	m.pl.x = o.x + p.x; m.pl.z = o.y + p.y; m.pl.f = atan2(f.y, -f.x)
+	m.usar(); _fim_acao()
+	it.sair(true)
