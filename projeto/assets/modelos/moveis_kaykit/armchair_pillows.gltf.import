@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://ch0q656rga2v1"
-path="res://.godot/imported/chair.glb-aea80c1d6419cc6496760509d533f2db.scn"
+uid="uid://djx0w5kqcyjtg"
+path="res://.godot/imported/armchair_pillows.gltf-aae8a78caba72005bd8e072265819aac.scn"
 
 [deps]
 
-source_file="res://assets/modelos/moveis/chair.glb"
-dest_files=["res://.godot/imported/chair.glb-aea80c1d6419cc6496760509d533f2db.scn"]
+source_file="res://assets/modelos/moveis_kaykit/armchair_pillows.gltf"
+dest_files=["res://.godot/imported/armchair_pillows.gltf-aae8a78caba72005bd8e072265819aac.scn"]
 
 [params]
 

@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://b6k6yhue7knvi"
-path="res://.godot/imported/tableCloth.glb-0c190877d64d99a2f6aa659f9898dd4c.scn"
+uid="uid://bhd5n88etq7vm"
+path="res://.godot/imported/shelf_B_large_decorated.gltf-5228bc6848237e9c9ef7c95597a2502b.scn"
 
 [deps]
 
-source_file="res://assets/modelos/moveis/tableCloth.glb"
-dest_files=["res://.godot/imported/tableCloth.glb-0c190877d64d99a2f6aa659f9898dd4c.scn"]
+source_file="res://assets/modelos/moveis_kaykit/shelf_B_large_decorated.gltf"
+dest_files=["res://.godot/imported/shelf_B_large_decorated.gltf-5228bc6848237e9c9ef7c95597a2502b.scn"]
 
 [params]
 
