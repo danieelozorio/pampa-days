@@ -6,7 +6,7 @@ set -uo pipefail
 cd "${CLAUDE_PROJECT_DIR:-.}"
 
 # Ferramentas (o setup script do ambiente já faz isso; aqui é a rede de segurança)
-if ! command -v godot >/dev/null || ! python3 -c 'import bpy' 2>/dev/null; then
+if ! godot --version 2>/dev/null | grep -q "^4\.8\.stable" || ! python3 -c 'import bpy' 2>/dev/null; then
   bash preparar_nuvem.sh >/dev/null 2>&1 \
     || echo "Aviso: preparar_nuvem.sh falhou; rode 'bash preparar_nuvem.sh' para ver o erro."
 fi

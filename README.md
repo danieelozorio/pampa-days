@@ -1,6 +1,6 @@
 # Pampa Days: A Southern Farm Life
 
-Jogo de fazenda aconchegante em 3D com tema gaúcho, feito em Godot 4.7 (renderer Compatibility, roda no navegador).
+Jogo de fazenda aconchegante em 3D com tema gaúcho, feito em Godot 4.8 (renderer Compatibility, roda no navegador).
 
 ## Pastas
 - `projeto/` — projeto Godot. Veja `projeto/LEIAME.md` para abrir no editor web e jogar.
@@ -19,7 +19,7 @@ Cada pessoa cria, na própria conta, um ambiente para este repositório em claud
 1. Rede: acesso limitado, com gerenciadores de pacote e mais `github.com`,
    `release-assets.githubusercontent.com` e `objects.githubusercontent.com`.
 2. Setup script: cole o conteúdo de [`preparar_nuvem.sh`](preparar_nuvem.sh) (instala o Blender como módulo
-   Python e o Godot 4.7.2 com exportação para Windows, Linux e Web).
+   Python e o Godot 4.8 com exportação para Windows, Linux e Web).
 
 O jeito de trabalhar (branches, PRs, testes) está no [CLAUDE.md](CLAUDE.md).
 

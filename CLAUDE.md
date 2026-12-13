@@ -1,6 +1,6 @@
 # Pampa Days — contexto para o Claude
 
-Jogo de fazenda aconchegante em 3D com tema gaúcho, em Godot 4.7. Daniel Ozório (GitHub `danieelozorio`) é o diretor do projeto.
+Jogo de fazenda aconchegante em 3D com tema gaúcho, em Godot 4.8 (o mesmo do site em `.github/workflows/site.yml`; não abra em outra versão). Daniel Ozório (GitHub `danieelozorio`) é o diretor do projeto.
 Tudo em português: código (nomes de variáveis e funções), comentários, LEIAME, mensagens de commit.
 
 ## Como trabalhamos (duas pessoas ao mesmo tempo)
@@ -31,8 +31,8 @@ O ambiente instala tudo com `preparar_nuvem.sh` (veja o README). Se faltar algo,
   (teste_salvar, teste_bichos, teste_limpeza, teste_obras, teste_estacoes, teste_movimento).
 - Exportar: `godot --headless --path projeto --export-release "Windows" ../build/windows/PampaDays.exe`
   (presets Web, Windows e Linux em `projeto/export_presets.cfg`). `build/` fica fora do git.
-- Abrir o projeto no Godot 4.7.2 reescreve alguns `.glb.import` (tira uma opção nova); não commite isso
-  sem querer: `git checkout -- projeto/assets` se só isso mudou.
+- Se o Godot mudar `.import` ou cenas sem você ter mexido nelas, desfaça antes de commitar
+  (`git checkout -- <arquivo>`): costuma ser só o editor regravando.
 - Blender: `import bpy` funciona direto no Python (bpy 5.3.1). Scripts em `blender/scripts/`,
   uso `python3 <script>.py -- <pasta_saida>`; detalhes em `blender/LEIAME.md`.
 - Modelos brutos do Tripo (100+ MB) não estão no repositório; peça o arquivo quando um script precisar dele.

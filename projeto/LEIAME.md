@@ -1,4 +1,4 @@
-# Pampa Days (Godot 4.7)
+# Pampa Days (Godot 4.8)
 
 Projeto Godot do Pampa Days, migrado do protótipo em three.js.
 Renderizador: Compatibility (roda no navegador e no editor web).
