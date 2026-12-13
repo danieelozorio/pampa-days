@@ -27,12 +27,12 @@ const SALAS := {
 		"nome": "Casa", "w": 7.0, "d": 5.0, "porta": [3.0, 4.0], "origem": Vector2(150.0, 20.0),
 		"fora": Vector2(26.5, 11.2), "obra": "",
 		"solido": [[0.0, 0.0, 1.35, 2.4], [0.2, 2.4, 1.3, 3.0], [2.25, 0.0, 3.55, 0.55],
-			[5.3, 0.0, 7.0, 1.0], [6.2, 1.0, 7.0, 1.6], [3.9, 2.35, 5.3, 3.25],
-			[3.35, 2.6, 3.75, 3.0], [5.45, 2.6, 5.85, 3.0]],
+			[5.3, 0.0, 7.0, 1.0], [6.2, 1.0, 7.0, 1.6], [4.05, 2.45, 5.75, 3.35],
+			[4.2, 1.85, 4.65, 2.4], [5.9, 2.65, 6.35, 3.15], [6.3, 4.1, 6.95, 4.95], [1.75, 3.95, 2.3, 4.5]],
 		"coisas": [
 			["Cama do Juca", 0.8, 1.3, 1.0, "A cama de quando o Juca era guri. A mãe guardou o cobertor xadrez do avô.", "Dormir e salvar o dia"],
 			["Fogão a lenha", 6.0, 0.6, 1.1, "O fogão a lenha da família, sempre com a chaleira em cima para o chimarrão.", "Esquentar a água do mate"],
-			["Mesa", 4.6, 2.8, 1.0, "A mesa de pinho do pai. A cuia e a térmica ficam sempre ali.", "Tomar um chimarrão"],
+			["Mesa", 4.9, 2.9, 1.1, "A mesa de pinho do pai. A cuia e a térmica ficam sempre ali.", "Tomar um chimarrão"],
 			["Porta", 3.5, 4.8, 0.8, "A porta que dá para o pátio.", "Sair"],
 		],
 		"descricao": "A sala da casinha: a cama do Juca, o fogão a lenha e a mesa do chimarrão.",
@@ -67,7 +67,7 @@ const SALAS := {
 	"celeiro": {
 		"nome": "Celeiro", "w": 9.0, "d": 6.5, "porta": [3.9, 5.1], "origem": Vector2(240.0, 20.0),
 		"fora": Vector2(39.0, 9.9), "obra": "celeiro", "cercado": "mangueira", "bichos": [0.7, 2.6, 6.4, 5.4], "zoom": 1.5,
-		"solido": [[0.3, 1.6, 6.7, 2.1], [6.9, 0.0, 9.0, 2.7], [7.9, 4.9, 8.8, 5.9], [0.0, 0.0, 0.4, 1.6]],
+		"solido": [[0.3, 1.6, 6.7, 2.1], [6.9, 0.0, 9.0, 2.7], [7.9, 4.9, 8.8, 5.9], [0.0, 0.0, 0.4, 1.6], [0.2, 4.95, 1.1, 5.6]],
 		"coisas": [
 			["Cocho", 3.5, 2.0, 1.0, "O cocho comprido das vacas e das ovelhas. Cada bicho come 1 porção de trato por dia.", "Pôr trato (F)"],
 			["Fardos de feno", 7.9, 1.4, 1.3, "Feno do verão passado, empilhado até o teto.", "O feno do inverno"],
@@ -80,7 +80,7 @@ const SALAS := {
 	"estabulo": {
 		"nome": "Estábulo", "w": 6.0, "d": 4.5, "porta": [3.4, 4.4], "origem": Vector2(270.0, 20.0),
 		"fora": Vector2(48.5, 8.8), "obra": "estabulo", "cavalo": true, "bichos": [0.9, 0.9, 2.4, 1.9],
-		"solido": [[0.0, 2.65, 2.6, 2.85], [2.6, 0.0, 2.8, 2.85], [4.5, 0.2, 5.9, 1.2], [4.6, 3.0, 5.9, 3.9]],
+		"solido": [[0.0, 2.65, 2.6, 2.85], [2.6, 0.0, 2.8, 2.85], [4.5, 0.2, 5.9, 1.2], [4.6, 3.0, 5.9, 3.9], [3.45, 0.0, 4.4, 0.6]],
 		"coisas": [
 			["Baia", 1.3, 1.4, 1.4, "A baia do cavalo, com cama de palha e o bebedouro.", "O cavalo dorme aqui"],
 			["Arreio do pai", 5.2, 0.7, 1.1, "O arreio do pai, ainda pendurado no cavalete: sela, pelego e as rédeas de couro trançado.", "Lembrança do pai"],
@@ -393,6 +393,48 @@ func _luz(pai: Node3D, pos: Vector3, cor: String, alcance: float, dia: float, no
 	pai.add_child(l)
 	_luzes.append({"l": l, "dia": dia, "noite": noite})
 
+## Móveis do Kenney Furniture Kit (CC0, assets/modelos/moveis): centrados em (x, z) no chão
+## (ou na altura y), girados em graus e na escala dada. As cores do kit (madeira laranja)
+## são trocadas pelas da casa.
+const MOVEIS := "res://assets/modelos/moveis/%s.glb"
+const CORES_KENNEY := {"wood": "#b08352", "woodDark": "#6b4a2e", "carpet": "#a8392f", "carpetDarker": "#7a2a22"}
+var _mats_kenney := {}
+func _movel(pai: Node3D, nome: String, x: float, z: float, giro: float, escala: Vector3, y := 0.0) -> Node3D:
+	var cena: Node3D = (load(MOVEIS % nome) as PackedScene).instantiate()
+	var ab := AABB()
+	var primeiro := true
+	for mi in cena.find_children("*", "MeshInstance3D", true, false):
+		var m := mi as MeshInstance3D
+		var a: AABB = _transf_ate(m, cena) * m.get_aabb()
+		ab = a if primeiro else ab.merge(a)
+		primeiro = false
+		for i in m.mesh.get_surface_count():
+			var mat := m.mesh.surface_get_material(i)
+			if mat != null and CORES_KENNEY.has(mat.resource_name):
+				if not _mats_kenney.has(mat.resource_name):
+					var nm := (mat as StandardMaterial3D).duplicate() as StandardMaterial3D
+					nm.albedo_color = Color(CORES_KENNEY[mat.resource_name])
+					nm.roughness = .85
+					_mats_kenney[mat.resource_name] = nm
+				m.set_surface_override_material(i, _mats_kenney[mat.resource_name])
+	var no := Node3D.new()
+	no.name = nome
+	no.position = Vector3(x, y, z)
+	no.rotation.y = deg_to_rad(giro)
+	no.scale = escala
+	cena.position = -Vector3(ab.position.x + ab.size.x / 2, ab.position.y, ab.position.z + ab.size.z / 2)
+	no.add_child(cena)
+	pai.add_child(no)
+	return no
+
+func _transf_ate(n: Node3D, raiz: Node3D) -> Transform3D:
+	var t := Transform3D.IDENTITY
+	var a: Node = n
+	while a != raiz and a is Node3D:
+		t = (a as Node3D).transform * t
+		a = a.get_parent()
+	return t
+
 ## Paredes em corte: fundo e lados inteiros, frente baixinha com o vão da porta.
 func _paredes(s: Node3D, w: float, d: float, porta: Array, cor: String, rodape: String) -> void:
 	var h := 2.6
@@ -452,13 +494,12 @@ func _montar_casa(s: Node3D) -> void:
 	# pelego no chão
 	var pelego := _cilindro(s, 2.1, 0, 1.6, .55, .04, "#f3eee2")
 	pelego.scale = Vector3(1.0, 1.0, .7)
-	# cômoda com o lampião
-	_caixa(s, 2.3, 0, .02, 3.5, .85, .52, "#7a5433")
-	for k in 3:
-		_caixa(s, 2.36, .08 + k * .26, .52, 3.44, .3 + k * .26, .55, "#8d6340")
-	_cilindro(s, 2.9, .85, .3, .09, .06, "#3b3b3b")
-	_cilindro(s, 2.9, .91, .3, .07, .2, "#ffcf6b", .05)
-	_luz(s, Vector3(2.9, 1.3, .55), "#ffcf7a", 6.5, 1.0, 5.0)
+	# cômoda (Kenney) com o rádio e o lampião
+	_movel(s, "sideTableDrawers", 2.9, .3, 180.0, Vector3(2.25, 2.2, 1.3))
+	_movel(s, "radio", 3.25, .3, 0.0, Vector3.ONE * 1.25, .84)
+	_cilindro(s, 2.6, .84, .3, .09, .06, "#3b3b3b")
+	_cilindro(s, 2.6, .9, .3, .07, .2, "#ffcf6b", .05)
+	_luz(s, Vector3(2.6, 1.3, .55), "#ffcf7a", 6.5, 1.0, 5.0)
 	# prateleira com potes
 	_caixa(s, 2.2, 1.55, .0, 3.6, 1.6, .28, "#6b4a2e")
 	for k in 4:
@@ -476,21 +517,25 @@ func _montar_casa(s: Node3D) -> void:
 		var tora := _cilindro(s, 6.6, 0, 1.12 + (k % 3) * .16, .07, .55, "#7a5433")
 		tora.rotation.z = PI / 2
 		tora.position.y = .08 + floorf(k / 3.0) * .14
-	# mesa de pinho, dois banquinhos, cuia e térmica
-	_caixa(s, 3.95, .7, 2.4, 5.25, .76, 3.2, "#b08352")
-	for p in [[4.05, 2.5], [5.15, 2.5], [4.05, 3.1], [5.15, 3.1]]:
-		_caixa(s, p[0] - .04, 0, p[1] - .04, p[0] + .04, .7, p[1] + .04, "#8d6340")
-	for bx in [3.55, 5.65]:
-		_cilindro(s, bx, 0, 2.8, .2, .45, "#8d6340")
-	_cilindro(s, 4.4, .76, 2.75, .06, .1, "#6b8a3a", .075)
-	_cilindro(s, 4.4, .86, 2.75, .008, .08, "#c9c9c9")
-	_cilindro(s, 4.7, .76, 2.8, .07, .3, "#c23b2e")
+	# mesa com toalha, duas cadeiras e o tapete (Kenney); cuia e térmica em cima
+	_movel(s, "rugRectangle", 4.95, 2.85, 0.0, Vector3(1.5, 1.0, 1.6))
+	_movel(s, "tableCloth", 4.9, 2.9, 0.0, Vector3(2.0, 2.25, 2.0))
+	_movel(s, "chair", 4.42, 2.12, 0.0, Vector3.ONE * 2.25)
+	_movel(s, "chair", 6.12, 2.9, -90.0, Vector3.ONE * 2.25)
+	_cilindro(s, 4.7, .745, 2.85, .06, .1, "#6b8a3a", .075)
+	_cilindro(s, 4.7, .845, 2.85, .008, .08, "#c9c9c9")
+	_cilindro(s, 5.0, .745, 2.9, .07, .3, "#c23b2e")
 	# pala pendurada na parede da esquerda
 	_caixa(s, .0, .9, 3.4, .05, 1.8, 4.1, "#6b3a2a")
 	for k in 3:
 		_caixa(s, .051, .95 + k * .3, 3.4, .06, 1.05 + k * .3, 4.1, "#e0b84a")
-	# capacho na porta
-	_caixa(s, 3.05, 0, 4.4, 3.95, .02, 4.95, "#8a6a3c")
+	# capacho, cabide com o chapéu, vaso de planta e um vasinho na janela (Kenney)
+	_movel(s, "rugDoormat", 3.5, 4.65, 0.0, Vector3.ONE * 2.1)
+	_movel(s, "coatRackStanding", 2.02, 4.22, 0.0, Vector3.ONE * 2.1)
+	_cilindro(s, 2.02, 1.62, 4.22, .2, .03, "#5a3a22")
+	_cilindro(s, 2.02, 1.65, 4.22, .11, .12, "#5a3a22", .1)
+	_movel(s, "pottedPlant", 6.62, 4.52, 0.0, Vector3.ONE * 2.25)
+	_movel(s, "plantSmall2", 4.25, .14, 0.0, Vector3.ONE * 1.0, 1.0)
 
 ## Chão de tábuas (tons alternados) ou de terra batida com palha espalhada.
 func _assoalho(s: Node3D, w: float, d: float, tons: Array) -> void:
@@ -583,6 +628,7 @@ func _montar_celeiro(s: Node3D) -> void:
 	for k in 3:
 		_fardo(s, 7.1, .42, .3 + k * .7, 8.8, .85 + k * .7)
 	_fardo(s, 7.3, .84, .6, 8.6, 1.4)
+	_movel(s, "cardboardBoxOpen", .65, 5.28, 0.0, Vector3.ONE * 2.25)
 	# forcado encostado e latões de leite
 	var garfo := _caixa(s, .1, 0, .6, .15, 1.6, .65, "#8d6340")
 	garfo.rotation.x = .15
@@ -617,4 +663,5 @@ func _montar_estabulo(s: Node3D) -> void:
 	# fardo de feno e balde
 	_fardo(s, 4.7, 0, 3.05, 5.8, 3.85)
 	_cilindro(s, 3.1, 0, .4, .18, .3, "#8a8f96", .21)
+	_movel(s, "bench", 3.92, .3, 0.0, Vector3.ONE * 2.25)
 	_luz(s, Vector3(3.0, 1.9, 1.8), "#ffd9a0", 6.0, .7, 5.0)
