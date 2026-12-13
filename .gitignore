@@ -3,6 +3,7 @@
 *.translation
 export/
 /web/
+/build/
 
 # Exportação web e pacotes (gerados de novo a partir do projeto)
 *.zip
