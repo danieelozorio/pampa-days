@@ -17,6 +17,9 @@ Renderizador: Compatibility (roda no navegador e no editor web).
   Peças repetidas (grama, cercas, tábuas) usam o nó InstanciasFixas (scripts/instancias.gd).
 - cenas/personagens/: jogador, NPCs (SeuBento, DonaCida, Tonho, SeuLauro) e animais.
 - scripts/main.gd: movimento, colisão, câmera, relógio, dia e noite, NPCs e animais.
+  Colisão: grade de 0,5 m do mapa.json (prédios, cercas, árvores, moitas, pedras e tocos de enfeite, água) e, para o que anda,
+  cápsulas (main.CORPO): o Juca esbarra em bichos, cães e pessoas e eles param antes de entrar nele; quem já está encostado
+  sempre consegue sair. Teste: ferramentas/teste_colisao.gd.
 - scripts/hud.gd: placas do HUD, barra de itens (ícones renderizados na hora), avisos, painéis (dormir, caixa de remessa, resumo da manhã), ficha da área e mapa (tecla M).
 - scripts/roca.gd: a roça. Quadrados de 1 m afofados e molhados, pés plantados e o crescimento a cada noite.
 - scripts/itens.gd: catálogo de itens e culturas (preços em pilas, dias para colher, tamanho do balde), tocos e pedras (OBSTACULOS), melhoria das ferramentas (MELHORIA) e consertos (CONSERTOS, com o custo de cada um).

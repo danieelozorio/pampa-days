@@ -110,7 +110,7 @@ func _andar(c: Dictionary, dt: float) -> void:
 			var s := minf(d, vel * dt)
 			var nx: float = c.x + dx / d * s
 			var nz: float = c.z + dz / d * s
-			if not jogo.hit(nx, nz):
+			if not jogo.hit(nx, nz) and not jogo.esbarra_no_juca("cao", c.o.scale.x, c.o.rotation.y, c.x, c.z, nx, nz):
 				c.x = nx; c.z = nz
 			c.f = atan2(-dz, dx)
 			mv = true

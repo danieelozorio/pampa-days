@@ -5,6 +5,7 @@ Como refazer o cenário depois de mudar o layout:
 1. `python3 -I gerar.py ../projeto kit.json`: pinta assets/texturas/chao.png, grava dados/mapa.json
    (áreas, lavouras, colisão, ponte) e ferramentas/cena_sitio.json (peças que o Godot monta).
    O layout (prédios, lavouras, trilhas, cercas, porteiras) fica no começo do gerar.py.
+   Moitas, pedras e tocos de enfeite (MOITA_R) e os postes do varal entram na colisão só no fim, para não mudar o sorteio do resto.
 2. Modelos: `python ../blender/scripts/sitio.py -- <saida>` (bpy), copiar os .glb para
    projeto/assets/modelos/sitio/, `godot --headless --import`, `python3 -I config_import_sitio.py ../projeto`
    e importar de novo.
