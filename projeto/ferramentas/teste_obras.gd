@@ -41,6 +41,21 @@ func _process(_dt: float) -> bool:
 		_ok(m.obras.obra_da_zona("Casa") == "casa", "casa amplia desde o começo")
 		_ok(m.obras.bloqueio_campo() != "", "campo bloqueado sem os consertos: " + m.obras.bloqueio_campo())
 		_ok(m.celula(26.5, 48.5) == 1, "porteira sul fechada")
+		# ver os níveis (menu Jogo): só troca o modelo
+		var modelo := func(no: String) -> String:
+			return m.mundo.find_child("Construcoes", true, false).get_node(no + "/Modelo").scene_file_path
+		m.obras.mostrar_nivel(3)
+		_ok(modelo.call("Casa").ends_with("casa_n3.glb") and modelo.call("Galinheiro").ends_with("galinheiro_n2.glb"), "ver nível 3: sobrado e galinheiro ampliado")
+		m.obras.mostrar_nivel(2)
+		_ok(modelo.call("Casa").ends_with("casa_n2.glb") and modelo.call("Celeiro").ends_with("celeiro_n2.glb"), "ver nível 2")
+		m.obras.mostrar_nivel(1)
+		_ok(modelo.call("Casa").ends_with("casa.glb") and modelo.call("Estabulo").ends_with("estabulo_ok.glb"), "ver nível 1: consertado")
+		_ok(m.obras.nivel("casa") == 1 and m.obras.feitos.is_empty(), "ver os níveis não muda o jogo")
+		m.obras.mostrar_nivel(0)
+		_ok(modelo.call("Casa").ends_with("casa.glb") and modelo.call("Chiqueiro").ends_with("chiqueiro.glb"), "voltou ao que é de verdade")
+		m.hud.abrir_menu_jogo()
+		_ok(m.hud.painel_aberto, "menu Jogo abre com os botões de nível")
+		m.hud.fechar_painel()
 		m.hud.abrir_obra("casa")
 		_ok(m.hud.painel_aberto, "painel da reforma da casa abre")
 		m.hud.fechar_painel()

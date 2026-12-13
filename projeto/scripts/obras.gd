@@ -14,6 +14,7 @@ var jogo: Node
 var feitos := {}   # id do conserto -> true
 var niveis := {}   # construção -> nível depois de reformar e ampliar (1 = como era)
 var campo_sul := false   # comprou o campo do vizinho (área nova ao sul)
+var previa := 0   # 0: modelos de verdade; 1 a 3: só a aparência daquele nível (menu Jogo, não vai no save)
 
 ## O que muda no mapa em cada ampliação (metros do mundo; ver sitio/proposta_ampliacao.png).
 ## livre: células que deixam de ser sólidas (cerca ou muro velho que saiu);
@@ -103,6 +104,8 @@ func pagar(custo: Dictionary, pilas: int = 0) -> void:
 
 # ---------------------------------------------------------------- consertos
 func consertar(id: String) -> void:
+	if previa != 0:
+		mostrar_nivel(0)
 	var c: Dictionary = Itens.CONSERTOS[id]
 	feitos[id] = true
 	if id == "ponte":
@@ -141,6 +144,30 @@ func _trocar_modelo(no: String, glb: String) -> void:
 		novo.set_meta("predio", velho.get_meta("predio"))
 		jogo.registrar_predio(novo)
 
+# ---------------------------------------------------------------- ver os níveis (menu Jogo)
+## Modelo de uma construção no nível n (1 = consertada; a casa já começa inteira).
+func modelo_glb(id: String, n: int) -> String:
+	if n > 1:
+		return "res://assets/modelos/sitio/%s_n%d.glb" % [id, n]
+	return "res://assets/modelos/sitio/%s%s.glb" % [id, "" if id == "casa" else "_ok"]
+
+## Modelo que a construção tem de verdade agora (largada, consertada ou reformada).
+func modelo_real(id: String) -> String:
+	if nivel(id) > 1 or id == "casa" or feitos.has(id):
+		return modelo_glb(id, nivel(id))
+	return "res://assets/modelos/sitio/%s.glb" % id
+
+## Mostra todas as construções no nível p (o maior que cada uma tem, se for menos), só a aparência:
+## colisão, bichos e o jogo salvo ficam como estão. p = 0 volta aos modelos de verdade.
+func mostrar_nivel(p: int) -> String:
+	previa = p
+	for id in NOS:
+		var maximo: int = 1 + (Itens.AMPLIACOES.get(id, []) as Array).size()
+		_trocar_modelo(NOS[id], modelo_real(id) if p == 0 else modelo_glb(id, mini(p, maximo)))
+	if p == 0:
+		return "As construções voltaram a ser como estão no seu jogo."
+	return "Vendo as construções no nível %d (a casa vai até o 3, as outras até o 2). É só a aparência: nada muda no jogo salvo." % p
+
 # ---------------------------------------------------------------- reformar e ampliar
 func nivel(id: String) -> int:
 	return int(niveis.get(id, 1))
@@ -168,6 +195,8 @@ func obra_da_zona(nome_zona: String) -> String:
 
 ## Aplica o nível novo: troca o modelo, a colisão, as zonas e o espaço dos bichos.
 func ampliar(id: String) -> void:
+	if previa != 0:
+		mostrar_nivel(0)
 	var n := nivel(id) + 1
 	niveis[id] = n
 	_trocar_modelo(NOS[id], "res://assets/modelos/sitio/%s_n%d.glb" % [id, n])
