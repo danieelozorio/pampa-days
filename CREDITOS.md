@@ -10,6 +10,11 @@ Pelos termos do Tripo, modelos feitos no plano gratuito são públicos e licenci
 (exigem crédito: "Modelo gerado com Tripo AI"); nos planos pagos o uso comercial é privado e não exige crédito.
 Confira o plano usado antes de publicar o jogo.
 
+## Modelos gerados no Hunyuan3D-2 (Tencent)
+A casa principal (nível 1) foi gerada pelo Daniel com o Hunyuan3D-2 rodando na máquina dele e preparada no Blender.
+A licença do modelo (Tencent Hunyuan 3D 2.0 Community License) não vale na União Europeia, no Reino Unido e na Coreia do Sul
+e pede licença da Tencent acima de 1 milhão de usuários por mês. Confira os termos antes de publicar o jogo.
+
 ## Kits CC0 (domínio público, crédito opcional)
 - KayKit Character Animations, RPG Tools Bits e Resource Bits — Kay Lousberg (kaylousberg.com)
 - Kenney Building Kit, Nature Kit e Food Kit — Kenney (kenney.nl)

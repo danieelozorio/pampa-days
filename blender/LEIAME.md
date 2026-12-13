@@ -118,3 +118,14 @@ Scripts em `scripts/casas_tripo/` (rodam com o bpy do venv, caminhos em /tmp/cas
 No Godot os três .glb usam o material do próprio arquivo (`_subresources={}`), sem relevo.
 Alturas: 4,8 / 5,0 / 5,2 m (fileira de trás, pode passar de 1,5 m).
 O `casa_kit` do sitio.py ficou como `casa_kit*.glb`, fora do jogo.
+
+## Casa principal do Hunyuan3D (2026-12-13)
+- O Daniel gerou a casa nova na própria máquina com o Hunyuan3D-2 (pasta dele
+  `casa_nivel_1/Automatico/20261213_173535_726763`, arquivo `Fontes/casa_nivel_1.glb`, 120 mil triângulos, textura 2048).
+- `scripts/casas_tripo/casa_hunyuan.py -- casa_nivel_1.glb <saida.glb> [--previa <pasta>]`: tira a base de grama e os tufos
+  soltos (ficam o banco e a roda da frente), põe no verso duas janelas com venezianas e a porta dos fundos verde com degrau,
+  reduz para 40 mil triângulos (com 12 ou 24 mil o telhado abre frestas), escala 4,2 (porta de 1,8 m) e posiciona no nó
+  Construcoes/Casa: porta no x 26,5 do mundo, parede da frente no z 9,0, paredes de x 23,3 a 29,7 e fundos no z 6,0.
+- Sai em `projeto/assets/modelos/sitio/casa.glb` (nível 1). Os níveis 2 e 3 (`casa_n2/n3.glb`) continuam as casas do Tripo.
+- A casa nova é mais rasa que a antiga: `obras.gd` libera a faixa de trás (z 4,0 a 5,5) no nível 1 e devolve a colisão
+  antiga (`CASA_ANTIGA`) na reforma.

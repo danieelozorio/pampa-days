@@ -20,10 +20,16 @@ var campo_sul := false   # comprou o campo do vizinho (área nova ao sul)
 ## solido: retângulos [x0, z0, x1, z1]; linhas: cercas/muros novos [x1, z1, x2, z2];
 ## esconder: retângulos onde somem capim, flores e cercas velhas (InstanciasFixas);
 ## zonas: nova área [x, z, w, d] das zonas; cercados: nova área dos bichos.
+## A casa do nível 1 (Hunyuan3D, blender/scripts/casas_tripo/casa_hunyuan.py) é mais rasa que a antiga:
+## a parede de trás fica no z 6,0. A faixa de trás fica livre no nível 1 e volta a ser sólida
+## nos níveis 2 e 3, que ainda usam as casas antigas (até o z 4,0).
+const CASA_FUNDOS_LIVRE := [23.2, 4.0, 29.8, 5.5]
+const CASA_ANTIGA := [23.2, 4.0, 29.8, 9.7]
+
 const GEOMETRIA := {
-	"casa_2": {"solido": [[22.5, 4.0, 23.6, 7.8]], "esconder": [[22.2, 3.8, 23.6, 8.0]],
+	"casa_2": {"solido": [[22.5, 4.0, 23.6, 7.8], CASA_ANTIGA], "esconder": [[22.2, 3.8, 23.6, 8.0]],
 		"zonas": {"Casa": [22.2, 4, 7.8, 6.2]}},
-	"casa_3": {"solido": [[22.0, 3.9, 23.6, 8.3], [24.0, 9.0, 29.8, 9.8]], "esconder": [[21.8, 3.7, 23.6, 8.5], [23.9, 9.0, 29.9, 9.9]],
+	"casa_3": {"solido": [[22.0, 3.9, 23.6, 8.3], [24.0, 9.0, 29.8, 9.8], CASA_ANTIGA], "esconder": [[21.8, 3.7, 23.6, 8.5], [23.9, 9.0, 29.9, 9.9]],
 		"zonas": {"Casa": [21.8, 3.8, 8.2, 6.4]}},
 	"galinheiro_2": {"livre": [[13.5, 9.0, 18.0, 9.5]], "solido": [[13.75, 3.8, 17.75, 6.8]],
 		"linhas": [[13.65, 6.8, 13.65, 10.85], [17.85, 6.8, 17.85, 10.85], [13.65, 10.85, 15.05, 10.85], [16.45, 10.85, 17.85, 10.85]],
@@ -50,6 +56,7 @@ const ZONAS_OBRA := {"Casa": "casa", "Galinheiro": "galinheiro", "Chiqueiro": "c
 func iniciar(j: Node) -> void:
 	jogo = j
 	_montar_bancada()
+	jogo.marcar_livre(CASA_FUNDOS_LIVRE[0], CASA_FUNDOS_LIVRE[1], CASA_FUNDOS_LIVRE[2], CASA_FUNDOS_LIVRE[3])
 	# o "no jogo" das áreas passa a mostrar o custo de verdade
 	for id in Itens.CONSERTOS:
 		var c: Dictionary = Itens.CONSERTOS[id]
