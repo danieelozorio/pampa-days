@@ -1243,6 +1243,13 @@ const CUIA_GLB := "res://assets/modelos/ferramentas/cuia.glb"
 ## Tesoura de tosquia (blender/scripts/tesoura/tesoura.py): no punho como as outras ferramentas.
 const TESOURA_GLB := "res://assets/modelos/ferramentas/tesoura.glb"
 var mao_ferr := {}
+## O osso handslot.r fica no punho, na beira da mão; o meio da palma do Juca (medido na malha,
+## nos eixos do osso: X para os dedos, Y para a frente, Z para cima) fica a este tanto dele.
+const ENCAIXE := Vector3(0.021, -0.024, 0.006)
+## Ajuste de cada item em cima do ENCAIXE (mesmos eixos), conferido com ferramentas/captura_ferramentas.gd.
+## Z é o eixo do cabo: + desce a mão para longe da cabeça da ferramenta. A cuia fica de pé no Y (palma).
+const AJUSTE_MAO := {"Martelo": Vector3(0, 0, .08), "Machado": Vector3(0, 0, .06), "Picareta": Vector3(0, 0, .04),
+	"Tesoura": Vector3(0, 0, .06), "Cuia": Vector3(0, .07, 0)}
 var acao_t := 0.0
 var acao_meio := -1.0
 var acao_efeito := Callable()
@@ -1265,7 +1272,8 @@ func _preparar_ferramentas() -> void:
 			# O Godot mantém os eixos locais do osso como no Blender, mas a malha vem
 			# convertida para Y para cima: o cabo (Y do glTF) tem que ir no Z do osso.
 			# A cuia não: fica de pé no Y do osso, que aponta para cima no gesto usar_item.
-			(mi as Node3D).transform = t if glb == CUIA_GLB else Transform3D(Basis(Vector3.RIGHT, PI / 2), Vector3.ZERO) * t
+			var base: Transform3D = t if glb == CUIA_GLB else Transform3D(Basis(Vector3.RIGHT, PI / 2), Vector3.ZERO) * t
+			(mi as Node3D).transform = Transform3D(Basis(), ENCAIXE + AJUSTE_MAO.get(String(mi.name), Vector3.ZERO)) * base
 			mi.visible = false
 			mao_ferr[String(mi.name)] = mi
 		kit.free()
