@@ -56,6 +56,13 @@ func _process(_dt: float) -> bool:
 		ok(f.nome == "" and m.caes.ficha(f)[2] == "Dar um nome (F)", "filhote chega sem nome")
 		m.caes.carinho(f)
 		ok(m.hud.painel_aberto and int(f.amizade) == 0, "F no filhote sem nome abre a caixa do nome")
+		m.hud.fechar_painel()   # "Depois": não dá nome agora
+		m.caes.carinho(f); _fim_acao()
+		ok(not m.hud.painel_aberto and f.carinho, "depois de \"Depois\", F no filhote sem nome faz carinho (não pede o nome de novo)")
+		m.caes.carinho(f); _fim_acao()
+		ok(f.fica, "e o F seguinte manda o filhote sem nome ficar")
+		f.fica = false; f.carinho = false; f.amizade = 0; f.pediu_nome = false
+		m.caes.carinho(f)
 		var campo: LineEdit = m.hud.p_corpo.find_children("*", "LineEdit", true, false)[0]
 		campo.text = "Bidu"
 		campo.text_submitted.emit("Bidu")

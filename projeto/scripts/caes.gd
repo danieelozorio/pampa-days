@@ -60,7 +60,7 @@ func _criar(id: String, nome: String, cena: String, d: Dictionary) -> Dictionary
 		"x": float(d.get("x", casa.x + 1)), "z": float(d.get("z", casa.y + .6)), "f": float(d.get("f", 0.0)),
 		"amizade": int(d.get("amizade", 0)), "carinho": bool(d.get("carinho", false)),
 		"casa": casa, "ph": randf() * 6, "w": 0.0, "tx": casa.x, "tz": casa.y, "ot": 0.0, "preso": 0.0, "janela": 0.0, "marco": Vector2.ZERO,
-		"fica": bool(d.get("fica", false))}
+		"fica": bool(d.get("fica", false)), "pediu_nome": bool(d.get("pediu_nome", false))}
 	caes.append(c)
 	_vestir(c)
 	return c
@@ -197,7 +197,9 @@ func nome_de(c: Dictionary) -> String:
 	return SEM_NOME if str(c.nome) == "" else str(c.nome)
 
 func carinho(c: Dictionary) -> void:
-	if str(c.nome) == "":
+	# o nome é pedido uma vez só: com "Depois", o F volta a ser carinho e fica/vem
+	if str(c.nome) == "" and not c.pediu_nome:
+		c.pediu_nome = true
 		jogo.hud.pedir_nome("Nome do filhote", "O filhote de pastor alemão ficou no sítio. Como ele vai se chamar?", func(n: String):
 			c.nome = n
 			jogo.hud.aviso("Agora ele se chama %s." % n)
@@ -212,7 +214,7 @@ func carinho(c: Dictionary) -> void:
 		c.amizade = mini(CRESCE, int(c.amizade) + CARINHO)
 		_tamanho(c)
 		jogo.bichos._soltar_coracao(c.o.position)
-		jogo.hud.aviso("%s abanou o rabo." % c.nome))
+		jogo.hud.aviso("%s abanou o rabo." % nome_de(c)))
 
 func ficha(c: Dictionary) -> Array:
 	var txt := ""
@@ -220,9 +222,9 @@ func ficha(c: Dictionary) -> Array:
 		"Pingo":
 			txt = "O Pingo, cachorro da família, já velhinho. Vai atrás do Juca por perto da casa."
 		"PastorFilhote":
-			if str(c.nome) == "":
+			if str(c.nome) == "" and not c.pediu_nome:
 				return [SEM_NOME, "Filhote de pastor alemão, ainda sem nome. Cresce com carinho: vira adulto com 5 corações.", "Dar um nome (F)"]
-			txt = "%s, filhote de pastor alemão. Cresce com carinho: vira adulto com 5 corações." % c.nome
+			txt = "%s, filhote de pastor alemão. Cresce com carinho: vira adulto com 5 corações." % nome_de(c)
 		_:
 			txt = "%s, pastor alemão adulto. Cuida do sítio e vai atrás do Juca." % nome_de(c)
 	txt += " Amizade: %d de 5 corações. %s" % [coracoes(c), "Já ganhou carinho hoje." if c.carinho else "Ainda não ganhou carinho hoje."]
@@ -274,7 +276,7 @@ func coletar() -> Array:
 	var r: Array = []
 	for c in caes:
 		r.append({"id": c.id, "nome": c.nome, "cena": c.cena, "x": c.x, "z": c.z, "f": c.f,
-			"amizade": c.amizade, "carinho": c.carinho, "fica": c.fica})
+			"amizade": c.amizade, "carinho": c.carinho, "fica": c.fica, "pediu_nome": c.pediu_nome})
 	return r
 
 func restaurar(lista: Array) -> void:
