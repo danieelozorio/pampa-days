@@ -55,6 +55,7 @@ var ceu: ProceduralSkyMaterial
 var env: Environment
 var preench: OmniLight3D
 var k_luz := 1.0
+var abafado := false   # Juca dentro de uma sala (interiores.gd): o sol não faz sombra
 var k_amb := 1.0
 ## Nascer e pôr do sol de hoje (Calendario.nascer_por). A tabela CORES é escrita para
 ## um dia "padrão" de 6h às 19h; a hora de verdade é esticada ou encolhida para ela.
@@ -169,6 +170,7 @@ func atualizar(hora: float, alvo: Vector3, chuva: bool) -> void:
 	luz.light_energy = energia * k_luz * ganho_sol
 	luz.shadow_opacity = k[7]
 	luz.visible = energia > 0.01
+	luz.shadow_enabled = not abafado
 	luz.look_at_from_position(alvo + direcao * 40.0, alvo, Vector3.UP if absf(direcao.y) < .99 else Vector3.FORWARD)
 	ceu.sky_top_color = k[3]
 	ceu.sky_horizon_color = k[4]

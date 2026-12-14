@@ -256,7 +256,7 @@ func _parar_juca() -> void:
 	jogo.alvo = Vector3(jogo.pl.x, 0, jogo.pl.z)
 	if dentro != "":
 		jogo.alvo = alvo_camera(jogo.alvo)
-	jogo.sol_luz.visible = dentro == ""   # com teto: o sol de fora não entra na sala
+	jogo.sol.abafado = dentro != ""   # com teto: o sol clareia a sala mas não faz sombra
 	jogo.chuva_fx.visible = dentro == ""
 	jogo.borboletas.visible = dentro == ""
 	jogo.hud.fechar_ficha()
@@ -531,7 +531,7 @@ const COR_MADEIRA := ["#6b4a2e", "#7a5433", "#5e3d24", "#a07450", "#8f6e4c", "#8
 	"#5a3a22", "#5a3218", "#8a6040", "#8a6a3c", "#6e5036", "#836242", "#8b2e24", "#b08d5c", "#a87a4c", "#a8392f", "#7a5433"]
 const TEXTURAS := {
 	"madeira": ["res://assets/texturas/interior/madeira.png", "res://assets/texturas/interior/madeira_n.png", 1.0],
-	"palha": ["res://assets/texturas/interior/palha.png", "res://assets/texturas/interior/palha_n.png", .6],
+	"palha": ["res://assets/texturas/interior/palha.png", "res://assets/texturas/interior/palha_n.png", 1.2],
 }
 
 func _mat(cor: String, rug := .9) -> StandardMaterial3D:
@@ -544,7 +544,7 @@ func _mat(cor: String, rug := .9) -> StandardMaterial3D:
 		m.albedo_texture = load(d[0])
 		m.normal_enabled = true
 		m.normal_texture = load(d[1])
-		m.normal_scale = 1.3
+		m.normal_scale = .8
 		m.uv1_triplanar = true
 		m.uv1_scale = Vector3.ONE / float(d[2])
 		m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
@@ -732,10 +732,8 @@ func _montar_casa(s: Node3D) -> void:
 
 ## Chão de tábuas (tons alternados) ou de terra batida com palha espalhada.
 func _assoalho(s: Node3D, w: float, d: float, tons: Array) -> void:
-	var n := int(w / .35) + 1
-	for i in n:
-		var x0 := i * .35
-		_caixa(s, x0, -.05, 0, minf(x0 + .34, w), 0.0, d, tons[i % tons.size()])
+	# as tábuas vêm da textura de madeira (interiores._mat)
+	_caixa(s, 0, -.05, 0, w, 0.0, d, tons[0])
 
 func _terra(s: Node3D, w: float, d: float, cor: String, palha: String, quantas: int) -> void:
 	_caixa(s, 0, -.05, 0, w, 0.0, d, cor)
