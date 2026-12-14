@@ -332,7 +332,10 @@ func _soltar() -> void:
 		a.pasto = pasta
 		var r: Array = jogo.mapa.sul.potreiro if pasta else ret_de(Itens.BICHOS[b.tipo].cercado)
 		a.b = [r[0] - .4, r[1] - .4, r[2] + .4, r[3] + .4]
-		a.x = rng.randf_range(r[0], r[2]); a.z = rng.randf_range(r[1], r[3])
+		for t in 30:   # no pasto, um lugar livre (fora do açude e da lavoura)
+			a.x = rng.randf_range(r[0], r[2]); a.z = rng.randf_range(r[1], r[3])
+			if not pasta or jogo.chao_de_bicho(a.x, a.z):
+				break
 		a.tx = a.x; a.tz = a.z
 		a.o.position = Vector3(a.x, 0, a.z)
 
