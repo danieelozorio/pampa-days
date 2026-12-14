@@ -83,6 +83,8 @@ var obras: Node3D     # bancada do pai, ponte e consertos (obras.gd)
 var graficos: Node    # qualidade dos gráficos: alto ou leve (graficos.gd)
 var bichos: Node3D    # galinhas, porcos, vacas e ovelhas (bichos.gd)
 var interiores: Node3D   # dentro da casa e das construções (interiores.gd)
+var clique: Node      # andar clicando com o mouse, opção do menu Jogo (clique_mov.gd)
+const CLIQUE := preload("res://scripts/clique_mov.gd")
 var niveis := {"machado": 1, "picareta": 1}
 ## Lenha, pedra, tábua, prego e corda não ocupam a barra: ficam no "paiol"
 ## (placa embaixo das pilas).
@@ -176,6 +178,10 @@ func _ready() -> void:
 	graficos.name = "Graficos"
 	add_child(graficos)
 	graficos.iniciar(self)
+	clique = CLIQUE.new()
+	clique.name = "CliqueMov"
+	add_child(clique)
+	clique.iniciar(self)
 	sorteio.randomize()
 	mochila.resize(VAGAS)
 	var salvo := Salvar.ler()
@@ -327,6 +333,8 @@ func _unhandled_input(ev: InputEvent) -> void:
 		if ev.is_action_pressed("vaga%d" % i):
 			escolher(i)
 			return
+	if clique.entrada(ev):
+		return
 	if ev.is_action_pressed("proximo"):
 		escolher((sel + 1) % VAGAS)
 	elif ev.is_action_pressed("ver_area"):
@@ -822,6 +830,11 @@ func _mover(dt: float) -> void:
 	if joy.on and jl > 10:
 		var t := Vector2(joy.dx, joy.dy) / jl
 		dir = JucaMov.imantar(Vector2(t.x * CY + t.y * SY, -t.x * SY + t.y * CY))
+	if dir != Vector2.ZERO:
+		if clique.ativo:
+			clique.cancelar()   # o teclado (ou o joystick) manda mais que o clique
+	else:
+		dir = clique.direcao(dt)
 	var L := dir.length()
 	if L > 0:
 		if hud.ficha_aberta:
