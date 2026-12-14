@@ -35,3 +35,4 @@ patch_main.py foi a troca feita uma vez no main.gd e no hud.gd (já aplicada).
 - O que cada ampliação muda no mapa (colisão, cercas que somem, zonas, cercados) fica em obras.gd GEOMETRIA; custos e ganhos em itens.gd AMPLIACOES.
 - Açude: malha em elipse montada pelo construir_sitio.gd com assets/materiais/mat_agua_acude.tres (feito à mão; copiar o material pelo código grava os uniforms vazios). Congela junto com o arroio.
 - Teste: ferramentas/teste_obras.gd; capturas: ferramentas/captura_ampliacao.gd (em capturas/ampliacao/).
+- Cerca do potreiro tirada (2026-12-14): gerar.py ainda sorteia as peças e marca a colisão dela durante o sorteio (SEM_CERCA), para os tocos e pedras do sul não mudarem, e só solta essas células antes de gravar.
