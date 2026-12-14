@@ -126,7 +126,7 @@ func _process(dt: float) -> bool:
 				vistos[chave] = true
 			_ok(lugares_ok, "cada galinha dorme no seu lugar, na frente do seu espaço no cocho")
 			_ok(it._montes.galinheiro.size() == m.bichos.capacidade("galinheiro"), "cocho de dentro com %d lugares" % it._montes.galinheiro.size())
-			var c0: Vector2 = it.caixas_de("galinheiro")[0]
+			var c0: Vector2 = it.caixas_de("galinheiro")[0].c
 			m.pl.x = o.x + c0.x; m.pl.z = o.y + c0.y + .7; m.pl.f = PI / 2
 			for a in gal:
 				a.x = o.x + float(it.sala("galinheiro").w) - 1.0; a.z = o.y + float(it.sala("galinheiro").d) - 1.6; a.tx = a.x; a.tz = a.z; a.w = 99.0

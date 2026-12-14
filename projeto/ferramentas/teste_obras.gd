@@ -83,7 +83,7 @@ func _process(_dt: float) -> bool:
 			it.entrar(id, true)
 			var q: Dictionary = it.sala(id)
 			var lug: int = it._montes[id].size() if it._montes.has(id) else int(q.baias)
-			_ok(q.w > float(it.SALAS[id].w) and lug == m.bichos.capacidade(id), "%s por dentro: %.1f m de largura, %d lugares" % [id, q.w, lug])
+			_ok(float(q.w) * float(q.d) > float(it.SALAS[id].w) * float(it.SALAS[id].d) and lug == m.bichos.capacidade(id), "%s por dentro: %.1f × %.1f m, %d lugares" % [id, q.w, q.d, lug])
 			it.sair(true)
 		_ok(m.celula(30.0, 6.5) == 1 and m.celula(30.0, 8.2) == 1 and m.celula(30.7, 6.5) == 0, "puxado da casa é sólido (e o leste dele livre)")
 		_ok(m.celula(15.6, 9.25) == 0 and m.celula(14.5, 10.85) == 1, "galinheiro: tela velha saiu, nova entrou")

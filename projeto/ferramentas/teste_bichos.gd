@@ -152,10 +152,18 @@ func _process(_dt: float) -> bool:
 func _no_cocho(id: String, so_um := false) -> void:
 	var it = m.interiores
 	it.entrar(id, true)
-	var q: Dictionary = it.sala(id)
 	var o: Vector2 = it.origem(id)
 	var cx: Array = it.caixas_de(id)
 	for i in (1 if so_um else cx.size()):
-		m.pl.x = o.x + cx[i].x; m.pl.z = o.y + cx[i].y + float(q.caixa[1]) / 2.0 + .5; m.pl.f = PI / 2
+		# o Juca fica do lado livre do cochinho (o do bicho, ou o do corredor), olhando para ele
+		var c: Dictionary = cx[i]
+		var lado: float = 1.0
+		var b: float = c.h.y if c.f.x == 0 else c.h.x
+		var p: Vector2 = c.c + c.f * (b + .45)
+		if it.hit(o.x + p.x, o.y + p.y):
+			lado = -1.0
+			p = c.c - c.f * (b + .45)
+		var olhar: Vector2 = -c.f * lado
+		m.pl.x = o.x + p.x; m.pl.z = o.y + p.y; m.pl.f = atan2(-olhar.y, olhar.x)
 		m.usar(); _fim_acao()
 	it.sair(true)

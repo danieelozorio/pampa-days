@@ -98,27 +98,28 @@ const SALAS := {
 		},
 	},
 	"celeiro": {
-		"nome": "Celeiro", "w": 12.0, "d": 8.0, "porta": [5.4, 6.6], "origem": Vector2(240.0, 20.0),
-		"fora": Vector2(39.0, 9.9), "fora_n2": Vector2(36.65, 9.9), "obra": "celeiro", "cercado": "mangueira", "bichos": [0.7, 2.6, 10.0, 6.9], "zoom": 1.15,
-		"caixa": [0.75, 0.6], "fileiras": [[0.4, 10.4, 0.6, 10]],
-		"solido": [[10.6, 0.0, 12.0, 2.7], [11.1, 3.6, 12.0, 4.4], [10.9, 6.4, 11.8, 7.4], [10.15, 6.65, 10.65, 7.15], [0.2, 6.45, 1.1, 7.1]],
+		"nome": "Celeiro", "w": 11.0, "d": 7.0, "porta": [4.2, 5.6], "origem": Vector2(240.0, 20.0),
+		"fora": Vector2(39.0, 9.9), "fora_n2": Vector2(36.65, 9.9), "obra": "celeiro", "cercado": "mangueira", "bichos": [1.5, 0.5, 9.5, 6.5], "zoom": 1.25,
+		"caixa": [0.9, 0.5], "corredor": [2.6, 4.3],
+		"fileiras": [[1.5, 8.0, 2.35, 5, -1], [1.5, 4.1, 4.55, 2, 1], [5.7, 9.6, 4.55, 3, 1]],
+		"solido": [[0.0, 0.0, 1.45, 2.65], [0.0, 4.25, 1.45, 7.0], [10.1, 3.1, 11.0, 3.8], [8.9, 0.6, 9.9, 1.6]],
 		"coisas": [
-			["Fardos de feno", 11.3, 1.4, 1.2, "Feno do verão passado, empilhado até o teto.", "O feno do inverno"],
-			["Caixa de trato", 11.55, 4.0, .9, "A caixa do trato das vacas e das ovelhas, cheia do estoque do depósito.", "Pegar as porções (F)"],
-			["Latões de leite", 11.35, 6.9, .9, "Os latões onde o leite esperava o caminhão da cooperativa.", "Guardar o leite"],
-			["Porta", 6.0, 7.8, 0.8, "O portão de correr do celeiro.", "Sair"],
+			["Fardos de feno", 0.7, 1.3, 1.2, "Feno do verão passado, empilhado na ponta do celeiro.", "O feno do inverno"],
+			["Caixa de trato", 10.5, 3.45, .9, "A caixa do trato das vacas e das ovelhas, cheia do estoque do depósito.", "Pegar as porções (F)"],
+			["Latões de leite", 9.4, 1.1, .9, "Os latões onde o leite esperava o caminhão da cooperativa.", "Guardar o leite"],
+			["Porta", 4.9, 6.8, 0.8, "O portão de correr do celeiro.", "Sair"],
 		],
-		"descricao": "O celeiro por dentro: um cochinho para cada vaca e ovelha, o feno e os latões de leite. De noite cada bicho dorme na frente do seu.",
-		"no_jogo": "Pegar trato na caixa, encher os cochinhos e ver as vacas e as ovelhas de noite",
+		"descricao": "O celeiro por dentro: um corredor deitado no meio e as baias em cima e embaixo, uma para cada vaca ou ovelha, com o cochinho virado para o corredor. De noite cada bicho dorme na sua baia.",
+		"no_jogo": "Pegar trato na caixa, encher os cochinhos pelo corredor e ver as vacas e as ovelhas de noite",
 		"n2": {
-			"w": 16.0, "d": 10.0, "porta": [7.4, 8.6], "bichos": [0.7, 2.6, 13.4, 8.9], "zoom": .95,
-			"fileiras": [[0.4, 13.4, 0.6, 10], [0.4, 13.4, 4.6, 10]],
-			"solido": [[14.5, 0.0, 16.0, 2.7], [15.1, 3.6, 16.0, 4.4], [14.9, 8.4, 15.8, 9.4], [14.15, 8.65, 14.65, 9.15], [0.2, 8.45, 1.1, 9.1]],
+			"w": 17.5, "porta": [8.2, 9.6], "bichos": [1.5, 0.5, 16.0, 6.5], "zoom": .9,
+			"fileiras": [[1.5, 14.5, 2.35, 10, -1], [1.5, 8.1, 4.55, 5, 1], [9.7, 16.2, 4.55, 5, 1]],
+			"solido": [[0.0, 0.0, 1.45, 2.65], [0.0, 4.25, 1.45, 7.0], [16.6, 3.1, 17.5, 3.8], [15.4, 0.6, 16.4, 1.6]],
 			"coisas": [
-				["Fardos de feno", 15.3, 1.4, 1.2, "Feno do verão passado, empilhado até o teto.", "O feno do inverno"],
-				["Caixa de trato", 15.55, 4.0, .9, "A caixa do trato das vacas e das ovelhas, cheia do estoque do depósito.", "Pegar as porções (F)"],
-				["Latões de leite", 15.35, 8.9, .9, "Os latões onde o leite esperava o caminhão da cooperativa.", "Guardar o leite"],
-				["Porta", 8.0, 9.8, 0.8, "O portão de correr do celeiro.", "Sair"],
+				["Fardos de feno", 0.7, 1.3, 1.2, "Feno do verão passado, empilhado na ponta do celeiro.", "O feno do inverno"],
+				["Caixa de trato", 17.0, 3.45, .9, "A caixa do trato das vacas e das ovelhas, cheia do estoque do depósito.", "Pegar as porções (F)"],
+				["Latões de leite", 15.9, 1.1, .9, "Os latões onde o leite esperava o caminhão da cooperativa.", "Guardar o leite"],
+				["Porta", 8.9, 6.8, 0.8, "O portão de correr do celeiro.", "Sair"],
 			],
 		},
 	},
@@ -352,30 +353,42 @@ func lugar_de(id: String, i: int, tipo: String) -> Vector3:
 		# cavalo: no meio da sua baia, de frente para o cocho do fundo
 		return Vector3(1.3 + i * 2.7, 1.5, PI / 2)
 	var cx := caixas_de(id)
-	var c: Vector2 = cx[clampi(i, 0, cx.size() - 1)]
-	var z: float = c.y + float(s.caixa[1]) / 2.0 + float({"galinha": .25, "porco": .5, "ovelha": .55, "vaca": .8}.get(tipo, .55))
-	return Vector3(c.x, z, PI / 2)
+	var c: Dictionary = cx[clampi(i, 0, cx.size() - 1)]
+	var f: Vector2 = c.f
+	var h: Vector2 = c.h
+	var borda: float = h.y if f.x == 0 else h.x
+	var p: Vector2 = c.c + f * (borda + float({"galinha": .25, "porco": .5, "ovelha": .45, "vaca": .6}.get(tipo, .5)))
+	return Vector3(p.x, p.y, atan2(f.y, -f.x))
 
-## Centro de cada cochinho (local), fileira por fileira.
+## Cada cochinho (local): {"c": centro, "f": para onde fica o bicho, "h": meio tamanho}.
+## "fileiras" [x0, x1, z, quantos, (lado)]: ao longo de x, bicho do lado da porta (+z) ou, com
+## lado -1, do lado do fundo (as baias de cima do corredor do celeiro).
+## "colunas" [z0, z1, x, quantos, lado]: ao longo de z (baias dos dois lados de um corredor),
+## bicho do lado "lado" (-1 = oeste, 1 = leste), olhando o corredor.
 func caixas_de(id: String) -> Array:
+	var q: Dictionary = sala(id)
 	var l: Array = []
-	for f in sala(id).get("fileiras", []):
+	var cx: Array = q.get("caixa", [.5, .4])
+	for f in q.get("fileiras", []):
 		var k := int(f[3])
 		for j in k:
-			l.append(Vector2(lerpf(f[0], f[1], (j + .5) / k), f[2]))
+			l.append({"c": Vector2(lerpf(f[0], f[1], (j + .5) / k), f[2]), "f": Vector2(0, float(f[4]) if f.size() > 4 else 1.0), "h": Vector2(cx[0], cx[1]) / 2.0})
+	for f in q.get("colunas", []):
+		var k := int(f[3])
+		for j in k:
+			l.append({"c": Vector2(f[2], lerpf(f[0], f[1], (j + .5) / k)), "f": Vector2(float(f[4]), 0), "h": Vector2(cx[1], cx[0]) / 2.0})
 	return l
 
 ## Cochinho perto do ponto local (-1 se nenhum).
 func _caixa_perto(p: Vector2) -> int:
 	if not SALAS[dentro].has("cercado"):
 		return -1
-	var q: Dictionary = sala()
-	var h := Vector2(float(q.caixa[0]), float(q.caixa[1])) / 2.0
 	var cx := caixas_de(dentro)
 	var melhor := -1
 	var md := .45
 	for i in cx.size():
-		var c: Vector2 = cx[i]
+		var c: Vector2 = cx[i].c
+		var h: Vector2 = cx[i].h
 		var d := p.distance_to(Vector2(clampf(p.x, c.x - h.x, c.x + h.x), clampf(p.y, c.y - h.y, c.y + h.y)))
 		if d < md:
 			md = d
@@ -410,9 +423,8 @@ func hit(x: float, z: float) -> bool:
 		if p.x > r[0] and p.x < r[2] and p.y > r[1] and p.y < r[3]:
 			return true
 	if s.has("caixa"):
-		var h := Vector2(float(s.caixa[0]), float(s.caixa[1])) / 2.0
 		for c in caixas_de(dentro):
-			if absf(p.x - c.x) < h.x and absf(p.y - c.y) < h.y:
+			if absf(p.x - c.c.x) < c.h.x and absf(p.y - c.c.y) < c.h.y:
 				return true
 	return false
 
@@ -722,12 +734,12 @@ func _cocho(s: Node3D, x0: float, z0: float, x1: float, z1: float, cor: String) 
 ## Os cochinhos da sala, um por vaga: caixote aberto com o montinho de trato dentro
 ## (aparece quando aquele cochinho tem trato).
 func _cochinhos(s: Node3D, id: String, cor: String, borda: String) -> void:
-	var q: Dictionary = sala(id)
-	var hx: float = float(q.caixa[0]) / 2.0
-	var hz: float = float(q.caixa[1]) / 2.0
-	var alto := .28 if hx < .3 else .38
 	var montes: Array = []
-	for c in caixas_de(id):
+	for e in caixas_de(id):
+		var c: Vector2 = e.c
+		var hx: float = e.h.x
+		var hz: float = e.h.y
+		var alto := .28 if minf(hx, hz) < .22 else .4
 		_caixa(s, c.x - hx, 0, c.y - hz, c.x + hx, .06, c.y + hz, borda)
 		_caixa(s, c.x - hx, 0, c.y - hz, c.x + hx, alto, c.y - hz + .05, cor)
 		_caixa(s, c.x - hx, 0, c.y + hz - .05, c.x + hx, alto, c.y + hz, cor)
@@ -821,33 +833,55 @@ func _montar_celeiro(s: Node3D) -> void:
 	_assoalho(s, w, d, ["#7a5a3c", "#6e5036", "#836242"])
 	_paredes(s, w, d, q.porta, "#8b2e24", "#e8dcc4")
 	# tábuas brancas em X na parede do fundo, como o portão de fora
-	var x := 1.5
-	while x < w - 2.0:
-		var t1 := _caixa(s, x - 1.0, 1.4, .01, x + 1.0, 1.5, .05, "#e8dcc4")
+	var xx := 1.6
+	while xx < w - 1.0:
+		var t1 := _caixa(s, xx - 1.0, 1.6, .01, xx + 1.0, 1.7, .05, "#e8dcc4")
 		t1.rotation.z = .5
-		var t2 := _caixa(s, x - 1.0, 1.4, .01, x + 1.0, 1.5, .05, "#e8dcc4")
+		var t2 := _caixa(s, xx - 1.0, 1.6, .01, xx + 1.0, 1.7, .05, "#e8dcc4")
 		t2.rotation.z = -.5
-		x += 4.0
-	# palha onde as vacas e as ovelhas dormem, na frente de cada fileira de cochinhos
+		xx += 4.0
+	# corredor do trato deitado no meio (chão mais claro), do portão até as pontas
+	var c0: float = q.corredor[0]
+	var c1: float = q.corredor[1]
+	_caixa(s, 0, 0, c0, w, .005, c1, "#8f6e4c")
+	_caixa(s, q.porta[0], 0, c1, q.porta[1], .005, d, "#8f6e4c")
+	# as baias: em cima (fundo) e embaixo (frente) do corredor, uma por cochinho
 	for f in q.fileiras:
-		_caixa(s, .3, 0, f[2] + .35, f[1], .04, f[2] + 2.2, "#d9b85c")
+		var x0: float = f[0]
+		var x1: float = f[1]
+		var k: int = f[3]
+		var fundo: bool = int(f[4]) < 0
+		var za: float = 0.0 if fundo else c1 + .5
+		var zb: float = c0 - .5 if fundo else d
+		var passo := (x1 - x0) / k
+		_caixa(s, x0 + .03, 0, za + .05, x1 - .03, .04, zb - .05, "#d9b85c")
+		for j in k + 1:
+			var x := x0 + j * passo
+			_caixa(s, x - .04, .42, za, x + .04, .52, zb, "#7a5433")
+			_caixa(s, x - .04, .85, za, x + .04, .95, zb, "#7a5433")
+			var zm: float = zb - .06 if fundo else za + .06
+			_caixa(s, x - .07, 0, zm - .07, x + .07, 1.25, zm + .07, "#5e3d24")
+		for j in range(1, k, 2):
+			var zm: float = zb + .02 if fundo else za - .02
+			_cilindro(s, x0 + j * passo, 1.05, zm, .06, .14, "#ffcf6b", .045)
 	_cochinhos(s, "celeiro", "#a07450", "#6b4a2e")
-	# fardos de feno empilhados no canto do fundo à direita
-	var fx: float = w - 1.35
-	for k in 4:
-		_fardo(s, fx, 0, .2 + k * .6, w - .1, .75 + k * .6)
-	for k in 3:
-		_fardo(s, fx + .05, .42, .3 + k * .7, w - .15, .85 + k * .7)
-	_fardo(s, fx + .15, .84, .6, w - .25, 1.4)
+	for j in int(ceil((w - 2.0) / 5.0)):
+		_luz(s, Vector3(2.5 + j * 5.0, 2.2, d / 2), "#ffd9a0", 6.5, .7, 4.0)
+	# feno empilhado na ponta oeste, dos dois lados do corredor
+	for lado in [[0.05, c0 - .05], [c1 + .05, d - .05]]:
+		for k in 2:
+			_fardo(s, .1, k * .42, lado[0], .65, lado[1])
+			_fardo(s, .75, k * .42, lado[0], 1.35, lado[1])
+		_fardo(s, .3, .84, lado[0] + .2, 1.1, lado[1] - .2)
+	# caixa de trato na ponta leste do corredor, latões no canto e o forcado no portão
 	var tc: Array = (q.coisas.filter(func(c): return c[0] == "Caixa de trato"))[0]
 	_caixa_trato(s, tc[1], tc[2])
-	_movel(s, "cardboardBoxOpen", .65, d - 1.22, 0.0, Vector3.ONE * 2.25)
-	_kaykit(s, "chair_stool_wood", w - 1.6, d - 1.1, 0.0, Vector3.ONE * .55)
-	# latões de leite
-	for p in [[w - .9, d - 1.35], [w - .45, d - 1.0], [w - .9, d - .85]]:
+	var lt: Array = (q.coisas.filter(func(c): return c[0] == "Latões de leite"))[0]
+	for p in [[lt[1] - .25, lt[2] - .2], [lt[1] + .15, lt[2] + .05], [lt[1] - .25, lt[2] + .3]]:
 		_cilindro(s, p[0], 0, p[1], .2, .55, "#b8bcc2", .14)
 		_cilindro(s, p[0], .55, p[1], .1, .08, "#9aa0a6")
-	_luz(s, Vector3(w / 2, 2.4, d / 2), "#ffd9a0", 5.0 + w / 2, .8, 5.5)
+	var garfo := _caixa(s, q.porta[0] - .35, 0, d - .25, q.porta[0] - .3, 1.6, d - .2, "#8d6340")
+	garfo.rotation.x = -.15
 
 func _montar_estabulo(s: Node3D) -> void:
 	var q: Dictionary = sala("estabulo")
