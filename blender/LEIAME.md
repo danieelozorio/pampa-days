@@ -78,6 +78,13 @@ O gaúcho (gaucho.glb) ficou guardado para virar NPC.
 - No Godot a cuia vai no handslot.r sem o giro de 90° das ferramentas: fica de pé no Y do osso, que aponta para cima no
   gesto usar_item. O bruto (white_mesh) não está no repositório; está em /mnt/project-files/cuia/ do projeto.
 
+## Balde, foice e vara de pesca do Gabriel (2026-12-14)
+- scripts/itens_gabriel/itens_gabriel.py -- <balde.glb> <foice.glb> <vara.glb> <saida>: modelos com textura (120 mil
+  triângulos e textura 2048 cada) reduzidos (balde 2,5 mil, foice e vara 6 mil: menos que isso a UV das peças finas
+  rasga e a textura vira pontinhos), textura 512 em JPEG, sem o alfa da textura (também virava pontinhos), na posição
+  de pegar: balde pendurado pela pegada de madeira (troca o balde da KayKit), foice com a mão logo acima do manete,
+  vara com a mão no meio do cabo. 130 a 280 KB cada. No Godot a vara fica girada 45° do Y do osso (de pé, a boia na frente).
+
 ## Tesoura de tosquia (2026-12-14)
 - scripts/tesoura/tesoura.py -- <white_mesh.glb> <saida>: pinta a malha branca do Gabriel (87 mil triângulos) com as cores
   da imagem de referência: lâminas e mola de aço com manchas de ferrugem, cabos de madeira com veio e dois rebites em cada.
