@@ -1122,10 +1122,20 @@ func abrir_menu_jogo() -> void:
 		_botao(hc, op[1], "Os cachorros seguem o Juca" if op[0] else "Os cachorros param de seguir e ficam perto da casinha", func():
 			aviso_l.text = jogo.caes.todos_seguem(op[0])
 			tc.text = "Cachorros: %s." % ("vão atrás do Juca" if op[0] else "ficam em casa"))
+	# controle: andar clicando com o mouse (clique_mov.gd) ou arrastar como joystick
+	var tm := _texto("Mouse: %s." % ("clicar para andar (segure para seguir o cursor; clique direito usa o que está na mão)" if jogo.clique.ligado else "arrastar na tela funciona como joystick"))
+	var hm := HBoxContainer.new(); hm.add_theme_constant_override("separation", 10); hm.alignment = BoxContainer.ALIGNMENT_END
+	p_corpo.add_child(hm)
+	for op in [[false, "Arrastar (joystick)"], [true, "Clicar para andar"]]:
+		_botao(hm, op[1], "Andar arrastando o mouse como joystick" if not op[0] else "Clicar no chão para o Juca andar até lá, desviando do que estiver no caminho", func():
+			aviso_l.text = jogo.clique.escolher(op[0])
+			tm.text = "Mouse: %s." % ("clicar para andar (segure para seguir o cursor; clique direito usa o que está na mão)" if op[0] else "arrastar na tela funciona como joystick"))
 	p_corpo.move_child(tn, hb.get_index())
 	p_corpo.move_child(hn, hb.get_index())
 	p_corpo.move_child(tc, hb.get_index())
 	p_corpo.move_child(hc, hb.get_index())
+	p_corpo.move_child(tm, hb.get_index())
+	p_corpo.move_child(hm, hb.get_index())
 	# gráficos: alto ou leve
 	if jogo.graficos:
 		var gl := _texto("Gráficos: %s. O modo leve tira o serrilhado mais caro, desenha a cena um pouco menor, simplifica a sombra e põe metade do capim: use se o jogo travar." % jogo.graficos.modo)
