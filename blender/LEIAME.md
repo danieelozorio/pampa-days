@@ -155,6 +155,7 @@ O `casa_kit` do sitio.py ficou como `casa_kit*.glb`, fora do jogo.
   em `interiores.gd`, continua no lugar). Sai `celeiro_ok.glb` (consertado) e `celeiro.glb` (largado: a mesma malha com a pintura
   desbotada e mais escura).
 - No Godot os dois usam o material do próprio arquivo (`_subresources={}`), sem relevo.
+- Nível 2 repintado (2026-12-14): `scripts/celeiro_repintar.py -- celeiro_n2.glb saida.glb` refaz o telhado (águas inteiras, sem telha solta) e a pintura limpa com a prancha, sem mudar forma nem tamanho.
 - Nível 2 (`celereiro_2.glb` do Gabriel: dois celeiros ligados por um meio com passagem): `celeiro_hunyuan.py -- 2 celeiro_2.glb <pasta>`
   sai `celeiro_n2.glb`, escala 5,6, do x 34,2 ao 45,2, frente no z 9,64 e fundos no z 5,2. A porta do interior passa para o
   portão da esquerda (`fora_n2` em `interiores.gd`, x 36,8); colisão em `obras.gd` (`celeiro_2`).
