@@ -104,6 +104,7 @@ var ENERGIA_MAX := 100.0
 const HORA_ACORDA := 6.0 * 60.0
 const HORA_ACORDA_DESMAIO := 9.0 * 60.0
 var energia := ENERGIA_MAX
+var mates := 0             # mates tomados hoje na cuia (Itens.MATE); zera ao acordar
 # salvar: sozinho a cada hora do jogo, ao dormir e quando a página fecha ou some
 var ultimo_salvo := ""
 var _hora_salva := -1
@@ -179,10 +180,11 @@ func _ready() -> void:
 	mochila.resize(VAGAS)
 	var salvo := Salvar.ler()
 	if salvo.is_empty():
-		for it in [["pa", 1], ["balde", 1], ["machado", 1], ["picareta", 1], ["sem_cenoura", 4]]:
+		for it in [["pa", 1], ["balde", 1], ["machado", 1], ["picareta", 1], ["cuia", 1], ["sem_cenoura", 4]]:
 			guardar(it[0], it[1])
 	else:
 		Salvar.aplicar(self, salvo)
+		dar_cuia()   # jogo salvo antes da cuia existir
 	aplicar_estacao()
 	_criar_chuva()
 	chuva_fx.emitting = chuva
@@ -248,6 +250,27 @@ func cansar(trabalho: String, vezes: int = 1) -> void:
 		hud.aviso("O Juca mal se aguenta em pé. Vá dormir ou coma alguma coisa.")
 	elif antes > 30.0 and energia <= 30.0:
 		hud.aviso("O Juca está ficando cansado.")
+
+## A cuia de chimarrão vem com o Juca. Jogo salvo de antes dela: entra na primeira vaga livre.
+func dar_cuia() -> bool:
+	return contar("cuia") == 0 and guardar("cuia", 1)
+
+## Tomar um mate na cuia (F com a cuia na mão): repõe energia, uns mates por dia.
+func tomar_mate() -> void:
+	if mates >= int(Itens.MATE.por_dia):
+		hud.aviso("A erva já lavou: amanhã cedo o Juca ceva um mate novo.")
+		return
+	if energia >= ENERGIA_MAX:
+		hud.aviso("Energia cheia. O mate fica para quando bater o cansaço.")
+		return
+	var ganho := float(Itens.MATE.energia)
+	_acao("usar_item", "Cuia", func():
+		mates += 1
+		energia = minf(ENERGIA_MAX, energia + ganho)
+		hud.atualizar_barra()
+		var resta: int = int(Itens.MATE.por_dia) - mates
+		hud.aviso("Tomou um mate. +%d de energia. %s" % [int(ganho),
+			"A erva lavou: só amanhã de novo." if resta == 0 else "A erva ainda rende %d mate%s hoje." % [resta, "" if resta == 1 else "s"]]))
 
 ## Comer uma colheita da mão: repõe energia.
 func _oferecer_comer(id: String) -> void:
@@ -1205,6 +1228,8 @@ func _tamanho_cursor(n: int) -> void:
 ## Ferramentas na mão do Juca (KayKit RPG Tools Bits, CC0; blender/scripts/ferramentas.py).
 ## Ficam presas no osso handslot.r e só aparecem durante a ação (tecla F).
 const FERRAMENTAS_GLB := "res://assets/modelos/ferramentas/ferramentas.glb"
+## Cuia de chimarrão (blender/scripts/cuia/cuia.py): de pé na mão, como um copo.
+const CUIA_GLB := "res://assets/modelos/ferramentas/cuia.glb"
 var mao_ferr := {}
 var acao_t := 0.0
 var acao_meio := -1.0
@@ -1218,17 +1243,20 @@ func _preparar_ferramentas() -> void:
 	mao.name = "MaoDireita"
 	mao.bone_name = "handslot.r"
 	esq[0].add_child(mao)
-	var kit := (load(FERRAMENTAS_GLB) as PackedScene).instantiate()
-	for mi in kit.find_children("*", "MeshInstance3D", true, false):
-		var t: Transform3D = (mi as Node3D).global_transform if mi.is_inside_tree() else (mi as Node3D).transform
-		mi.get_parent().remove_child(mi)
-		mao.add_child(mi)
-		# O Godot mantém os eixos locais do osso como no Blender, mas a malha vem
-		# convertida para Y para cima: o cabo (Y do glTF) tem que ir no Z do osso.
-		(mi as Node3D).transform = Transform3D(Basis(Vector3.RIGHT, PI / 2), Vector3.ZERO) * t
-		mi.visible = false
-		mao_ferr[String(mi.name)] = mi
-	kit.free()
+	for glb in [FERRAMENTAS_GLB, CUIA_GLB]:
+		var kit := (load(glb) as PackedScene).instantiate()
+		for mi in kit.find_children("*", "MeshInstance3D", true, false):
+			var t: Transform3D = (mi as Node3D).global_transform if mi.is_inside_tree() else (mi as Node3D).transform
+			mi.get_parent().remove_child(mi)
+			mi.owner = null
+			mao.add_child(mi)
+			# O Godot mantém os eixos locais do osso como no Blender, mas a malha vem
+			# convertida para Y para cima: o cabo (Y do glTF) tem que ir no Z do osso.
+			# A cuia não: fica de pé no Y do osso, que aponta para cima no gesto usar_item.
+			(mi as Node3D).transform = t if glb == CUIA_GLB else Transform3D(Basis(Vector3.RIGHT, PI / 2), Vector3.ZERO) * t
+			mi.visible = false
+			mao_ferr[String(mi.name)] = mi
+		kit.free()
 	sol.marcar_juca(mao)
 
 ## Toca um gesto com a ferramenta na mão; o efeito acontece no meio do gesto.
@@ -1257,6 +1285,9 @@ func usar() -> void:
 	var tipo: String = Itens.ITENS[id].tipo if id != "" else ""
 	var pos := Vector2(pl.x, pl.z)
 	if interiores.dentro != "" and interiores.usar():
+		return
+	if id == "cuia":
+		tomar_mate()
 		return
 	# caixa de remessa: vende o que está na mão, ou abre o pedido de sementes
 	if pos.distance_to(CAIXA) < 1.8:
@@ -1535,6 +1566,8 @@ func liberar_tudo() -> String:
 		feito.append("%d reforma%s" % [reformas, "" if reformas == 1 else "s"])
 	if novos > 0:
 		feito.append("%d bicho%s" % [novos, "" if novos == 1 else "s"])
+	if dar_cuia():
+		feito.append("cuia de chimarrão")
 	energia = ENERGIA_MAX
 	hud.atualizar_barra()
 	salvar()
@@ -1673,6 +1706,7 @@ func _virar_dia(desmaiou: bool, por_cansaco: bool = false) -> void:
 		linhas.append("Foi dormir tarde: acordou com %d de energia." % int(energia))
 	else:
 		energia = ENERGIA_MAX
+	mates = 0
 	var total := na_caixa()
 	if total > 0:
 		var itens: Array = []

@@ -60,6 +60,15 @@ O gaúcho (gaucho.glb) ficou guardado para virar NPC.
 
 - 2026-12-10 (Ozório: itens entrando no chapéu): machado/picareta erguem só até 50° da vertical e o martelo até 72°, à frente do rosto; mais alto atravessa a aba (r ~0,37 m entre z 1,2 e 1,35). scripts/gestos_colisao.py confere quadro a quadro se a ferramenta entra na malha do Juca (uso: python gestos_colisao.py <juca.blend>).
 
+## Cuia de chimarrão (2026-12-14)
+- scripts/cuia/cuia.py -- <white_mesh.glb> <saida>: pinta a malha branca do Gabriel (sem cor, 192 mil triângulos) com as cores
+  da foto de referência puxadas para a prancha, em cor de vértice: pé de madeira escura entalhada, cabaça caramelo lustrosa com
+  manchas escuras, borda e bomba de prata, erva em monte. As partes saem pela altura e pela distância ao eixo; cada uma é
+  reduzida em separado (uns 2,2 mil triângulos no total, 62 KB). 26 cm de ponta a ponta (maior que a de verdade, para ler
+  na tela), origem no meio da cabaça, onde a mão segura. Saída cuia.glb → projeto/assets/modelos/ferramentas/.
+- No Godot a cuia vai no handslot.r sem o giro de 90° das ferramentas: fica de pé no Y do osso, que aponta para cima no
+  gesto usar_item. O bruto (white_mesh) não está no repositório; está em /mnt/project-files/cuia/ do projeto.
+
 ## Relevo nas peças lisas (scripts/godot/relevo.py)
 Nenhuma peça do jogo tem normal map. As que usam só cor de vértice (sítio, casa, galpão,
 silos, gaúcho) pareciam pintura chapada. O relevo.py assa da própria geometria um mapa

@@ -7,6 +7,8 @@ const ITENS := {
 	"balde": {"nome": "Balde", "tipo": "ferramenta", "dica": "Rega 1 quadrado. Encha no poço ou no arroio"},
 	"machado": {"nome": "Machado", "tipo": "ferramenta", "dica": "Corta tocos e troncos e vira lenha. Tora grande só com o machado de aço"},
 	"picareta": {"nome": "Picareta", "tipo": "ferramenta", "dica": "Quebra pedras. Pedregulho só com a picareta de aço"},
+	## Cuia de chimarrão (modelo do Gabriel, 2026-12-14): não gasta, F toma um mate (ver MATE).
+	"cuia": {"nome": "Cuia de chimarrão", "tipo": "ferramenta", "dica": "Aperte F para tomar um mate: +15 de energia. Rende 4 mates por dia, depois a erva lava"},
 	"lenha": {"nome": "Lenha", "um": "1 feixe de lenha", "varios": "%d feixes de lenha", "tipo": "material", "dica": "Vem dos tocos. Na bancada vira tábua"},
 	"pedra": {"nome": "Pedra", "um": "1 pedra", "varios": "%d pedras", "tipo": "material", "dica": "Vem das pedras da lavoura. Serve para consertar"},
 	"tabua": {"nome": "Tábua", "um": "1 tábua", "varios": "%d tábuas", "tipo": "material", "preco": 25, "lote": 1, "dica": "Serve para consertar. Serre lenha na bancada ou compre"},
@@ -68,6 +70,9 @@ const CULTURAS := {
 ## Energia do Juca (cheia = 100). Quanto cada ação gasta.
 ## Colher, encher o balde, vender e andar não gastam.
 const ENERGIA := {"arar": 2, "regar": 1, "plantar": 1, "golpe": 2, "serrar": 1, "conserto": 15, "obra": 25, "trato": 1, "tirar": 1}
+
+## Chimarrão: cada mate repõe energia; a erva rende uns mates por dia e é trocada ao acordar.
+const MATE := {"energia": 15, "por_dia": 4}
 
 const SEMENTES_LOJA := ["sem_cenoura", "sem_milho", "sem_abobora", "sem_trigo"]
 const MATERIAIS_LOJA := ["tabua", "prego", "corda"]

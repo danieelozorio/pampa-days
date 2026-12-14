@@ -32,7 +32,7 @@ static func coletar(j: Node) -> Dictionary:
 		"versao": VERSAO,
 		"salvo_em": Time.get_unix_time_from_system(),
 		"dia": j.dia, "minuto": j.clock_m, "chuva": j.chuva, "choveu_ontem": j.choveu_ontem, "geada": j.geada,
-		"pilas": j.pilas, "energia": j.energia, "balde": j.balde_agua, "sel": j.sel,
+		"pilas": j.pilas, "energia": j.energia, "mates": j.mates, "balde": j.balde_agua, "sel": j.sel,
 		"mochila": mochila, "materiais": j.materiais, "caixa": j.caixa, "niveis": j.niveis,
 		"jogador": j.interiores.posicao_salva() if j.interiores != null else [j.pl.x, j.pl.z, j.pl.f],
 		"arado": _lista_q(roca.arado), "molhado": _lista_q(roca.molhado), "plantas": plantas,
@@ -95,6 +95,7 @@ static func aplicar(j: Node, d: Dictionary) -> void:
 	j.geada = float(d.get("geada", 0.0))
 	j.pilas = int(d.pilas)
 	j.energia = float(d.get("energia", j.ENERGIA_MAX))
+	j.mates = int(d.get("mates", 0))
 	j.balde_agua = int(d.balde)
 	j.sel = int(d.sel)
 	for i in j.VAGAS:
