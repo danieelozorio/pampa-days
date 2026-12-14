@@ -44,12 +44,15 @@ RIO_Z = 31.5
 UMBU = (52.5, 40)
 # campo do sul (área nova, comprada do vizinho): açude, potreiro e lavoura de 12 sacos
 ACUDE = (12.5, 59.5, 6.2, 4.2)                    # centro x, z e raios
-POTREIRO = (31, 54, 21, 15)                       # x, z, w, d (cerca de tábua)
+POTREIRO = (31, 54, 21, 15)                       # x, z, w, d (pasto aberto: a cerca foi tirada em 2026-12-14)
 SUL = [(7, 66, 18, 6)]                            # lavoura do sul (12 sacos, bloqueada até comprar)
 TRILHAS_SUL = [(26.5, 50.5, 26.5, 72.5, 1.5), (26.5, 61.5, 31.0, 61.5, 1.1), (19.3, 59.5, 26.5, 59.5, 1.0)]
 CERCAS_SUL = [(.6, 48.5, .6, 74.5, 'arame', 'velha'), (55.4, 48.5, 55.4, 74.5, 'arame', 'velha'), (.6, 74.5, 55.4, 74.5, 'arame', 'velha'),
               (31, 54, 52, 54, 'tabua', 'velha'), (52, 54, 52, 69, 'tabua', 'velha'), (31, 69, 52, 69, 'tabua', 'velha'),
               (31, 54, 31, 60.4, 'tabua', 'velha'), (31, 62.6, 31, 69, 'tabua', 'velha')]
+# Cerca do potreiro tirada (pedido do Gabriel, 2026-12-14): os bichos ficam soltos no pasto.
+# As peças continuam sorteadas (o rnd3 segue igual para o resto), mas não entram no mapa.
+SEM_CERCA = [c for c in CERCAS_SUL if c[4] == 'tabua']
 def no_acude(x, z, m=0.0):
     cx, cz, rx, rz = ACUDE
     return ((x - cx) / (rx + m)) ** 2 + ((z - cz) / (rz + m)) ** 2 <= 1
@@ -277,7 +280,7 @@ for (cx, cz, rx, rz, v) in [(26.5, 11.0, 2.8, 1.5, 1), (39, 10.3, 3.0, 1.0, 1), 
 for (r, v) in [(MANGUEIRA, .75), (PIQUETE, .65), ((5.2, 7.3, 5.6, 2.5), .7), ((13.8, 6.9, 3.9, 2.4), .75)]:
     m = (GX >= r[0]) & (GX < r[0] + r[2]) & (GZ >= r[1]) & (GZ < r[1] + r[3])
     M_B[m] = np.maximum(M_B[m], v)
-for (x1, z1, x2, z2, est, estado) in CERCAS + CERCAS_SUL:
+for (x1, z1, x2, z2, est, estado) in CERCAS + [c for c in CERCAS_SUL if c not in SEM_CERCA]:
     np.maximum(M_B, np.clip(1 - _dist_seg(x1, z1, x2, z2) / .35, 0, 1) * .5, out=M_B)
 M_B[M_G > 0] = 0
 _b = Image.fromarray((M_B * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(MPX * .35))
@@ -521,9 +524,15 @@ for nome, n in (('Arbusto1', 1), ('ArbustoFlor', 2), ('Touceira', 2), ('Pedra2',
 # Tudo daqui tem sorteio próprio (rnd3) e entra no fim das listas: o resto do mapa
 # e a ordem dos obstáculos (salvos por índice) não mudam.
 rnd3 = random.Random(1212)
-# colisão: cercas novas, porteira do potreiro aberta, açude é água (2)
+# colisão: cercas novas, açude é água (2). A do potreiro entra só durante o sorteio
+# (para os tocos e pedras saírem nos mesmos lugares) e é tirada antes de gravar.
 for c in CERCAS_SUL:
-    linha_solida(*c[:4])
+    if c in SEM_CERCA:
+        _antes = bytes(col)
+        linha_solida(*c[:4])
+        _sem_cerca = [k for k in range(len(col)) if col[k] != _antes[k]] + globals().get('_sem_cerca', [])
+    else:
+        linha_solida(*c[:4])
 solido(0, MH - 1.2, MW, MH)
 for j in range(int(48 * 2), CH):
     for i in range(CW):
@@ -538,11 +547,13 @@ def _cerca3(x1, z1, x2, z2, estilo, estado):
     finally:
         rnd = r0
 for c in CERCAS_SUL:
-    _cerca3(*c)
-for s_ in (-1, 1):   # porteira do potreiro, aberta
-    por('pecas/Mourao', 31, 0, 61.5 + s_ * 1.1, 0, (1.3, 1.2, 1.3))
-for h in (.35, .7, 1.05):
-    por('pecas/Ripa', 31.9, h, 60.4 + .15, 0, (1.9, 1.2, 1.2))
+    if c in SEM_CERCA:
+        _guarda = inst
+        inst = {}           # sorteia igual, mas joga as peças fora
+        _cerca3(*c)
+        inst = _guarda
+    else:
+        _cerca3(*c)
 # árvores: moldura ao sul (fora da cerca), oeste e leste, sombra no potreiro e beira do açude
 arv_sul = []
 x = -2.0
@@ -753,7 +764,7 @@ zonas = [
     ('Capão', (0.8, 16, 5, 30), 'Mato nativo na divisa oeste. Dá lenha e passarinho.', 'Juntar galhos'),
     ('Campo do vizinho', (.8, 49.2, 54.4, 25), 'O campo do vizinho, do outro lado da porteira sul. Ele anda querendo vender.', 'Comprar na caixa de remessa (aba Obras)'),
     ('Açude', (ACUDE[0] - ACUDE[2], ACUDE[1] - ACUDE[3], 2 * ACUDE[2], 2 * ACUDE[3]), 'O açude do vizinho, de água parada e limpa.', 'É do vizinho'),
-    ('Potreiro', POTREIRO, 'O potreiro do vizinho, cercado de tábua, com pasto alto e uma árvore de sombra.', 'É do vizinho'),
+    ('Potreiro', POTREIRO, 'O potreiro do vizinho, pasto aberto com capim alto e uma árvore de sombra.', 'É do vizinho'),
     ('Lavoura do sul', SUL[0], 'Terra boa tomada pelo capim, com tocos e pedras. Cabem 12 sacos de semente.', 'É do vizinho'),
 ]
 lavouras = [dict(nome='Primeiro canteiro', r=list(CANTEIRO), arado=True, bloqueada=False)] + \
@@ -763,6 +774,8 @@ lavouras = [dict(nome='Primeiro canteiro', r=list(CANTEIRO), arado=True, bloquea
 leaf_spots = [[a[0], a[1]] for a in arvores if 3.5 < a[1] < MH and 0 < a[0] < MW][:14] + [[a[0], a[1] + 1.5] for a in arvores if a[1] < 3][::4]
 cores_f = ['9dc46e', 'f07f21', '558323', 'E3C030']
 # moitas, pedras e tocos de enfeite e os postes do varal (no fim: não mexem no sorteio)
+for k in _sem_cerca:   # cerca do potreiro tirada: o chão volta a ser livre
+    col[k] = 0
 for (x, z, r) in moitas:
     solido(x - r, z - r, x + r, z + r)
 for vx in (18.6, 20.9):
@@ -788,14 +801,14 @@ mapa = {
     'colisao': ''.join(chr(48 + v) for v in col),   # moitas e postes do varal já entram (acima)
     # campo do sul: o que muda ao comprar (obras.gd abrir_campo_sul)
     'sul': {
-        'potreiro': [POTREIRO[0] + .8, POTREIRO[1] + .8, POTREIRO[0] + POTREIRO[2] - .8, POTREIRO[1] + POTREIRO[3] - .8],
+        'potreiro': [29.5, 51.5, 54.0, 73.0],   # sem cerca: os bichos andam pelo pasto todo, a leste da trilha
         'livre': [[25.4, 48.2, 27.6, 48.8]],
         'esconder': [[25.6, 48.1, 27.4, 48.95]],
         'zonas': {
             'Saída sul': ['Porteira sul', 'A porteira sul, agora aberta. Leva ao campo novo: o açude, o potreiro e a lavoura do sul.', 'Ir para o campo do sul'],
             'Campo do vizinho': ['Campo do sul', 'O campo que era do vizinho e agora é do Juca.', 'Açude, potreiro e lavoura do sul'],
             'Açude': ['Açude', 'O açude do campo do sul. Água parada e limpa; no inverno congela junto com o arroio.', 'Encher o balde na beira'],
-            'Potreiro': ['Potreiro', 'Pasto cercado para as vacas e as ovelhas. Fora do inverno elas comem o pasto e não precisam de trato.', 'Ligar ou desligar o pasto (F)'],
+            'Potreiro': ['Potreiro', 'Pasto aberto para as vacas e as ovelhas, que andam soltas por ele. Fora do inverno elas comem o pasto e não precisam de trato.', 'Ligar ou desligar o pasto (F)'],
             'Lavoura do sul': ['Lavoura do sul', 'Terra boa, tomada pelo capim, com tocos e pedras. Cabem 12 sacos de semente.', 'Limpar o mato e abrir canteiros'],
         },
     },

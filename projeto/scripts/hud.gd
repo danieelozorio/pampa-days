@@ -601,11 +601,10 @@ func _modelo_icone(n: Node3D, id: String) -> void:
 		return
 	var tipo: String = Itens.ITENS[id].tipo
 	match tipo:
-		"ferramenta" when id == "cuia" or id == "tesoura":
-			var glb: String = jogo.CUIA_GLB if id == "cuia" else jogo.TESOURA_GLB
-			var ob := (load(glb) as PackedScene).instantiate() as Node3D
-			# a tesoura vem de pé (pontas para cima, como na mão): deita na diagonal
-			ob.rotation = Vector3(0, -.5, 0) if id == "cuia" else Vector3(0, 0, -.8)
+		"ferramenta" when jogo.GLB_ITEM.has(id):
+			var ob := (load(jogo.GLB_ITEM[id]) as PackedScene).instantiate() as Node3D
+			# a cuia e o balde de pé; tesoura, foice e vara vêm com o cabo no Z: deitam na diagonal
+			ob.rotation = {"cuia": Vector3(0, -.5, 0), "balde": Vector3(0, -.5, PI / 2)}.get(id, Vector3(-PI / 2, 0, -.8))
 			n.add_child(ob)
 		"ferramenta":
 			if kit_ferr == null:
@@ -841,6 +840,12 @@ func abrir_loja(aba: String = "sementes") -> void:
 		"materiais":
 			for id in Itens.MATERIAIS_LOJA + ["trato"]:
 				_linha_lote(id, aviso_l, atualizar_info)
+			for id in Itens.FERRAMENTAS_LOJA:
+				var fe: Dictionary = Itens.ITENS[id]
+				_linha_item(id, fe.nome, "%s · %d pilas" % [fe.dica, fe.preco], "Comprar", func(_l: Label):
+					var erro: String = jogo.comprar(id)
+					aviso_l.text = erro if erro != "" else "Comprou %s. Está na barra." % fe.nome.to_lower()
+					atualizar_info.call())
 		"bichos":
 			for tipo in Itens.BICHOS_LOJA:
 				var bi: Dictionary = Itens.BICHOS[tipo]

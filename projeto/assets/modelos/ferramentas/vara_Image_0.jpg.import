@@ -2,16 +2,19 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bwfkoh0f3558h"
-path="res://.godot/imported/palha.png-e78051ad607b1f8d79f972bb617f4e6c.ctex"
+uid="uid://8cv37r7u8sl8"
+path="res://.godot/imported/vara_Image_0.jpg-a17a31401e415eb7705118a9715db767.ctex"
 metadata={
 "vram_texture": false
+}
+generator_parameters={
+"md5": "12534b3a4aa75ff0ceb096631bf92309"
 }
 
 [deps]
 
-source_file="res://assets/texturas/interior/palha.png"
-dest_files=["res://.godot/imported/palha.png-e78051ad607b1f8d79f972bb617f4e6c.ctex"]
+source_file="res://assets/modelos/ferramentas/vara_Image_0.jpg"
+dest_files=["res://.godot/imported/vara_Image_0.jpg-a17a31401e415eb7705118a9715db767.ctex"]
 
 [params]
 
@@ -24,7 +27,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=false
+mipmaps/generate=true
 mipmaps/limit=-1
 mipmaps/preserve_alpha_test_coverage=false
 mipmaps/alpha_test_threshold=0.5

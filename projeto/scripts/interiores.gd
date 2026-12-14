@@ -256,6 +256,7 @@ func _parar_juca() -> void:
 	jogo.alvo = Vector3(jogo.pl.x, 0, jogo.pl.z)
 	if dentro != "":
 		jogo.alvo = alvo_camera(jogo.alvo)
+	jogo.sol_luz.visible = dentro == ""   # com teto: o sol de fora não entra na sala
 	jogo.chuva_fx.visible = dentro == ""
 	jogo.borboletas.visible = dentro == ""
 	jogo.hud.fechar_ficha()
@@ -524,29 +525,10 @@ func atualizar(_dt: float) -> void:
 		v.albedo_color = Color("#bfe0f5").lerp(Color("#1d2a48"), n)
 
 # ---------------------------------------------------------------- montar
-## Cores que levam textura (a cor vira o tom da textura, que é cinza): palha ou madeira.
-const COR_PALHA := ["#d9b85c", "#e2c068", "#e8c870", "#e0b84a", "#d6b25a", "#c4a458", "#cdb98a", "#b89a70"]
-const COR_MADEIRA := ["#6b4a2e", "#7a5433", "#5e3d24", "#a07450", "#8f6e4c", "#8d6340", "#8a6a48", "#7a5a3c", "#b08352",
-	"#5a3a22", "#5a3218", "#8a6040", "#8a6a3c", "#6e5036", "#836242", "#8b2e24", "#b08d5c", "#a87a4c", "#a8392f", "#7a5433"]
-const TEXTURAS := {
-	"madeira": ["res://assets/texturas/interior/madeira.png", "res://assets/texturas/interior/madeira_n.png", 1.0],
-	"palha": ["res://assets/texturas/interior/palha.png", "res://assets/texturas/interior/palha_n.png", .6],
-}
-
 func _mat(cor: String, rug := .9) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
 	m.albedo_color = Color(cor)
 	m.roughness = rug
-	var t := "palha" if cor in COR_PALHA else ("madeira" if cor in COR_MADEIRA else "")
-	if t != "":
-		var d: Array = TEXTURAS[t]
-		m.albedo_texture = load(d[0])
-		m.normal_enabled = true
-		m.normal_texture = load(d[1])
-		m.normal_scale = 1.3
-		m.uv1_triplanar = true
-		m.uv1_scale = Vector3.ONE / float(d[2])
-		m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	return m
 
 func _caixa(pai: Node3D, x0: float, y0: float, z0: float, x1: float, y1: float, z1: float, cor: String) -> MeshInstance3D:

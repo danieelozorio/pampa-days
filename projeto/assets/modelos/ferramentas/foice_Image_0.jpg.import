@@ -2,16 +2,19 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bgx73wnwftdrs"
-path="res://.godot/imported/madeira_n.png-6143696d7e7cc3862d233708aaaad4ab.ctex"
+uid="uid://c2gsllmdh5iyr"
+path="res://.godot/imported/foice_Image_0.jpg-c21f542b30f44093c143735ea86c0a11.ctex"
 metadata={
 "vram_texture": false
+}
+generator_parameters={
+"md5": "1dbfe53b78b7abdb3d53ce69669ab873"
 }
 
 [deps]
 
-source_file="res://assets/texturas/interior/madeira_n.png"
-dest_files=["res://.godot/imported/madeira_n.png-6143696d7e7cc3862d233708aaaad4ab.ctex"]
+source_file="res://assets/modelos/ferramentas/foice_Image_0.jpg"
+dest_files=["res://.godot/imported/foice_Image_0.jpg-c21f542b30f44093c143735ea86c0a11.ctex"]
 
 [params]
 
@@ -24,7 +27,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=false
+mipmaps/generate=true
 mipmaps/limit=-1
 mipmaps/preserve_alpha_test_coverage=false
 mipmaps/alpha_test_threshold=0.5

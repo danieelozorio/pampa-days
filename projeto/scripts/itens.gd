@@ -5,6 +5,9 @@ class_name Itens
 const ITENS := {
 	"pa": {"nome": "Pá", "tipo": "ferramenta", "dica": "Afofa a terra de 1 quadrado da lavoura"},
 	"balde": {"nome": "Balde", "tipo": "ferramenta", "dica": "Rega 1 quadrado. Encha no poço ou no arroio"},
+	## Foice e vara de pesca (modelos do Gabriel, 2026-12-14): compra na caixa de remessa, aba Materiais.
+	"foice": {"nome": "Foice", "tipo": "ferramenta", "preco": 400, "dica": "Colhe de uma vez os pés prontos em volta (3 × 3)"},
+	"vara": {"nome": "Vara de pesca", "tipo": "ferramenta", "preco": 200, "dica": "Na beira do arroio ou do açude, aperte F para pescar"},
 	"machado": {"nome": "Machado", "tipo": "ferramenta", "dica": "Corta tocos e troncos e vira lenha. Tora grande só com o machado de aço"},
 	"picareta": {"nome": "Picareta", "tipo": "ferramenta", "dica": "Quebra pedras. Pedregulho só com a picareta de aço"},
 	## Cuia de chimarrão (modelo do Gabriel, 2026-12-14): não gasta, F toma um mate (ver MATE).
@@ -36,6 +39,9 @@ const ITENS := {
 	"ovo": {"nome": "Ovo", "um": "1 ovo", "varios": "%d ovos", "tipo": "produto", "venda": 30, "energia": 10, "dica": "Da galinha. Vende na caixa de remessa, ou coma (F)"},
 	"leite": {"nome": "Leite", "um": "1 garrafa de leite", "varios": "%d garrafas de leite", "tipo": "produto", "venda": 70, "energia": 20, "dica": "Da vaca. Vende na caixa de remessa, ou beba (F)"},
 	"la": {"nome": "Lã", "um": "1 novelo de lã", "varios": "%d novelos de lã", "tipo": "produto", "venda": 180, "dica": "Da ovelha, a cada 3 dias. Vende na caixa de remessa"},
+	"lambari": {"nome": "Lambari", "um": "1 lambari", "varios": "%d lambaris", "tipo": "produto", "venda": 20, "energia": 8, "dica": "Peixe miúdo do arroio. Vende na caixa de remessa, ou coma (F)"},
+	"jundia": {"nome": "Jundiá", "um": "1 jundiá", "varios": "%d jundiás", "tipo": "produto", "venda": 60, "energia": 15, "dica": "Bagre de couro do fundo. Vende na caixa de remessa, ou coma (F)"},
+	"traira": {"nome": "Traíra", "um": "1 traíra", "varios": "%d traíras", "tipo": "produto", "venda": 120, "energia": 25, "dica": "Peixe brabo, difícil de fisgar. Vende na caixa de remessa, ou coma (F)"},
 	"cogumelo": {"nome": "Cogumelo", "um": "1 cogumelo", "varios": "%d cogumelos", "tipo": "produto", "venda": 90, "energia": 15, "dica": "O porco fuça e acha no chiqueiro. Vende na caixa de remessa, ou coma (F)"},
 }
 
@@ -71,13 +77,20 @@ const CULTURAS := {
 
 ## Energia do Juca (cheia = 100). Quanto cada ação gasta.
 ## Colher, encher o balde, vender e andar não gastam.
-const ENERGIA := {"arar": 2, "regar": 1, "plantar": 1, "golpe": 2, "serrar": 1, "conserto": 15, "obra": 25, "trato": 1, "tirar": 1}
+const ENERGIA := {"arar": 2, "regar": 1, "plantar": 1, "golpe": 2, "serrar": 1, "conserto": 15, "obra": 25, "trato": 1, "tirar": 1, "pescar": 2, "ceifar": 2}
 
 ## Chimarrão: cada mate repõe energia; a erva rende uns mates por dia e é trocada ao acordar.
 const MATE := {"energia": 15, "por_dia": 4}
 
+## Pesca (vara perto da água): cada lançada gasta energia e pode vir peixe ou nada.
+## chance: de 0 a 1, na ordem; o que sobra é "só beliscou". Lambari morde mais no fim da tarde (fala do Seu Lauro).
+const PEIXES := [["lambari", .45], ["jundia", .22], ["traira", .08]]
+const PESCA_TARDE := 1.3   # das 16h às 19h as chances sobem 30%
+
 const SEMENTES_LOJA := ["sem_cenoura", "sem_milho", "sem_abobora", "sem_trigo"]
 const MATERIAIS_LOJA := ["tabua", "prego", "corda"]
+## Ferramentas que se compram uma vez (aba Materiais).
+const FERRAMENTAS_LOJA := ["foice", "vara"]
 
 ## Ferramentas que sobem de nível no ferreiro (na cidade, ainda por fazer).
 ## Nível 2 quebra as toras grandes e os pedregulhos. Até lá eles ficam na fazenda,

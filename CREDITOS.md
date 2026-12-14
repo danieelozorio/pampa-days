@@ -13,7 +13,7 @@ Confira o plano usado antes de publicar o jogo.
 ## Modelos gerados no Hunyuan3D-2 (Tencent)
 A casa principal (nível 1) foi gerada pelo Daniel com o Hunyuan3D-2 rodando na máquina dele e preparada no Blender.
 As casas dos níveis 2 e 3 (puxado e sobrado) e o celeiro vieram do Gabriel no mesmo formato; supomos que também são do Hunyuan3D-2 (a confirmar). O celeiro do nível 2 é um modelo do Tripo que o Gabriel mandou (`red barn 3d model.glb`, a versão com textura do `celeiro novo 2.glb`), recolorido com a prancha do jogo.
-A cuia de chimarrão veio do Gabriel como malha branca (`white_mesh`, o formato de saída do Hunyuan3D-2; origem a confirmar) e foi pintada no Blender com cores tiradas de uma foto, sem usar a foto como textura. A tesoura de tosquia veio do mesmo jeito (malha branca do Gabriel) e foi pintada a partir de uma imagem de referência.
+A cuia de chimarrão veio do Gabriel como malha branca (`white_mesh`, o formato de saída do Hunyuan3D-2; origem a confirmar) e foi pintada no Blender com cores tiradas de uma foto, sem usar a foto como textura. A tesoura de tosquia veio do mesmo jeito (malha branca do Gabriel) e foi pintada a partir de uma imagem de referência. O balde, a foice e a vara de pesca vieram do Gabriel já com textura (saída de gerador de modelos por IA; origem a confirmar) e foram reduzidos no Blender.
 A licença do modelo (Tencent Hunyuan 3D 2.0 Community License) não vale na União Europeia, no Reino Unido e na Coreia do Sul
 e pede licença da Tencent acima de 1 milhão de usuários por mês. Confira os termos antes de publicar o jogo.
 

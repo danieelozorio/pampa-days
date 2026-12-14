@@ -2,16 +2,19 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dxfsvroue3ja"
-path="res://.godot/imported/madeira.png-6a179e8e2833ca76501f2f1d97276248.ctex"
+uid="uid://nsiqferuova5"
+path="res://.godot/imported/balde_Image_0.jpg-cb5fbce365991da0c6446a73dff8b556.ctex"
 metadata={
 "vram_texture": false
+}
+generator_parameters={
+"md5": "b3c5b261d1cbf98cae3b5a5efb243aa5"
 }
 
 [deps]
 
-source_file="res://assets/texturas/interior/madeira.png"
-dest_files=["res://.godot/imported/madeira.png-6a179e8e2833ca76501f2f1d97276248.ctex"]
+source_file="res://assets/modelos/ferramentas/balde_Image_0.jpg"
+dest_files=["res://.godot/imported/balde_Image_0.jpg-cb5fbce365991da0c6446a73dff8b556.ctex"]
 
 [params]
 
@@ -24,7 +27,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=false
+mipmaps/generate=true
 mipmaps/limit=-1
 mipmaps/preserve_alpha_test_coverage=false
 mipmaps/alpha_test_threshold=0.5
