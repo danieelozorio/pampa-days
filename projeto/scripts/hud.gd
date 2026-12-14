@@ -601,10 +601,12 @@ func _modelo_icone(n: Node3D, id: String) -> void:
 		return
 	var tipo: String = Itens.ITENS[id].tipo
 	match tipo:
-		"ferramenta" when id == "cuia":
-			var cuia := (load(jogo.CUIA_GLB) as PackedScene).instantiate() as Node3D
-			cuia.rotation.y = -.5
-			n.add_child(cuia)
+		"ferramenta" when id == "cuia" or id == "tesoura":
+			var glb: String = jogo.CUIA_GLB if id == "cuia" else jogo.TESOURA_GLB
+			var ob := (load(glb) as PackedScene).instantiate() as Node3D
+			# a tesoura vem de pé (pontas para cima, como na mão): deita na diagonal
+			ob.rotation = Vector3(0, -.5, 0) if id == "cuia" else Vector3(0, 0, -.8)
+			n.add_child(ob)
 		"ferramenta":
 			if kit_ferr == null:
 				kit_ferr = (load("res://assets/modelos/ferramentas/ferramentas.glb") as PackedScene).instantiate()

@@ -185,6 +185,8 @@ func _ready() -> void:
 	else:
 		Salvar.aplicar(self, salvo)
 		dar_cuia()   # jogo salvo antes da cuia existir
+		if bichos.quantos("ovelha") > 0:
+			dar_tesoura()   # e antes da tesoura: quem já tem ovelha ganha
 	aplicar_estacao()
 	_criar_chuva()
 	chuva_fx.emitting = chuva
@@ -254,6 +256,14 @@ func cansar(trabalho: String, vezes: int = 1) -> void:
 ## A cuia de chimarrão vem com o Juca. Jogo salvo de antes dela: entra na primeira vaga livre.
 func dar_cuia() -> bool:
 	return contar("cuia") == 0 and guardar("cuia", 1)
+
+## A tesoura de tosquia vem com a primeira ovelha (bichos.comprar) e só ela tira a lã.
+func dar_tesoura() -> bool:
+	return contar("tesoura") == 0 and guardar("tesoura", 1)
+
+## Id do item escolhido na barra ("" se a vaga está vazia).
+func item_na_mao() -> String:
+	return mochila[sel].id if mochila[sel] != null else ""
 
 ## Tomar um mate na cuia (F com a cuia na mão): repõe energia, uns mates por dia.
 func tomar_mate() -> void:
@@ -1230,6 +1240,8 @@ func _tamanho_cursor(n: int) -> void:
 const FERRAMENTAS_GLB := "res://assets/modelos/ferramentas/ferramentas.glb"
 ## Cuia de chimarrão (blender/scripts/cuia/cuia.py): de pé na mão, como um copo.
 const CUIA_GLB := "res://assets/modelos/ferramentas/cuia.glb"
+## Tesoura de tosquia (blender/scripts/tesoura/tesoura.py): no punho como as outras ferramentas.
+const TESOURA_GLB := "res://assets/modelos/ferramentas/tesoura.glb"
 var mao_ferr := {}
 var acao_t := 0.0
 var acao_meio := -1.0
@@ -1243,7 +1255,7 @@ func _preparar_ferramentas() -> void:
 	mao.name = "MaoDireita"
 	mao.bone_name = "handslot.r"
 	esq[0].add_child(mao)
-	for glb in [FERRAMENTAS_GLB, CUIA_GLB]:
+	for glb in [FERRAMENTAS_GLB, CUIA_GLB, TESOURA_GLB]:
 		var kit := (load(glb) as PackedScene).instantiate()
 		for mi in kit.find_children("*", "MeshInstance3D", true, false):
 			var t: Transform3D = (mi as Node3D).global_transform if mi.is_inside_tree() else (mi as Node3D).transform
@@ -1366,6 +1378,8 @@ func usar() -> void:
 			hud.aviso("Chegue perto da lavoura: o quadrado da frente fica marcado.")
 		elif id == "machado" or id == "picareta":
 			hud.aviso("Chegue perto de um toco ou de uma pedra da lavoura.")
+		elif id == "tesoura":
+			hud.aviso("Chegue perto de uma ovelha com a lã pronta (a cada 3 dias de trato).")
 		return
 	# toco ou pedra: machado ou picareta
 	if limpeza.tem(q):
@@ -1568,6 +1582,8 @@ func liberar_tudo() -> String:
 		feito.append("%d bicho%s" % [novos, "" if novos == 1 else "s"])
 	if dar_cuia():
 		feito.append("cuia de chimarrão")
+	if dar_tesoura():
+		feito.append("tesoura de tosquia")
 	energia = ENERGIA_MAX
 	hud.atualizar_barra()
 	salvar()

@@ -8,6 +8,8 @@ const ITENS := {
 	"machado": {"nome": "Machado", "tipo": "ferramenta", "dica": "Corta tocos e troncos e vira lenha. Tora grande só com o machado de aço"},
 	"picareta": {"nome": "Picareta", "tipo": "ferramenta", "dica": "Quebra pedras. Pedregulho só com a picareta de aço"},
 	## Cuia de chimarrão (modelo do Gabriel, 2026-12-14): não gasta, F toma um mate (ver MATE).
+	## Tesoura de tosquia (modelo do Gabriel, 2026-12-14): vem com a primeira ovelha; só ela tira a lã.
+	"tesoura": {"nome": "Tesoura de tosquia", "tipo": "ferramenta", "dica": "Com ela na mão, aperte F na ovelha de lã pronta para tosquiar"},
 	"cuia": {"nome": "Cuia de chimarrão", "tipo": "ferramenta", "dica": "Aperte F para tomar um mate: +15 de energia. Rende 4 mates por dia, depois a erva lava"},
 	"lenha": {"nome": "Lenha", "um": "1 feixe de lenha", "varios": "%d feixes de lenha", "tipo": "material", "dica": "Vem dos tocos. Na bancada vira tábua"},
 	"pedra": {"nome": "Pedra", "um": "1 pedra", "varios": "%d pedras", "tipo": "material", "dica": "Vem das pedras da lavoura. Serve para consertar"},
