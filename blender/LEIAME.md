@@ -159,10 +159,13 @@ O `casa_kit` do sitio.py ficou como `casa_kit*.glb`, fora do jogo.
   sai `celeiro_n2.glb`, escala 5,6, do x 34,2 ao 45,2, frente no z 9,64 e fundos no z 5,2. A porta do interior passa para o
   portão da esquerda (`fora_n2` em `interiores.gd`, x 36,8); colisão em `obras.gd` (`celeiro_2`).
 - Nível 2 trocado (2026-12-13) pelo `celeiro novo 2.glb` do Gabriel (Tripo, 17 mil triângulos, sem textura nem cor):
-  `scripts/celeiro_tripo_n2.py -- celeiro_novo_2.glb celeiro_n2.glb [--previa <pasta>]` pinta cada face com a prancha por cor de
-  vértice (material `pintado`): parede galpão (luz), arremates salientes em branco, telhado `#7A563B`, rodapé de pedra, vãos
-  fundos escuros. Escala 11,1, do x 34,1 ao 45,2, frente no z 9,64 e fundos no z 4,5; portão da esquerda no x 36,65 (`fora_n2`).
-  O `.import` liga `pintado` a `mat_pintado.tres` (como o galinheiro). O `celeiro_hunyuan.py -- 2` ficou só de histórico.
+  `scripts/celeiro_tripo_n2.py -- celeiro_novo_2.glb celeiro_n2.glb [--previa <pasta>]`. Cada face ganha uma parte pela
+  forma (telhado, parede, arremate saliente, vão fundo, rodapé de pedra, beiral por baixo); faces soltas seguem a vizinhança.
+  Cada parte tem a cor da prancha e um desenho (tábuas em pé com fresta, fileiras de telhas, pedras com rejunte) e a sombra
+  das frestas; o Cycles assa tudo numa textura 2048 (UV automático) que vai dentro do .glb. Parede: galpão (luz) 1,5x mais
+  clara, porque a frente fica na sombra (sol do norte). Escala 11,1, do x 34,1 ao 45,2, frente no z 9,64 e fundos no z 4,5;
+  portão da esquerda no x 36,65 (`fora_n2`). No Godot usa o material do próprio arquivo (`_subresources={}`).
+  O `celeiro_hunyuan.py -- 2` ficou só de histórico.
 
 ## Cores da prancha nas casas e no celeiro (2026-12-13)
 - `scripts/prancha.py`: recolore a textura com a prancha do jogo (`prototipo-web/arte/paleta-conceito.json`, o PAL do `lib.py`).
