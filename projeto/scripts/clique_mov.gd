@@ -8,7 +8,7 @@ extends Node
 ## depósito de trato: anda até lá e faz o mesmo que o F. Clique direito em qualquer
 ## lugar: anda até lá e usa o que está na mão (num quadrado da lavoura, para do lado
 ## dele, virado para ele). Shift corre. O teclado continua valendo e cancela o clique.
-## Desligado: arrastar o mouse na tela é o joystick de antes (main.joy).
+## Ligado por padrão. Desligado: arrastar o mouse na tela é o joystick de antes (main.joy).
 ## A escolha fica em user://controles.cfg (no navegador, IndexedDB).
 
 const ARQ := "user://controles.cfg"
@@ -19,7 +19,7 @@ const SEGURAR := 0.2      # segundos segurando o botão até o Juca seguir o cur
 const REFAZER := 0.25     # intervalo mínimo para refazer o caminho (cursor, bicho andando)
 const OLHAR := 6          # quantos pontos do caminho tenta pular por quadro (atalho em linha reta)
 
-var ligado := false
+var ligado := true   # padrão: clicar para andar (estilo Diablo); o joystick de arrastar é a outra opção
 var jogo: Node
 var ativo := false
 var destino := Vector2.ZERO
@@ -49,15 +49,17 @@ func iniciar(j: Node) -> void:
 	jogo = j
 	var cfg := ConfigFile.new()
 	if cfg.load(ARQ) == OK:
-		ligado = bool(cfg.get_value("mouse", "clicar_andar", false))
+		ligado = bool(cfg.get_value("mouse", "clicar_andar", true))
 	marca = MeshInstance3D.new()
 	var tor := TorusMesh.new()
-	tor.inner_radius = .2; tor.outer_radius = .28; tor.rings = 24; tor.ring_segments = 6
+	tor.inner_radius = .26; tor.outer_radius = .36; tor.rings = 24; tor.ring_segments = 6
 	marca.mesh = tor
 	var mt := StandardMaterial3D.new()
 	mt.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	mt.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mt.albedo_color = Color(1.0, .86, .35, .9)
+	mt.albedo_color = Color(1.0, .88, .3, 1.0)
+	mt.no_depth_test = true   # o capim não esconde a marca
+	mt.render_priority = 1
 	marca.material_override = mt
 	marca.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	marca.visible = false
@@ -379,6 +381,9 @@ func _marca(dt: float) -> void:
 		return
 	_marca_t += dt
 	marca.position = Vector3(destino.x, jogo.deck_y(destino.x, destino.y) + .06, destino.y)
-	marca.scale = Vector3.ONE * (1.0 + .25 * sin(_marca_t * 6.0))
+	# no clique a marca chega grande e fecha (como nos jogos de ação), depois pulsa de leve
+	var k := minf(_marca_t / .25, 1.0)
+	marca.scale = Vector3(1, 1, 1) * (lerpf(2.2, 1.0, k) + .12 * sin(_marca_t * 6.0) * k)
+	(marca.material_override as StandardMaterial3D).albedo_color.a = lerpf(.5, .95, k)
 	if not ativo:
 		marca.visible = false

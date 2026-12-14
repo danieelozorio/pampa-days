@@ -52,16 +52,18 @@ Renderizador: Compatibility (roda no navegador e no editor web).
 
 ## Controles
 WASD ou setas: andar · Shift: correr · F: usar · 1 a 0 (ou Q/Tab): escolher item · E: ver área · M: mapa · H: +3 horas · + e −: zoom.
-Arrastar na tela (toque ou mouse) também anda. No toque aparecem os botões Usar e Ver.
+No toque aparecem os botões Usar e Ver.
 
-**Clicar para andar** (Jogo → Mouse → Clicar para andar; fica gravado em `user://controles.cfg`):
+**Clicar para andar** (padrão; em Jogo → Mouse dá para trocar por "Arrastar (joystick)", em que arrastar
+na tela anda como um joystick; a escolha fica gravada em `user://controles.cfg`):
 clique esquerdo no chão leva o Juca até lá pelo caminho mais curto, contornando cercas, casas, tocos
 e a água; segurando o botão ele segue o cursor. Clique esquerdo num bicho, num cão, numa porta, na
 caixa de remessa ou no depósito de trato: anda até lá e faz o mesmo que o F. Clique direito em
 qualquer lugar: anda até lá e usa o que está na mão (num quadrado da lavoura, para do lado dele,
 virado para ele). Shift corre, o teclado continua valendo e cancela o clique. O caminho é um A* numa
 grade de meio metro com a mesma colisão do teclado (`scripts/clique_mov.gd`); lá fora a grade do mapa
-é preenchida aos poucos e refeita quando a colisão muda. Teste: `ferramentas/teste_clique.gd`.
+é preenchida aos poucos e refeita quando a colisão muda. Marca amarela no chão onde clicou.
+Teste: `ferramentas/teste_clique.gd`; captura com clique de verdade: `ferramentas/captura_clique.gd`.
 
 ## O laço de plantar, colher e vender
 - Pá: afofa 1 quadrado da lavoura (tira o capim do quadrado). Tocos e pedras bloqueiam até serem tirados.

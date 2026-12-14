@@ -14,6 +14,7 @@ var alvo := Vector2.ZERO
 var quad := Vector2i(-1, -1)
 var bateu := false
 var total := 0.0
+var antes := true   # escolha do jogador antes do teste, devolvida no fim
 
 func _initialize() -> void:
 	Salvar.apagar()
@@ -26,7 +27,7 @@ func _ok(cond: bool, txt: String) -> void:
 		falhas += 1
 
 func _fim() -> void:
-	c.escolher(false)
+	c.escolher(antes)
 	print("FALHAS: %d" % falhas)
 	quit(1 if falhas > 0 else 0)
 
@@ -44,6 +45,7 @@ func _process(dt: float) -> bool:
 			if t < .5:   # a câmera se posiciona nos primeiros quadros
 				return false
 			c = m.clique
+			antes = c.ligado
 			c.escolher(true)
 			m.clock_m = 9.0 * 60.0
 			# um destino do outro lado de algo (reta fechada), a 6-14 m, com caminho

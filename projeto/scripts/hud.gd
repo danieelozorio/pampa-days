@@ -129,7 +129,7 @@ func iniciar(j: Node) -> void:
 	# dica de teclas
 	dica = _placa(coluna)
 	dica.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	var dl := _lbl("Andar: WASD · Correr: Shift · Usar: F\nItem: 1 a 0 ou Q · Ver área: E · Mapa: M · Calendário: C · Hora: H", 13)
+	var dl := _lbl("Andar: clique ou WASD · Clique direito ou F: usar · Correr: Shift\nItem: 1 a 0 ou Q · Ver área: E · Mapa: M · Calendário: C · Hora: H", 13)
 	dica.add_child(dl)
 	dica.visible = not toque
 	# ficha da área
