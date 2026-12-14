@@ -1117,7 +1117,7 @@ func abrir_menu_jogo() -> void:
 	p_corpo.move_child(hc, hb.get_index())
 	# gráficos: alto ou leve
 	if jogo.graficos:
-		var gl := _texto("Gráficos: %s. O modo leve tira o serrilhado mais caro, desenha a cena um pouco menor e simplifica a sombra: use se o jogo travar." % jogo.graficos.modo)
+		var gl := _texto("Gráficos: %s. O modo leve tira o serrilhado mais caro, desenha a cena um pouco menor, simplifica a sombra e põe metade do capim: use se o jogo travar." % jogo.graficos.modo)
 		p_corpo.move_child(gl, 1)
 		var hg := HBoxContainer.new(); hg.add_theme_constant_override("separation", 10); hg.alignment = BoxContainer.ALIGNMENT_END
 		p_corpo.add_child(hg)
@@ -1125,7 +1125,7 @@ func abrir_menu_jogo() -> void:
 		for m in [["alto", "Gráficos altos"], ["leve", "Gráficos leves"]]:
 			_botao(hg, m[1], "Trocar a qualidade dos gráficos", func():
 				jogo.graficos.escolher(m[0])
-				gl.text = "Gráficos: %s. O modo leve tira o serrilhado mais caro, desenha a cena um pouco menor e simplifica a sombra: use se o jogo travar." % m[0])
+				gl.text = "Gráficos: %s. O modo leve tira o serrilhado mais caro, desenha a cena um pouco menor, simplifica a sombra e põe metade do capim: use se o jogo travar." % m[0])
 	_centralizar()
 
 # ---------------------------------------------------------------- dormir

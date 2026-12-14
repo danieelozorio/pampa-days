@@ -56,6 +56,28 @@ func esconder_em(rets: Array) -> void:
 		dados = d
 		_sem_montar = false
 
+## Modo leve dos gráficos: some com uma de cada duas cópias (o capim é o que mais pesa
+## na placa de vídeo, porque cobre a tela toda). A cópia some no lugar (escala zero),
+## então quem guarda o índice dela (a roça) continua achando. Desligar devolve o que
+## está em `dados`, menos o que a roça ou a limpeza já tiraram (essas ficam em y = -5).
+var _rareado := false
+func rarear(on: bool) -> void:
+	if on == _rareado or multimesh == null or dados.is_empty():
+		return
+	_rareado = on
+	var passo := 16 if usa_cor else 12
+	var mm := multimesh
+	var d := dados
+	for j in range(1, mini(mm.instance_count, d.size() / passo), 2):
+		if mm.get_instance_transform(j).origin.y < -4.0:
+			continue
+		var k := j * passo
+		var o := Vector3(d[k + 3], d[k + 7], d[k + 11])
+		var b := Basis.from_scale(Vector3.ZERO)
+		if not on:
+			b = Basis(Vector3(d[k], d[k + 4], d[k + 8]), Vector3(d[k + 1], d[k + 5], d[k + 9]), Vector3(d[k + 2], d[k + 6], d[k + 10]))
+		mm.set_instance_transform(j, Transform3D(b, o))
+
 ## Divide as cópias em pedaços de `tam` metros (nós irmãos, um por pedaço), para a
 ## câmera só desenhar os pedaços que aparecem na tela. Um MultiMesh só tem uma caixa
 ## para o mapa inteiro, então sem dividir o jogo desenha todas as cópias sempre.
