@@ -192,6 +192,7 @@ func colisao_nos_niveis(alvo: Dictionary) -> PackedByteArray:
 		for n in range(2, int(alvo[id]) + 1):
 			_aplicar_colisao(GEOMETRIA.get("%s_%d" % [id, n], {}))
 	jogo.bichos.marcar_deposito()
+	jogo.bichos.abrir_porteiras()
 	if campo_sul:
 		for r in jogo.mapa.get("sul", {}).get("livre", []):
 			jogo.marcar_livre(r[0], r[1], r[2], r[3])
@@ -206,6 +207,8 @@ func _aplicar_colisao(g: Dictionary) -> void:
 		jogo.marcar_solido(r[0], r[1], r[2], r[3])
 	for l in g.get("linhas", []):
 		_linha_solida(l[0], l[1], l[2], l[3])
+	if jogo.bichos != null and jogo.bichos.jogo != null:
+		jogo.bichos.abrir_porteiras()
 
 ## Se a colisão nova caiu em cima do Juca, põe ele no lugar livre mais perto.
 func _desencalhar() -> void:

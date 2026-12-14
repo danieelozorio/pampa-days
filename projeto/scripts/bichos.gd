@@ -91,6 +91,7 @@ func _montar_deposito() -> void:
 		no.add_child(mi)
 	jogo.mundo.add_child(no)
 	marcar_deposito()
+	abrir_porteiras()
 	jogo.mapa.zones.append({"nome": DEPOSITO.nome, "ret": [p.x - .9, p.y - 1.0, 1.8, 2.0],
 		"descricao": "A tulha do trato dos bichos. O trato comprado na caixa de remessa vem para cá.",
 		"no_jogo": "Pegar as porções do dia (F)"})
@@ -99,6 +100,13 @@ func _montar_deposito() -> void:
 func marcar_deposito() -> void:
 	var p: Vector2 = DEPOSITO.pos
 	jogo.marcar_solido(p.x - .4, p.y - .6, p.x + .4, p.y + .6)
+
+## Passagens para o Juca entrar nos cercados do galinheiro e do chiqueiro até a porta (a grade
+## do sítio só deixava uma fresta de meio metro). Os bichos não fogem: andam na caixa deles.
+const PORTEIRAS := [[7.5, 9.4, 9.0, 10.6], [15.0, 8.9, 16.4, 9.6], [15.0, 10.4, 16.4, 11.1]]
+func abrir_porteiras() -> void:
+	for r in PORTEIRAS:
+		jogo.marcar_livre(r[0], r[1], r[2], r[3])
 
 func deposito_perto(x: float, z: float) -> bool:
 	return Vector2(x, z).distance_to(DEPOSITO.pos) < 1.2

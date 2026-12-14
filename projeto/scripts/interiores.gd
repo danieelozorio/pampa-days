@@ -75,24 +75,24 @@ const SALAS := {
 	"chiqueiro": {
 		"nome": "Chiqueiro", "w": 8.0, "d": 6.0, "porta": [3.5, 4.5], "origem": Vector2(210.0, 20.0),
 		"fora": Vector2(7.2, 8.0), "obra": "chiqueiro", "cercado": "chiqueiro", "bichos": [0.7, 1.4, 7.0, 5.0], "zoom": 1.45,
-		"caixa": [0.75, 0.55], "fileiras": [[0.5, 7.5, 0.55, 5]],
-		"solido": [[7.1, 2.4, 8.0, 3.2], [7.3, 5.1, 7.9, 5.7]],
+		"caixa": [0.75, 0.55], "fileiras": [[1.3, 7.3, 1.35, 5]],
+		"solido": [[7.1, 0.15, 7.9, 0.95], [7.3, 5.1, 7.9, 5.7]],
 		"coisas": [
 			["Lamaçal", 5.6, 4.3, .9, "A poça de lama preferida dos porcos.", "Os porcos se refrescam aqui"],
 			["Cama de palha", 1.1, 4.6, 1.0, "Palha seca para forrar o chão do chiqueiro.", "Palha para a cama"],
-			["Caixa de trato", 7.55, 2.8, .9, "A caixa do trato dos porcos, cheia do estoque do depósito.", "Pegar as porções (F)"],
+			["Caixa de trato", 7.5, 0.55, .9, "A caixa do trato dos porcos, cheia do estoque do depósito.", "Pegar as porções (F)"],
 			["Porta", 4.0, 5.8, 0.7, "A saída para o cercado.", "Sair"],
 		],
-		"descricao": "O abrigo de pedra dos porcos: um cochinho de pedra para cada porco, palha e lamaçal. De noite cada um dorme na frente do seu.",
+		"descricao": "O abrigo de pedra dos porcos: um cochinho de pedra para cada porco, com um corredor atrás (entre pela esquerda) para encher sem passar pelos porcos. De noite cada um dorme na frente do seu.",
 		"no_jogo": "Pegar trato na caixa, encher os cochinhos e ver os porcos de noite",
 		"n2": {
 			"w": 11.0, "d": 7.0, "porta": [5.0, 6.0], "bichos": [0.7, 1.4, 10.0, 6.0], "zoom": 1.2,
-			"fileiras": [[0.5, 10.0, 0.55, 5], [0.5, 10.0, 3.0, 5]],
-			"solido": [[10.1, 1.4, 11.0, 2.2], [10.3, 6.1, 10.9, 6.7]],
+			"fileiras": [[1.3, 10.0, 1.35, 10]],
+			"solido": [[10.1, 0.15, 10.9, 0.95], [10.3, 6.1, 10.9, 6.7]],
 			"coisas": [
 				["Lamaçal", 8.6, 5.6, 1.1, "A poça de lama preferida dos porcos.", "Os porcos se refrescam aqui"],
 				["Cama de palha", 1.3, 5.8, 1.0, "Palha seca para forrar o chão do chiqueiro.", "Palha para a cama"],
-				["Caixa de trato", 10.55, 1.8, .9, "A caixa do trato dos porcos, cheia do estoque do depósito.", "Pegar as porções (F)"],
+				["Caixa de trato", 10.5, 0.55, .9, "A caixa do trato dos porcos, cheia do estoque do depósito.", "Pegar as porções (F)"],
 				["Porta", 5.5, 6.8, 0.7, "A saída para o cercado.", "Sair"],
 			],
 		},
@@ -201,7 +201,7 @@ func porta_perto(x: float, z: float) -> String:
 		var s: Dictionary = SALAS[id]
 		if s.obra == "" or not jogo.obras.feitos.has(s.obra):
 			continue
-		if Vector2(x, z).distance_to(fora(id)) < 1.1:
+		if Vector2(x, z).distance_to(fora(id)) < 1.5:
 			return id
 	return ""
 
@@ -380,12 +380,12 @@ func caixas_de(id: String) -> Array:
 	return l
 
 ## Cochinho perto do ponto local (-1 se nenhum).
-func _caixa_perto(p: Vector2) -> int:
+func _caixa_perto(p: Vector2, alcance := .45) -> int:
 	if not SALAS[dentro].has("cercado"):
 		return -1
 	var cx := caixas_de(dentro)
 	var melhor := -1
-	var md := .45
+	var md := alcance
 	for i in cx.size():
 		var c: Vector2 = cx[i].c
 		var h: Vector2 = cx[i].h
@@ -470,11 +470,16 @@ func zona(x: float, z: float) -> Array:
 func usar() -> bool:
 	var fx := cos(float(jogo.pl.f)) * .45
 	var fz := -sin(float(jogo.pl.f)) * .45
+	# o cochinho bem na frente do Juca ganha do bicho (de noite eles dormem colados nele)
+	var k := _caixa_perto(_local(jogo.pl.x + fx, jogo.pl.z + fz), .2)
+	if k >= 0:
+		jogo.bichos.por_na_caixa(SALAS[dentro].cercado, k)
+		return true
 	var b: Dictionary = jogo.bichos.bicho_perto(jogo.pl.x + fx, jogo.pl.z + fz)
 	if not b.is_empty():
 		jogo.bichos.tratar(b)
 		return true
-	var k := _caixa_perto(_local(jogo.pl.x + fx, jogo.pl.z + fz))
+	k = _caixa_perto(_local(jogo.pl.x + fx, jogo.pl.z + fz))
 	if k >= 0:
 		jogo.bichos.por_na_caixa(SALAS[dentro].cercado, k)
 		return true
@@ -519,10 +524,29 @@ func atualizar(_dt: float) -> void:
 		v.albedo_color = Color("#bfe0f5").lerp(Color("#1d2a48"), n)
 
 # ---------------------------------------------------------------- montar
+## Cores que levam textura (a cor vira o tom da textura, que é cinza): palha ou madeira.
+const COR_PALHA := ["#d9b85c", "#e2c068", "#e8c870", "#e0b84a", "#d6b25a", "#c4a458", "#cdb98a", "#b89a70"]
+const COR_MADEIRA := ["#6b4a2e", "#7a5433", "#5e3d24", "#a07450", "#8f6e4c", "#8d6340", "#8a6a48", "#7a5a3c", "#b08352",
+	"#5a3a22", "#5a3218", "#8a6040", "#8a6a3c", "#6e5036", "#836242", "#8b2e24", "#b08d5c", "#a87a4c", "#a8392f", "#7a5433"]
+const TEXTURAS := {
+	"madeira": ["res://assets/texturas/interior/madeira.png", "res://assets/texturas/interior/madeira_n.png", 1.0],
+	"palha": ["res://assets/texturas/interior/palha.png", "res://assets/texturas/interior/palha_n.png", .6],
+}
+
 func _mat(cor: String, rug := .9) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
 	m.albedo_color = Color(cor)
 	m.roughness = rug
+	var t := "palha" if cor in COR_PALHA else ("madeira" if cor in COR_MADEIRA else "")
+	if t != "":
+		var d: Array = TEXTURAS[t]
+		m.albedo_texture = load(d[0])
+		m.normal_enabled = true
+		m.normal_texture = load(d[1])
+		m.normal_scale = 1.3
+		m.uv1_triplanar = true
+		m.uv1_scale = Vector3.ONE / float(d[2])
+		m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	return m
 
 func _caixa(pai: Node3D, x0: float, y0: float, z0: float, x1: float, y1: float, z1: float, cor: String) -> MeshInstance3D:
