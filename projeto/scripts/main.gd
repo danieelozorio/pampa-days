@@ -260,6 +260,10 @@ func cansar(trabalho: String, vezes: int = 1) -> void:
 		hud.aviso("O Juca está ficando cansado.")
 
 ## A cuia de chimarrão vem com o Juca. Jogo salvo de antes dela: entra na primeira vaga livre.
+## Dá um item que o Juca tem um só (ferramenta), se ainda não tem e se cabe.
+func dar(id: String) -> bool:
+	return contar(id) == 0 and guardar(id, 1)
+
 func dar_cuia() -> bool:
 	return contar("cuia") == 0 and guardar("cuia", 1)
 
@@ -270,6 +274,59 @@ func dar_tesoura() -> bool:
 ## Id do item escolhido na barra ("" se a vaga está vazia).
 func item_na_mao() -> String:
 	return mochila[sel].id if mochila[sel] != null else ""
+
+## Foice: colhe os pés prontos do quadrado e dos 8 em volta, num golpe só.
+func ceifar(q: Vector2i) -> void:
+	var prontos: Array = []
+	for dx in [-1, 0, 1]:
+		for dz in [-1, 0, 1]:
+			var v := q + Vector2i(dx, dz)
+			if roca.pronta(v):
+				prontos.append(v)
+	if prontos.is_empty():
+		hud.aviso(_estado_planta(q) if roca.tem_planta(q) else "Nada pronto para colher aqui em volta.")
+		return
+	_acao("cortando", "Foice", func():
+		var ganhos := {}
+		var cheia := false
+		for v in prontos:
+			var item: String = Itens.CULTURAS[roca.plantas[v].cultura].item
+			if not cabe(item):
+				cheia = true
+				continue
+			var r: String = roca.colher(v)
+			if r != "":
+				guardar(r, 1)
+				ganhos[r] = int(ganhos.get(r, 0)) + 1
+		cansar("ceifar")
+		var p: Array = []
+		for it in ganhos:
+			p.append(Itens.plural(it, ganhos[it]))
+		hud.aviso(("Colheu " + Itens.juntar(p) + "." if not p.is_empty() else "") + (" A mochila encheu." if cheia else "")), 1.4)
+
+## Vara de pesca: uma lançada. O peixe sai do sorteio de Itens.PEIXES (fim da tarde morde mais).
+func pescar() -> void:
+	if not cabe("lambari") and not cabe("jundia") and not cabe("traira"):
+		hud.aviso("A mochila está cheia.")
+		return
+	_acao("pescar_esperar", "Vara", func():
+		cansar("pescar")
+		var peixe := sortear_peixe(sorteio.randf(), fmod(clock_m / 60.0, 24.0))
+		if peixe == "" or not cabe(peixe):
+			hud.aviso("Só beliscou... o peixe levou a isca." if peixe == "" else "Fisgou, mas não tem lugar na mochila.")
+			return
+		guardar(peixe, 1)
+		hud.aviso("Fisgou %s!" % Itens.plural(peixe, 1)), 2.6)
+
+## Sorteio da pesca: r de 0 a 1 e a hora do dia. Vazio = não pegou nada.
+static func sortear_peixe(r: float, hora: float) -> String:
+	var mult: float = Itens.PESCA_TARDE if hora >= 16.0 and hora < 19.0 else 1.0
+	var soma := 0.0
+	for p in Itens.PEIXES:
+		soma += float(p[1]) * mult
+		if r < soma:
+			return p[0]
+	return ""
 
 ## Tomar um mate na cuia (F com a cuia na mão): repõe energia, uns mates por dia.
 func tomar_mate() -> void:
@@ -1285,6 +1342,12 @@ const FERRAMENTAS_GLB := "res://assets/modelos/ferramentas/ferramentas.glb"
 const CUIA_GLB := "res://assets/modelos/ferramentas/cuia.glb"
 ## Tesoura de tosquia (blender/scripts/tesoura/tesoura.py): no punho como as outras ferramentas.
 const TESOURA_GLB := "res://assets/modelos/ferramentas/tesoura.glb"
+## Balde (troca o da KayKit), foice e vara do Gabriel: blender/scripts/itens_gabriel/itens_gabriel.py.
+const BALDE_GLB := "res://assets/modelos/ferramentas/balde.glb"
+const FOICE_GLB := "res://assets/modelos/ferramentas/foice.glb"
+const VARA_GLB := "res://assets/modelos/ferramentas/vara.glb"
+## Modelo de cada item que não vem do kit da KayKit (mão do Juca e ícone da barra).
+const GLB_ITEM := {"cuia": CUIA_GLB, "tesoura": TESOURA_GLB, "balde": BALDE_GLB, "foice": FOICE_GLB, "vara": VARA_GLB}
 var mao_ferr := {}
 ## O osso handslot.r fica no punho, na beira da mão: o cabo vai no eixo da mão fechada (scripts/punho.gd).
 var ENCAIXE := Punho.eixo()
@@ -1313,9 +1376,11 @@ func _preparar_ferramentas() -> void:
 	mao.name = "MaoDireita"
 	mao.bone_name = "handslot.r"
 	esq[0].add_child(mao)
-	for glb in [FERRAMENTAS_GLB, CUIA_GLB, TESOURA_GLB]:
+	for glb in [FERRAMENTAS_GLB, CUIA_GLB, TESOURA_GLB, BALDE_GLB, FOICE_GLB, VARA_GLB]:
 		var kit := (load(glb) as PackedScene).instantiate()
 		for mi in kit.find_children("*", "MeshInstance3D", true, false):
+			if glb == FERRAMENTAS_GLB and mi.name == "Balde":
+				continue   # o balde do Gabriel substitui o da KayKit
 			var t: Transform3D = (mi as Node3D).global_transform if mi.is_inside_tree() else (mi as Node3D).transform
 			mi.get_parent().remove_child(mi)
 			mi.owner = null
@@ -1323,7 +1388,8 @@ func _preparar_ferramentas() -> void:
 			# O Godot mantém os eixos locais do osso como no Blender, mas a malha vem
 			# convertida para Y para cima: o cabo (Y do glTF) tem que ir no Z do osso.
 			# A cuia não: fica de pé no Y do osso, que aponta para cima no gesto usar_item.
-			var base: Transform3D = t if glb == CUIA_GLB else Transform3D(Basis(Vector3.RIGHT, PI / 2), Vector3.ZERO) * t
+			# a cuia fica no Y do osso (para cima no usar_item); a vara girada 45° do Y (de pé, a boia para a frente)
+			var base: Transform3D = t if glb == CUIA_GLB else Transform3D(Basis(Vector3.RIGHT, -PI / 4 if glb == VARA_GLB else PI / 2), Vector3.ZERO) * t
 			if glb == FERRAMENTAS_GLB:
 				# cabos da KayKit mais finos (o comprimento fica): cabem no punho do Juca
 				base = Transform3D(Basis().scaled(Vector3(FINO, FINO, 1)), Vector3.ZERO) * base
@@ -1384,6 +1450,13 @@ func usar() -> void:
 	# porta de casa: entra (a cama para dormir fica lá dentro)
 	if pos.distance_to(PORTA_CASA) < 1.4:
 		interiores.entrar("casa")
+		return
+	# vara de pesca: na beira do arroio ou do açude
+	if id == "vara":
+		if _perto_da_agua():
+			pescar()
+		else:
+			hud.aviso("Chegue na beira do arroio ou do açude para pescar.")
 		return
 	# balde: enche no poço ou no arroio
 	if id == "balde" and (pos.distance_to(POCO) < 1.8 or _perto_da_agua()):
@@ -1448,10 +1521,16 @@ func usar() -> void:
 			hud.aviso("Chegue perto de um toco ou de uma pedra da lavoura.")
 		elif id == "tesoura":
 			hud.aviso("Chegue perto de uma ovelha com a lã pronta (a cada 3 dias de trato).")
+		elif id == "foice":
+			hud.aviso("Chegue perto da lavoura: a foice colhe de uma vez os pés prontos em volta.")
 		return
 	# toco ou pedra: machado ou picareta
 	if limpeza.tem(q):
 		_golpear(limpeza.em(q), id)
+		return
+	# foice: colhe de uma vez os pés prontos em volta (3 × 3)
+	if id == "foice":
+		ceifar(q)
 		return
 	# colher vem antes de tudo
 	if roca.pronta(q):
@@ -1652,6 +1731,9 @@ func liberar_tudo() -> String:
 		feito.append("cuia de chimarrão")
 	if dar_tesoura():
 		feito.append("tesoura de tosquia")
+	for it in ["foice", "vara"]:
+		if dar(it):
+			feito.append(Itens.nome(it).to_lower())
 	energia = ENERGIA_MAX
 	hud.atualizar_barra()
 	salvar()
@@ -1748,6 +1830,8 @@ func tirar(i: int, n: int) -> void:
 
 func comprar(id: String) -> String:
 	var preco: int = Itens.ITENS[id].preco
+	if Itens.ITENS[id].tipo == "ferramenta" and contar(id) > 0:
+		return "Você já tem %s." % Itens.nome(id).to_lower()
 	if pilas < preco:
 		return "Faltam %d pilas." % (preco - pilas)
 	if not cabe(id):
