@@ -801,7 +801,7 @@ mapa = {
     'colisao': ''.join(chr(48 + v) for v in col),   # moitas e postes do varal já entram (acima)
     # campo do sul: o que muda ao comprar (obras.gd abrir_campo_sul)
     'sul': {
-        'potreiro': [29.5, 51.5, 54.0, 73.0],   # sem cerca: os bichos andam pelo pasto todo, a leste da trilha
+        'potreiro': [1.5, 50.0, 54.5, 73.5],   # sem cerca: os bichos andam pelo campo do sul todo (desviam do açude e da lavoura)
         'livre': [[25.4, 48.2, 27.6, 48.8]],
         'esconder': [[25.6, 48.1, 27.4, 48.95]],
         'zonas': {

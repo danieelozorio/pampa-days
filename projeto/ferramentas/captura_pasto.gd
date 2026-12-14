@@ -33,7 +33,7 @@ func _process(_dt: float) -> bool:
 			for t in ["vaca", "vaca", "vaca", "ovelha", "ovelha", "ovelha"]:
 				m.bichos.comprar(t)
 			m.bichos._soltar()
-		5: _pos(41, 61, .8)
+		5: _pos(28, 62, .55)
 		200: _salvar("pasto_1")
 		500: _salvar("pasto_2")
 		501: _pos(41, 63, 1.6)

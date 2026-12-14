@@ -1169,26 +1169,49 @@ func _animais(dt: float) -> void:
 
 ## Bicho solto no pasto: anda uns passos para um lado (sem voltar de repente),
 ## às vezes vai para perto de outro bicho da tropa, e para de novo para pastar.
+## Anda pelo campo do sul todo, mas só por onde o caminho está livre: nada de água,
+## cerca, moita ou lavoura.
 func _passeio_no_pasto(a: Dictionary) -> void:
 	var b: Array = a.b
-	var tx: float
-	var tz: float
 	var outros := animais.filter(func(o): return o != a and o.get("pasto", false))
-	if not outros.is_empty() and rng.randf() < .3:
-		var o: Dictionary = outros[rng.randi() % outros.size()]
-		tx = o.x + rng.randf_range(-1.6, 1.6)
-		tz = o.z + rng.randf_range(-1.6, 1.6)
-	else:
-		var rumo: float = -a.face + rng.randf_range(-1.2, 1.2)   # face = atan2(-dz, dx)
-		var passo := rng.randf_range(1.2, 4.0)
-		tx = a.x + cos(rumo) * passo
-		tz = a.z + sin(rumo) * passo
-	# bateu na beira: vira para dentro do pasto
-	if tx < b[0] + .8 or tx > b[2] - .8 or tz < b[1] + .8 or tz > b[3] - .8:
-		tx = lerpf(a.x, (b[0] + b[2]) / 2.0, rng.randf_range(.2, .5)) + rng.randf_range(-1.5, 1.5)
-		tz = lerpf(a.z, (b[1] + b[3]) / 2.0, rng.randf_range(.2, .5)) + rng.randf_range(-1.5, 1.5)
-	a.tx = clampf(tx, b[0] + .8, b[2] - .8)
-	a.tz = clampf(tz, b[1] + .8, b[3] - .8)
+	for tentativa in 10:
+		var tx: float
+		var tz: float
+		if not outros.is_empty() and rng.randf() < .3:
+			var o: Dictionary = outros[rng.randi() % outros.size()]
+			tx = o.x + rng.randf_range(-1.6, 1.6)
+			tz = o.z + rng.randf_range(-1.6, 1.6)
+		else:
+			# face = atan2(-dz, dx); depois de umas tentativas vale qualquer rumo
+			var rumo: float = -a.face + rng.randf_range(-1.2, 1.2) if tentativa < 5 else rng.randf() * TAU
+			var passo := rng.randf_range(1.2, 4.0)
+			tx = a.x + cos(rumo) * passo
+			tz = a.z + sin(rumo) * passo
+		tx = clampf(tx, b[0] + .8, b[2] - .8)
+		tz = clampf(tz, b[1] + .8, b[3] - .8)
+		if caminho_de_bicho(a.x, a.z, tx, tz):
+			a.tx = tx; a.tz = tz
+			return
+	a.tx = a.x; a.tz = a.z   # cercado de tudo: fica pastando ali mesmo
+
+## Chão onde um bicho solto pode pisar: sem colisão (água, cerca, moita) e fora das lavouras.
+func chao_de_bicho(x: float, z: float) -> bool:
+	for d in [Vector2(-.35, 0), Vector2(.35, 0), Vector2(0, -.35), Vector2(0, .35)]:
+		if celula(x + d.x, z + d.y) != 0:
+			return false
+	for l in mapa.lavouras:
+		var r: Array = l.r
+		if x > r[0] - .6 and x < r[0] + r[2] + .6 and z > r[1] - .6 and z < r[1] + r[3] + .6:
+			return false
+	return true
+
+func caminho_de_bicho(x0: float, z0: float, x1: float, z1: float) -> bool:
+	var n := int(Vector2(x1 - x0, z1 - z0).length() / .4) + 1
+	for k in range(1, n + 1):
+		var t := float(k) / n
+		if not chao_de_bicho(lerpf(x0, x1, t), lerpf(z0, z1, t)):
+			return false
+	return true
 
 func _passo(n: Dictionary, tx: float, tz: float, dt: float, sp: float) -> bool:
 	var dx: float = tx - n.x

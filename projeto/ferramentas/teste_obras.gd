@@ -111,7 +111,7 @@ func _process(_dt: float) -> bool:
 		for b in m.bichos.lista:
 			if b.a.get("pasto", false):
 				no_pasto += 1
-				_ok(b.a.z > 51 and b.a.z < 73 and b.a.x > 29, "%s no pasto do potreiro (z %.1f)" % [b.nome, b.a.z])
+				_ok(b.a.z > 50 and b.a.z < 74 and m.chao_de_bicho(b.a.x, b.a.z), "%s solto no campo do sul (z %.1f)" % [b.nome, b.a.z])
 		_ok(no_pasto == 2, "vaca e ovelha no potreiro de dia")
 		var l: Array = m.bichos.nova_manha()
 		var comeu := 0
