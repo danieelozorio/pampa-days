@@ -4,7 +4,7 @@
 shader_type spatial;
 render_mode cull_disabled, diffuse_lambert;
 
-uniform sampler2D textura : source_color, filter_linear_mipmap;
+uniform sampler2D textura : source_color, filter_linear_mipmap_anisotropic;
 uniform float forca = 0.07;
 uniform float velocidade = 1.6;
 uniform vec2 direcao = vec2(0.8, 0.35);

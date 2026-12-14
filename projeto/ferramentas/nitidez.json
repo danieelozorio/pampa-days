@@ -1,0 +1,224 @@
+{
+ "assets/modelos/animais/borboleta_asa.png": {
+  "receita": "folhagem",
+  "forca": 1.0,
+  "original": "2068e008f336374cf0de08ee2fe980d798c0e96f",
+  "saida": "72af66f6f6f51b5bac66a5482781189647bb8e3c"
+ },
+ "assets/modelos/animais/cao_filhote.png": {
+  "receita": "bicho",
+  "forca": 1.0,
+  "original": "32f0b9547277d6fe0609a130df47af7d9984e1e1",
+  "saida": "c2eb44012f35151ae69821cdd577af79578d9b50"
+ },
+ "assets/modelos/animais/cao_pastor.png": {
+  "receita": "bicho",
+  "forca": 1.0,
+  "original": "52552626ce13ec0cb103b30797103862868bd51f",
+  "saida": "34dfd2f38e277a19e8354ca9069b99017e3b395e"
+ },
+ "assets/modelos/animais/cao_pingo.png": {
+  "receita": "bicho",
+  "forca": 1.0,
+  "original": "92c924f97a434a51d8086af35de666d4f24b983f",
+  "saida": "25c2ebb8555acbc00d8cfaab6400ee0a50b0bcbd"
+ },
+ "assets/modelos/animais/galinha_amarela.png": {
+  "receita": "bicho",
+  "forca": 1.0,
+  "original": "a1c78c56b8858b8d31c8e0c0d832484984e8591d",
+  "saida": "96e29cd2b6b981cfa1460d2f3d2467a6e215548b"
+ },
+ "assets/modelos/animais/galinha_branca.png": {
+  "receita": "bicho",
+  "forca": 1.0,
+  "original": "7185fab5ba31a8bbf0a3c80f4df797875881129b",
+  "saida": "66f57d83b33bb2b3ffbaa264e73ba74ec9059476"
+ },
+ "assets/modelos/animais/galinha_carijo.png": {
+  "receita": "bicho",
+  "forca": 1.0,
+  "original": "0362a2147631b5694c8c2f5f89354035f3ddb2e3",
+  "saida": "ddea9e911bcda4f51effbc63b4a8394221d8e2ab"
+ },
+ "assets/modelos/animais/galinha_pintada.png": {
+  "receita": "bicho",
+  "forca": 1.0,
+  "original": "060f25937be2d88bc2f86d916c7e0c3b9d3e00b2",
+  "saida": "ae401be7ad9ad3caf1043dd867168d063d97b444"
+ },
+ "assets/modelos/animais/galinha_preta.png": {
+  "receita": "bicho",
+  "forca": 1.0,
+  "original": "51e96bfecfd8f1d4b1cf14755febfe5825925fb4",
+  "saida": "25dd405538ac1331a8dc3e581e41cd9edf636888"
+ },
+ "assets/modelos/animais/galinha_ruiva.png": {
+  "receita": "bicho",
+  "forca": 1.0,
+  "original": "e8debc71550f78fab64280128e2e26455e746952",
+  "saida": "b4a02dbc481ee0ae2c6fa04cf33422245db576c1"
+ },
+ "assets/modelos/animais/ovelha_branca.png": {
+  "receita": "bicho",
+  "forca": 1.0,
+  "original": "424aea9f25d292b2f1c93ddbe759082d5a55ccb1",
+  "saida": "33cce44392d228a8269442b06b6d6b073bedcbd6"
+ },
+ "assets/modelos/animais/ovelha_marrom.png": {
+  "receita": "bicho",
+  "forca": 1.0,
+  "original": "444437bf55b3856e39b1f06e042f46cc25a914f5",
+  "saida": "7c4b18023c6a9e6843ae8296e59d990ef28f4525"
+ },
+ "assets/modelos/animais/ovelha_preta.png": {
+  "receita": "bicho",
+  "forca": 1.0,
+  "original": "363ef0ecb9f7e08c4834258422b66561092dfc85",
+  "saida": "90f76728348bb1e2e7d6b78229643bf8d669b69e"
+ },
+ "assets/modelos/animais/porco_rosa.png": {
+  "receita": "bicho",
+  "forca": 1.0,
+  "original": "bc8b0e49b242d5be164b3e5ab5a85439451d4ede",
+  "saida": "38342577fe0315188ec13abb57cb9d2861278caf"
+ },
+ "assets/modelos/animais/vaca_avermelhada.png": {
+  "receita": "bicho",
+  "forca": 1.0,
+  "original": "553c3419cce068d6f57cfcea70eb133916d5d869",
+  "saida": "287fbeafd4b1ffdb2d3455e25e1b048069158641"
+ },
+ "assets/modelos/animais/vaca_caramelo.png": {
+  "receita": "bicho",
+  "forca": 1.0,
+  "original": "5943d76f36c6444a9b4418c70492a72818467f34",
+  "saida": "554f7ad4b715ed249e9867f7df4f92079634b6f7"
+ },
+ "assets/modelos/animais/vaca_marrom.png": {
+  "receita": "bicho",
+  "forca": 1.0,
+  "original": "101835b6283b9923e33c362b1070cc432f1f58ca",
+  "saida": "8628d170f65eee07de9a5fdc37b42ac8653b8699"
+ },
+ "assets/modelos/animais/vaca_preta.png": {
+  "receita": "bicho",
+  "forca": 1.0,
+  "original": "2bb257d5e3e02d3191e2bb6adc76fbe7edfeb8b6",
+  "saida": "057c4ad32a21ecac149fa49d800b9beb8730accb"
+ },
+ "assets/modelos/sitio/casa_Image_0.jpg": {
+  "receita": "casa",
+  "forca": 1.0,
+  "original": "0ce1b4917fd24ffcf44617e3650123ded1c745c4",
+  "saida": "8c583754e76196c1064075fae53a5eda47af4927"
+ },
+ "assets/modelos/sitio/casa_n2_Image_0.jpg": {
+  "receita": "casa",
+  "forca": 1.0,
+  "original": "33fce0fc71a0cdc216f601ec20c7188c602be646",
+  "saida": "c3086b79d41d6398f0585d04bd9c5c7e94ad7403"
+ },
+ "assets/modelos/sitio/casa_n3_Image_0.jpg": {
+  "receita": "casa",
+  "forca": 1.0,
+  "original": "5e618ad32ce42df7cfaba7f070d2320cfefd5c63",
+  "saida": "7c6c93d255017bd8a15a2a9258a34b071b395d73"
+ },
+ "assets/texturas/Bark_NormalTree.png": {
+  "receita": "foto",
+  "forca": 1.0,
+  "original": "b4b7ed095016e2300076cb30ceda7d5a5920f26d",
+  "saida": "6499b9595548adf8aa01327955503756d85ad985"
+ },
+ "assets/texturas/Flowers.png": {
+  "receita": "folhagem",
+  "forca": 1.0,
+  "original": "e8a5a3175e96cb303de70b72912ac660bcae2ce2",
+  "saida": "a2781b76ffe3d8d9b52459546834d5e56729a93e"
+ },
+ "assets/texturas/Grass.png": {
+  "receita": "folhagem",
+  "forca": 1.0,
+  "original": "df0699108e0644ef6d23604151345b924d2eb94e",
+  "saida": "b808226f200776e9c4cc6193c847512b68e6e23f"
+ },
+ "assets/texturas/Leaf_Pine_C.png": {
+  "receita": "folhagem",
+  "forca": 1.0,
+  "original": "23d3fa4da615f034c0a93f30b89ac8937bb5de46",
+  "saida": "b75a2c3af3a4b3788056e5fa3ddd551bbba5ca8d"
+ },
+ "assets/texturas/Leaves.png": {
+  "receita": "folhagem",
+  "forca": 1.0,
+  "original": "276d7a1f9c5effb23c55cb73d990820808b55a2a",
+  "saida": "eb6891ba97df33ce116c4172482bbb5731d68689"
+ },
+ "assets/texturas/Leaves_NormalTree_C.png": {
+  "receita": "folhagem",
+  "forca": 1.0,
+  "original": "871e792d9f089f31dc48a0f8d74c39e23270919d",
+  "saida": "ce52fc13dd6d1f29d9f41c5305d06c0131b5a44c"
+ },
+ "assets/texturas/Mushrooms.png": {
+  "receita": "foto",
+  "forca": 1.0,
+  "original": "074ba8f863ee7658c528fc5e37608d7600b2819e",
+  "saida": "778175e578c4cefcbf2d758a0bdd4a44cd07d2d5"
+ },
+ "assets/texturas/PathRocks_Diffuse.png": {
+  "receita": "foto",
+  "forca": 1.0,
+  "original": "ff6f3fae7f5f157ef8d0529d3199481d3f6659ea",
+  "saida": "57d9d8a4560ed6278b2759d82174640f512f6579"
+ },
+ "assets/texturas/Rocks_Diffuse.png": {
+  "receita": "foto",
+  "forca": 1.0,
+  "original": "c2a29de0ce5ad53556a2f91cd84a48d488056508",
+  "saida": "b8a28969b0e3469bcf01000a58802ec3df7303b8"
+ },
+ "assets/texturas/leaf_atlas.png": {
+  "receita": "folhagem",
+  "forca": 1.0,
+  "original": "55e6645cf6c2e38fd3a107bd79929eccedd0a23a",
+  "saida": "1b50925e906ad9ceabaa86bf4189ce2f1969164b"
+ },
+ "assets/texturas/natureza_misto.png": {
+  "receita": "foto",
+  "forca": 1.0,
+  "original": "a447272f5b8eac21ef1582fefce7970ec462d1b3",
+  "saida": "f78597be1bf9c8be2eb13ac9d3a6e1306e6f8ff3"
+ },
+ "assets/texturas/natureza_umbu.png": {
+  "receita": "foto",
+  "forca": 1.0,
+  "original": "44b98a20e0694dda9b512deb99395fc6d81cb430",
+  "saida": "23f8469032389babe73e0f485fb0a493239dc812"
+ },
+ "assets/texturas/pedra.png": {
+  "receita": "ladrilho",
+  "forca": 1.0,
+  "original": "a68636d1eb40200691e82f063f933ae71d59d036",
+  "saida": "4b6af32fb33572fd5506e1e0ce8c5dedea6fe67b"
+ },
+ "assets/texturas/pintura.png": {
+  "receita": "ladrilho",
+  "forca": 1.0,
+  "original": "0cb2856b97dca5303454fb279f9489a39088855c",
+  "saida": "f3dc3f1f77aed9be624cc526cbdd0df09c2c48a0"
+ },
+ "assets/texturas/tabuas.png": {
+  "receita": "ladrilho",
+  "forca": 1.0,
+  "original": "1e8fbd943cc77df6959a9a2ec8a8ee586f84e27a",
+  "saida": "abf49f13aec3c752af947021742dcea9c7fd9d43"
+ },
+ "assets/texturas/telhas.png": {
+  "receita": "ladrilho",
+  "forca": 1.0,
+  "original": "9bda8ed91a8f25e5c622cee01442f03f3fdbf139",
+  "saida": "c07d97a5fc0044225df8345732bc8c1d6e8ea9fe"
+ }
+}
