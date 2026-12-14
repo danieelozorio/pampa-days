@@ -2,19 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dc6rydi8ry2io"
-path="res://.godot/imported/celeiro_n2_celeiro_n2_textura_nova.png-6b0a427ddbe4a2c7d5224e1adcb503d2.ctex"
+uid="uid://bgx73wnwftdrs"
+path="res://.godot/imported/madeira_n.png-6143696d7e7cc3862d233708aaaad4ab.ctex"
 metadata={
 "vram_texture": false
-}
-generator_parameters={
-"md5": "f0bd91c1594c6516f0de9ae62301f732"
 }
 
 [deps]
 
-source_file="res://assets/modelos/sitio/celeiro_n2_celeiro_n2_textura_nova.png"
-dest_files=["res://.godot/imported/celeiro_n2_celeiro_n2_textura_nova.png-6b0a427ddbe4a2c7d5224e1adcb503d2.ctex"]
+source_file="res://assets/texturas/interior/madeira_n.png"
+dest_files=["res://.godot/imported/madeira_n.png-6143696d7e7cc3862d233708aaaad4ab.ctex"]
 
 [params]
 
@@ -27,7 +24,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=true
+mipmaps/generate=false
 mipmaps/limit=-1
 mipmaps/preserve_alpha_test_coverage=false
 mipmaps/alpha_test_threshold=0.5

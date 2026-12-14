@@ -56,6 +56,11 @@ O gaúcho (gaucho.glb) ficou guardado para virar NPC.
 - 2026-12-10: balanço dos braços no andar/correr agora segue a perna do mesmo lado (GINGA em juca_kaykit.py: até 35° andando e 50° correndo, braço junto do corpo). handslot.l/r refeitos no centro do punho com o eixo do cabo para a frente (polegar); ferramentas.py vira a pá (lâmina para baixo), pendura o balde pela alça (com a alça junta) e aumenta o martelo.
 - 2026-12-10 (pedido do Ozório: "Está errado ainda machado, martelo, balde, serrote"): scripts/gestos.py cria 4 gestos próprios com as duas mãos sobre o juca.blend da KayKit (uso: python gestos.py -- modelos/juca.blend <saida>): golpe (machado/picareta erguidos à frente da cabeça e golpe para baixo, 1,2 s), martelar (de cima para baixo, mão esquerda segurando o prego, loop), serrar (vai e volta com a lâmina quase deitada, mão esquerda firmando a tábua, loop) e regar (balde à frente, mão esquerda ergue o fundo e o balde tomba, 1,8 s). As mãos seguem alvos de IK e o resultado é assado (bake); os quaternions são deixados com sinal contínuo, senão a interpolação dá uma volta errada no meio do gesto. O braço chibi alcança só ~0,38 m do ombro: poses acima disso não fecham.
 - Eixos: no Blender o cabo da ferramenta é o Z dela e deve ir no Z do handslot. O Godot mantém os eixos locais do osso como no Blender, mas a malha chega convertida para Y para cima, então main.gd gira a malha 90° em X ao prender no BoneAttachment3D. Sem isso a ferramenta ficava girada 90° na mão no jogo (era o "mal encaixado").
+- 2026-12-14 (Gabriel: "não estão encaixando certo nenhum deles"): o osso handslot.r fica na beira do punho, uns 3 cm
+  atrás do meio da mão do Juca de agora. main.ENCAIXE leva todos os itens para o meio da palma (medido na malha) e
+  main.AJUSTE_MAO acerta cada um ao longo do cabo (martelo, machado, picareta e tesoura pegos mais longe da cabeça; a cuia
+  apoiada na palma). A mão do Juca é aberta e não tem ossos de dedo, então ela não fecha em volta do cabo.
+  Conferir: `projeto/ferramentas/captura_ferramentas.gd` (o jogo de verdade, cada item no gesto que usa; vista lado ou mao).
 - Balde agora a 34%, machado e martelo 62%, picareta 58% (para ler de cima). Antes e depois: capturas/ferramentas_gestos_antes_depois.png; prévia no Blender: previas/gestos_ferramentas.png.
 
 - 2026-12-10 (Ozório: itens entrando no chapéu): machado/picareta erguem só até 50° da vertical e o martelo até 72°, à frente do rosto; mais alto atravessa a aba (r ~0,37 m entre z 1,2 e 1,35). scripts/gestos_colisao.py confere quadro a quadro se a ferramenta entra na malha do Juca (uso: python gestos_colisao.py <juca.blend>).
@@ -183,6 +188,11 @@ O `casa_kit` do sitio.py ficou como `casa_kit*.glb`, fora do jogo.
   clara, porque a frente fica na sombra (sol do norte). Escala 11,1, do x 34,1 ao 45,2, frente no z 9,64 e fundos no z 4,5;
   portão da esquerda no x 36,65 (`fora_n2`). No Godot usa o material do próprio arquivo (`_subresources={}`).
   O `celeiro_hunyuan.py -- 2` ficou só de histórico.
+- Nível 2 trocado de novo (2026-12-14) pelo `red barn 3d model.glb` do Gabriel: a mesma malha do Tripo, agora com a textura
+  pintada. `scripts/celeiro_red_n2.py -- red_barn_3d_model.glb celeiro_n2.glb [--previa <pasta>] [--faces 9000]` reduz a
+  malha (17 mil -> 9 mil triângulos) e recolore a textura com a prancha guardando o desenho do Tripo; telhado e parede têm
+  regras separadas (o vermelho e o laranja são parecidos), escolhidas pelas faces do telhado no mapa UV. Mesmas medidas e
+  mesma porta (`fora_n2`) de antes. O `celeiro_tripo_n2.py` e o `celeiro_repintar.py` ficaram de histórico.
 
 ## Cores da prancha nas casas e no celeiro (2026-12-13)
 - `scripts/prancha.py`: recolore a textura com a prancha do jogo (`prototipo-web/arte/paleta-conceito.json`, o PAL do `lib.py`).

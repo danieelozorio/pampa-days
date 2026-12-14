@@ -73,6 +73,9 @@ func _process(dt: float) -> bool:
 			_ok(it.dentro == "", "passou pela porta e saiu")
 			_ok(Vector2(m.pl.x, m.pl.z).distance_to(m.PORTA_CASA) < 3.0, "saiu na porta de casa (%.1f, %.1f)" % [m.pl.x, m.pl.z])
 			_ok(not m.dormindo, "o jogo segue depois de sair")
+			# dá para chegar andando na porta de cada construção (cercados com passagem)
+			for id in ["galinheiro", "chiqueiro", "celeiro", "estabulo"]:
+				_ok(_alcanca(Vector2(26.5, 11.5), it.fora(id)), "%s: dá para chegar andando até a porta" % id)
 			_ok(not m.hit(m.pl.x, m.pl.z), "o pátio na frente da porta está livre")
 			# desmaio lá dentro: a mãe leva para a porta de fora
 			it.entrar("casa", true)
@@ -159,4 +162,23 @@ func _process(dt: float) -> bool:
 			_ok(cav[0].x < 60, "o cavalo volta para o piquete")
 			print("FIM: %d falha(s)" % falhas)
 			quit(1 if falhas > 0 else 0)
+	return false
+
+## Busca na grade de colisão: o Juca consegue andar de a até perto de b?
+func _alcanca(a: Vector2, b: Vector2) -> bool:
+	var ini := Vector2i(int(a.x * 4), int(a.y * 4))
+	var fim := Vector2i(int(b.x * 4), int(b.y * 4))
+	var vis := {ini: true}
+	var fila := [ini]
+	while not fila.is_empty():
+		var c: Vector2i = fila.pop_front()
+		if (c - fim).length() < 2:
+			return true
+		for dl in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			var n: Vector2i = c + dl
+			if vis.has(n) or n.x < 0 or n.y < 0 or n.x > 240 or n.y > 320:
+				continue
+			vis[n] = true
+			if m._livre(n.x / 4.0 + .125, n.y / 4.0 + .125):
+				fila.append(n)
 	return false
