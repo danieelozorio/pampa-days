@@ -69,6 +69,13 @@ O gaúcho (gaucho.glb) ficou guardado para virar NPC.
 - No Godot a cuia vai no handslot.r sem o giro de 90° das ferramentas: fica de pé no Y do osso, que aponta para cima no
   gesto usar_item. O bruto (white_mesh) não está no repositório; está em /mnt/project-files/cuia/ do projeto.
 
+## Tesoura de tosquia (2026-12-14)
+- scripts/tesoura/tesoura.py -- <white_mesh.glb> <saida>: pinta a malha branca do Gabriel (87 mil triângulos) com as cores
+  da imagem de referência: lâminas e mola de aço com manchas de ferrugem, cabos de madeira com veio e dois rebites em cada.
+  Madeira é onde a peça é grossa (entre 43% e 79% do comprimento); o resto é chapa de aço. Reduzida para 1,8 mil
+  triângulos (46 KB), 34 cm, origem no meio dos cabos e pontas para +Z (o eixo do cabo, como em ferramentas.py).
+- No Godot vai no handslot.r com o mesmo giro das ferramentas. Bruto em /mnt/project-files/tesoura/ do projeto.
+
 ## Relevo nas peças lisas (scripts/godot/relevo.py)
 Nenhuma peça do jogo tem normal map. As que usam só cor de vértice (sítio, casa, galpão,
 silos, gaúcho) pareciam pintura chapada. O relevo.py assa da própria geometria um mapa

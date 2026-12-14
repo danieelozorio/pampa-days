@@ -233,8 +233,12 @@ func comprar(tipo: String) -> String:
 	jogo.pilas -= int(b.preco)
 	var nome := _nome_livre(tipo)
 	_criar(tipo, nome, {})
+	var extra := ""
+	if tipo == "ovelha" and jogo.contar("tesoura") == 0:
+		extra = " Veio junto uma tesoura de tosquia: com ela na mão, F tira a lã." if jogo.dar_tesoura() \
+			else " A tesoura de tosquia não coube na mochila: abra uma vaga e aperte F na ovelha."
 	jogo.salvar()
-	return "%s %s chegou! Está %s." % ["A" if tipo != "porco" else "O", nome, {"galinheiro": "no galinheiro", "chiqueiro": "no chiqueiro", "mangueira": "na mangueira do celeiro"}[b.cercado]]
+	return "%s %s chegou! Está %s.%s" % ["A" if tipo != "porco" else "O", nome, {"galinheiro": "no galinheiro", "chiqueiro": "no chiqueiro", "mangueira": "na mangueira do celeiro"}[b.cercado], extra]
 
 func _nome_livre(tipo: String) -> String:
 	var usados := {}
@@ -348,11 +352,20 @@ func tratar(b: Dictionary) -> void:
 	a.face = atan2(-(jogo.pl.z - a.z), jogo.pl.x - a.x)
 	if int(b.pronto) > 0:
 		var prod: String = info.produto
+		# a lã só sai com a tesoura de tosquia na mão
+		if b.tipo == "ovelha" and jogo.item_na_mao() != "tesoura":
+			if jogo.contar("tesoura") == 0 and not jogo.dar_tesoura():
+				jogo.hud.aviso("%s está com a lã pronta, mas falta a tesoura de tosquia: abra uma vaga na mochila para ela." % b.nome)
+			else:
+				jogo.hud.aviso("%s está com a lã pronta: escolha a tesoura de tosquia na barra e aperte F." % b.nome)
+			return
 		if not jogo.cabe(prod):
 			jogo.hud.aviso("A mochila está cheia.")
 			return
 		var n: int = b.pronto
-		jogo._acao("colher", "Balde" if b.tipo == "vaca" else "", func():
+		var gesto := "trabalhando" if b.tipo == "ovelha" else "colher"
+		var ferr: String = {"vaca": "Balde", "ovelha": "Tesoura"}.get(b.tipo, "")
+		jogo._acao(gesto, ferr, func():
 			jogo.guardar(prod, n)
 			b.pronto = 0
 			b.marca.visible = false

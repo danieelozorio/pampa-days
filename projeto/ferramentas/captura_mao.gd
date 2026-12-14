@@ -1,9 +1,10 @@
 extends SceneTree
-## Juca com a cuia na mão, em alguns quadros de cada gesto (para acertar o encaixe):
-## xvfb-run -a godot --rendering-driver opengl3 --path projeto --script res://ferramentas/captura_cuia.gd -- <pasta> usar_item,interagir
+## Juca com a cuia ou a tesoura na mão, em alguns quadros de cada gesto (para acertar o encaixe):
+## xvfb-run -a godot --rendering-driver opengl3 --path projeto --script res://ferramentas/captura_mao.gd -- <pasta> usar_item,interagir [cuia|tesoura]
 var ap: AnimationPlayer
 var fila: Array = []
 var out := ""
+var qual := "cuia"
 var espera := 0
 func _initialize() -> void:
 	var a := OS.get_cmdline_user_args()
@@ -24,18 +25,20 @@ func _initialize() -> void:
 	cena.add_child(sol)
 	var juca: Node3D = (load("res://cenas/personagens/Jogador.tscn") as PackedScene).instantiate()
 	cena.add_child(juca)
-	# a cuia no osso da mão, do mesmo jeito que main._preparar_ferramentas
+	qual = a[2] if a.size() > 2 else "cuia"
+	# o item no osso da mão, do mesmo jeito que main._preparar_ferramentas
 	var esq: Skeleton3D = juca.find_children("*", "Skeleton3D", true, false)[0]
 	var mao := BoneAttachment3D.new()
 	mao.bone_name = "handslot.r"
 	esq.add_child(mao)
-	var kit := (load("res://scripts/main.gd").CUIA_GLB as String)
+	var MAIN = load("res://scripts/main.gd")
+	var kit: String = MAIN.CUIA_GLB if qual == "cuia" else MAIN.TESOURA_GLB
 	var c := (load(kit) as PackedScene).instantiate()
 	for mi in c.find_children("*", "MeshInstance3D", true, false):
 		var t: Transform3D = (mi as Node3D).transform
 		mi.get_parent().remove_child(mi)
 		mao.add_child(mi)
-		(mi as Node3D).transform = t
+		(mi as Node3D).transform = t if qual == "cuia" else Transform3D(Basis(Vector3.RIGHT, PI / 2), Vector3.ZERO) * t
 	c.free()
 	var cam := Camera3D.new()
 	cena.add_child(cam)
@@ -52,7 +55,7 @@ func _process(_d: float) -> bool:
 		espera -= 1
 		if espera == 0:
 			var f: Array = fila.pop_front()
-			root.get_texture().get_image().save_png("%s/%s_%d.png" % [out, f[0], f[2]])
+			root.get_texture().get_image().save_png("%s/%s_%s_%d.png" % [out, qual, f[0], f[2]])
 		return false
 	if fila.is_empty():
 		return true
