@@ -59,7 +59,11 @@ O gaúcho (gaucho.glb) ficou guardado para virar NPC.
 - 2026-12-14 (Gabriel: "não estão encaixando certo nenhum deles"): o osso handslot.r fica na beira do punho, uns 3 cm
   atrás do meio da mão do Juca de agora. main.ENCAIXE leva todos os itens para o meio da palma (medido na malha) e
   main.AJUSTE_MAO acerta cada um ao longo do cabo (martelo, machado, picareta e tesoura pegos mais longe da cabeça; a cuia
-  apoiada na palma). A mão do Juca é aberta e não tem ossos de dedo, então ela não fecha em volta do cabo.
+  apoiada na palma). A mão do Juca é aberta, sem ossos de dedo, e chata no plano errado (o cabo atravessava a palma).
+- Mão fechada (2026-12-14, projeto/scripts/punho.gd): no começo do jogo o main faz duas cópias da malha do Juca. Nelas a
+  mão gira 90° em volta do antebraço (a largura da mão vai para o eixo do cabo) e os dedos dobram em volta do cabo
+  (Punho.eixo(), onde as ferramentas ficam). Uma cópia fecha só a direita, a outra as duas (golpe, cavando, martelar).
+  main._fechar_mao troca a malha só durante o gesto com item. Cabos da KayKit afinados a 70% (main.FINO) para caber no punho.
   Conferir: `projeto/ferramentas/captura_ferramentas.gd` (o jogo de verdade, cada item no gesto que usa; vista lado ou mao).
 - Balde agora a 34%, machado e martelo 62%, picareta 58% (para ler de cima). Antes e depois: capturas/ferramentas_gestos_antes_depois.png; prévia no Blender: previas/gestos_ferramentas.png.
 

@@ -977,6 +977,7 @@ func _process(delta: float) -> void:
 		if acao_t <= 0:
 			for n in mao_ferr:
 				mao_ferr[n].visible = false
+			_fechar_mao(false)
 	_animar_jogador(pl.mv, correndo)
 	caes.atualizar(dt)
 	interiores.atualizar(dt)
@@ -1243,13 +1244,17 @@ const CUIA_GLB := "res://assets/modelos/ferramentas/cuia.glb"
 ## Tesoura de tosquia (blender/scripts/tesoura/tesoura.py): no punho como as outras ferramentas.
 const TESOURA_GLB := "res://assets/modelos/ferramentas/tesoura.glb"
 var mao_ferr := {}
-## O osso handslot.r fica no punho, na beira da mão; o meio da palma do Juca (medido na malha,
-## nos eixos do osso: X para os dedos, Y para a frente, Z para cima) fica a este tanto dele.
-const ENCAIXE := Vector3(0.021, -0.024, 0.006)
+## O osso handslot.r fica no punho, na beira da mão: o cabo vai no eixo da mão fechada (scripts/punho.gd).
+var ENCAIXE := Punho.eixo()
+const FINO := .7
+var malha_mao_aberta: Mesh
+var malha_mao_fechada: Mesh      # só a direita (segura o item)
+var malha_maos_fechadas: Mesh    # as duas (golpe, cavando e martelar: a esquerda segura o cabo ou o prego)
+var corpo_juca: MeshInstance3D
 ## Ajuste de cada item em cima do ENCAIXE (mesmos eixos), conferido com ferramentas/captura_ferramentas.gd.
 ## Z é o eixo do cabo: + desce a mão para longe da cabeça da ferramenta. A cuia fica de pé no Y (palma).
 const AJUSTE_MAO := {"Martelo": Vector3(0, 0, .08), "Machado": Vector3(0, 0, .06), "Picareta": Vector3(0, 0, .04),
-	"Tesoura": Vector3(0, 0, .06), "Cuia": Vector3(0, .07, 0)}
+	"Tesoura": Vector3(0, 0, .06), "Cuia": Vector3(0, .045, 0)}
 var acao_t := 0.0
 var acao_meio := -1.0
 var acao_efeito := Callable()
@@ -1258,6 +1263,10 @@ func _preparar_ferramentas() -> void:
 	var esq := jogador.find_children("*", "Skeleton3D", true, false)
 	if esq.is_empty():
 		return
+	corpo_juca = jogador.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
+	malha_mao_aberta = corpo_juca.mesh
+	malha_mao_fechada = Punho.fechar(corpo_juca, esq[0], false)
+	malha_maos_fechadas = Punho.fechar(corpo_juca, esq[0], true)
 	var mao := BoneAttachment3D.new()
 	mao.name = "MaoDireita"
 	mao.bone_name = "handslot.r"
@@ -1273,11 +1282,19 @@ func _preparar_ferramentas() -> void:
 			# convertida para Y para cima: o cabo (Y do glTF) tem que ir no Z do osso.
 			# A cuia não: fica de pé no Y do osso, que aponta para cima no gesto usar_item.
 			var base: Transform3D = t if glb == CUIA_GLB else Transform3D(Basis(Vector3.RIGHT, PI / 2), Vector3.ZERO) * t
+			if glb == FERRAMENTAS_GLB:
+				# cabos da KayKit mais finos (o comprimento fica): cabem no punho do Juca
+				base = Transform3D(Basis().scaled(Vector3(FINO, FINO, 1)), Vector3.ZERO) * base
 			(mi as Node3D).transform = Transform3D(Basis(), ENCAIXE + AJUSTE_MAO.get(String(mi.name), Vector3.ZERO)) * base
 			mi.visible = false
 			mao_ferr[String(mi.name)] = mi
 		kit.free()
 	sol.marcar_juca(mao)
+
+## Mão direita fechada no cabo durante o gesto com item (a esquerda também nos gestos de duas mãos); aberta no resto.
+func _fechar_mao(fechada: bool, as_duas := false) -> void:
+	if corpo_juca != null and malha_mao_fechada != null:
+		corpo_juca.mesh = (malha_maos_fechadas if as_duas else malha_mao_fechada) if fechada else malha_mao_aberta
 
 ## Toca um gesto com a ferramenta na mão; o efeito acontece no meio do gesto.
 func _acao(anim: String, ferramenta: String, efeito: Callable = Callable(), duracao: float = 0.0) -> bool:
@@ -1287,6 +1304,7 @@ func _acao(anim: String, ferramenta: String, efeito: Callable = Callable(), dura
 		return false
 	for n in mao_ferr:
 		mao_ferr[n].visible = n == ferramenta
+	_fechar_mao(ferramenta != "", anim in ["golpe", "martelar", "cavando"])
 	var a := anim_jogador.get_animation(anim)
 	acao_t = duracao if duracao > 0 else (a.length if a.loop_mode == Animation.LOOP_NONE else a.length * maxf(1.0, ceil(1.8 / a.length)))
 	acao_efeito = efeito
