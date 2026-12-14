@@ -1059,7 +1059,9 @@ func _animais(dt: float) -> void:
 		var b: Array = a.b
 		if a.w > 0:
 			a.w -= dt
-			if a.w <= 0:
+			if a.w <= 0 and a.get("pasto", false):
+				_passeio_no_pasto(a)
+			elif a.w <= 0:
 				a.tx = rng.randf_range(b[0] + .8, b[2] - .8)
 				a.tz = rng.randf_range(b[1] + .8, b[3] - .6)
 				if a.isca != null and rng.randf() < .7:
@@ -1071,6 +1073,8 @@ func _animais(dt: float) -> void:
 			var d := Vector2(dx, dz).length()
 			if d < .08:
 				a.w = rng.randf_range(1, 6 if a.type == "vaca" else 3)
+				if a.get("pasto", false):
+					a.w = rng.randf_range(3, 9)   # no pasto: para e fica pastando
 			else:
 				var s := minf(d, SPEED[a.type] * dt)
 				var nx: float = a.x + dx / d * s
@@ -1089,7 +1093,9 @@ func _animais(dt: float) -> void:
 			a.pernas[i].rotation.z = sin(tm * 10 + i * PI) * .4 if moving else 0.0
 		if a.anim != null:
 			# bicho com esqueleto (cavalo): anda, fica parado ou pasta
-			var nome_a := "andar" if moving else ("pastar" if sin(tm * .25 + a.ph) > 0 else "parado")
+			# no pasto aberto, parado é quase sempre pastando
+			var pastando: bool = sin(tm * .25 + a.ph) > (-.7 if a.get("pasto", false) else 0.0)
+			var nome_a := "andar" if moving else ("pastar" if pastando else "parado")
 			# de vez em quando, parado, vira a cabeça e olha em volta (se o modelo tiver)
 			var ot: float = a.get("ot", 0.0)
 			if ot > 0:
@@ -1103,6 +1109,29 @@ func _animais(dt: float) -> void:
 				a.anim.play(nome_a, 0.3)
 		if not moving and a.anim == null and (a.type == "galinha" or a.type == "pinto"):
 			o.rotation.z = maxf(0, sin(tm * 3 + a.ph)) * -.3
+
+## Bicho solto no pasto: anda uns passos para um lado (sem voltar de repente),
+## às vezes vai para perto de outro bicho da tropa, e para de novo para pastar.
+func _passeio_no_pasto(a: Dictionary) -> void:
+	var b: Array = a.b
+	var tx: float
+	var tz: float
+	var outros := animais.filter(func(o): return o != a and o.get("pasto", false))
+	if not outros.is_empty() and rng.randf() < .3:
+		var o: Dictionary = outros[rng.randi() % outros.size()]
+		tx = o.x + rng.randf_range(-1.6, 1.6)
+		tz = o.z + rng.randf_range(-1.6, 1.6)
+	else:
+		var rumo: float = -a.face + rng.randf_range(-1.2, 1.2)   # face = atan2(-dz, dx)
+		var passo := rng.randf_range(1.2, 4.0)
+		tx = a.x + cos(rumo) * passo
+		tz = a.z + sin(rumo) * passo
+	# bateu na beira: vira para dentro do pasto
+	if tx < b[0] + .8 or tx > b[2] - .8 or tz < b[1] + .8 or tz > b[3] - .8:
+		tx = lerpf(a.x, (b[0] + b[2]) / 2.0, rng.randf_range(.2, .5)) + rng.randf_range(-1.5, 1.5)
+		tz = lerpf(a.z, (b[1] + b[3]) / 2.0, rng.randf_range(.2, .5)) + rng.randf_range(-1.5, 1.5)
+	a.tx = clampf(tx, b[0] + .8, b[2] - .8)
+	a.tz = clampf(tz, b[1] + .8, b[3] - .8)
 
 func _passo(n: Dictionary, tx: float, tz: float, dt: float, sp: float) -> bool:
 	var dx: float = tx - n.x
