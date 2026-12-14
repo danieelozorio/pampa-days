@@ -183,6 +183,11 @@ O `casa_kit` do sitio.py ficou como `casa_kit*.glb`, fora do jogo.
   clara, porque a frente fica na sombra (sol do norte). Escala 11,1, do x 34,1 ao 45,2, frente no z 9,64 e fundos no z 4,5;
   portão da esquerda no x 36,65 (`fora_n2`). No Godot usa o material do próprio arquivo (`_subresources={}`).
   O `celeiro_hunyuan.py -- 2` ficou só de histórico.
+- Nível 2 trocado de novo (2026-12-14) pelo `red barn 3d model.glb` do Gabriel: a mesma malha do Tripo, agora com a textura
+  pintada. `scripts/celeiro_red_n2.py -- red_barn_3d_model.glb celeiro_n2.glb [--previa <pasta>] [--faces 9000]` reduz a
+  malha (17 mil -> 9 mil triângulos) e recolore a textura com a prancha guardando o desenho do Tripo; telhado e parede têm
+  regras separadas (o vermelho e o laranja são parecidos), escolhidas pelas faces do telhado no mapa UV. Mesmas medidas e
+  mesma porta (`fora_n2`) de antes. O `celeiro_tripo_n2.py` e o `celeiro_repintar.py` ficaram de histórico.
 
 ## Cores da prancha nas casas e no celeiro (2026-12-13)
 - `scripts/prancha.py`: recolore a textura com a prancha do jogo (`prototipo-web/arte/paleta-conceito.json`, o PAL do `lib.py`).
