@@ -256,6 +256,7 @@ func _parar_juca() -> void:
 	jogo.alvo = Vector3(jogo.pl.x, 0, jogo.pl.z)
 	if dentro != "":
 		jogo.alvo = alvo_camera(jogo.alvo)
+	jogo.sol_luz.visible = dentro == ""   # com teto: o sol de fora não entra na sala
 	jogo.chuva_fx.visible = dentro == ""
 	jogo.borboletas.visible = dentro == ""
 	jogo.hud.fechar_ficha()
