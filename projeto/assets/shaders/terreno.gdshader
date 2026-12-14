@@ -9,7 +9,7 @@ shader_type spatial;
 render_mode diffuse_lambert, specular_schlick_ggx;
 
 uniform sampler2D mascara : filter_linear, repeat_disable;
-uniform sampler2D ruido : filter_linear_mipmap, repeat_enable;
+uniform sampler2D ruido : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform vec2 tamanho = vec2(56.0, 50.0);
 uniform float estrada_z = 14.5;      // a estrada principal corre de oeste a leste nesta linha
 uniform float relevo = 0.55;
