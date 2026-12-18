@@ -1873,7 +1873,7 @@ func na_caixa() -> int:
 
 # ---------------------------------------------------------------- dormir e virar o dia
 ## desmaiou: passou das 2h na rua ou (por_cansaco) a energia acabou.
-## Teclas de teste da lavoura: F6 pula para o próximo dia (como dormir), F7 rega tudo, F8 troca a estação.
+## Teclas de teste da lavoura: F6 pula para o próximo dia (como dormir), F7 rega tudo, F8 troca a estação, F9 enche a mochila de sementes (5 de cada).
 func _tecla_teste(tecla: int) -> bool:
 	if tecla == KEY_F6:
 		dormir(false)
@@ -1887,6 +1887,12 @@ func _tecla_teste(tecla: int) -> bool:
 		dia += Calendario.DIAS_ESTACAO - Calendario.dia_estacao(dia) + 1
 		aplicar_estacao()
 		hud.aviso("Teste: agora é %s (dia 1). Aperte F6 para o dia virar." % estacao().to_lower())
+	elif tecla == KEY_F9:
+		var falta := false
+		for id in Itens.ITENS:
+			if Itens.ITENS[id].get("tipo", "") == "semente" and contar(id) < 5 and not guardar(id, 5 - contar(id)):
+				falta = true
+		hud.aviso("Teste: sementes na mochila." if not falta else "Teste: a mochila encheu, faltaram sementes.")
 	else:
 		return false
 	return true
