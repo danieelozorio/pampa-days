@@ -323,6 +323,14 @@ func _peca(pai: Node3D, malha: String, mat, pos := Vector3.ZERO, esc := 1.0, rot
 	pai.add_child(mi)
 	return mi
 
+## Modelo pronto do kit de comida da Kenney (assets/modelos/comida).
+func _comida(pai: Node3D, nome: String, pos := Vector3.ZERO, esc := 1.0, rot := 0.0, incl := 0.0) -> void:
+	var no: Node3D = (load("res://assets/modelos/comida/%s.glb" % nome) as PackedScene).instantiate()
+	no.position = pos
+	no.scale = Vector3.ONE * esc
+	no.rotation = Vector3(incl, rot, 0)
+	pai.add_child(no)
+
 func _montar_planta(q: Vector2i) -> void:
 	var p: Dictionary = plantas[q]
 	if p.no:
@@ -339,11 +347,7 @@ func montar_cultura(n: Node3D, cultura: String, estagio: int) -> void:
 	match cultura:
 		"cenoura":
 			if estagio == 2:
-				_peca(n, "crop_carrot", "mat_lavouras_crop_pumpkin_2", Vector3(0, .08, 0), 1.25)
-				_peca(n, "crop_carrot_2", "mat_lavouras_crop_pumpkin", Vector3(0, -.1, 0), 1.6)   # raiz maior e à mostra
-				# folhagem cheia: mais duas touceiras de folha em volta da raiz
-				_peca(n, "crop_carrot", "mat_lavouras_crop_pumpkin_2", Vector3(.1, .08, .06), 1.0, 2.1)
-				_peca(n, "crop_carrot", "mat_lavouras_crop_pumpkin_2", Vector3(-.09, .08, .08), 1.0, 4.2)
+				_comida(n, "carrot", Vector3(0, -.24, 0), .95)
 			else:
 				var ec := .55 if estagio == 0 else .9
 				_peca(n, "crop_carrot", "mat_lavouras_crop_pumpkin_2", Vector3.ZERO, ec)
@@ -352,8 +356,7 @@ func montar_cultura(n: Node3D, cultura: String, estagio: int) -> void:
 		"abobora":
 			if estagio == 2:
 				_peca(n, "crop_carrot", "mat_lavouras_crop_pumpkin_2", Vector3(-.2, 0, .15), .9, 1.0)
-				_peca(n, "crop_pumpkin", "mat_lavouras_crop_pumpkin", Vector3(.05, 0, -.05), 1.15)
-				_peca(n, "crop_pumpkin_2", "mat_lavouras_crop_pumpkin_2", Vector3(.05, 0, -.05), 1.15)
+				_comida(n, "pumpkin", Vector3(.05, 0, -.05), 1.5, float(hash(n.position) % 628) / 100.0)
 			else:
 				_peca(n, "crop_carrot", "mat_lavouras_crop_pumpkin_2", Vector3.ZERO, .55 if estagio == 0 else .8, 0.0)
 				if estagio == 1:
@@ -379,6 +382,6 @@ func montar_cultura(n: Node3D, cultura: String, estagio: int) -> void:
 					var rot := k * 2.5
 					_peca(n, "crops_cornstaged", mats.talo, pos, e, rot)
 					if estagio == 2:
-						for i in range(2, 10):
-							# pares: palha verde (par) e espiga amarela (ímpar)
-							_peca(n, "crops_cornstaged_%d" % i, mats.talo if i % 2 == 0 else "mat_lavouras_crops_cornstaged", pos, e, rot)
+						# duas espigas do kit da Kenney, inclinadas para fora do talo
+						_comida(n, "corn", pos + Vector3(0, .5, 0), 1.0, rot + .6, .5)
+						_comida(n, "corn", pos + Vector3(0, .72, 0), .9, rot + 3.7, .5)
