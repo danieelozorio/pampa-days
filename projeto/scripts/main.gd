@@ -392,6 +392,8 @@ func _unhandled_input(ev: InputEvent) -> void:
 			return
 	if clique.entrada(ev):
 		return
+	if ev is InputEventKey and ev.pressed and not ev.echo and _tecla_teste(ev.physical_keycode):
+		return
 	if ev.is_action_pressed("proximo"):
 		escolher((sel + 1) % VAGAS)
 	elif ev.is_action_pressed("ver_area"):
@@ -1871,6 +1873,24 @@ func na_caixa() -> int:
 
 # ---------------------------------------------------------------- dormir e virar o dia
 ## desmaiou: passou das 2h na rua ou (por_cansaco) a energia acabou.
+## Teclas de teste da lavoura: F6 pula para o próximo dia (como dormir), F7 rega tudo, F8 troca a estação.
+func _tecla_teste(tecla: int) -> bool:
+	if tecla == KEY_F6:
+		dormir(false)
+	elif tecla == KEY_F7:
+		var n := 0
+		for q in roca.arado:
+			if roca.regar(q):
+				n += 1
+		hud.aviso("Teste: %d quadrados regados." % n)
+	elif tecla == KEY_F8:
+		dia += Calendario.DIAS_ESTACAO - Calendario.dia_estacao(dia) + 1
+		aplicar_estacao()
+		hud.aviso("Teste: agora é %s (dia 1). Aperte F6 para o dia virar." % estacao().to_lower())
+	else:
+		return false
+	return true
+
 func dormir(desmaiou: bool, por_cansaco: bool = false) -> void:
 	if dormindo:
 		return
