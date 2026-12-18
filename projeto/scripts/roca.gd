@@ -340,9 +340,15 @@ func montar_cultura(n: Node3D, cultura: String, estagio: int) -> void:
 		"cenoura":
 			if estagio == 2:
 				_peca(n, "crop_carrot", "mat_lavouras_crop_pumpkin_2", Vector3(0, .08, 0), 1.25)
-				_peca(n, "crop_carrot_2", "mat_lavouras_crop_pumpkin", Vector3(0, -.24, 0), 1.25)
+				_peca(n, "crop_carrot_2", "mat_lavouras_crop_pumpkin", Vector3(0, -.1, 0), 1.6)   # raiz maior e à mostra
+				# folhagem cheia: mais duas touceiras de folha em volta da raiz
+				_peca(n, "crop_carrot", "mat_lavouras_crop_pumpkin_2", Vector3(.1, .08, .06), 1.0, 2.1)
+				_peca(n, "crop_carrot", "mat_lavouras_crop_pumpkin_2", Vector3(-.09, .08, .08), 1.0, 4.2)
 			else:
-				_peca(n, "crop_carrot", "mat_lavouras_crop_pumpkin_2", Vector3.ZERO, .55 if estagio == 0 else .9)
+				var ec := .55 if estagio == 0 else .9
+				_peca(n, "crop_carrot", "mat_lavouras_crop_pumpkin_2", Vector3.ZERO, ec)
+				_peca(n, "crop_carrot", "mat_lavouras_crop_pumpkin_2", Vector3(.1, 0, .06), ec * .85, 2.1)
+				_peca(n, "crop_carrot", "mat_lavouras_crop_pumpkin_2", Vector3(-.09, 0, .08), ec * .85, 4.2)
 		"abobora":
 			if estagio == 2:
 				_peca(n, "crop_carrot", "mat_lavouras_crop_pumpkin_2", Vector3(-.2, 0, .15), .9, 1.0)
@@ -366,9 +372,13 @@ func montar_cultura(n: Node3D, cultura: String, estagio: int) -> void:
 			if estagio == 0:
 				_peca(n, "crop_carrot", mats.talo, Vector3.ZERO, .5)
 			else:
-				var e := .45 if estagio == 1 else .88
-				_peca(n, "crops_cornstaged", mats.talo, Vector3.ZERO, e)
-				if estagio == 2:
-					for i in range(2, 10):
-						# pares: palha verde (par) e espiga amarela (ímpar)
-						_peca(n, "crops_cornstaged_%d" % i, mats.talo if i % 2 == 0 else "mat_lavouras_crops_cornstaged", Vector3.ZERO, e)
+				var e := .5 if estagio == 1 else 1.0
+				# dois pés por quadrado, para a fileira parecer um milharal
+				for k in 2:
+					var pos := Vector3(-.17, 0, -.1) if k == 0 else Vector3(.17, 0, .12)
+					var rot := k * 2.5
+					_peca(n, "crops_cornstaged", mats.talo, pos, e, rot)
+					if estagio == 2:
+						for i in range(2, 10):
+							# pares: palha verde (par) e espiga amarela (ímpar)
+							_peca(n, "crops_cornstaged_%d" % i, mats.talo if i % 2 == 0 else "mat_lavouras_crops_cornstaged", pos, e, rot)
