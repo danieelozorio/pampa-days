@@ -77,10 +77,12 @@ func _process_modification() -> void:
 	var mov := _w_andar + _w_correr
 	# --- passos: sobe e desce duas vezes por ciclo, inclina para a frente, balança de lado
 	var passo := fase_anim * TAU * 2.0
+	if _quadril >= 0 and _w_trab > .01:
+		_mover_global(_quadril, Vector3(0, -.08 * _w_trab * clampf(_golpe(fase_anim) / .6, 0.0, 1.0), 0))
 	if _quadril >= 0 and mov > .01:
 		var alt := (_w_andar * .035 + _w_correr * .085) * absf(sin(passo * .5 + .6))
 		_mover_global(_quadril, Vector3(0, alt - (_w_andar * .02 + _w_correr * .04), 0))
-	var incl := _w_andar * .07 + _w_correr * .2 + _w_trab * (.16 + .16 * sin(fase_anim * PI)) + parado * sin(t * 1.7) * .035
+	var incl := _w_andar * .07 + _w_correr * .2 + _w_trab * _golpe(fase_anim) + parado * sin(t * 1.7) * .035
 	var balanco := sin(passo * .5) * (_w_andar * .05 + _w_correr * .09) + parado * sin(t * .55) * .04
 	if _quadril >= 0:
 		_girar_global(_quadril, Quaternion(Vector3.FORWARD, balanco * .6))
@@ -119,3 +121,11 @@ static func instalar(raiz: Node, pessoa := false, cabeca := 1.15) -> void:
 		v.olhar_juca = pessoa
 		v.cabeca_maior = cabeca
 		e.add_child(v)
+
+## Inclinação do corpo ao longo de um golpe (0 a 1 do movimento): puxa para trás, bate para a frente rápido e volta devagar.
+static func _golpe(f: float) -> float:
+	if f < .35:
+		return -.2 * sin(f / .35 * PI * .5)
+	if f < .5:
+		return lerpf(-.2, .62, smoothstep(.35, .5, f))
+	return lerpf(.62, 0.0, smoothstep(.5, .95, f))

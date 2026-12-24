@@ -75,12 +75,12 @@ static func equipar_juca(raiz: Node) -> void:
 	var couro := _mat(Color(.35, .2, .1), .8)
 	for e in raiz.find_children("*", "Skeleton3D", true, false):
 		var esq := e as Skeleton3D
-		var deita := Basis(Vector3.BACK, PI / 2)
-		_prender(esq, "hips", _caixa(.03, .26, .012), aco, Vector3(-.03, .62, -.17), deita)       # lâmina
-		_prender(esq, "hips", _caixa(.035, .1, .022), couro, Vector3(.16, .62, -.17), deita)     # cabo
-		var cuia := _bola(.05)
-		_prender(esq, "hips", cuia, _mat(Color(.45, .27, .12), .6), Vector3(-.17, .56, .06))
-		_prender(esq, "hips", _caixa(.008, .09, .008), aco, Vector3(-.17, .64, .06))            # bombilha
+		var inclina := Basis(Vector3.BACK, -.25)
+		_prender(esq, "hips", _caixa(.07, .36, .03), couro, Vector3(.21, .45, .09), inclina)                 # bainha
+		_prender(esq, "hips", _caixa(.045, .17, .04), _mat(Color(.85, .8, .65), .6), Vector3(.275, .71, .09), inclina)   # cabo
+		var cuia := _bola(.085)
+		_prender(esq, "hips", cuia, _mat(Color(.45, .27, .12), .6), Vector3(-.2, .52, .04))
+		_prender(esq, "hips", _caixa(.014, .15, .014), aco, Vector3(-.2, .64, .04))            # bombilha
 		for lado in ["l", "r"]:
 			var t := TorusMesh.new()
 			t.inner_radius = .012
@@ -89,3 +89,42 @@ static func equipar_juca(raiz: Node) -> void:
 			t.ring_segments = 6
 			var x := .09 if lado == "l" else -.09
 			_prender(esq, "foot." + lado, t, aco, Vector3(x, .075, -.085), Basis(Vector3.RIGHT, PI / 2))
+
+## Traços do rosto de cada morador (bigode, barba, óculos, coque, maria-chiquinha), presos ao osso da cabeça.
+const TRACOS := {"patrao": ["bigode_g"], "peao": ["bigode"], "ferreiro": ["bigode", "barba"], "delegado": ["bigode"],
+	"bolicheiro": ["bigode_g", "oculos"], "gaiteiro": ["bigode"], "pecuarista": ["bigode_g"], "assador": ["bigode", "barba"],
+	"pescador": ["barba_g"], "padre": ["oculos"], "vovo": ["oculos", "coque_g"], "professora": ["oculos", "coque"],
+	"medica": ["oculos", "coque"], "padeira": ["coque"], "enfermeira": ["coque"], "guria": ["maria"], "prenda_azul": ["maria"],
+	"prenda_rosa": ["coque"], "farmaceutica": ["oculos"], "guarda": ["bigode"], "erveira": ["coque_g"]}
+
+static func rosto(raiz: Node, id: String) -> void:
+	if not TRACOS.has(id):
+		return
+	var escuro := _mat(Color(.1, .07, .05), .9)
+	var cinza := _mat(Color(.78, .78, .8), .9)
+	var ouro := _mat(Color(.85, .7, .25), .4, .6)
+	for e in raiz.find_children("*", "Skeleton3D", true, false):
+		var esq := e as Skeleton3D
+		for t: String in TRACOS[id]:
+			match t:
+				"bigode", "bigode_g":
+					var cm := CapsuleMesh.new()
+					cm.radius = .016
+					cm.height = .13
+					_prender(esq, "head", cm, cinza if t == "bigode_g" else escuro, Vector3(0, 1.075, .205), Basis(Vector3.BACK, PI / 2))
+				"barba", "barba_g":
+					_prender(esq, "head", _bola(.085), cinza if t == "barba_g" else escuro, Vector3(0, 1.03, .11), Basis.from_scale(Vector3(1.05, .6, .9)))
+				"oculos":
+					for lado in [-1, 1]:
+						var to := TorusMesh.new()
+						to.inner_radius = .026
+						to.outer_radius = .036
+						to.rings = 14
+						to.ring_segments = 6
+						_prender(esq, "head", to, ouro, Vector3(.055 * lado, 1.18, .225), Basis(Vector3.RIGHT, PI / 2))
+					_prender(esq, "head", _caixa(.03, .008, .008), ouro, Vector3(0, 1.185, .225))
+				"coque", "coque_g":
+					_prender(esq, "head", _bola(.08), cinza if t == "coque_g" else escuro, Vector3(0, 1.2, -.14))
+				"maria":
+					for lado in [-1, 1]:
+						_prender(esq, "head", _bola(.06), escuro, Vector3(.17 * lado, 1.12, -.02))
