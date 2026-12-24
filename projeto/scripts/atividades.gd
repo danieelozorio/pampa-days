@@ -449,7 +449,7 @@ func _churrasco() -> void:
 	if hoje.has("churrasco"):
 		_fala("assador", N, "Já repetiu hoje! Amanhã tem mais costela.")
 		return
-	var preco := 0 if tem_baile() else CHURRASCO
+	var preco := 0 if tem_baile() or jogo.metas.cena.festa_em("ctg") != "" else CHURRASCO
 	_fala("assador", N, "Costela no ponto, salsichão e pão com alho. %s Devolve 80 de energia." % ("Hoje é por conta da casa!" if preco == 0 else "São %d pilas." % preco), [["Comer", func():
 		if preco > 0 and not _pagar(preco):
 			return
@@ -497,7 +497,7 @@ func _laco() -> void:
 				jogo.paineis.laco()]])
 
 func fim_do_laco(acertos: int) -> void:
-	var p: int = LACO_PREMIO[clampi(acertos, 0, 3)]
+	var p: int = LACO_PREMIO[clampi(acertos, 0, 3)] * (2 if jogo.metas.cena.festa_em("ctg") in ["rodeio", "chula", "cavalo"] else 1)
 	jogo.pilas += p
 	if acertos == 3:
 		jogo._acao("comemorar", "")
