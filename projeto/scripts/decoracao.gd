@@ -2,7 +2,7 @@ extends Node3D
 ## Decoração: o jogador compra peças na caixa de remessa (aba Decoração), escolhe, coloca,
 ## gira e guarda de volta. Vale para a sala da casa e para o pátio do sítio.
 ## Modo decorar: tecla V ou botão Decorar no menu Jogo. Dentro dele: Q/Tab troca a peça,
-## R gira, F coloca, X guarda a peça mais perto, V ou Esc sai. A peça aparece meio transparente
+## R gira, F coloca, T move, X guarda a peça mais perto, V ou Esc sai. A peça aparece meio transparente
 ## (verde: pode; vermelho: não pode) 1 m na frente do Juca.
 ## Os modelos são os móveis que o jogo já tem (KayKit e Kenney, ver interiores.gd) e algumas peças feitas no script.
 
@@ -104,11 +104,12 @@ func alternar() -> void:
 		jogo.hud.aviso("Aqui não dá para decorar: só na casa e no pátio do sítio.")
 		return
 	ativo = true
+	jogo.hud.fechar_ficha()   # a ficha da área ficaria por baixo da barra
 	_sel = 0
 	_giro = 0.0
 	_montar_painel()
 	_atualizar()
-	jogo.hud.aviso("Decorar: Q troca a peça, R gira, F coloca, X guarda, V sai.")
+	jogo.hud.aviso("Decorar: Q troca a peça, R gira, F coloca, T move, X guarda, V sai.")
 
 func _sair() -> void:
 	ativo = false
@@ -151,6 +152,7 @@ func _montar_painel() -> void:
 	jogo.hud._botao(h, "▶", "Próxima peça (Q)", func(): _trocar(1))
 	jogo.hud._botao(h, "Girar", "Gira a peça (R)", func(): girar())
 	jogo.hud._botao(h, "Colocar", "Põe a peça aqui (F)", func(): colocar())
+	jogo.hud._botao(h, "Mover", "Pega a peça mais perto para pôr em outro lugar (T)", func(): mover())
 	jogo.hud._botao(h, "Guardar", "Guarda a peça mais perto (X)", func(): guardar())
 	jogo.hud._botao(h, "Pronto", "Sai do modo decorar (V)", func(): _sair())
 
@@ -197,6 +199,8 @@ func _input(ev: InputEvent) -> void:
 		girar()
 	elif k == KEY_F:
 		colocar()
+	elif k == KEY_T:
+		mover()
 	elif k == KEY_X or k == KEY_BACKSPACE:
 		guardar()
 	else:
@@ -284,7 +288,8 @@ func colocar() -> void:
 	_atualizar()
 	jogo.hud.aviso("Colocou %s." % CATALOGO[id].nome.to_lower())
 
-func guardar() -> void:
+## Guarda a peça mais perto e devolve o id dela ("" se não havia nenhuma).
+func guardar() -> String:
 	var lugar := lugar_atual()
 	var alvo: Vector2 = _alvo_busca(lugar)
 	var melhor := -1
@@ -299,7 +304,7 @@ func guardar() -> void:
 			melhor = i
 	if melhor < 0:
 		jogo.hud.aviso("Nenhuma peça perto. Chegue mais perto e aperte X.")
-		return
+		return ""
 	var q: Dictionary = postos[melhor]
 	if q.no != null:
 		q.no.queue_free()
@@ -307,6 +312,20 @@ func guardar() -> void:
 	tem[q.id] = quantas(q.id) + 1
 	_atualizar()
 	jogo.hud.aviso("Guardou %s." % CATALOGO[q.id].nome.to_lower())
+	_ultimo_giro = float(q.giro)
+	return q.id
+
+var _ultimo_giro := 0.0
+
+## Mover: pega a peça mais perto e já a deixa escolhida (com o mesmo giro) para pôr em outro lugar.
+func mover() -> void:
+	var id := guardar()
+	if id == "":
+		return
+	_sel = maxi(_disponiveis(lugar_atual()).find(id), 0)
+	_giro = _ultimo_giro
+	_atualizar()
+	jogo.hud.aviso("Leve até o novo lugar e aperte F (ou Colocar).")
 
 func _alvo_busca(lugar: String) -> Vector2:
 	var w := _ponto_mundo()

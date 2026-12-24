@@ -44,6 +44,21 @@ func _process(_dt: float) -> bool:
 		d.guardar()
 		_ok(d.postos.is_empty() and d.quantas("banco") == 1, "guarda a peça de volta")
 		d.colocar()
+		# botões da barra (mouse e toque apertam o mesmo botão)
+		var botoes := {}
+		for b in d._painel.find_children("*", "Button", true, false):
+			botoes[(b as Button).text] = b
+		_ok(botoes.has("Mover") and botoes.has("Girar") and botoes.has("Colocar") and botoes.has("Guardar") and botoes.has("Pronto"), "barra tem os botões")
+		var antes_n: int = d.postos.size()
+		botoes["Mover"].emit_signal("pressed")
+		_ok(d.postos.size() == antes_n - 1, "Mover tira a peça do lugar")
+		m.pl.x = 21.0
+		botoes["Colocar"].emit_signal("pressed")
+		_ok(d.postos.size() == antes_n, "Colocar põe de novo em outro lugar")
+		botoes["Girar"].emit_signal("pressed")
+		botoes["Pronto"].emit_signal("pressed")
+		_ok(not d.ativo and d._painel == null, "Pronto sai do modo decorar")
+		d.alternar()
 		d.alternar()
 		_ok(not d.ativo, "sai do modo decorar")
 		# dentro da casa
