@@ -70,7 +70,7 @@ const PLANTAS := {
 	"cogumelo": [[["mushroom_common", "mat_vegetacao_mushroom_common"]], false, true],
 }
 ## Plantas que são modelos nossos (.glb): entram como cópias também.
-const PLANTAS_GLB := {"ara_a": "araucaria_a", "ara_b": "araucaria_b", "xaxim": "xaxim", "junco": "junco"}
+const PLANTAS_GLB := {"arv1": "araucaria_a", "arv2": "araucaria_b", "arv3": "araucaria_a", "arv4": "araucaria_b", "arv5": "araucaria_a", "ara_a": "araucaria_a", "ara_b": "araucaria_b", "xaxim": "xaxim", "junco": "junco"}
 const COLETA_GLB := {"pinhao": "pinhao", "marcela": "marcela", "reliquia": "reliquia"}
 
 var jogo: Node
@@ -371,9 +371,16 @@ func pessoa(id: String) -> Node3D:
 # ---------------------------------------------------------------- materiais
 const TEX := ["reboco", "madeira", "telha", "pedra", "metal", "palha"]
 ## Material pelo nome da superfície do .glb: cor no vértice, textura cinza por cima.
-func material(nome: String) -> StandardMaterial3D:
+func material(nome: String) -> Material:
 	if _mats.has(nome):
 		return _mats[nome]
+	if nome == "folha_a":
+		var sm := ShaderMaterial.new()
+		sm.resource_name = nome
+		sm.shader = load("res://assets/shaders/folhagem.gdshader")
+		sm.set_meta("janela", false)
+		_mats[nome] = sm
+		return sm
 	var m := StandardMaterial3D.new()
 	m.resource_name = nome
 	m.vertex_color_use_as_albedo = true
@@ -644,7 +651,7 @@ func _montar_pecas(no: Node3D, dd: Dictionary, p: Dictionary) -> void:
 				var b: Array = q.predio
 				var pr := {"x": origem.x + b[0], "z": origem.y + b[1], "w": b[2], "d": b[3], "h": b[4], "mats": [], "fade": 1.0}
 				for i in mi.mesh.get_surface_count():
-					var nm: StandardMaterial3D = mi.mesh.surface_get_material(i).duplicate()
+					var nm = mi.mesh.surface_get_material(i).duplicate()
 					mi.set_surface_override_material(i, nm)
 					pr.mats.append(nm)
 					if nm.get_meta("janela", false):
@@ -840,4 +847,9 @@ func retomar(l: Array) -> void:
 	if l.size() < 4 or not INFO.has(str(l[0])) or str(l[0]) == "sitio":
 		return
 	_entrar(str(l[0]))
-	_por_juca(origem.x + float(l[1]), origem.y + float(l[2]), float(l[3]))
+	var x := float(l[1]); var z := float(l[2]); var f := float(l[3])
+	# posição que não cabe no lugar (save estragado): chega pela entrada daquele lugar
+	if not (x >= 0.0 and x <= W and z >= 0.0 and z <= H and absf(f) < 1000.0):
+		var c: Array = d.chegada
+		x = c[0]; z = c[1]; f = c[2]
+	_por_juca(origem.x + x, origem.y + z, f)

@@ -49,10 +49,18 @@ void fragment() {
 		esp = max(esp, smoothstep(queda.z, queda.z * 0.3, d + (n - 0.5) * 1.6));
 		esp = max(esp, smoothstep(0.75, 1.0, anel) * smoothstep(queda.z * 2.2, queda.z * 0.7, d) * 0.45);
 	}
+	// cáusticas: rede de luz dançando no fundo raso
+	float c1 = texture(ruido, p / 1.4 + vec2(TIME * 0.05, -TIME * 0.03)).g;
+	float c2 = texture(ruido, p.yx / 1.9 + vec2(-TIME * 0.04, TIME * 0.05)).b;
+	float cau = smoothstep(0.84, 1.0, 1.0 - abs(c1 - c2) * 3.2);
+	cor += vec3(0.30, 0.36, 0.22) * cau * (1.0 - funda) * (1.0 - esp) * 0.75;
+	// reflexo do céu nas beiradas do olhar (Fresnel) e cor mais viva no fundo
+	float fres = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);
+	cor = mix(cor, vec3(0.70, 0.86, 0.96), fres * 0.5);
 	cor = mix(cor, espuma, clamp(esp, 0.0, 1.0) * 0.9);
 	ALBEDO = cor;
 	ALPHA = mix(0.62, 0.95, smoothstep(0.0, 0.5, funda + esp));
-	ROUGHNESS = mix(0.12, 0.7, esp);
-	SPECULAR = 0.5;
-	NORMAL_MAP = normalize(vec3(-g * 0.22, 1.0)) * 0.5 + 0.5;
+	ROUGHNESS = mix(0.32, 0.7, esp);
+	SPECULAR = 0.3;
+	NORMAL_MAP = normalize(vec3(-g * 0.14, 1.0)) * 0.5 + 0.5;
 }
