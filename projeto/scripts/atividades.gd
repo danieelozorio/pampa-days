@@ -560,8 +560,10 @@ func liberar() -> Array:
 	var r: Array = []
 	for id in jogo.lugares.INFO:
 		visitados[id] = true
-	mina.fundo = Mina.MAX_ANDAR
-	r.append("elevador da mina")
+	if mina.fundo < Mina.MAX_ANDAR:
+		mina.fundo = Mina.MAX_ANDAR
+		mina._cache.clear()
+		r.append("elevador da mina")
 	r.append_array(festas.liberar())
 	if reliquias.size() < 5:
 		for i in 5:
