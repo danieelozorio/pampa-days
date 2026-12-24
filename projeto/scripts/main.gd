@@ -85,10 +85,12 @@ var graficos: Node    # qualidade dos gráficos: alto ou leve (graficos.gd)
 var bichos: Node3D    # galinhas, porcos, vacas e ovelhas (bichos.gd)
 var interiores: Node3D   # dentro da casa e das construções (interiores.gd)
 const LUGARES := preload("res://scripts/lugares.gd")
+const METAS := preload("res://scripts/metas.gd")
 const ATIVIDADES := preload("res://scripts/atividades.gd")
 const PAINEIS := preload("res://scripts/paineis.gd")
 var lugares: Node3D      # Vila, CTG, mata, lagoa e Missões (lugares.gd)
 var atividades: Node     # lojas, encomendas, delegado, laço, baile... (atividades.gd)
+var metas: Node          # metas do dia, caderno do pai e álbum (metas.gd, tecla N)
 var paineis: Node        # as janelas dos lugares (paineis.gd)
 var clique: Node      # andar clicando com o mouse, opção do menu Jogo (clique_mov.gd)
 const CLIQUE := preload("res://scripts/clique_mov.gd")
@@ -198,6 +200,10 @@ func _ready() -> void:
 	lugares.name = "Lugares"
 	add_child(lugares)
 	lugares.iniciar(self)
+	metas = METAS.new()
+	metas.name = "Metas"
+	add_child(metas)
+	metas.iniciar(self)
 	paineis = PAINEIS.new()
 	paineis.name = "Paineis"
 	add_child(paineis)
@@ -397,7 +403,7 @@ func _oferecer_comer(id: String) -> void:
 func _registrar_teclas() -> void:
 	var mapa_teclas := {
 		"cima": [KEY_W, KEY_UP], "baixo": [KEY_S, KEY_DOWN], "esquerda": [KEY_A, KEY_LEFT], "direita": [KEY_D, KEY_RIGHT],
-		"correr": [KEY_SHIFT], "ver_area": [KEY_E, KEY_SPACE, KEY_ENTER], "mapa": [KEY_M], "hora": [KEY_H], "calendario": [KEY_C],
+		"correr": [KEY_SHIFT], "ver_area": [KEY_E, KEY_SPACE, KEY_ENTER], "mapa": [KEY_M], "hora": [KEY_H], "calendario": [KEY_C], "caderno": [KEY_N],
 		"fechar": [KEY_ESCAPE], "usar": [KEY_F], "proximo": [KEY_Q, KEY_TAB], "aproximar": [KEY_EQUAL, KEY_PLUS, KEY_KP_ADD], "afastar": [KEY_MINUS, KEY_KP_SUBTRACT]}
 	for acao in mapa_teclas:
 		if not InputMap.has_action(acao):
@@ -435,6 +441,8 @@ func _unhandled_input(ev: InputEvent) -> void:
 		hud.alternar_mapa()
 	elif ev.is_action_pressed("calendario"):
 		hud.abrir_calendario()
+	elif ev.is_action_pressed("caderno"):
+		metas.abrir()
 	elif ev.is_action_pressed("hora"):
 		avancar_hora()
 	elif ev.is_action_pressed("usar"):
@@ -1890,7 +1898,14 @@ func cabe(id: String) -> bool:
 			return true
 	return false
 
+## Guarda na mochila (ou nos materiais). Só conta para as metas e o álbum se coube.
 func guardar(id: String, n: int) -> bool:
+	var coube := _guardar_item(id, n)
+	if coube and metas != null:
+		metas.ganhou(id, n)
+	return coube
+
+func _guardar_item(id: String, n: int) -> bool:
 	if _material(id):
 		materiais[id] = int(materiais.get(id, 0)) + n
 		if hud.has_method("atualizar_materiais"):
@@ -2034,6 +2049,7 @@ func _virar_dia(desmaiou: bool, por_cansaco: bool = false) -> void:
 	if aviso_fim != "":
 		linhas.append(aviso_fim)
 	atividades.nova_manha()
+	linhas.append_array(metas.nova_manha())
 	if lugares.ativo != "":
 		# caiu no sono longe de casa: alguém da estrada traz o Juca de volta
 		interiores.sair(true)
