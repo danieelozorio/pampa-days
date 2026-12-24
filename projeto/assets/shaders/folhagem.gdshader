@@ -12,11 +12,26 @@ uniform vec3 base : source_color = vec3(0.36, 0.5, 0.36);
 uniform vec3 tinta : source_color = vec3(1.0);
 varying float altura;
 varying float variacao;
+varying vec3 mpos;
+
+// folhinhas: células pequenas com brilho e direção aleatórios, bordas escuras entre elas
+vec2 h2(vec2 p) { return fract(sin(vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)))) * 43758.5453); }
+float folhinhas(vec3 p) {
+	vec2 q = vec2(p.x + p.z * 0.7, p.y * 1.3 + p.z * 0.4) * 5.5;
+	vec2 c = floor(q);
+	vec2 f = fract(q) - 0.5;
+	vec2 r = h2(c);
+	float a = r.x * 6.2832;
+	vec2 d = vec2(f.x * cos(a) + f.y * sin(a), -f.x * sin(a) + f.y * cos(a));
+	float forma = 1.0 - smoothstep(0.18, 0.42, length(d * vec2(1.0, 2.2)));
+	return mix(0.62, 1.12, forma) * mix(0.9, 1.1, r.y);
+}
 
 void vertex() {
 	vec3 w = (MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
 	altura = clamp(VERTEX.y / 8.0, 0.0, 1.0);
 	variacao = fract(sin(dot(w.xz, vec2(12.9898, 78.233))) * 43758.5453);
+	mpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	float h = max(VERTEX.y, 0.0);
 	float fase = w.x * 0.21 + w.z * 0.17;
 	float onda = sin(TIME * velocidade + fase) * 0.65 + sin(TIME * velocidade * 2.1 + fase * 1.9 + VERTEX.x) * 0.35;
@@ -27,7 +42,8 @@ void vertex() {
 
 void fragment() {
 	vec3 c = COLOR.rgb;
-	c = mix(c * base, c * topo, smoothstep(0.1, 0.9, altura)) * 0.8;
+	c = mix(c * base, c * topo, smoothstep(0.1, 0.9, altura)) * 1.0;
+	c *= folhinhas(mpos);
 	c *= mix(vec3(0.92, 0.98, 0.9), vec3(1.1, 1.04, 0.84), variacao);
 	ALBEDO = c * tinta;
 	ROUGHNESS = 1.0;
