@@ -14,6 +14,8 @@ var pontos: Dictionary = {}       ## id -> pontos de carisma
 var falou_hoje: Dictionary = {}   ## id -> true (conversa do dia já contou)
 var deu_hoje: Dictionary = {}     ## id -> true (presente do dia já foi dado)
 var semana: Dictionary = {}       ## id -> [número da semana, presentes dados nela]
+var descobertos: Dictionary = {}  ## id -> {item: gosto} o que o Juca já sabe dos gostos (por presente ou dica)
+var dicas_dadas: Dictionary = {}  ## "quem|sobre|item" -> true
 
 func _init() -> void:
 	var f := FileAccess.open(ARQUIVO, FileAccess.READ)
@@ -121,11 +123,37 @@ func presentear(nome: String, item: String, dia: int) -> Dictionary:
 	if niver and ganho > 0:
 		ganho *= int(ritmo().aniversario_multiplicador)
 	deu_hoje[p.id] = true
+	_saber(p.id, item, g)
 	if not niver:
 		var s: Array = semana.get(p.id, [-1, 0])
 		var n := _num_semana(dia)
 		semana[p.id] = [n, (int(s[1]) if int(s[0]) == n else 0) + 1]
 	return {"ok": true, "motivo": "", "gosto": g, "ganho": ganho, "niver": niver, "avisos": _somar(p.id, ganho)}
+
+func _saber(id: String, item: String, g: String) -> void:
+	if not descobertos.has(id):
+		descobertos[id] = {}
+	descobertos[id][item] = g
+
+## O que o Juca já sabe do item para essa pessoa: "" se ainda não descobriu.
+func sabe(id: String, item: String) -> String:
+	return str(descobertos.get(id, {}).get(item, ""))
+
+## Uma dica que quem conversa conta sobre o gosto de outra pessoa (uma por conversa, só do que ainda não se sabe).
+func dica_de(nome: String) -> String:
+	for d in cfg.get("dicas", []):
+		var chave := "%s|%s|%s" % [d.quem, d.sobre, d.item]
+		if d.quem != nome or dicas_dadas.has(chave):
+			continue
+		var p := por_id(d.sobre)
+		if p.is_empty():
+			continue
+		dicas_dadas[chave] = true
+		if sabe(d.sobre, d.item) != "":
+			continue
+		_saber(d.sobre, d.item, gosto(p, d.item))
+		return d.texto
+	return ""
 
 ## Manhã seguinte: libera conversa e presente do dia. Devolve avisos de aniversário (de quem existe no jogo).
 func nova_manha(dia: int) -> Array:
@@ -148,7 +176,7 @@ static func frase(g: String) -> String:
 
 # ---------------------------------------------------------------- salvar
 func coletar() -> Dictionary:
-	return {"pontos": pontos, "falou": falou_hoje.keys(), "deu": deu_hoje.keys(), "semana": semana}
+	return {"pontos": pontos, "falou": falou_hoje.keys(), "deu": deu_hoje.keys(), "semana": semana, "descobertos": descobertos, "dicas": dicas_dadas.keys()}
 
 func restaurar(d: Dictionary) -> void:
 	pontos.clear()
@@ -161,6 +189,17 @@ func restaurar(d: Dictionary) -> void:
 	deu_hoje.clear()
 	for k in d.get("deu", []):
 		deu_hoje[str(k)] = true
+	descobertos.clear()
+	var dc = d.get("descobertos", {})
+	if dc is Dictionary:
+		for k in dc:
+			if dc[k] is Dictionary and not por_id(str(k)).is_empty():
+				descobertos[str(k)] = {}
+				for it in dc[k]:
+					descobertos[str(k)][str(it)] = str(dc[k][it])
+	dicas_dadas.clear()
+	for k in d.get("dicas", []):
+		dicas_dadas[str(k)] = true
 	semana.clear()
 	for k in d.get("semana", {}):
 		var s = d.semana[k]

@@ -151,6 +151,9 @@ func conversar(n: Dictionary) -> void:
 		bts.append([ROTULO[ac], func(): fazer(ac, n.nome)])
 	var fala: String = n.falas[i % (n.falas as Array).size()]
 	var p: Dictionary = jogo.amizade.pessoa(n.nome)
+	var dica: String = jogo.amizade.dica_de(n.nome)
+	if dica != "":
+		fala += "\n\n" + dica + " (anotado no caderno)"
 	if not p.is_empty():
 		for aviso in jogo.amizade.conversou(n.nome):
 			jogo.hud.aviso(aviso)

@@ -84,5 +84,21 @@ func _initialize() -> void:
 	_ok(g.pts("helena") == f.pts("helena"), "pontos voltam do save")
 	g.restaurar({})
 	_ok(g.pts("helena") == 0, "save antigo (sem amizade) abre vazio")
+	# descobertas: presente e dica
+	var h2 := Amizade.new()
+	_ok(h2.sabe("helena", "cha") == "", "gosto começa desconhecido")
+	h2.presentear("Dra. Helena", "cha", 1)
+	_ok(h2.sabe("helena", "cha") == "adora", "presente revela o gosto")
+	_ok(h2.dica_de("Enfermeira Cléo") == "", "dica de coisa já sabida não sai")
+	_ok(h2.dica_de("Dona Lúcia") != "" and h2.sabe("helena", "traira") == "odeia", "dica nova sai e anota o gosto")
+	_ok(h2.dica_de("Dona Lúcia") == "", "dica não repete")
+	var h3 := Amizade.new()
+	h3.restaurar(h2.coletar())
+	_ok(h3.sabe("helena", "traira") == "odeia" and h3.dicas_dadas.size() == h2.dicas_dadas.size(), "descobertas voltam do save")
+	var tudo := true
+	for q in a.cfg.dicas:
+		var pq: Dictionary = a.por_id(q.sobre)
+		tudo = tudo and not pq.is_empty() and a.gosto(pq, q.item) != "neutro" and (q.quem as String) != ""
+	_ok(tudo, "toda dica fala de um gosto real")
 	print("FALHAS: %d" % falhas)
 	quit(1 if falhas > 0 else 0)
