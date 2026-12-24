@@ -7,8 +7,8 @@ render_mode cull_disabled, diffuse_lambert, specular_schlick_ggx;
 uniform float suavizar : hint_range(0.0, 1.0) = 0.62;
 uniform float forca_vento = 0.045;
 uniform float velocidade = 1.1;
-uniform vec3 topo : source_color = vec3(1.12, 1.12, 0.78);
-uniform vec3 base : source_color = vec3(0.66, 0.8, 0.7);
+uniform vec3 topo : source_color = vec3(0.9, 0.95, 0.62);
+uniform vec3 base : source_color = vec3(0.36, 0.5, 0.36);
 uniform vec3 tinta : source_color = vec3(1.0);
 varying float altura;
 varying float variacao;
@@ -27,7 +27,7 @@ void vertex() {
 
 void fragment() {
 	vec3 c = COLOR.rgb;
-	c = mix(c * base, c * topo, smoothstep(0.1, 0.9, altura));
+	c = mix(c * base, c * topo, smoothstep(0.1, 0.9, altura)) * 0.8;
 	c *= mix(vec3(0.92, 0.98, 0.9), vec3(1.1, 1.04, 0.84), variacao);
 	ALBEDO = c * tinta;
 	ROUGHNESS = 1.0;

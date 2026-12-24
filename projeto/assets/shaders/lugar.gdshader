@@ -13,7 +13,7 @@ uniform vec4 praca = vec4(-1.0);      // retângulo (x0, z0, x1, z1) com lajota 
 uniform float areia = 0.0;            // 1: terra batida e barranco viram areia de praia
 uniform float vermelha = 0.0;         // 1: terra vermelha das Missões
 uniform float mata = 0.0;             // 1: chão de folhas da mata, mais fechado
-uniform float relevo = 0.55;
+uniform float relevo = 0.95;
 // geada: 0 sem geada, 1 geada forte logo cedo (main.gd; derrete com o sol)
 uniform float geada = 0.0;
 // detalhe de perto (ferramentas/texturas_chao.py): folhas de grama e pedrisco/torrões
@@ -165,6 +165,9 @@ void fragment() {
 	float brilho = step(0.992, fract(sin(dot(cel, vec2(12.9898, 78.233))) * 43758.5453)) * n_geada;
 	cor += vec3(0.22, 0.24, 0.26) * brilho;
 
+	// sombras de nuvem passando devagar sobre o chão
+	float nuv = texture(ruido, wpos.xz / 70.0 + vec2(TIME * 0.006, TIME * 0.003)).r * 0.6 + texture(ruido, wpos.xz / 31.0 - vec2(TIME * 0.004, 0.0)).g * 0.4;
+	cor *= 1.0 - 0.2 * smoothstep(0.45, 0.68, nuv) + 0.05 * (1.0 - smoothstep(0.3, 0.45, nuv));
 	ALBEDO = cor;
 	ROUGHNESS = mix(0.97, 0.62, n_geada);
 	SPECULAR = mix(0.25, 0.5, n_geada);
@@ -183,7 +186,7 @@ void fragment() {
 	float th0 = td.b, thx = texture(terra_det, (p + vec2(ed, 0.0)) / 1.2).b, thz = texture(terra_det, (p + vec2(0.0, ed)) / 1.2).b;
 	vec2 gdh = vec2(ghx - gh0, ghz - gh0) * 0.35;
 	vec2 tdh = vec2(thx - th0, thz - th0) * 0.5;
-	vec2 dh = mix(gdh, tdh, terra_peso) / ed * 0.012 * forca_detalhe * (1.0 - n_geada * 0.3);
+	vec2 dh = mix(gdh, tdh, terra_peso) / ed * 0.02 * forca_detalhe * (1.0 - n_geada * 0.3);
 	nm = normalize(nm + vec3(-dh.x, -dh.y, 0.0));
 	nm = normalize(nm + vec3(-gp.x, -gp.y, 0.0) * calc * 0.7);
 	NORMAL_MAP = normalize(nm) * 0.5 + 0.5;

@@ -7,8 +7,8 @@ uniform sampler2D textura : source_color, filter_linear_mipmap, repeat_enable;
 uniform float corte = 0.35;
 uniform float suavizar : hint_range(0.0, 1.0) = 0.55;
 uniform float forca_vento = 0.045;
-uniform vec3 topo : source_color = vec3(1.25, 1.22, 0.85);
-uniform vec3 base : source_color = vec3(0.78, 0.9, 0.78);
+uniform vec3 topo : source_color = vec3(1.1, 1.05, 0.8);
+uniform vec3 base : source_color = vec3(0.72, 0.88, 0.78);
 varying float altura;
 varying float variacao;
 
@@ -27,7 +27,7 @@ void vertex() {
 void fragment() {
 	vec4 t = texture(textura, UV);
 	if (t.a < corte) discard;
-	vec3 c = t.rgb;
+	vec3 c = t.rgb * 1.25 + vec3(0.015, 0.02, 0.02);
 	c = mix(c * base, c * topo, smoothstep(0.1, 0.9, altura));
 	c *= mix(vec3(0.94, 1.0, 0.92), vec3(1.1, 1.04, 0.86), variacao);
 	ALBEDO = c;

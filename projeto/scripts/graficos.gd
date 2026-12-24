@@ -38,6 +38,8 @@ func completo() -> bool:
 
 func aplicar(m: String) -> void:
 	modo = m
+	if jogo and jogo.amb:
+		_nevoa(jogo.amb.environment, m == "leve")
 	var vp := get_viewport()
 	var leve := m == "leve"
 	if completo():
@@ -141,3 +143,12 @@ func _acabamento() -> void:
 	r.material = m
 	cl.add_child(r)
 	add_child(cl)
+
+## Névoa leve de profundidade: o fundo do mapa esmaece para a cor do céu (a cor vem de main._luz_do_dia).
+func _nevoa(e: Environment, leve: bool) -> void:
+	e.fog_enabled = not leve
+	e.fog_mode = Environment.FOG_MODE_EXPONENTIAL if false else Environment.FOG_MODE_DEPTH
+	e.fog_depth_begin = 45.0
+	e.fog_depth_end = 150.0
+	e.fog_depth_curve = 1.6
+	e.fog_density = 0.55
