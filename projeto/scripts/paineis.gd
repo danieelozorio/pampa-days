@@ -36,22 +36,22 @@ func _fundo(cor: Color, borda: Color) -> StyleBoxFlat:
 	return s
 
 ## Retrato de uma pessoa: busto do modelo, com fundo claro e moldura.
-func _moldura(pai: Control, id: String, lado: float) -> void:
+func _moldura(pai: Control, id: String, lado: float, nome := "") -> void:
 	var p := PanelContainer.new()
 	p.add_theme_stylebox_override("panel", _fundo(Color("#a9c58a"), hud.BORDA))
 	p.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	p.clip_contents = true
 	pai.add_child(p)
 	var t := TextureRect.new()
-	t.texture = retrato(id)
+	t.texture = retrato(id, nome)
 	t.custom_minimum_size = Vector2(lado, lado)
 	t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	p.add_child(t)
 
-func retrato(id: String) -> Texture2D:
-	if _retratos.has(id):
-		return _retratos[id]
+func retrato(id: String, nome := "") -> Texture2D:
+	if _retratos.has(id + nome):
+		return _retratos[id + nome]
 	var vp := SubViewport.new()
 	vp.size = Vector2i(256, 256)
 	vp.transparent_bg = true
@@ -59,7 +59,7 @@ func retrato(id: String) -> Texture2D:
 	vp.msaa_3d = Viewport.MSAA_4X
 	vp.render_target_update_mode = SubViewport.UPDATE_ONCE
 	add_child(vp)
-	var o: Node3D = jogo.lugares.pessoa(id)
+	var o: Node3D = jogo.lugares.pessoa(id, nome)
 	vp.add_child(o)
 	var an := o.find_child("AnimationPlayer", true, false) as AnimationPlayer
 	an.play("parado")
@@ -84,8 +84,8 @@ func retrato(id: String) -> Texture2D:
 	env.ambient_light_energy = .6
 	amb.environment = env
 	vp.add_child(amb)
-	_retratos[id] = vp.get_texture()
-	return _retratos[id]
+	_retratos[id + nome] = vp.get_texture()
+	return _retratos[id + nome]
 
 func _foto(id: String) -> Texture2D:
 	var c := "res://assets/texturas/lugares/foto_%s.jpg" % id
@@ -99,7 +99,7 @@ func conversa(id: String, nome: String, fala: String, botoes: Array) -> void:
 	var hb := HBoxContainer.new()
 	hb.add_theme_constant_override("separation", 14)
 	hud.p_corpo.add_child(hb)
-	_moldura(hb, id, 116)
+	_moldura(hb, id, 116, nome)
 	var l: Label = hud._lbl(fala, 18)
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l.custom_minimum_size.x = 420

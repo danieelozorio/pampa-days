@@ -350,9 +350,16 @@ func _tocar(g: Dictionary, nome: String) -> void:
 
 ## Pessoa com o esqueleto e as animações do Juca e a malha própria (blender/scripts/lugares/pessoas.py).
 ## Quem repete o mesmo modelo (os dois guardas) ganha variação: altura, barriga, cor da roupa e um bigode grisalho.
-const VARIANTES := {"Dona Cida": {"alt": .97, "barriga": 1.1, "cor": Color(1, 1, 1), "id": "dona_cida", "tex": "res://assets/modelos/pessoas/dona_cida.jpg"},
+const VARIANTES := {
+	"Jandira": {"alt": .96, "larg": .92, "barriga": .95, "cor": Color(1, 1, 1), "id": "jandira", "tex": "res://assets/modelos/pessoas/jandira.jpg"},
+	"Arqueóloga Lígia": {"alt": 1.03, "barriga": 1.0, "cor": Color(1, 1, 1), "id": "ligia", "tex": "res://assets/modelos/pessoas/ligia.jpg", "safari": true},
+	"Cabo Isadora": {"malha": "guarda", "alt": 1.02, "larg": .86, "barriga": .8, "cor": Color(1, 1, 1), "id": "isadora", "rabo": true, "cabelo": Color(.14, .09, .06)},
+	"Dra. Helena": {"alt": 1.07, "barriga": .95, "cor": Color(1, 1, 1), "id": "helena"},
+	"Dona Lúcia": {"alt": .93, "barriga": 1.05, "cor": Color(1, 1, 1), "id": "lucia"},"Dona Cida": {"alt": .97, "barriga": 1.1, "cor": Color(1, 1, 1), "id": "dona_cida", "tex": "res://assets/modelos/pessoas/dona_cida.jpg"},
 	"Seu Aparício": {"alt": 1.1, "barriga": .88, "cor": Color(1.12, .93, .85), "bigode": true}}
 func pessoa(id: String, nome := "") -> Node3D:
+	var vr_m: Dictionary = VARIANTES.get(nome, {})
+	id = vr_m.get("malha", id)
 	var o: Node3D = jogo._cena("Jogador")
 	var corpo := o.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
 	var src := (load(PESSOAS % id) as PackedScene).instantiate()
@@ -370,6 +377,8 @@ func pessoa(id: String, nome := "") -> Node3D:
 			mt.vertex_color_is_srgb = true
 	src.free()
 	var cp: Array = (CORPO.get(id, [1.45, 1.0, 1.2]) as Array).duplicate()
+	if vr0.has("larg"):
+		cp[1] *= float(vr0.larg)
 	var vr: Dictionary = VARIANTES.get(nome, {})
 	if not vr.is_empty():
 		cp[0] *= vr.alt
@@ -383,6 +392,10 @@ func pessoa(id: String, nome := "") -> Node3D:
 	Vida.instalar(o, true, cp[2], BARRIGA.get(id, 1.0) * float(vr.get("barriga", 1.0)))
 	if vr.get("bigode", false):
 		Acessorios.bigode_grisalho(o)
+	if vr0.get("rabo", false):
+		Acessorios.rabo_de_cavalo(o, vr0.get("cabelo", Color(.2, .12, .07)))
+	if vr0.get("safari", false):
+		Acessorios.chapeu_safari(o)
 	Acessorios.vestir(o, rid)
 	Acessorios.rosto(o, rid)
 	Contorno.tamanho(o, cp[0], cp[1])

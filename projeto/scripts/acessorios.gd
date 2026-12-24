@@ -8,7 +8,7 @@ const PONCHOS := {"peao": [Color(.72, .12, .1), Color(.15, .1, .08)], "patrao": 
 	"pecuarista": [Color(.45, .3, .15), Color(.8, .7, .5)], "pescador": [Color(.3, .4, .2), Color(.9, .85, .6)],
 	"gaiteiro": [Color(.45, .1, .22), Color(.9, .8, .55)], "guia": [Color(.82, .6, .15), Color(.2, .12, .08)],
 	"vovo": [Color(.55, .4, .7), Color(.95, .9, .95)], "dona_cida": [Color(.55, .08, .12), Color(.95, .85, .6)]}
-const OCULOS := ["vovo", "professora", "medica", "padre", "farmaceutica", "bolicheiro"]
+const OCULOS := ["helena", "vovo", "professora", "medica", "padre", "farmaceutica", "bolicheiro"]
 
 static func _mat(c: Color, rugo := .85, metal := 0.0) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
@@ -178,3 +178,37 @@ static func bigode_grisalho(raiz: Node) -> void:
 		_prender(e as Skeleton3D, "head", cm, cinza, Vector3(0, 1.075, .215), Basis(Vector3.BACK, PI / 2))
 		for lado in [-1, 1]:      # pontas viradas para baixo
 			_prender(e as Skeleton3D, "head", cm, cinza, Vector3(.075 * lado, 1.045, .205), Basis(Vector3.BACK, PI / 2 + .9 * lado) * Basis.from_scale(Vector3(.8, .55, .8)))
+
+## Rabo de cavalo preso atrás da cabeça (cabo Isadora).
+static func rabo_de_cavalo(raiz: Node, cor: Color) -> void:
+	var m := _mat(cor, .8)
+	for e in raiz.find_children("*", "Skeleton3D", true, false):
+		var amarra := SphereMesh.new()
+		amarra.radius = .05
+		amarra.height = .1
+		_prender(e as Skeleton3D, "head", amarra, m, Vector3(0, 1.17, -.2))
+		var cm := CapsuleMesh.new()
+		cm.radius = .045
+		cm.height = .3
+		_prender(e as Skeleton3D, "head", cm, m, Vector3(0, 1.05, -.26), Basis(Vector3.RIGHT, -.25))
+
+## Chapéu de aventureira, aba larga cáqui com fita (arqueóloga Lígia).
+static func chapeu_safari(raiz: Node) -> void:
+	var cor := _mat(Color(.62, .5, .3), .9)
+	var fita := _mat(Color(.35, .2, .1), .9)
+	for e in raiz.find_children("*", "Skeleton3D", true, false):
+		var aba := CylinderMesh.new()
+		aba.top_radius = .27
+		aba.bottom_radius = .27
+		aba.height = .02
+		_prender(e as Skeleton3D, "head", aba, cor, Vector3(0, 1.27, .0))
+		var copa := CylinderMesh.new()
+		copa.top_radius = .15
+		copa.bottom_radius = .18
+		copa.height = .13
+		_prender(e as Skeleton3D, "head", copa, cor, Vector3(0, 1.335, 0))
+		var f := CylinderMesh.new()
+		f.top_radius = .183
+		f.bottom_radius = .187
+		f.height = .03
+		_prender(e as Skeleton3D, "head", f, fita, Vector3(0, 1.29, 0))
