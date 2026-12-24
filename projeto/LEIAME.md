@@ -138,6 +138,6 @@ Créditos dos modelos: Quaternius Stylized Nature MegaKit e Kenney Nature/Food k
 
 ## Metas, caderno do pai e álbum (2026-12-24)
 - scripts/metas.gd (tecla N): 3 metas por dia (colher, mate, lenha/pedra, carinho, pescar; sorteadas pelo dia, só as que o jogador já pode fazer), pagam pilas e, com as 3, "dia redondo" (+60). Meta que passou só deixa de valer: nada se perde por ficar fora.
-- 14 cartas do pai (MARCOS) abrem com marcos do jogo (primeira colheita, ponte, galinheiro, 3 corações, Vila, estação, ano...) e pagam pilas uma vez. Álbum: tudo o que já passou por main.guardar.
+- 11 tipos de meta (colher, mate, lenha, pedra, tábua, carinho, produto, pesca, obra, visita a um lugar, festa do CTG); não repete a de ontem. Álbum com cartões (botão no caderno). 14 cartas do pai (MARCOS) abrem com marcos do jogo (primeira colheita, ponte, galinheiro, 3 corações, Vila, estação, ano...) e pagam pilas uma vez. Álbum: tudo o que já passou por main.guardar.
 - Resumo da manhã mostra o dia de ontem, as metas de hoje e a dica da próxima carta. Salvo dentro de "atividades.metas"; save antigo abre as cartas já merecidas sem pagar de novo.
 - Teste: ferramentas/teste_metas.gd.

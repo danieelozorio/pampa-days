@@ -10,38 +10,39 @@ const BONUS_REDONDO := 60
 ## Cartas do pai: id, título, o que abre, recompensa em pilas, texto e dica da próxima.
 const MARCOS := [
 	{"id": "colheita", "titulo": "A primeira colheita", "pilas": 40, "dica": "colher qualquer coisa da roça",
-		"carta": "Filho, se você está lendo isto, é porque a terra deu o primeiro fruto. Não ligue se ficou torto. Eu também errei muito antes de acertar a mão. A terra perdoa quem volta no dia seguinte."},
+		"carta": "Guri, se tu lês isto é porque a terra te deu o primeiro fruto. Não repara se saiu torto, o meu primeiro também saiu. A terra perdoa quem volta no outro dia, e é só isso que ela pede."},
 	{"id": "ponte", "titulo": "A ponte de volta", "pilas": 150, "dica": "consertar a ponte do arroio",
-		"carta": "Fiz aquela ponte no ano em que você nasceu. Sua mãe atravessou ela com você no colo. Se está de pé de novo, o sítio inteiro está de volta ao seu alcance."},
-	{"id": "galinheiro", "titulo": "Cantoria de manhã", "pilas": 100, "dica": "consertar o galinheiro",
-		"carta": "Galinha boa é a que anda solta e volta sozinha à noitinha. Cuide do galinheiro e ele cuida do seu café da manhã."},
+		"carta": "Levantei aquela ponte no ano em que tu nasceste. Tua mãe atravessou ela contigo no colo, de poncho, debaixo de garoa. Se tá de pé de novo, o sítio inteiro volta a ficar ao teu alcance."},
+	{"id": "galinheiro", "titulo": "Cantoria de madrugada", "pilas": 100, "dica": "consertar o galinheiro",
+		"carta": "Galinha boa é a que sai de manhã e volta sozinha ao entardecer. Cuida do galinheiro que ele cuida do teu café. Ovo mexido com mate amargo, bah, não existe começo de dia melhor."},
 	{"id": "primeiro_peixe", "titulo": "Peixe do arroio", "pilas": 60, "dica": "pescar o primeiro peixe",
-		"carta": "Aprendi a esperar com o arroio. Você joga a linha, respira e deixa o dia passar por perto. O peixe é o de menos."},
+		"carta": "Aprendi a esperar com a sanga. Tu jogas a linha, respiras fundo e deixa o dia passar por perto. O peixe é o de menos, guri. O bom é o silêncio."},
 	{"id": "amigo_bicho", "titulo": "Um amigo de quatro patas", "pilas": 120, "dica": "chegar a 3 corações de amizade com um bicho ou cão",
-		"carta": "Bicho sabe quando alguém gosta dele. Não adianta fingir. Um carinho por dia vale mais que um balde de milho de vez em quando."},
-	{"id": "semana", "titulo": "Uma semana de sítio", "pilas": 80, "dica": "completar uma semana no sítio",
-		"carta": "Sete dias seguidos de trabalho cansam, eu sei. Mas repare como o sítio já parece outro. Tome um mate e olhe pra roça: foi você."},
+		"carta": "Bicho sabe quando alguém gosta dele, não adianta fingir. Um agrado por dia vale mais que um balde de milho de vez em quando. Foi assim que o Pingo me adotou."},
+	{"id": "semana", "titulo": "Uma semana de lida", "pilas": 80, "dica": "completar uma semana no sítio",
+		"carta": "Sete dias seguidos de lida cansam, eu sei. Mas repara como o sítio já tem outra cara. Senta no degrau, toma um mate e olha a roça. Isso aí foi tu que fez."},
 	{"id": "chiqueiro", "titulo": "Casa de porco limpa", "pilas": 100, "dica": "consertar o chiqueiro",
-		"carta": "Porco é mais esperto do que dizem. Dê palha limpa e ele te agradece com cogumelo no mato. Sua mãe nunca acreditou nisso, até ver."},
+		"carta": "Porco é mais esperto do que dizem. Dá palha limpa e ele te agradece com cogumelo do mato. Tua mãe nunca acreditou nisso até ver com os próprios olhos."},
 	{"id": "celeiro", "titulo": "O celeiro de pé", "pilas": 150, "dica": "consertar o celeiro",
-		"carta": "O celeiro foi o primeiro que levantei, ainda sem você. Cada tábua dele tem um dia de trabalho meu. Agora tem um dia seu também."},
+		"carta": "O celeiro foi o primeiro que levantei, antes de ti. Cada tábua tem um dia de serviço meu. Agora tem um dia teu também, e isso é o que faz de um galpão uma querência."},
 	{"id": "vila", "titulo": "Um dia na Vila", "pilas": 80, "dica": "ir até a Vila do Pampa",
-		"carta": "Vá à vila de vez em quando. Conheça a gente, prosa faz bem. Um sítio sem vizinho é só um pedaço de chão."},
+		"carta": "Vai na vila de vez em quando. Toma um café na padaria, conversa com o Ataliba no bolicho. Sítio sem vizinho é só um pedaço de chão, guri."},
 	{"id": "estacao", "titulo": "Uma estação inteira", "pilas": 200, "dica": "viver uma estação inteira (28 dias)",
-		"carta": "Quatro estações e a roça pede quatro coisas diferentes. Quem aprende a ouvir o tempo, nunca mais fica sem o que fazer."},
+		"carta": "Quatro estações e a roça pede quatro coisas diferentes. Quem aprende a ouvir o tempo nunca mais fica sem o que fazer. Se geou cedo, é porque o inverno avisou."},
 	{"id": "mil", "titulo": "Mil pilas no bolso", "pilas": 150, "dica": "juntar 1000 pilas",
-		"carta": "Dinheiro é só ferramenta, filho. Guarde para o que importa: o conserto que falta, o bicho que chega, a festa da vizinhança."},
+		"carta": "Dinheiro é só ferramenta. Guarda pro que importa: o conserto que falta, o bicho que chega, a festa com a vizinhança. O resto é fumaça de fogo de chão."},
 	{"id": "album", "titulo": "Um sítio cheio de coisas", "pilas": 150, "dica": "juntar 12 coisas diferentes no álbum",
-		"carta": "Um dia fiz uma lista de tudo o que o sítio já me deu. Tinha mais coisa do que eu imaginava. Você também vai ter uma lista assim."},
+		"carta": "Um dia fiz a lista de tudo o que o sítio já tinha me dado. Era mais do que eu imaginava. Tu também vais ter uma lista assim, e vai achar graça de cada linha."},
 	{"id": "tudo_consertado", "titulo": "O sítio de pé", "pilas": 400, "dica": "consertar todas as construções",
-		"carta": "Se você consertou tudo, então já posso descansar tranquilo. Você não só voltou: você ficou. Sua mãe deve estar muito orgulhosa, e eu também."},
+		"carta": "Se consertaste tudo, já posso descansar sossegado. Tu não só voltaste, guri: tu ficaste. Tua mãe deve estar orgulhosa, e eu também, onde eu estiver."},
 	{"id": "ano", "titulo": "Um ano de Pampa Days", "pilas": 500, "dica": "completar um ano no sítio",
-		"carta": "Se passou um ano, você já não é o rapaz que chegou de mala na mão. É o dono do sítio. Foi uma honra deixar ele pra você."},
+		"carta": "Se passou um ano, já não és o rapaz que chegou de mala na mão. És o dono da querência. Foi uma honra te deixar isto. Agora vai, que a lida não espera."},
 ]
 
 var jogo: Node
 var hoje: Array = []        # metas de hoje: {tipo, item, alvo, prog, pilas, texto, pago}
 var dia_meta := 0
+var ontem: Array = []       # tipo+item das metas de ontem (não repete na manhã seguinte)
 var redondos := 0           # dias em que fez as 3 metas
 var marcos := {}            # id -> dia em que abriu
 var lidas := {}             # id -> true
@@ -72,20 +73,45 @@ func _possiveis() -> Array:
 		if Calendario.cultura_serve(c, est):
 			var it: String = Itens.CULTURAS[c].item
 			var n: int = 2 + (int(jogo.dia) + it.length()) % 4
-			r.append({"tipo": "colher", "item": it, "alvo": n, "pilas": 15 * n + 10,
-				"texto": "Colher %s" % Itens.plural(it, n)})
+			r.append({"tipo": "colher", "item": it, "alvo": n, "pilas": 15 * n + 10, "texto": "Colher %s" % Itens.plural(it, n)})
 	r.append({"tipo": "mate", "item": "", "alvo": 2, "pilas": 30, "texto": "Tomar 2 mates na cuia"})
 	if jogo.limpeza != null and not jogo.limpeza.lista.is_empty():
-		r.append({"tipo": "material", "item": "lenha", "alvo": 3, "pilas": 50, "texto": "Juntar 3 feixes de lenha"})
-		r.append({"tipo": "material", "item": "pedra", "alvo": 3, "pilas": 50, "texto": "Juntar 3 pedras"})
+		r.append({"tipo": "lenha", "item": "lenha", "alvo": 3, "pilas": 50, "texto": "Juntar 3 feixes de lenha"})
+		r.append({"tipo": "pedra", "item": "pedra", "alvo": 3, "pilas": 50, "texto": "Juntar 3 pedras"})
+	if jogo.obras.feitos.has("ponte") or jogo.contar("lenha") >= 1:
+		r.append({"tipo": "tabua", "item": "tabua", "alvo": 2, "pilas": 45, "texto": "Serrar 2 tábuas na bancada do pai"})
 	var bichos := _amigos()
 	if bichos > 0:
 		var n := mini(3, bichos)
 		r.append({"tipo": "carinho", "item": "", "alvo": n, "pilas": 25 * n,
 			"texto": "Fazer carinho em %d bicho%s" % [n, "" if n == 1 else "s"]})
+	var prod := {}
+	for b in jogo.bichos.lista:
+		prod[{"galinha": "ovo", "vaca": "leite", "ovelha": "la", "porco": "cogumelo"}.get(str(b.tipo), "")] = true
+	for it in prod:
+		if it != "":
+			r.append({"tipo": "produto", "item": it, "alvo": 2, "pilas": 55, "texto": "Recolher %s" % Itens.plural(it, 2)})
 	if jogo.contar("vara") > 0:
 		r.append({"tipo": "pesca", "item": "", "alvo": 2, "pilas": 60, "texto": "Pescar 2 peixes"})
+	if _obras_feitas() < Itens.CONSERTOS.size() + 4:
+		r.append({"tipo": "obra", "item": "", "alvo": 1, "pilas": 120, "texto": "Terminar um conserto ou uma reforma"})
+	var vis: Dictionary = jogo.atividades.visitados
+	for id in ["vila", "mata", "lagoa", "missoes", "ctg"]:
+		if id == "vila" or vis.has("vila"):   # só sugere ir longe depois de conhecer a Vila
+			var nome: String = jogo.lugares.INFO[id].nome
+			r.append({"tipo": "visita", "item": id, "alvo": 1, "pilas": 70, "texto": "Visitar: %s" % nome})
+	if vis.has("ctg"):
+		r.append({"tipo": "festa", "item": "churrasco", "alvo": 1, "pilas": 50, "texto": "Comer o churrasco do CTG"})
+		r.append({"tipo": "festa", "item": "laco", "alvo": 1, "pilas": 70, "texto": "Tentar o tiro de laço no CTG"})
+		if jogo.atividades.tem_baile() or Calendario.semana(jogo.dia).to_lower().contains("bado"):
+			r.append({"tipo": "festa", "item": "baile", "alvo": 1, "pilas": 90, "texto": "Dançar no baile do CTG"})
 	return r
+
+func _obras_feitas() -> int:
+	var n: int = jogo.obras.feitos.size()
+	for id in jogo.obras.niveis:
+		n += int(jogo.obras.niveis[id]) - 1
+	return n
 
 func sortear() -> void:
 	dia_meta = jogo.dia
@@ -94,14 +120,26 @@ func sortear() -> void:
 	rng.seed = 7919 * jogo.dia + 13
 	hoje.clear()
 	var tipos := {}
+	var guardadas: Array = []   # ficam de reserva se faltar variedade
 	while hoje.size() < 3 and not pool.is_empty():
 		var m: Dictionary = pool.pop_at(rng.randi() % pool.size())
-		if tipos.has(m.tipo) and pool.any(func(o): return not tipos.has(o.tipo)):
-			continue   # prefere três tipos diferentes
+		if tipos.has(m.tipo):
+			continue
+		if ontem.has(m.tipo + m.item) and not guardadas.has(m):
+			guardadas.append(m)   # não repete a de ontem, a não ser que não tenha outra
+			continue
 		tipos[m.tipo] = true
 		m["prog"] = 0
 		m["pago"] = false
+		m["base"] = _obras_feitas()
 		hoje.append(m)
+	for m in guardadas:
+		if hoje.size() < 3 and not tipos.has(m.tipo):
+			tipos[m.tipo] = true
+			m["prog"] = 0
+			m["pago"] = false
+			m["base"] = _obras_feitas()
+			hoje.append(m)
 
 func _amigos() -> int:
 	var n: int = jogo.bichos.lista.size()
@@ -133,7 +171,7 @@ func ganhou(id: String, n: int) -> void:
 	for m in hoje:
 		if m.pago:
 			continue
-		var serve: bool = (m.tipo == "colher" and m.item == id) or (m.tipo == "material" and m.item == id) \
+		var serve: bool = (m.tipo in ["colher", "lenha", "pedra", "tabua", "produto"] and m.item == id) \
 			or (m.tipo == "pesca" and id in PEIXES)
 		if serve:
 			_avancar(m, int(m.prog) + n)
@@ -168,6 +206,14 @@ func _conferir() -> void:
 			_avancar(m, maxi(int(m.prog), _carinhos_hoje()))
 		elif m.tipo == "mate":
 			_avancar(m, maxi(int(m.prog), int(jogo.mates)))
+		elif m.tipo == "visita":
+			if jogo.lugares.ativo == m.item:
+				_avancar(m, 1)
+		elif m.tipo == "festa":
+			if jogo.atividades.hoje.has(m.item):
+				_avancar(m, 1)
+		elif m.tipo == "obra":
+			_avancar(m, maxi(int(m.prog), _obras_feitas() - int(m.get("base", 0))))
 	for mc in MARCOS:
 		if not marcos.has(mc.id) and _cumpriu(mc.id):
 			marcos[mc.id] = jogo.dia
@@ -239,6 +285,7 @@ func nova_manha() -> Array:
 			linhas.append("Ontem foi dia redondo: as 3 metas feitas.")
 		elif feitas > 0:
 			linhas.append("Ontem: %d de %d metas feitas." % [feitas, hoje.size()])
+	ontem = hoje.map(func(m): return m.tipo + m.item)
 	sortear()
 	linhas.append("Metas de hoje: " + "; ".join(hoje.map(func(m): return m.texto)) + ".")
 	var dica := proxima_dica()
@@ -265,6 +312,7 @@ func abrir() -> void:
 		t.append("Próxima página: %s." % dica)
 	var novas := _nao_lidas()
 	jogo.hud.perguntar("Caderno do Juca", "\n".join(t), [
+		["Ver o álbum", func(): abrir_album()],
 		["Ler o caderno do pai" + (" (%d nova%s)" % [novas, "" if novas == 1 else "s"] if novas > 0 else ""), func(): ler(_primeira_nao_lida())],
 		["Fechar", func(): pass]])
 
@@ -301,15 +349,66 @@ func ler(i: int) -> void:
 	bt.append(["Voltar", func(): abrir()])
 	jogo.hud.perguntar("%s (%d de %d)" % [mc.titulo, i + 1, ab.size()], "“%s”\n\n— Pai" % mc.carta, bt)
 
+# ---------------------------------------------------------------- álbum
+## Cartões de tudo o que o sítio já deu; o que ainda não veio aparece escuro, com "?".
+func abrir_album() -> void:
+	var hud: Node = jogo.hud
+	hud._limpar_painel("Álbum do sítio (%d de %d)" % [album.size(), total_album()])
+	hud._texto("Cada coisa nova que passa pelas tuas mãos ganha um cartão. Nada some daqui.", 15)
+	var g := GridContainer.new()
+	g.columns = 5
+	g.add_theme_constant_override("h_separation", 8)
+	g.add_theme_constant_override("v_separation", 8)
+	hud.p_corpo.add_child(g)
+	for id in Itens.ITENS:
+		if Itens.ITENS[id].get("tipo", "") == "ferramenta" or id == "cuia":
+			continue
+		var tem := album.has(id)
+		var p := PanelContainer.new()
+		var st := StyleBoxFlat.new()
+		st.bg_color = Color("#3a2416") if tem else Color("#22150d")
+		st.border_color = Color("#d9a441") if tem else Color("#4a3322")
+		st.set_border_width_all(2)
+		st.set_corner_radius_all(8)
+		st.set_content_margin_all(5)
+		p.add_theme_stylebox_override("panel", st)
+		p.custom_minimum_size = Vector2(96, 100)
+		g.add_child(p)
+		var vb := VBoxContainer.new()
+		vb.alignment = BoxContainer.ALIGNMENT_CENTER
+		p.add_child(vb)
+		var ic := TextureRect.new()
+		ic.texture = hud.icone(id)
+		ic.custom_minimum_size = Vector2(52, 52)
+		ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		ic.modulate = Color.WHITE if tem else Color(0, 0, 0, .55)
+		vb.add_child(ic)
+		var l: Label = hud._lbl(Itens.ITENS[id].nome if tem else "?", 12, tem)
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		vb.add_child(l)
+		if tem:
+			var q: Label = hud._lbl("×%d" % int(album[id]), 11)
+			q.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			vb.add_child(q)
+	var hb := HBoxContainer.new()
+	hb.alignment = BoxContainer.ALIGNMENT_END
+	hud.p_corpo.add_child(hb)
+	hud._botao(hb, "Voltar", "Voltar", func(): abrir())
+	hud._centralizar()
+
 # ---------------------------------------------------------------- salvar
 func coletar() -> Dictionary:
-	return {"hoje": hoje, "dia_meta": dia_meta, "redondos": redondos, "marcos": marcos, "lidas": lidas.keys(), "album": album}
+	return {"hoje": hoje, "dia_meta": dia_meta, "ontem": ontem, "redondos": redondos, "marcos": marcos, "lidas": lidas.keys(), "album": album}
 
 func restaurar(d: Dictionary) -> void:
 	if d.is_empty():
 		_legado = true   # save antigo: fica com as metas sorteadas do dia
 		return
 	redondos = int(d.get("redondos", 0))
+	ontem = []
+	for k in d.get("ontem", []):
+		ontem.append(str(k))
 	marcos = {}
 	for k in d.get("marcos", {}):
 		marcos[str(k)] = int(d.marcos[k])
@@ -325,4 +424,4 @@ func restaurar(d: Dictionary) -> void:
 		for m in h:
 			if m is Dictionary and m.has("tipo") and m.has("alvo"):
 				hoje.append({"tipo": str(m.tipo), "item": str(m.get("item", "")), "alvo": int(m.alvo), "prog": int(m.get("prog", 0)),
-					"pilas": int(m.get("pilas", 30)), "texto": str(m.get("texto", "")), "pago": bool(m.get("pago", false))})
+					"base": int(m.get("base", 0)), "pilas": int(m.get("pilas", 30)), "texto": str(m.get("texto", "")), "pago": bool(m.get("pago", false))})

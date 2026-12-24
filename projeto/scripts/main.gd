@@ -1893,9 +1893,14 @@ func cabe(id: String) -> bool:
 			return true
 	return false
 
+## Guarda na mochila (ou nos materiais). Só conta para as metas e o álbum se coube.
 func guardar(id: String, n: int) -> bool:
-	if metas != null:
+	var coube := _guardar_item(id, n)
+	if coube and metas != null:
 		metas.ganhou(id, n)
+	return coube
+
+func _guardar_item(id: String, n: int) -> bool:
 	if _material(id):
 		materiais[id] = int(materiais.get(id, 0)) + n
 		if hud.has_method("atualizar_materiais"):

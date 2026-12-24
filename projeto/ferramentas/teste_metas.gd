@@ -68,6 +68,35 @@ func _process(_dt: float) -> bool:
 		_ok(me.marcos.has("ponte") and m.pilas == p2, "save antigo abre as cartas sem pagar de novo")
 		var linhas: Array = me.nova_manha()
 		_ok(linhas.size() >= 1 and str(linhas[0]).begins_with("Metas de hoje") or linhas.size() > 1, "resumo da manhã lista as metas")
+		# mochila cheia não conta
+		for i in m.VAGAS:
+			m.mochila[i] = {"id": "pa", "n": 1}
+		var antes_album: int = me.album.size()
+		_ok(not m.guardar("ovo", 1) and me.album.size() == antes_album, "mochila cheia não conta no álbum")
+		for i in m.VAGAS:
+			m.mochila[i] = null
+		# variedade: em 30 dias, nenhuma meta igual à da véspera e 3 tipos por dia
+		var rep := 0
+		var ant: Array = []
+		var dist := {}
+		var d0: int = m.dia
+		for k in 30:
+			m.dia = d0 + k
+			me.ontem = ant
+			me.sortear()
+			var chaves: Array = me.hoje.map(func(x): return x.tipo + x.item)
+			for c in chaves:
+				dist[c] = true
+				if c in ant:
+					rep += 1
+			ant = chaves
+			_ok(me.hoje.size() == 3, "dia %d tem 3 metas" % m.dia) if me.hoje.size() != 3 else null
+		m.dia = d0
+		me.sortear()
+		_ok(rep == 0, "nenhuma meta repete a da véspera (%d repetidas, %d tipos no mês)" % [rep, dist.size()])
+		me.abrir_album()
+		_ok(m.hud.painel_aberto, "álbum abre")
+		m.hud.fechar_painel()
 		me.abrir()
 		_ok(m.hud.painel_aberto, "caderno abre")
 		m.hud.fechar_painel()
