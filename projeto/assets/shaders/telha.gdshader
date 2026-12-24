@@ -18,8 +18,8 @@ void vertex() { mundo = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
 
 void fragment() {
 	vec3 t = texture(albedo_tex, UV).rgb;
-	vec3 medio = textureLod(albedo_tex, UV, 4.0).rgb;
-	vec3 c = mix(t, medio, granulado);
+	float lum = max(dot(t, vec3(0.333)), 0.05);
+	vec3 c = t * mix(1.0, 0.5 / lum, granulado * 0.5);
 	// faixa por telha (célula de ~0.45 m no mundo) e mancha larga
 	vec2 q = mundo.xz * 2.2 + vec2(mundo.y * 1.6);
 	float por_telha = h21(floor(q)) - 0.5;

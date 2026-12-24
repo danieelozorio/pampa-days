@@ -44,7 +44,7 @@ void vertex() {
 void fragment() {
 	vec3 c = COLOR.rgb;
 	c = mix(c * base, c * topo, smoothstep(0.1, 0.9, altura)) * 1.0;
-	c *= folhinhas(mpos);
+	if (-VERTEX.z < 38.0) { c *= folhinhas(mpos); } else { c *= 0.9; }
 	c *= mix(vec3(0.92, 0.98, 0.9), vec3(1.1, 1.04, 0.84), variacao);
 	ALBEDO = c * tinta;
 	ROUGHNESS = 1.0;
