@@ -22,6 +22,8 @@ const ESPECIES := {
 	"ema": {"nome": "Ema", "max": 1, "dica": "A maior ave do campo. Foge correndo, em zigue-zague, com os filhotes.",
 		"cor": Color("#7d7467"), "horas": [[6.0, 19.0]]},
 }
+## Tamanho em relação ao natural (a câmera é alta: quero-quero e tatu pedem mais).
+const ESCALA := {"quero_quero": 2.2, "capivara": 1.1, "tatu": 1.6, "ema": 1.0}
 const MAX_TOTAL := 5
 const NASCE_MIN := 17.0
 const NASCE_MAX := 25.0
@@ -154,6 +156,7 @@ func _tentar_nascer() -> void:
 func nascer(tipo: String, p: Vector2) -> Dictionary:
 	var m: Dictionary = _modelo(tipo)
 	var no: Node3D = m.no
+	no.scale = Vector3.ONE * float(ESCALA[tipo])
 	add_child(no)
 	Contorno.aplicar(no, 1.0)
 	var a := {"tipo": tipo, "no": no, "patas": m.patas, "x": p.x, "z": p.y, "y": 0.0, "alt": 0.0, "face": rng.randf() * TAU,
@@ -164,7 +167,7 @@ func nascer(tipo: String, p: Vector2) -> Dictionary:
 		a["filhotes"] = []
 		for k in rng.randi_range(1, 2):
 			var f: Dictionary = _modelo("capivara")
-			(f.no as Node3D).scale = Vector3.ONE * .55
+			(f.no as Node3D).scale = Vector3.ONE * .55 * float(ESCALA[tipo])
 			add_child(f.no)
 			Contorno.aplicar(f.no, 1.0)
 			f["x"] = p.x + rng.randf_range(-1.2, 1.2)
@@ -174,7 +177,7 @@ func nascer(tipo: String, p: Vector2) -> Dictionary:
 		a["filhotes"] = []
 		for k in 3:
 			var f: Dictionary = _modelo("ema")
-			(f.no as Node3D).scale = Vector3.ONE * .38
+			(f.no as Node3D).scale = Vector3.ONE * .38 * float(ESCALA[tipo])
 			add_child(f.no)
 			Contorno.aplicar(f.no, 1.0)
 			f["x"] = p.x + rng.randf_range(-1.5, 1.5)
@@ -275,14 +278,14 @@ func _quero(a: Dictionary, dt: float, tm: float, d: float, jp: Vector2) -> void:
 				chamou.emit("quero_quero", a.no.global_position)
 		"alarme":
 			# voa em círculos em volta do Juca (raio 4 a 6 m), gritando; de vez em quando dá rasante
-			a.alt = lerpf(a.alt, 2.0 + sin(tm * 3.0 + a.fase) * .4, minf(1.0, dt * 3.0))
+			a.alt = lerpf(a.alt, 1.2 + sin(tm * 3.0 + a.fase) * .25, minf(1.0, dt * 3.0))
 			a["ang"] += dt * 1.1
-			var raio := 4.5
+			var raio := 3.2
 			var rasante: bool = a.get("rasante", 0.0) > 0.0
 			if rasante:
 				a["rasante"] -= dt
-				raio = lerpf(.8, 4.5, clampf(a.rasante / 1.2, 0.0, 1.0))
-				a.alt = lerpf(a.alt, .9 + raio * .3, minf(1.0, dt * 5.0))
+				raio = lerpf(.8, 3.2, clampf(a.rasante / 1.2, 0.0, 1.0))
+				a.alt = lerpf(a.alt, .5 + raio * .2, minf(1.0, dt * 5.0))
 			var alvo := jp + Vector2(cos(a.ang), sin(a.ang)) * raio
 			var dx: float = alvo.x - a.x
 			var dz: float = alvo.y - a.z

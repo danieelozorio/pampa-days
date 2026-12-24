@@ -134,6 +134,16 @@ Créditos dos modelos: Quaternius Stylized Nature MegaKit e Kenney Nature/Food k
 ## Cavalo para montar (2026-12-24)
 - scripts/cavalgada.gd: com o estábulo consertado, o cavalo se compra na caixa de remessa (aba Bichos) ou na pecuária da Vila por 2500 pilas. F perto do cavalo monta, F montado desce. Montado, o Juca anda 1,5x mais rápido no passo e 1,4x na corrida (JucaMov.montaria; passos largos "trote_m" e "galope_m" feitos das pernas do galope, velocidade da animação presa à do chão; quadril na sela seguindo o sobe e desce) pelos mesmos caminhos livres (cerca, água e portas valem igual); funciona na estrada e na Vila. Na porta de uma construção o Juca desce sozinho. O cavalo deixado na rua volta ao piquete na manhã seguinte. Guarda "cavalo": {meu} no save (save antigo abre sem ele); Liberar tudo dá o cavalo. Teste: ferramentas/teste_cavalo.gd.
 
+## Bichos do campo (2026-12-24)
+- scripts/silvestres.gd: quero-quero, capivara, tatu e ema. Ninguém é dono deles; nascem sozinhos fora da tela (17 a 25 m do Juca), somem a mais de 34 m, no máximo 5 ao mesmo tempo, e nenhum com o Juca dentro de construção, dormindo ou em outro lugar. Modelos de formas simples montadas no próprio script (sem arquivo), com o contorno dos outros bichos.
+  - Quero-quero (6h às 19h, campo aberto, dois no máximo): com o Juca a menos de 7 m grita e voa em círculos em volta dele, dá rasantes, e volta ao chão.
+  - Capivara (5h às 9h e 17h às 21h, só na beira do açude do campo do sul, bando de 2 a 3): pasta calma; com o Juca a menos de 5 m vai para a água e se afunda.
+  - Tatu (20h às 5h, campo): fuça o chão; a menos de 3,5 m vira bola; pisado (menos de 1,1 m) dá o pulo.
+  - Ema (6h às 19h, campo do sul, com 3 filhotes): a menos de 10 m fica de pescoço esticado e depois foge em zigue-zague.
+  - O primeiro de cada um que o Juca vê (a menos de 11 m) entra no álbum (seção "Bichos do campo" em metas.abrir_album); guarda no save em "silvestres". O som é por sinal: silvestres.chamou(tipo, posição).
+  - Teste: ferramentas/teste_silvestres.gd; capturas: ferramentas/captura_silvestres.gd (xvfb).
+- Cavalo seu fica 1,3x maior (cavalgada.ESCALA), para aparecer debaixo do chapéu na câmera de cima.
+
 ## Contorno, tamanho e vida dos bichos (2026-12-24)
 - scripts/contorno.gd + assets/shaders/contorno.gdshader: contorno escuro (casco invertido em material_overlay, largura em pixels da tela) no Juca (1,3 px), nas pessoas (1,1) e nos bichos (1,0); Contorno.tamanho muda o tamanho do corpo. O Juca ficou 1,3x maior; as pessoas têm altura própria (lugares.ALTURA: crianças menores, patrão e peão maiores).
 - scripts/vida_bicho.gd: nos bichos respira, o rabo balança (cães abanam mais, ainda mais com o Juca perto) e a cabeça acompanha o Juca a até 5 m. Entra por main._cena em todo esqueleto com osso "corpo".

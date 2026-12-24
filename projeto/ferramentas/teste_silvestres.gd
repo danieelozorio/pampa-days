@@ -107,11 +107,11 @@ func _process(_dt: float) -> bool:
 	ok(qq.estado == "anda", "quero-quero longe fica no chão")
 	_juca(30.0, 46.0)
 	_sim(4.0)
-	ok(qq.estado == "alarme" and qq.alt > 1.0 and gritos > 0, "quero-quero perto do Juca voa e grita (alt %.1f)" % qq.alt)
+	ok(qq.estado == "alarme" and qq.alt > .7 and gritos > 0, "quero-quero perto do Juca voa e grita (alt %.1f)" % qq.alt)
 	var rasante := false
 	for k in 200:
 		_sim(.5)
-		if qq.get("rasante", 0.0) > 0.0 and qq.alt < 1.6:
+		if qq.get("rasante", 0.0) > 0.0 and qq.alt < 1.0:
 			rasante = true
 			break
 	ok(rasante, "quero-quero dá rasante")

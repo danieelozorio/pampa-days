@@ -13,6 +13,8 @@ const VEL := 1.5          # (teste e texto)
 ## sobe e desce dele (m: para cima, para a frente do cavalo).
 const SELA_CIMA := .22
 const SELA_FRENTE := .3
+## O cavalo é um pouco maior que o modelo (vista de cima, o chapéu do Juca cobria quase tudo).
+const ESCALA := 1.3
 ## Passada: a animação "galope" do cavalo tem passadas curtas (feita para ele andar
 ## devagar no piquete). Montado, cópias com as pernas balançando K vezes mais; a
 ## velocidade da animação acompanha a do chão: velocidade = RENDE * K * velocidade_da_animação
@@ -65,6 +67,8 @@ func _trilha(an: Animation, caminho: NodePath) -> int:
 func cavalo() -> Dictionary:
 	for a in jogo.animais:
 		if a.get("type", "") == "cavalo":
+			if meu and a.o.scale.x != ESCALA:
+				a.o.scale = Vector3.ONE * ESCALA   # o cavalo seu cresce (o do estábulo sem dono não)
 			return a
 	return {}
 
@@ -206,7 +210,7 @@ func _sentar(a: Dictionary) -> void:
 	var osso_c := sh.find_bone("corpo")
 	var osso_q := sj.find_bone("hips")
 	var alvo: Vector3 = (sh.global_transform * sh.get_bone_global_pose(osso_c)).origin
-	alvo += Vector3.UP * SELA_CIMA + (a.o.global_transform.basis.z).normalized() * SELA_FRENTE
+	alvo += (Vector3.UP * SELA_CIMA + (a.o.global_transform.basis.z).normalized() * SELA_FRENTE) * a.o.scale.x
 	var quadril: Vector3 = (sj.global_transform * sj.get_bone_global_pose(osso_q)).origin
 	j.global_position += alvo - quadril
 
