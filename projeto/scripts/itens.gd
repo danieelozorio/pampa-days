@@ -56,6 +56,7 @@ const ITENS := {
 	"cha": {"nome": "Chá de marcela", "um": "1 chá de marcela", "varios": "%d chás de marcela", "tipo": "comida", "preco": 30, "energia": 40, "dica": "Beba (F): +40 de energia"},
 	"fortificante": {"nome": "Fortificante", "um": "1 fortificante", "varios": "%d fortificantes", "tipo": "comida", "preco": 90, "energia": 100, "dica": "Beba (F): +100 de energia"},
 	"remedio": {"nome": "Remédio de bicho", "um": "1 remédio de bicho", "varios": "%d remédios de bicho", "tipo": "remedio", "preco": 60, "dica": "Com ele na mão, aperte F num bicho: sobe meio coração de amizade"},
+	"ovo_pato": {"nome": "Ovo de pato", "um": "1 ovo de pato", "varios": "%d ovos de pato", "tipo": "produto", "venda": 60, "energia": 15, "dica": "Dos patos do açude. Vende na caixa de remessa, ou coma (F)"},
 	"mel": {"nome": "Mel", "um": "1 pote de mel", "varios": "%d potes de mel", "tipo": "produto", "venda": 70, "energia": 30, "dica": "Das abelhas da colmeia. Vende na caixa de remessa, ou coma (F)"},
 	"cogumelo": {"nome": "Cogumelo", "um": "1 cogumelo", "varios": "%d cogumelos", "tipo": "produto", "venda": 90, "energia": 15, "dica": "O porco fuça e acha no chiqueiro. Vende na caixa de remessa, ou coma (F)"},
 }

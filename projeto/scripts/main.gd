@@ -55,6 +55,7 @@ var animais: Array = []
 var caes: Node   # Pingo e o pastor alemão (scripts/caes.gd)
 var fumacas: Array = []
 var folhas: Array = []
+var gato_patos: Node3D    # gato_patos.gd: gato do paiol, ratos e patos do açude
 var abelhas: Node3D     # abelhas.gd: colmeias, mel e abelhas voando entre as flores
 var borboletas: Node3D   # borboletas.gd: monarcas entre as flores, por estação e hora
 var roupas: Array = []
@@ -76,6 +77,7 @@ const CAVALGADA := preload("res://scripts/cavalgada.gd")
 const CAES := preload("res://scripts/caes.gd")
 const BORBOLETAS := preload("res://scripts/borboletas.gd")
 const ABELHAS := preload("res://scripts/abelhas.gd")
+const GATO_PATOS := preload("res://scripts/gato_patos.gd")
 const INTERIORES := preload("res://scripts/interiores.gd")
 const PORTA_CASA := Vector2(26.5, 10.3)
 const POCO := Vector2(32.25, 9.75)
@@ -883,6 +885,10 @@ func _criar_efeitos() -> void:
 	abelhas.name = "Abelhas"
 	add_child(abelhas)
 	abelhas.iniciar(self)
+	gato_patos = GATO_PATOS.new()
+	gato_patos.name = "GatoPatos"
+	add_child(gato_patos)
+	gato_patos.iniciar(self)
 
 # ---------------------------------------------------------------- colisão
 func cell_of(x: float, z: float) -> int:
@@ -1153,6 +1159,7 @@ func _process(delta: float) -> void:
 		l.sp.modulate.a = (1 - q) / .15 if q > .85 else minf(1, l.t * 2)
 	borboletas.atualizar(dt, tm)
 	abelhas.atualizar(dt, tm)
+	gato_patos.atualizar(dt, tm)
 	_atualizar_cursor()
 	if chuva_fx.emitting:
 		chuva_fx.position = Vector3(alvo.x, 9.0, alvo.z + 2.0)
@@ -1648,6 +1655,8 @@ func usar() -> void:
 	# cavalo: F montado desce (e entra na porta, se houver); F perto do cavalo seu monta
 	if cavalgada.usar():
 		return
+	if gato_patos.usar():
+		return
 	if abelhas.usar():
 		return
 	# bichos: produto pronto ou carinho (o cocho fica dentro da construção)
@@ -1906,6 +1915,12 @@ func liberar_tudo() -> String:
 	while abelhas.comprados < abelhas.MAX:
 		abelhas._nova()
 		feito.append("colmeia")
+	if gato_patos.gato.is_empty():
+		gato_patos._criar_gato()
+		feito.append("gato")
+	while gato_patos.patos.size() < gato_patos.MAX_PATOS:
+		gato_patos._criar_pato()
+		feito.append("pato")
 	if not cavalgada.meu:
 		cavalgada.meu = true
 		feito.append("cavalo")
@@ -2120,6 +2135,7 @@ func _virar_dia(desmaiou: bool, por_cansaco: bool = false) -> void:
 		linhas.append(_chegou_estacao(virou))
 	linhas.append_array(bichos.nova_manha())
 	linhas.append_array(abelhas.nova_manha())
+	linhas.append_array(gato_patos.nova_manha())
 	cavalgada.nova_manha()
 	linhas.append_array(caes.nova_manha(dia))
 	var r: Dictionary = roca.nova_manha(chuva, virou, forte)
