@@ -110,3 +110,34 @@ func _process(dt: float) -> void:
 			aplicar("leve")
 			if jogo and jogo.hud:
 				jogo.hud.aviso("O jogo estava pesado neste computador: liguei os gráficos leves. Dá para trocar em Jogo.")
+
+## Acabamento de cinema (só Forward+/Windows): brilho suave nas luzes fortes (bloom),
+## luz indireta de tela (SSIL, a cor da grama e do telhado respinga nas paredes),
+## tonemap com ombro filmico (luz estourada não vira branco chapado) e contraste de cor.
+func _cinema(e: Environment, leve: bool) -> void:
+	e.glow_enabled = not leve
+	e.glow_intensity = 0.55
+	e.glow_strength = 0.9
+	e.glow_bloom = 0.04
+	e.glow_hdr_threshold = 1.05
+	e.glow_blend_mode = Environment.GLOW_BLEND_MODE_SOFTLIGHT
+	e.ssil_enabled = not leve
+	e.ssil_radius = 4.0
+	e.ssil_intensity = 0.9
+	e.tonemap_mode = Environment.TONE_MAPPER_ACES if not leve else Environment.TONE_MAPPER_LINEAR
+	e.tonemap_white = 6.0
+	e.adjustment_enabled = true
+	e.adjustment_contrast = 1.06
+
+## Camada de vinheta e correção de cor por cima do 3D e por baixo da interface.
+func _acabamento() -> void:
+	var cl := CanvasLayer.new()
+	cl.layer = 0   # 3D < esta camada < HUD (camada 1)
+	var r := ColorRect.new()
+	r.set_anchors_preset(Control.PRESET_FULL_RECT)
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var m := ShaderMaterial.new()
+	m.shader = load("res://assets/shaders/acabamento.gdshader")
+	r.material = m
+	cl.add_child(r)
+	add_child(cl)
