@@ -40,6 +40,8 @@ static func pintar(o: Node, tipo: String, pelagem: String) -> void:
 		m.roughness = .92
 		_mats[chave] = m
 	for mi in o.find_children("*", "MeshInstance3D", true, false):
+		if mi.name == "SombraContato":
+			continue
 		(mi as MeshInstance3D).material_override = _mats[chave]
 ## Altura da marca do produto pronto em cima do bicho (já na escala acima).
 const ALTO_MARCA := {"galinha": .68, "porco": .82, "ovelha": 1.25, "vaca": 1.45}

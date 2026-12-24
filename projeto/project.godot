@@ -11,6 +11,7 @@ config/features=PackedStringArray("4.8", "GL Compatibility")
 [autoload]
 
 Nitidez="*res://scripts/nitidez.gd"
+Som="*res://scripts/som.gd"
 
 [display]
 
