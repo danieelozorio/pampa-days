@@ -344,6 +344,7 @@ func pessoa(id: String) -> Node3D:
 			mt.vertex_color_use_as_albedo = true
 			mt.vertex_color_is_srgb = true
 	src.free()
+	Vida.instalar(o, true)
 	var an := o.find_child("AnimationPlayer", true, false) as AnimationPlayer
 	for a in ["parado", "parado_pe", "segurando", "sentado_cadeira", "sentado_chao", "trabalhando", "cavando", "andar"]:
 		if an.has_animation(a):

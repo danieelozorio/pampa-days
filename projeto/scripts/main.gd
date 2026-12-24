@@ -788,6 +788,8 @@ func _cena(nome: String) -> Node3D:
 func _criar_personagens() -> void:
 	jogador = _cena("Jogador")
 	add_child(jogador)
+	Vida.juca = jogador
+	Vida.instalar(jogador)
 	for n in mapa.npcs:
 		var o := _cena(CENAS_NPC[n.kind])
 		add_child(o)

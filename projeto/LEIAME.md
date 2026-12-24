@@ -124,3 +124,7 @@ Teste: `ferramentas/teste_clique.gd`; captura com clique de verdade: `ferramenta
 - Teste: ferramentas/teste_caes.gd; capturas: captura_caes.gd.
 
 Créditos dos modelos: Quaternius Stylized Nature MegaKit e Kenney Nature/Food kits (CC0).
+
+## Camada de vida nos personagens (2026-12-24)
+- scripts/vida.gd (SkeletonModifier3D, roda depois das animações, em espaço do esqueleto): respiração no peito e nas costas e cabeça que acompanha quem está perto. Entra no esqueleto do Juca (main._criar_personagens) e de todas as pessoas da Vila e do CTG (lugares.pessoa), que usam o mesmo esqueleto. As pessoas viram a cabeça para o Juca a até 5 m (limite de 57°, não torce o pescoço se ele está atrás); o Juca só respira.
+- Teste: projeto/ferramentas/teste_vida.gd. Captura: ferramentas/captura_vida.gd (saída em capturas/vida/).
