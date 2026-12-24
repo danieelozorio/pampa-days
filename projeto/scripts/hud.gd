@@ -46,6 +46,7 @@ var p_titulo: Label
 var p_corpo: VBoxContainer
 var p_rolagem: ScrollContainer
 var painel_aberto := false
+var painel_com_pessoa := false    # conversa ou loja: a câmera chega perto (main.gd)
 var grade_atual: GridContainer = null   # loja: cartões em 2 colunas
 var cortina: ColorRect
 var icones := {}
@@ -875,6 +876,7 @@ func _fruto(n: Node3D, id: String) -> void:
 
 # ---------------------------------------------------------------- painéis
 func _limpar_painel(titulo: String) -> void:
+	painel_com_pessoa = false
 	for c in p_corpo.get_children():
 		p_corpo.remove_child(c)
 		c.queue_free()
@@ -913,6 +915,7 @@ func fechar_painel() -> void:
 		Som.tocar("painel_fecha", -6.0)
 	painel.visible = false
 	painel_aberto = false
+	painel_com_pessoa = false
 
 func perguntar(titulo: String, texto: String, botoes: Array) -> void:
 	_limpar_painel(titulo)
@@ -1049,6 +1052,16 @@ func linhas_bichos(aviso_l: Label, atualizar_info: Callable) -> void:
 			l.text = sub.call()
 			atualizar_info.call())
 		bt.disabled = jogo.bichos.pode_comprar(tipo).begins_with("Conserte")
+	# o cavalo (cavalgada.gd): um só, para montar
+	var cav = jogo.cavalgada
+	var sub_c := func() -> String:
+		var e: String = cav.pode_comprar()
+		return "%d pilas · para montar: anda mais rápido (F perto dele)" % cav.PRECO + ("\n" + e if e != "" and not e.begins_with("Faltam") else "")
+	var bt_c := _linha_item("bicho_cavalo", "Cavalo", sub_c.call(), "Comprar", func(l: Label):
+		aviso_l.text = cav.comprar()
+		l.text = sub_c.call()
+		atualizar_info.call())
+	bt_c.disabled = cav.meu or not jogo.obras.feitos.has("estabulo")
 
 ## Linha de material vendido em lote (tábua, prego, corda, trato).
 func _linha_lote(id: String, aviso_l: Label, atualizar_info: Callable) -> void:
