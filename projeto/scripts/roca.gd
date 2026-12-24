@@ -348,12 +348,12 @@ func _comida(pai: Node3D, nome: String, pos := Vector3.ZERO, esc := 1.0, rot := 
 	pai.add_child(no)
 
 ## Fruta do kit de comida da Kenney (malha com o material de comida).
-func _fruta(pai: Node3D, malha: String, pos: Vector3, esc: float, rot: float) -> void:
+func _fruta(pai: Node3D, malha: String, pos: Vector3, esc: float, rot: float, tom := Color(1.0, .55, .55)) -> void:
 	var mi := MeshInstance3D.new()
 	mi.mesh = load(M % malha)
 	# a cor do kit sai desbotada à luz do jogo: escurece para o vermelho aparecer
 	var mat := (load("res://assets/materiais/mat_bancafeira_apple.tres") as Material).duplicate() as StandardMaterial3D
-	mat.albedo_color = Color(1.0, .55, .55)
+	mat.albedo_color = tom
 	mi.material_override = mat
 	mi.position = pos
 	mi.scale = Vector3.ONE * esc
@@ -389,7 +389,7 @@ func montar_cultura(n: Node3D, cultura: String, estagio: int) -> void:
 		"abobora":
 			if estagio == 2:
 				_peca(n, "crop_carrot", "mat_lavouras_crop_pumpkin_2", Vector3(-.2, 0, .15), .9, 1.0)
-				_comida(n, "pumpkin", Vector3(.05, 0, -.05), 1.5, float(hash(n.position) % 628) / 100.0)
+				_fruta(n, "pumpkin", Vector3(.05, 0, -.05), 2.0, float(hash(n.position) % 628) / 100.0, Color(1.0, .5, .22))
 			else:
 				_peca(n, "crop_carrot", "mat_lavouras_crop_pumpkin_2", Vector3.ZERO, .55 if estagio == 0 else .8, 0.0)
 				if estagio >= 1:
