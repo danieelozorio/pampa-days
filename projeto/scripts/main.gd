@@ -2152,6 +2152,10 @@ func _virar_dia(desmaiou: bool, por_cansaco: bool = false) -> void:
 	cavalgada.nova_manha()
 	linhas.append_array(caes.nova_manha(dia))
 	linhas.append_array(amizade.nova_manha(dia))
+	var hist = get("historia")   # roteiro da história (outra tarefa): casamento abre a última carta do pai
+	for fato in amizade.pegar_fatos():
+		if fato.begins_with("casamento:") and hist != null and hist.has_method("_fazer"):
+			hist._fazer({"fato": {"ultima_carta": true}})
 	var r: Dictionary = roca.nova_manha(chuva, virou, forte)
 	for cult in r.murchas:
 		var n: int = r.murchas[cult]

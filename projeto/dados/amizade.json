@@ -745,5 +745,57 @@
    "item": "cha",
    "texto": "Pra Isadora, chá na ronda da noite é o melhor presente."
   }
- ]
+ ],
+ "romance": {
+  "namoro": {
+   "coracoes": 6,
+   "dia_minimo": 112,
+   "nota": "Pedir namoro: 6 corações, a partir do ano 2. Só uma pessoa de cada vez."
+  },
+  "casamento": {
+   "coracoes": 10,
+   "dia_minimo": 224,
+   "namoro_dias": 28,
+   "alianca_pilas": 3000,
+   "espera_dias": 28,
+   "nota": "Pedido a partir do ano 3 (dia 224), depois de 28 dias de namoro e 3000 pilas na aliança. O casamento é 28 dias depois do pedido."
+  },
+  "filhos": {
+   "max": 2,
+   "anuncio_apos_dias": 56,
+   "chegada_apos_anuncio": 28,
+   "segundo_apos_dias": 112,
+   "fases": [
+    [
+     "bebê",
+     0
+    ],
+    [
+     "criança pequena",
+     28
+    ],
+    [
+     "criança",
+     112
+    ]
+   ],
+   "nomes": [
+    [
+     "Aurora",
+     "Olavo"
+    ],
+    [
+     "Iracema",
+     "Antônio"
+    ]
+   ],
+   "nota": "Sem cena íntima: anúncio, chegada e crescimento. Os nomes são pares [menina, menino] por filho."
+  },
+  "frases": {
+   "pedir_namoro": "Juca... faz tempo que a gente se encontra por aqui. Eu aceito, sim. Vamos devagar, mas vamos juntos.",
+   "recusa_cedo": "Eu gosto de ti, mas ainda é cedo. Deixa a gente se conhecer mais.",
+   "recusa_ocupado": "Tu já está com outra pessoa, Juca. Não é certo.",
+   "pedir_casamento": "Sim! Eu caso contigo. Vamos marcar o dia."
+  }
+ }
 }
