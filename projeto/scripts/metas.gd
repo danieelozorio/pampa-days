@@ -5,7 +5,6 @@ extends Node
 ## O resto do jogo só avisa por jogo.guardar (metas.ganhou); o que dá para ler do estado
 ## (carinho, mate, consertos, dia) é conferido a cada meio segundo.
 
-const FESTAS := preload("res://scripts/festas.gd")
 const FESTA_CENA := preload("res://scripts/festa_cena.gd")
 const PEIXES := ["lambari", "jundia", "traira", "tainha", "dourado"]
 const BONUS_REDONDO := 60
@@ -64,8 +63,8 @@ const MARCOS := [
 		"carta": "Vinte e cinco coisas diferentes! Quando eu tinha a tua idade eu não sabia que o sítio dava tanta coisa. Tu estás conhecendo a querência por dentro e por fora."},
 	{"id": "primeira_festa", "titulo": "Fita no peito", "pilas": 200, "dica": "ganhar a fita de uma festa",
 		"carta": "A primeira fita da festa eu guardei numa lata de bolacha. Ainda deve estar no armário do quarto. Festa faz parte da lida, guri: quem não festeja esquece por que trabalha."},
-	{"id": "quatro_festas", "titulo": "Ano de festas", "pilas": 500, "dica": "ganhar a fita das 4 festas (um ano)",
-		"carta": "Churrasco, rodeio, pinhão e Farroupilha: tu fechaste o ano como povo do Pampa. Só falta eu estar aí para brindar contigo. Brinda por mim, filho."},
+	{"id": "quatro_festas", "titulo": "Ano de festas", "pilas": 500, "dica": "participar das 12 festas do ano",
+		"carta": "De saco, laço, pinhão e gaita: tu fechaste o ano de festas como povo do Pampa. Só falta eu estar aí para brindar contigo. Brinda por mim, filho."},
 	{"id": "dez_mil", "titulo": "Dez mil pilas", "pilas": 400, "dica": "juntar 10 000 pilas",
 		"carta": "Dez mil é muito dinheiro, mas olha o que o sítio te devolveu antes dele: companhia, rotina, o gosto do mate. Gasta com juízo e com um pouco de alegria."},
 	{"id": "dois_anos", "titulo": "Dois anos de querência", "pilas": 800, "dica": "completar dois anos no sítio",
@@ -73,7 +72,9 @@ const MARCOS := [
 ]
 
 var jogo: Node
-var festas = FESTAS.new()   # festas das estações (festas.gd)
+## As festas do ano (festas.gd, em jogo.atividades): calendário e jogos. Os enfeites ficam em festa_cena.gd.
+var festas: Node:
+	get: return jogo.atividades.festas
 var cena: Node              # enfeites e gente das festas na Vila e no CTG (festa_cena.gd)
 var hoje: Array = []        # metas de hoje: {tipo, item, alvo, prog, pilas, texto, pago}
 var dia_meta := 0
@@ -87,7 +88,6 @@ var _legado := false       # save de antes das metas: o que já foi feito abre a
 
 func iniciar(j: Node) -> void:
 	jogo = j
-	festas.jogo = j
 	cena = FESTA_CENA.new()
 	cena.name = "FestaCena"
 	add_child(cena)
@@ -168,11 +168,11 @@ func sortear() -> void:
 	hoje.clear()
 	var tipos := {}
 	var guardadas: Array = []   # ficam de reserva se faltar variedade
-	if festas.ativa() != "":
-		var fe: Dictionary = festas.FESTAS[festas.ativa()]
-		hoje.append({"tipo": "barraca", "item": "festa", "alvo": 2, "pilas": 150, "prog": 0, "pago": false, "base": 0,
-			"texto": "%s: provar a comida e entregar na barraca (coreto da Vila)" % fe.nome})
-		tipos["barraca"] = true
+	var fh: Dictionary = festas.de_dia(jogo.dia)
+	if not fh.is_empty():
+		hoje.append({"tipo": "festa_dia", "item": fh.id, "alvo": 1, "pilas": 120, "prog": 0, "pago": false, "base": 0,
+			"texto": "Participar da festa: %s (%s)" % [fh.nome, fh.onde]})
+		tipos["festa_dia"] = true
 	while hoje.size() < 3 and not pool.is_empty():
 		var m: Dictionary = pool.pop_at(rng.randi() % pool.size())
 		if tipos.has(m.tipo):
@@ -265,8 +265,9 @@ func _conferir() -> void:
 			_avancar(m, maxi(int(m.prog), _carinhos_hoje()))
 		elif m.tipo == "mate":
 			_avancar(m, maxi(int(m.prog), int(jogo.mates)))
-		elif m.tipo == "barraca":
-			_avancar(m, maxi(int(m.prog), festas.feitas_hoje()))
+		elif m.tipo == "festa_dia":
+			if festas._tentativas(m.item) > 0:
+				_avancar(m, 1)
 		elif m.tipo == "visita":
 			if jogo.lugares.ativo == m.item:
 				_avancar(m, 1)
@@ -349,7 +350,7 @@ func _cumpriu(id: String) -> bool:
 		"redondos7": return redondos >= 7
 		"album25": return album.size() >= 25
 		"primeira_festa": return festas.fitas.size() >= 1
-		"quatro_festas": return festas.fitas.size() >= 4
+		"quatro_festas": return festas.fitas.size() >= 12
 		"dez_mil": return jogo.pilas >= 10000
 	return false
 
@@ -369,7 +370,6 @@ func nova_manha() -> Array:
 	ontem = hoje.map(func(m): return m.tipo + m.item)
 	sortear()
 	linhas.append("Metas de hoje: " + "; ".join(hoje.map(func(m): return m.texto)) + ".")
-	linhas.append_array(festas.linhas())
 	var dica := proxima_dica()
 	if dica != "":
 		linhas.append("Próxima página do caderno do pai: %s." % dica)
@@ -388,9 +388,9 @@ func abrir() -> void:
 	for m in hoje:
 		t.append("%s %s (%d de %d) · %d pilas" % ["✔" if m.pago else "•", m.texto, m.prog, m.alvo, m.pilas])
 	t.append("")
-	var fe: String = festas.ativa()
-	if fe != "":
-		t.append("Hoje tem %s! Coreto da Vila (F)." % festas.FESTAS[fe].nome)
+	var fh: Dictionary = festas.de_dia(jogo.dia)
+	if not fh.is_empty():
+		t.append("Hoje tem festa: %s, %s!" % [fh.nome, fh.onde])
 	t.append("Dias redondos: %d · Álbum: %d de %d coisas · Páginas do pai: %d de %d" % [redondos, album.size(), total_album(), marcos.size(), MARCOS.size()])
 	var dica := proxima_dica()
 	if dica != "":
@@ -484,13 +484,12 @@ func abrir_album() -> void:
 
 # ---------------------------------------------------------------- salvar
 func coletar() -> Dictionary:
-	return {"hoje": hoje, "dia_meta": dia_meta, "ontem": ontem, "festas": festas.coletar(), "redondos": redondos, "marcos": marcos, "lidas": lidas.keys(), "album": album}
+	return {"hoje": hoje, "dia_meta": dia_meta, "ontem": ontem, "redondos": redondos, "marcos": marcos, "lidas": lidas.keys(), "album": album}
 
 func restaurar(d: Dictionary) -> void:
 	if d.is_empty():
 		_legado = true   # save antigo: fica com as metas sorteadas do dia
 		return
-	festas.restaurar(d.get("festas", {}))
 	redondos = int(d.get("redondos", 0))
 	ontem = []
 	for k in d.get("ontem", []):

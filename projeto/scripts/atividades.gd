@@ -74,8 +74,15 @@ const PERGUNTAS := [
 	["O que é um bolicho?", ["Um armazém de campanha", "Um tipo de pão", "Um cavalo novo"]],
 ]
 
+const FESTAS := preload("res://scripts/festas.gd")
+var festas: Node   # as festas do ano e seus jogos (festas.gd)
+
 func iniciar(j: Node) -> void:
 	jogo = j
+	festas = FESTAS.new()
+	festas.name = "Festas"
+	add_child(festas)
+	festas.iniciar(j)
 
 # ---------------------------------------------------------------- horários
 func _h24() -> float:
@@ -93,8 +100,7 @@ func fechado(id: String) -> String:
 ## Sábado, das 19h às 2h.
 func tem_baile() -> bool:
 	# depois da meia-noite o dia do jogo ainda é o mesmo (só vira ao dormir)
-	# na semana da festa o baile também abre à noite
-	return (Calendario.semana(jogo.dia).to_lower().contains("bado") or jogo.metas.festas.ativa() != "") and _h24() >= 19.0
+	return Calendario.semana(jogo.dia).to_lower().contains("bado") and _h24() >= 19.0
 
 func chegou(id: String) -> void:
 	if not visitados.has(id):
@@ -191,6 +197,8 @@ func fazer(ac: String, nome := "") -> bool:
 			_escola()
 		"museu":
 			_museu()
+		"festa":
+			festas.abrir()
 		"churrasco":
 			_churrasco()
 		"laco":
@@ -205,9 +213,7 @@ func fazer(ac: String, nome := "") -> bool:
 			if _uma_vez("farol", 0, 10, "Lá de cima dá para ver a lagoa inteira, a vila e até o umbu do avô. +10 de energia.", "O Juca já subiu hoje. Oitenta e dois degraus, uma vez por dia chega."):
 				jogo.set_zoom(.5)   # a vista lá de cima
 		"coreto":
-			if jogo.metas.festas.ativa() != "":
-				jogo.metas.festas.abrir()
-			elif Calendario.semana(jogo.dia).to_lower().begins_with("domingo") and _h24() >= 14 and _h24() < 20:
+			if Calendario.semana(jogo.dia).to_lower().begins_with("domingo") and _h24() >= 14 and _h24() < 20:
 				_uma_vez("coreto", 0, 15, "A banda tocou um dobrado e a praça inteira bateu palma. +15 de energia.", "A banda já tocou para o Juca hoje.")
 			else:
 				jogo.hud.aviso("O coreto está quieto. A banda toca no domingo, das 14h às 20h.")
@@ -439,7 +445,7 @@ func _churrasco() -> void:
 	if hoje.has("churrasco"):
 		_fala("assador", N, "Já repetiu hoje! Amanhã tem mais costela.")
 		return
-	var preco := 0 if tem_baile() or jogo.metas.festas.ativa() != "" else CHURRASCO
+	var preco := 0 if tem_baile() or jogo.metas.cena.festa_em("ctg") != "" else CHURRASCO
 	_fala("assador", N, "Costela no ponto, salsichão e pão com alho. %s Devolve 80 de energia." % ("Hoje é por conta da casa!" if preco == 0 else "São %d pilas." % preco), [["Comer", func():
 		if preco > 0 and not _pagar(preco):
 			return
@@ -487,7 +493,7 @@ func _laco() -> void:
 				jogo.paineis.laco()]])
 
 func fim_do_laco(acertos: int) -> void:
-	var p: int = LACO_PREMIO[clampi(acertos, 0, 3)] * (2 if jogo.metas.festas.laco_dobro() else 1)
+	var p: int = LACO_PREMIO[clampi(acertos, 0, 3)] * (2 if jogo.metas.cena.festa_em("ctg") in ["rodeio", "chula", "cavalo"] else 1)
 	jogo.pilas += p
 	if acertos == 3:
 		jogo._acao("comemorar", "")
@@ -549,6 +555,7 @@ func liberar() -> Array:
 	var r: Array = []
 	for id in jogo.lugares.INFO:
 		visitados[id] = true
+	r.append_array(festas.liberar())
 	if reliquias.size() < 5:
 		for i in 5:
 			if not reliquias.has(i):
@@ -564,7 +571,7 @@ func coletar() -> Dictionary:
 	for i in reliquias:
 		rl[str(i)] = reliquias[i]
 	return {"visitados": visitados.keys(), "hoje": hoje, "colhidos": colhidos.keys(), "encomendas": encomendas, "dia_encomendas": _dia_encomendas,
-		"caso": caso, "casos": casos, "reliquias": rl, "vacina_ate": vacina_ate, "metas": jogo.metas.coletar()}
+		"caso": caso, "casos": casos, "reliquias": rl, "vacina_ate": vacina_ate, "metas": jogo.metas.coletar(), "festas": festas.coletar()}
 
 func restaurar(d: Dictionary) -> void:
 	for k in d.get("visitados", []):
@@ -578,5 +585,6 @@ func restaurar(d: Dictionary) -> void:
 	casos = int(d.get("casos", 0))
 	vacina_ate = int(d.get("vacina_ate", 0))
 	jogo.metas.restaurar(d.get("metas", {}))
+	festas.restaurar(d.get("festas", {}) if d.get("festas") is Dictionary else {})
 	for k in d.get("reliquias", {}):
 		reliquias[int(k)] = str(d.reliquias[k])

@@ -301,8 +301,9 @@ func _cartao(id: String, aqui: bool, minutos: int) -> Control:
 		var novo: Label = hud._lbl("Novo", 13, true)
 		novo.add_theme_color_override("font_color", hud.OURO)
 		tit.add_child(novo)
-	if id in ["vila", "ctg"] and jogo.metas.festas.ativa() != "":
-		var fe: Label = hud._lbl("Festa hoje: %s" % jogo.metas.festas.FESTAS[jogo.metas.festas.ativa()].nome, 13, true)
+	var fh: Dictionary = jogo.atividades.festas.de_dia(jogo.dia)
+	if not fh.is_empty() and fh.lugar == id:
+		var fe: Label = hud._lbl("Festa hoje: %s" % fh.nome, 13, true)
 		fe.add_theme_color_override("font_color", hud.OURO)
 		v2.add_child(fe)
 	var d: Label = hud._lbl(info.texto, 13)

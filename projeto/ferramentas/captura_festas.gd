@@ -1,50 +1,54 @@
 extends SceneTree
-## Capturas das festas na Vila e no CTG, de dia e de noite (xvfb-run + opengl3):
-## xvfb-run -a godot --rendering-driver opengl3 --path projeto --script res://ferramentas/captura_festas.gd -- <pasta> [festa]
+## Capturas do cenário das festas (festa_cena.gd), com tela (xvfb-run + opengl3):
+## xvfb-run -a godot --rendering-driver opengl3 --path projeto --script res://ferramentas/captura_festas.gd -- <pasta> [id id ...]
+## ids: saco natacao tomate cavalo pinhao rodeio churrasco fandango pesca chula natal virada
 var m: Node
 var saida := "/tmp/festas"
-var festa := "farroupilha"
+var ids: Array = ["pinhao", "chula", "virada"]
 var fila: Array = []
 var t := 0
-const DIA := {"churrasco": 14, "rodeio": 42, "pinhao": 70, "farroupilha": 92}
+## id: [dia, lugar, x, z, hora]
+const CASOS := {
+	"saco": [7, "vila", 39, 34.5, 15.0], "natacao": [14, "lagoa", 36.5, 21.6, 15.0], "tomate": [21, "vila", 39, 34.5, 16.0],
+	"cavalo": [35, "ctg", 37, 25.0, 15.0], "pinhao": [42, "mata", 35, 51.0, 15.0], "rodeio": [49, "ctg", 37, 25.0, 15.0],
+	"churrasco": [63, "ctg", 37, 25.0, 14.0], "fandango": [70, "vila", 39, 34.5, 20.5], "pesca": [77, "lagoa", 36.5, 21.6, 10.0],
+	"chula": [104, "ctg", 37, 25.0, 20.5], "natal": [109, "vila", 39, 34.5, 20.5], "virada": [112, "lagoa", 36.5, 21.6, 22.5]}
 
 func _initialize() -> void:
 	var a := OS.get_cmdline_user_args()
 	if a.size() > 0:
 		saida = a[0]
 	if a.size() > 1:
-		festa = a[1]
+		ids = a.slice(1)
 	DirAccess.make_dir_recursive_absolute(saida)
 	Salvar.apagar()
 	root.size = Vector2i(1280, 720)
 	m = (load("res://cenas/Main.tscn") as PackedScene).instantiate()
 	root.add_child(m)
+	fila = ids.duplicate()
+	fila.reverse()
 
-func _em(id: String, x: float, z: float, hora: float, zoom := 1.0) -> void:
-	m.dia = DIA[festa]
-	if m.lugares.ativo != id:
-		m.lugares.viajar(id, true)
-	m.clock_m = hora * 60.0
-	m.pl.x = m.lugares.origem.x + x; m.pl.z = m.lugares.origem.y + z; m.pl.f = -PI / 2
-	m.set_zoom(zoom)
+func _em(c: Array) -> void:
+	m.dia = c[0]
+	if m.lugares.ativo != c[1]:
+		m.lugares.viajar(c[1], true)
+	m.clock_m = float(c[4]) * 60.0
+	m.pl.x = m.lugares.origem.x + c[2]; m.pl.z = m.lugares.origem.y + c[3]; m.pl.f = -PI / 2
+	m.set_zoom(.8)
 	m.interiores._parar_juca()
 	m.alvo = Vector3(m.pl.x, 0, m.pl.z)
 	m.metas.cena.atualizar()
 
 func _process(_dt: float) -> bool:
 	t += 1
-	if fila.is_empty() and t == 5:
-		for c in [["vila_dia", "vila", 39, 34.5, 14.0, .8], ["vila_noite", "vila", 39, 34.5, 21.0, .8], ["ctg_dia", "ctg", 37, 25.0, 14.0, .8], ["ctg_noite", "ctg", 37, 25.0, 21.5, .8]]:
-			fila.append(c)
-		fila.reverse()
 	if t < 20 or fila.is_empty():
 		return false
-	var c: Array = fila.back()
+	var id: String = fila.back()
 	var passo := (t - 20) % 40
 	if passo == 0:
-		_em(c[1], c[2], c[3], c[4], c[5])
+		_em(CASOS[id])
 	elif passo == 38:
-		root.get_texture().get_image().save_png("%s/%s_%s.png" % [saida, festa, c[0]])
+		root.get_texture().get_image().save_png("%s/festa_%s.png" % [saida, id])
 		fila.pop_back()
 		if fila.is_empty():
 			quit()
