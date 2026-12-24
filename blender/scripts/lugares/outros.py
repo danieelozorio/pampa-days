@@ -195,8 +195,8 @@ def araucaria(nome, sem, H):
             a = k * math.tau / n + an * .5 + r.uniform(-.15, .15); q = R * r.uniform(.88, 1.1); ex, ey, ez = math.cos(a) * q, math.sin(a) * q, z + q * .3
             L = math.sqrt(q * q + (q * .3) ** 2); m.cil('#6a5444', .055, L, (0, 0, z), (0, 73, math.degrees(a)), lados=6, r2=.03, tampa=False)
             for t, s in ((.55, .26), (.78, .36), (1.0, .46)):
-                c = ['#3f6236', '#4a7040', '#35552f', '#55803f'][r.randrange(4)]; m.esf(c, s * H / 6.5, (ex * t + r.uniform(-.1, .1), ey * t + r.uniform(-.1, .1), z + (ez - z) * t + .12), (1, 1, .55), 'folha_a', 9, 6, ruga=.22, suave=False, var=.12)
-    m.esf('#4a7040', .5 * H / 6.5, (0, 0, H * 1.12), (1.1, 1.1, .6), 'folha_a', 9, 6, ruga=.2, suave=False); return m
+                c = ['#3f6236', '#4a7040', '#35552f', '#55803f'][r.randrange(4)]; m.esf(c, s * H / 6.5, (ex * t + r.uniform(-.1, .1), ey * t + r.uniform(-.1, .1), z + (ez - z) * t + .12), (1, 1, .55), 'folha_a', 12, 7, ruga=.07, suave=True, var=.12)
+    m.esf('#4a7040', .5 * H / 6.5, (0, 0, H * 1.12), (1.1, 1.1, .6), 'folha_a', 12, 7, ruga=.06, suave=True); return m
 def xaxim():
     m = M('xaxim', 73); H = 1.7; m.torno('#5a3f2c', [(.26, -.1), (.2, .3), (.17, H)], mat='palha', lados=9)
     for k in range(13):

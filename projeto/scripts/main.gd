@@ -794,7 +794,7 @@ func _cena(nome: String) -> Node3D:
 	var o := (load("res://cenas/personagens/%s.tscn" % nome) as PackedScene).instantiate() as Node3D
 	VidaBicho.instalar(o, nome)
 	if nome != "Jogador" and not o.find_children("*", "Skeleton3D", true, false).is_empty():
-		Contorno.aplicar(o, 1.0)
+		Contorno.aplicar(o, 0.5, Color(0.22, 0.15, 0.11))
 	GRAFICOS.sombra_contato(o, {"Pintinho": 0.3, "Pingo": 0.35, "Galinha": 0.4, "Pato": 0.4, "Vaca": 1.0, "Cavalo": 1.0, "Porco": 0.7, "Ovelha": 0.6, "Mimosa": 1.0}.get(nome, 0.55), 0.55)
 	return o
 

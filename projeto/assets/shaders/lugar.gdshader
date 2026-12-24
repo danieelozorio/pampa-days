@@ -149,18 +149,18 @@ void fragment() {
 		float rd = length(rel);
 		float ang = atan(rel.y, rel.x);
 		float estrela = abs(sin(ang * 4.0 + 0.4));
-		float anel = smoothstep(0.3, 0.2, abs(rd - 4.4)) + smoothstep(0.14, 0.08, abs(rd - 5.2));
+		float anel = smoothstep(0.55, 0.45, abs(rd - 4.4)) + smoothstep(0.26, 0.2, abs(rd - 5.4));
 		float miolo = smoothstep(4.3, 4.0, rd) * smoothstep(2.2, 2.6, rd) * step(rd * 0.18, estrela * 1.0 + 0.0);
 		float borda = 1.0 - smoothstep(0.0, 0.1, min(min(p.x - praca.x, praca.z - p.x), min(p.y - praca.y, praca.w - p.y)) - 0.55);
-		vec3 c_mos = vec3(0.50, 0.37, 0.30);
-		c_laj = mix(c_laj, vec3(0.86, 0.80, 0.68), miolo * 1.0);
+		vec3 c_mos = vec3(0.36, 0.24, 0.18);
+		c_laj = mix(c_laj, vec3(0.95, 0.90, 0.78), miolo * 1.0);
 		c_laj = mix(c_laj, c_mos, clamp(anel + borda * 0.8, 0.0, 1.0) * 0.9);
 		c_laj *= 0.93 + 0.1 * sorteio(floor(p / 0.8)).x;
 		vec3 c_ped = mix(c_par, c_laj, na_praca) * (0.9 + 0.14 * n_fino) * mix(1.0, t_lum, 0.5);
 		vec3 junta = mix(vec3(0.33, 0.28, 0.21), grama_fechada * 0.9, smoothstep(0.5, 0.72, n_medio * 0.5 + n_fino * 0.5));
 		c_ped = mix(junta, c_ped, smoothstep(-0.002, 0.014, pd.x));
 		// meio-fio: beirada mais clara
-		c_ped = mix(c_ped, vec3(0.72, 0.69, 0.63) * (0.9 + 0.12 * n_grao), (1.0 - smoothstep(0.52, 0.64, m.g)) * 0.75);
+		c_ped = mix(c_ped, vec3(0.60, 0.57, 0.52), (1.0 - smoothstep(0.40, 0.80, m.g)) * 0.35);
 		cor = mix(cor, c_ped, calc);
 	}
 
