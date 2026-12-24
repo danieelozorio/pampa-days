@@ -20,6 +20,11 @@ A cuia de chimarrão veio do Gabriel como malha branca (`white_mesh`, o formato 
 A licença do modelo (Tencent Hunyuan 3D 2.0 Community License) não vale na União Europeia, no Reino Unido e na Coreia do Sul
 e pede licença da Tencent acima de 1 milhão de usuários por mês. Confira os termos antes de publicar o jogo.
 
+## Modelos da galeria do Tripo (só uso pessoal, NÃO estão no repositório nem no site)
+Baixados em 2026-12-24 por 5 moedas cada, reduzidos no Blender (textura 1K/2K, GLB). Autores de conta paga: a licença do Tripo só dá uso pessoal e não comercial (termos 5.2.3), então ficam apenas na versão local do Daniel (`D:\Pama days\modelos_pessoais\`). O jogo abre normalmente sem eles.
+- `arvore_gamebae.glb` — "stylized tree 3d model", autor gamebae (selo Max): https://studio.tripo3d.ai/pt/3d-model/stylized-tree-with-broad-green-leaves-and-textured-brown-trunk-0cbc74f8-713d-454a-9991-901739d476f9
+- `mulher_taverneira.glb` — "Tavern Keeper Woman – Free 3D Asset", autor SirFusselius (selo Pro): https://studio.tripo3d.ai/pt/3d-model/a-middle-aged-woman-wearing-historical-peasant-attire-consisting-of-a-1f3c199d-800c-4ecb-bc48-a44206c7b473
+
 ## Kits CC0 (domínio público, crédito opcional)
 - KayKit Character Animations, RPG Tools Bits, Resource Bits e Furniture Bits (móveis dos interiores, projeto/assets/modelos/moveis_kaykit, textura repintada) — Kay Lousberg (kaylousberg.com)
 - Kenney Building Kit, Nature Kit, Food Kit e Furniture Kit (móveis dos interiores, projeto/assets/modelos/moveis) — Kenney (kenney.nl)
