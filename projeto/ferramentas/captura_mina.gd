@@ -22,6 +22,11 @@ func _process(_dt: float) -> bool:
 	var M: Mina = m.atividades.mina
 	match passo:
 		3:
+			var ti = m.hud.raiz.get_node_or_null("TelaInicial")
+			if ti != null:
+				ti._entrar()
+				ti.queue_free()
+				m.hud.tela_inicial_aberta = false
 			m.lugares.viajar("missoes", true)
 			m.dia = 5
 			m.clock_m = 10.0 * 60.0
@@ -33,18 +38,19 @@ func _process(_dt: float) -> bool:
 			m.interiores.entrar("mina", true)
 		26:
 			_foto("andar1")
-			M.ir_para(2, true, true)
-		38:
-			_foto("andar2")
-			M.ir_para(3, true, true)
-		50:
-			_foto("andar3")
-			M.ir_para(4, true, true)
-		62:
-			_foto("andar4")
+			M.fundo = 20
 			M.ir_para(5, true, true)
-		74:
+		38:
 			_foto("andar5")
+			M.ir_para(8, true, true)
+		50:
+			_foto("andar8")
+			M.ir_para(13, true, true)
+		62:
+			_foto("andar13")
+			M.ir_para(18, true, true)
+		74:
+			_foto("andar18")
 			M.ir_para(3, true, true)
 		80:
 			var o: Vector2 = m.interiores.origem("mina")
