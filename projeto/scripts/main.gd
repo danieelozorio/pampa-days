@@ -31,6 +31,8 @@ var colisao := PackedByteArray()
 var rng := RandomNumberGenerator.new()
 var tm := 0.0
 var zoom_u := 1.0
+var zoom_conversa := 1.0   # 1 normal; sobe a 1,55 durante conversa e loja
+var foco := 0.0
 var clock_m := 8.0 * 60.0
 var dia := 1
 var alvo := Vector3.ZERO
@@ -195,6 +197,7 @@ func _ready() -> void:
 	lugares.name = "Lugares"
 	add_child(lugares)
 	lugares.iniciar(self)
+	_visual_novo_mae()
 	metas = METAS.new()
 	metas.name = "Metas"
 	add_child(metas)
@@ -474,10 +477,10 @@ func _ajustar_camera() -> void:
 	var s := get_viewport().get_visible_rect().size
 	if s.x / s.y < 1.2:
 		cam.keep_aspect = Camera3D.KEEP_HEIGHT
-		cam.size = 16.0 / zoom_u
+		cam.size = 16.0 / (zoom_u * zoom_conversa)
 	else:
 		cam.keep_aspect = Camera3D.KEEP_WIDTH
-		cam.size = 26.0 / zoom_u
+		cam.size = 26.0 / (zoom_u * zoom_conversa)
 	# a sombra cobre só o que a câmera vê: de um pouco antes do chão mais próximo
 	# (topo das árvores e casas) até o chão mais distante
 	var prof := _meia_altura() / tan(PITCH)
@@ -794,7 +797,8 @@ func _cena(nome: String) -> Node3D:
 	var o := (load("res://cenas/personagens/%s.tscn" % nome) as PackedScene).instantiate() as Node3D
 	VidaBicho.instalar(o, nome)
 	if nome != "Jogador" and not o.find_children("*", "Skeleton3D", true, false).is_empty():
-		Contorno.aplicar(o, 1.0)
+		Contorno.aplicar(o, 0.5, Color(0.22, 0.15, 0.11))
+	GRAFICOS.sombra_contato(o, {"Pintinho": 0.3, "Pingo": 0.35, "Galinha": 0.4, "Pato": 0.4, "Vaca": 1.0, "Cavalo": 1.0, "Porco": 0.7, "Ovelha": 0.6, "Mimosa": 1.0}.get(nome, 0.55), 0.55)
 	return o
 
 func _criar_personagens() -> void:
@@ -803,8 +807,9 @@ func _criar_personagens() -> void:
 	Vida.juca = jogador
 	Vida.instalar(jogador, false, 1.12)
 	Acessorios.equipar_juca(jogador)
+	Rostos.aplicar(jogador.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D, "juca")
 	Contorno.tamanho(jogador, 1.3)      # o protagonista aparece mais (a câmera é alta)
-	Contorno.aplicar(jogador, 1.3)
+	Contorno.aplicar(jogador, 0.6, Color(0.22, 0.15, 0.11))
 	for n in mapa.npcs:
 		var o := _cena(CENAS_NPC[n.kind])
 		add_child(o)
@@ -1073,7 +1078,7 @@ func _luz_do_dia(h: float) -> void:
 	luz_casa.visible = n > 0
 	var env := amb.environment
 	env.background_color = Color("#3f571a").lerp(Color("#141c2e"), n * .8)
-	env.fog_light_color = Color("#cfe6ff").lerp(Color("#1B2A4A"), n)
+	env.fog_light_color = (ceu.sky_horizon_color if ceu != null else Color("#cfe6ff")).lerp(Color("#cfe6ff"), 0.25 * (1.0 - n)).lerp(Color("#1B2A4A"), n * 0.5)
 
 # ---------------------------------------------------------------- laço
 func _process(delta: float) -> void:
@@ -1096,6 +1101,7 @@ func _process(delta: float) -> void:
 		mov.parar()
 		pl.mv = false
 	_luz_do_dia(fmod(clock_m / 60.0, 24.0))
+	Som.atualizar(dt, hora, Calendario.estacao_idx(dia), chuva, interiores.dentro != "", pl.mv and not parado, correndo, _tipos_bichos(), _agua_perto(), _musica_festa())
 	jogador.position = Vector3(pl.x, deck_y(pl.x, pl.z), pl.z)
 	mov.corpo(jogador, pl.f, energia <= 10.0, dt)
 	if acao_t > 0:
@@ -1137,8 +1143,19 @@ func _process(delta: float) -> void:
 		chuva_fx.position = Vector3(alvo.x, 9.0, alvo.z + 2.0)
 	hud.atualizar(zona_em(pl.x, pl.z))
 	# câmera e sol seguem o jogador
-	alvo.x += (pl.x - alvo.x) * minf(1, dt * 6)
-	alvo.z += (pl.z - alvo.z) * minf(1, dt * 6)
+	# conversa e loja: a câmera chega perto (zoom e ponto entre o Juca e a pessoa) para o rosto aparecer; solta no fim
+	var foco_alvo := 1.0 if (hud.painel_aberto and hud.painel_com_pessoa) else 0.0
+	if absf(foco_alvo - foco) > .002:
+		foco = move_toward(foco, foco_alvo, dt * 1.6)
+		zoom_conversa = 1.0 + .55 * smoothstep(0.0, 1.0, foco)
+		_ajustar_camera()
+	var seguir := Vector2(pl.x, pl.z)
+	if foco > 0.0:
+		var p := _pessoa_perto()
+		if p != Vector2.INF:
+			seguir = seguir.lerp(p, .5 * smoothstep(0.0, 1.0, foco))
+	alvo.x += (seguir.x - alvo.x) * minf(1, dt * 6)
+	alvo.z += (seguir.y - alvo.z) * minf(1, dt * 6)
 	var hw := _meia_largura()
 	var hd := _meia_altura() / sin(PITCH)
 	if interiores.dentro != "":
@@ -1298,10 +1315,17 @@ func _npcs(dt: float, hora: float) -> void:
 		var o: Node3D = n.o
 		match n.kind:
 			"mae":
-				# de dia na horta, de noite dentro de casa
+				# de dia passeia pela horta e para para cuidar das plantas; de noite dentro de casa
 				o.visible = hora >= 6.5 and hora < 19
-				n.f = PI / 2
-				o.get_node("BracoD").rotation.x = sin(tm * 1.6) * .25 - .6
+				if n.t > 0:
+					n.t -= dt
+				else:
+					var s: Vector2 = MAE_PARADAS[n.i]
+					mv = true
+					if _passo(n, s.x, s.y, dt, .9):
+						n.t = rng.randf_range(5, 9)
+						n.i = (n.i + 1) % MAE_PARADAS.size()
+						n.f = PI / 2
 			"vendedor":
 				o.visible = trabalho
 				n.f = PI + sin(tm * .5) * .5
@@ -1341,7 +1365,10 @@ func _npcs(dt: float, hora: float) -> void:
 				var q := Quaternion(Vector3.UP, dir.normalized())
 				linha.transform = Transform3D(Basis(q) * Basis.from_scale(Vector3(.012, dir.length(), .012)), (topo + boia.position) / 2)
 				linha.visible = o.visible
-		_andar(o, mv)
+		if n.kind == "mae":
+			_anim_mae(o, mv, n.t > 0)
+		else:
+			_andar(o, mv)
 		o.position = Vector3(n.x, .2 if n.kind == "pescador" else deck_y(n.x, n.z), n.z)
 		o.rotation.y = n.f
 
@@ -1506,7 +1533,42 @@ func _acao(anim: String, ferramenta: String, efeito: Callable = Callable(), dura
 	mov.parar()
 	anim_jogador.speed_scale = 1.0
 	anim_jogador.play(anim, 0.15)
+	Som.acao(anim, acao_meio if acao_meio >= 0 else acao_t * .4)
 	return true
+
+## Música da festa de hoje ("festa_churrasco", "festa_rodeio"...) ou "" fora de festa. Vem de metas.cena.musica();
+## sem essa função (antes das festas entrarem no jogo) devolve "" e nada muda.
+func _musica_festa() -> String:
+	var cena = metas.get("cena") if metas != null else null
+	if cena != null and cena.has_method("musica"):
+		var m = cena.musica()
+		if m is String and Som.tema_festa(m) != "":
+			return m
+	return ""
+
+## 0 a 1: quão perto o Juca está de água corrente (arroio no sítio; cascata e lagoa nos lugares).
+func _agua_perto() -> float:
+	if interiores.dentro != "":
+		return 0.0
+	if lugares.ativo != "":
+		return lugares.agua_perto(pl.x, pl.z)
+	var rio: Array = mapa.river
+	var p := Vector2(pl.x, pl.z)
+	var dmin := 1e9
+	for i in range(rio.size() - 1):
+		var a := Vector2(rio[i][0], rio[i][1])
+		var ab := Vector2(rio[i + 1][0], rio[i + 1][1]) - a
+		var t := clampf((p - a).dot(ab) / ab.length_squared(), 0, 1)
+		dmin = minf(dmin, p.distance_to(a + ab * t))
+	return clampf(1.0 - (dmin - 2.0) / 10.0, 0.0, 1.0)
+
+## Tipos de bicho que o jogador tem (para o som da roça).
+func _tipos_bichos() -> Array:
+	var r: Array = []
+	for b in bichos.lista:
+		if b.tipo in Som.BICHOS and not r.has(b.tipo):
+			r.append(b.tipo)
+	return r
 
 ## Tecla F (ou botão Usar): faz o que cabe no lugar, com o item escolhido na barra.
 func usar() -> void:
@@ -1530,6 +1592,7 @@ func usar() -> void:
 			caixa[id] = caixa.get(id, 0) + n
 			mochila[sel] = null
 			hud.atualizar_barra()
+			Som.tocar("bau_abre", -4.0)
 			_acao("interagir", "")
 			hud.aviso("Pôs %s na caixa. Amanhã cedo chegam %d pilas." % [Itens.plural(id, n), n * int(Itens.ITENS[id].venda)])
 		else:
@@ -1938,6 +2001,7 @@ func comprar(id: String) -> String:
 		return "A mochila está cheia."
 	pilas -= preco
 	guardar(id, int(Itens.ITENS[id].get("lote", 1)))
+	Som.tocar("moeda")
 	return ""
 
 func na_caixa() -> int:
@@ -1978,6 +2042,7 @@ func dormir(desmaiou: bool, por_cansaco: bool = false) -> void:
 	dormindo = true
 	pl.mv = false
 	mov.parar()
+	Som.tocar("cama")
 	hud.escurecer(func(): _virar_dia(desmaiou, por_cansaco))
 
 func _virar_dia(desmaiou: bool, por_cansaco: bool = false) -> void:
@@ -2007,7 +2072,9 @@ func _virar_dia(desmaiou: bool, por_cansaco: bool = false) -> void:
 		linhas.append("Caixa de remessa: %s vendidos por %d pilas." % [", ".join(itens), total])
 		pilas += total
 		caixa.clear()
+		Som.tocar("moeda", -2.0)
 	dia += 1
+	Som.tocar("sino_dia", -6.0)
 	var est := Calendario.estacao_idx(dia)
 	var virou := est if Calendario.dia_estacao(dia) == 1 else -1
 	var tempo := Calendario.sortear_tempo(dia, sorteio.randf()) if dia > 2 else "sol"
@@ -2172,3 +2239,31 @@ func _criar_chuva() -> void:
 	chuva_fx.mesh = q
 	chuva_fx.emitting = false
 	add_child(chuva_fx)
+
+## Posição (x, z) da pessoa mais perto do Juca, até 5 m (sítio ou lugar de fora); Vector2.INF se não houver.
+func _pessoa_perto() -> Vector2:
+	var melhor := Vector2.INF
+	var dmin := 25.0
+	var lista: Array = lugares.gente if lugares.ativo != "" else npcs
+	for g in lista:
+		var d: float = (g.x - pl.x) * (g.x - pl.x) + (g.z - pl.z) * (g.z - pl.z)
+		if d < dmin:
+			dmin = d
+			melhor = Vector2(g.x, g.z)
+	return melhor
+
+## Dona Cida (a Mãe) passeia pela horta: lugares onde ela para e cuida das plantas.
+const MAE_PARADAS := [Vector2(21.4, 13.75), Vector2(23.2, 14.6), Vector2(22.4, 16.2), Vector2(20.2, 15.2)]
+func _anim_mae(o: Node3D, andando: bool, parada: bool) -> void:
+	var an := o.find_child("AnimationPlayer", true, false) as AnimationPlayer
+	var nome := "andar" if andando else ("cavando" if parada and int(tm / 3.0) % 2 == 0 else "parado")
+	if an != null and an.current_animation != nome:
+		an.play(nome, .25)
+
+## A Mãe (Dona Cida) usa o mesmo corpo, rosto e esqueleto dos moradores da Vila (o modelo quadradão antigo saiu).
+func _visual_novo_mae() -> void:
+	for n in npcs:
+		if n.kind == "mae":
+			(n.o as Node3D).queue_free()
+			n.o = lugares.pessoa("erveira", "Dona Cida")
+			add_child(n.o)

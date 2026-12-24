@@ -65,10 +65,11 @@ func retrato(id: String) -> Texture2D:
 	an.play("parado")
 	an.advance(.2)
 	var alto: float = (o.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D).mesh.get_aabb().end.y
-	var c := Vector3(0, minf(alto, 1.75) - .42, 0)
+	var esc: float = (o.get_node("Juca") as Node3D).scale.y      # pessoas têm alturas diferentes
+	var c := Vector3(0, minf(alto, 1.75) * esc - .42 * esc, 0)
 	var cam := Camera3D.new()
 	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
-	cam.size = .98
+	cam.size = .98 * esc
 	vp.add_child(cam)
 	cam.look_at_from_position(c + Vector3(1.0, .12, .42).normalized() * 6.0, c)
 	var sol := DirectionalLight3D.new()
@@ -94,6 +95,7 @@ func _foto(id: String) -> Texture2D:
 ## Balão de conversa embaixo da tela: retrato, fala e botões [[texto, ação], ...].
 func conversa(id: String, nome: String, fala: String, botoes: Array) -> void:
 	hud._limpar_painel(nome)
+	hud.painel_com_pessoa = true
 	var hb := HBoxContainer.new()
 	hb.add_theme_constant_override("separation", 14)
 	hud.p_corpo.add_child(hb)
@@ -121,6 +123,7 @@ func _embaixo() -> void:
 func loja(id: String, aba := "") -> void:
 	var L: Dictionary = jogo.atividades.LOJAS[id]
 	hud._limpar_painel(L.nome)
+	hud.painel_com_pessoa = true
 	var abas: Array = [["comprar", "Comprar"]]
 	if L.has("compra") or L.has("compra_ids"):
 		abas.append(["vender", "Vender"])

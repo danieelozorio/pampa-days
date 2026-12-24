@@ -59,6 +59,7 @@ var p_titulo: Label
 var p_corpo: VBoxContainer
 var p_rolagem: ScrollContainer
 var painel_aberto := false
+var painel_com_pessoa := false    # conversa ou loja: a câmera chega perto (main.gd)
 var grade_atual: GridContainer = null   # loja: cartões em 2 colunas
 var cortina: ColorRect
 var icones := {}
@@ -346,6 +347,7 @@ func _botao(pai: Control, t: String, dica_txt: String, acao: Callable) -> Button
 	b.add_theme_color_override("font_disabled_color", Color(CREME, .45))
 	if painel_aberto:   # nas janelas, Tab e Enter percorrem os botões
 		b.focus_mode = Control.FOCUS_ALL
+	b.pressed.connect(func(): Som.tocar("clique", -6.0, 0.03))
 	b.pressed.connect(acao)
 	_dar_vida(b)
 	pai.add_child(b)
@@ -1031,12 +1033,14 @@ func _fruto(n: Node3D, id: String) -> void:
 
 # ---------------------------------------------------------------- painéis
 func _limpar_painel(titulo: String) -> void:
+	painel_com_pessoa = false
 	for c in p_corpo.get_children():
 		p_corpo.remove_child(c)
 		c.queue_free()
 	p_titulo.text = titulo
 	ilustra.tipo = IlustraUi.tipo_de(titulo)
 	if not painel.visible:   # janela abre com um fade curto
+		Som.tocar("painel_abre", -6.0)
 		painel.modulate.a = 0
 		create_tween().tween_property(painel, "modulate:a", 1.0, .15)
 	painel.visible = true
@@ -1111,12 +1115,15 @@ func _botoes_de(no: Node, saida: Array) -> void:
 		_botoes_de(f, saida)
 
 func fechar_painel() -> void:
+	if painel.visible:
+		Som.tocar("painel_fecha", -6.0)
 	if not tela_inicial_aberta:
 		botoes_topo.visible = true
 		caixa_b.visible = true
 		coluna.visible = true
 	painel.visible = false
 	painel_aberto = false
+	painel_com_pessoa = false
 
 func perguntar(titulo: String, texto: String, botoes: Array) -> void:
 	_limpar_painel(titulo)
@@ -1483,6 +1490,21 @@ func _hm(h: float) -> String:
 	return "%dh%02d" % [m / 60, m % 60]
 
 # ---------------------------------------------------------------- jogo salvo
+## Barra de volume (música ou efeitos) do menu Jogo; fica salva em user://som.cfg.
+func _controle_som(titulo: String, musica: bool) -> void:
+	var h := HBoxContainer.new(); h.add_theme_constant_override("separation", 10)
+	p_corpo.add_child(h)
+	var l := _lbl(titulo, 16); l.custom_minimum_size = Vector2(80, 0); h.add_child(l)
+	var sl := HSlider.new(); sl.min_value = 0; sl.max_value = 1; sl.step = 0.05
+	sl.value = Som.vol_musica if musica else Som.vol_efeitos
+	sl.size_flags_horizontal = Control.SIZE_EXPAND_FILL; sl.custom_minimum_size = Vector2(200, 30)
+	sl.focus_mode = Control.FOCUS_NONE
+	h.add_child(sl)
+	sl.value_changed.connect(func(v: float):
+		Som.definir_volumes(v if musica else Som.vol_musica, Som.vol_efeitos if musica else v)
+		if not musica:
+			Som.tocar("moeda", -6.0))
+
 func abrir_menu_jogo() -> void:
 	_limpar_painel("Jogo")
 	var info := _texto("")
@@ -1490,6 +1512,8 @@ func abrir_menu_jogo() -> void:
 		info.text = "O jogo salva sozinho a cada hora do jogo, quando o Juca dorme e quando você fecha a página. Salvo por último: %s." % (
 			jogo.ultimo_salvo if jogo.ultimo_salvo != "" else "ainda não")
 	atualizar_info.call()
+	_controle_som("Música", true)
+	_controle_som("Sons", false)
 	var aviso_l := _lbl("", 14)
 	aviso_l.add_theme_color_override("font_color", OURO)
 	p_corpo.add_child(aviso_l)

@@ -16,6 +16,8 @@ var olhar_juca := false            # pessoas: ligado; o Juca não fica olhando p
 var alcance := 5.5
 var limite := 1.1                  # máximo que a cabeça vira (rad, ~63°)
 var cabeca_maior := 1.15
+var barriga := 1.0                 # largura da barriga (osso spine; o peito compensa)
+var inclinar_cabeca := -.1         # cabeça um pouco erguida: com a câmera alta o rosto aparece
 var _esq: Skeleton3D
 var _ap: AnimationPlayer
 var _cabeca := -1
@@ -67,7 +69,8 @@ func _process_modification() -> void:
 	var fase_anim := 0.0
 	if _ap != null:
 		nome = _ap.current_animation
-		if _ap.current_animation_length > 0.0:
+		# sem animação tocando, ler comprimento e posição dá o erro "no current animation"
+		if nome != "" and _ap.current_animation_length > 0.0:
 			fase_anim = _ap.current_animation_position / _ap.current_animation_length
 	var k := minf(1.0, dt * 8.0)
 	_w_andar = lerpf(_w_andar, 1.0 if nome.begins_with("andar") or nome.begins_with("Walking") else 0.0, k)
@@ -77,10 +80,12 @@ func _process_modification() -> void:
 	var mov := _w_andar + _w_correr
 	# --- passos: sobe e desce duas vezes por ciclo, inclina para a frente, balança de lado
 	var passo := fase_anim * TAU * 2.0
+	if _quadril >= 0 and _w_trab > .01:
+		_mover_global(_quadril, Vector3(0, -.08 * _w_trab * clampf(_golpe(fase_anim) / .6, 0.0, 1.0), 0))
 	if _quadril >= 0 and mov > .01:
 		var alt := (_w_andar * .035 + _w_correr * .085) * absf(sin(passo * .5 + .6))
 		_mover_global(_quadril, Vector3(0, alt - (_w_andar * .02 + _w_correr * .04), 0))
-	var incl := _w_andar * .07 + _w_correr * .2 + _w_trab * (.16 + .16 * sin(fase_anim * PI)) + parado * sin(t * 1.7) * .035
+	var incl := _w_andar * .07 + _w_correr * .2 + _w_trab * _golpe(fase_anim) + parado * sin(t * 1.7) * .035
 	var balanco := sin(passo * .5) * (_w_andar * .05 + _w_correr * .09) + parado * sin(t * .55) * .04
 	if _quadril >= 0:
 		_girar_global(_quadril, Quaternion(Vector3.FORWARD, balanco * .6))
@@ -90,7 +95,7 @@ func _process_modification() -> void:
 		_girar_global(_peito, Quaternion(Vector3.RIGHT, incl * .6 + sin(t * 1.7) * .035 * parado) * Quaternion(Vector3.UP, sin(passo * .5) * mov * .1))
 	# --- olhar
 	var yaw_alvo := 0.0
-	var pitch_alvo := -incl * .7           # a cabeça levanta para compensar a inclinação
+	var pitch_alvo := inclinar_cabeca - incl * .7           # a cabeça levanta para compensar a inclinação
 	var olhando := false
 	if olhar_juca and juca != null and is_instance_valid(juca) and _w_trab < .5:
 		var cab := _esq.get_bone_global_pose(_cabeca).origin
@@ -111,11 +116,23 @@ func _process_modification() -> void:
 	_pitch = lerpf(_pitch, pitch_alvo, minf(1.0, dt * 5.0))
 	_girar_global(_cabeca, Quaternion(Vector3.UP, _yaw) * Quaternion(Vector3.RIGHT, _pitch))
 	_esq.set_bone_pose_scale(_cabeca, Vector3.ONE * cabeca_maior)
+	if absf(barriga - 1.0) > .01 and _costas >= 0 and _peito >= 0:
+		_esq.set_bone_pose_scale(_costas, Vector3(barriga, 1, barriga))
+		_esq.set_bone_pose_scale(_peito, Vector3(1.0 / barriga, 1, 1.0 / barriga))
 
-static func instalar(raiz: Node, pessoa := false, cabeca := 1.15) -> void:
+static func instalar(raiz: Node, pessoa := false, cabeca := 1.15, barriga_ := 1.0) -> void:
 	for e in raiz.find_children("*", "Skeleton3D", true, false):
 		var v := Vida.new()
 		v.name = "Vida"
 		v.olhar_juca = pessoa
 		v.cabeca_maior = cabeca
+		v.barriga = barriga_
 		e.add_child(v)
+
+## Inclinação do corpo ao longo de um golpe (0 a 1 do movimento): puxa para trás, bate para a frente rápido e volta devagar.
+static func _golpe(f: float) -> float:
+	if f < .35:
+		return -.2 * sin(f / .35 * PI * .5)
+	if f < .5:
+		return lerpf(-.2, .62, smoothstep(.35, .5, f))
+	return lerpf(.62, 0.0, smoothstep(.5, .95, f))

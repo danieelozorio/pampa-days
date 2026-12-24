@@ -49,6 +49,14 @@ func _process(_dt: float) -> bool:
 			B.comprar("galinha")
 		ok(B.quantos("galinha") == 5 and B.pode_comprar("galinha").begins_with("Não cabe"), "galinheiro cheio com 5: " + B.pode_comprar("galinha"))
 		ok(B.pode_comprar("porco").begins_with("Conserte"), "porco precisa do chiqueiro")
+		# a sombra de contato não pode herdar a textura do bicho (bug do quadrado com pele de vaca no chão)
+		var com_sombra := 0
+		for a in m.animais:
+			var sb := (a.o as Node).get_node_or_null("SombraContato") as MeshInstance3D
+			if sb != null:
+				com_sombra += 1
+				ok(sb.material_override == null and (sb.mesh as PlaneMesh).material is ShaderMaterial, "sombra de contato sem a textura do bicho (%s)" % str(a.type))
+		ok(com_sombra > 0, "os bichos têm sombra de contato (%d)" % com_sombra)
 		B._process(0.0)
 		# cochinho (dentro do galinheiro) sem porção na mochila não enche
 		_no_cocho("galinheiro", true)
