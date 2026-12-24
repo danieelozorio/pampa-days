@@ -13,6 +13,9 @@ extends Node3D
 const X0 := 380.0
 const MODELOS := "res://assets/modelos/lugares/%s.glb"
 const PESSOAS := "res://assets/modelos/pessoas/%s.glb"
+## Tamanho de cada pessoa (1 = tamanho do Juca de antes): crianças menores, o patrão e o peão altos, para não ficarem todos iguais.
+const ALTURA := {"guri": .95, "guria": .95, "vovo": 1.1, "padre": 1.25, "patrao": 1.32, "peao": 1.3, "ferreiro": 1.3,
+	"pecuarista": 1.28, "guarda": 1.25, "delegado": 1.27, "padeira": 1.15, "prenda_azul": 1.15, "prenda_rosa": 1.15}
 ## regiao: posição no mapa da estrada (viagem mais longe = mais minutos do relógio).
 const INFO := {
 	"sitio": {"nome": "Sítio do Juca", "regiao": Vector2(0, 0), "texto": "A casa, a roça e os bichos."},
@@ -345,6 +348,8 @@ func pessoa(id: String) -> Node3D:
 			mt.vertex_color_is_srgb = true
 	src.free()
 	Vida.instalar(o, true)
+	Contorno.tamanho(o, ALTURA.get(id, 1.2))
+	Contorno.aplicar(o, 1.1)
 	var an := o.find_child("AnimationPlayer", true, false) as AnimationPlayer
 	for a in ["parado", "parado_pe", "segurando", "sentado_cadeira", "sentado_chao", "trabalhando", "cavando", "andar"]:
 		if an.has_animation(a):
