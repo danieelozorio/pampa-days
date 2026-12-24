@@ -481,6 +481,11 @@ func _montar_chao(id: String, no: Node3D, dd: Dictionary) -> void:
 	m.set_shader_parameter("origem", origem)
 	if dd.has("praca"):
 		m.set_shader_parameter("praca", Vector4(dd.praca[0], dd.praca[1], dd.praca[2], dd.praca[3]))
+	for q in dd.get("estruturas", []):
+		if q is Dictionary and q.get("tipo", "") == "chafariz":
+			m.set_shader_parameter("fonte", Vector2(q.x, q.z))
+	if id == "vila":
+		m.set_shader_parameter("fonte", Vector2(39.0, 34.4))   # chafariz da praça
 	m.set_shader_parameter("areia", float(dd.get("areia", 0.0)))
 	m.set_shader_parameter("vermelha", float(dd.get("terra_vermelha", 0.0)))
 	m.set_shader_parameter("mata", float(dd.get("tom_mata", 0.0)))

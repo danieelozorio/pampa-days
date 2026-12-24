@@ -10,6 +10,7 @@ uniform sampler2D ruido : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform vec2 tamanho = vec2(56.0, 50.0);
 uniform vec2 origem = vec2(0.0);      // canto do lugar no mundo
 uniform vec4 praca = vec4(-1.0);      // retângulo (x0, z0, x1, z1) com lajota em vez de paralelepípedo
+uniform vec2 fonte = vec2(-999.0);       // centro do chafariz: ganha mosaico em volta
 uniform float areia = 0.0;            // 1: terra batida e barranco viram areia de praia
 uniform float vermelha = 0.0;         // 1: terra vermelha das Missões
 uniform float mata = 0.0;             // 1: chão de folhas da mata, mais fechado
@@ -143,6 +144,18 @@ void fragment() {
 		c_par = mix(c_par, vec3(0.56, 0.45, 0.37), step(0.82, pd.z) * 0.6);
 		// praça: xadrez discreto de lajota clara e rosada
 		vec3 c_laj = mix(vec3(0.76, 0.70, 0.60), vec3(0.67, 0.53, 0.44), step(0.5, fract((floor(p.x / 0.8 + 0.25) + floor(p.y / 0.8)) * 0.5)) * 0.55) * (0.94 + 0.1 * pd.y);
+		// mosaico da praça: borda escura em volta, anel de pedra com estrela de oito pontas ao redor do chafariz
+		vec2 rel = p - fonte;
+		float rd = length(rel);
+		float ang = atan(rel.y, rel.x);
+		float estrela = abs(sin(ang * 4.0 + 0.4));
+		float anel = smoothstep(0.3, 0.2, abs(rd - 4.4)) + smoothstep(0.14, 0.08, abs(rd - 5.2));
+		float miolo = smoothstep(4.3, 4.0, rd) * smoothstep(2.2, 2.6, rd) * step(rd * 0.18, estrela * 1.0 + 0.0);
+		float borda = 1.0 - smoothstep(0.0, 0.1, min(min(p.x - praca.x, praca.z - p.x), min(p.y - praca.y, praca.w - p.y)) - 0.55);
+		vec3 c_mos = vec3(0.50, 0.37, 0.30);
+		c_laj = mix(c_laj, vec3(0.86, 0.80, 0.68), miolo * 1.0);
+		c_laj = mix(c_laj, c_mos, clamp(anel + borda * 0.8, 0.0, 1.0) * 0.9);
+		c_laj *= 0.93 + 0.1 * sorteio(floor(p / 0.8)).x;
 		vec3 c_ped = mix(c_par, c_laj, na_praca) * (0.9 + 0.14 * n_fino) * mix(1.0, t_lum, 0.5);
 		vec3 junta = mix(vec3(0.33, 0.28, 0.21), grama_fechada * 0.9, smoothstep(0.5, 0.72, n_medio * 0.5 + n_fino * 0.5));
 		c_ped = mix(junta, c_ped, smoothstep(-0.002, 0.014, pd.x));
