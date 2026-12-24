@@ -18,8 +18,8 @@ const TENTATIVAS := 2
 const MEDALHAS := ["Participação", "Bronze", "Prata", "Ouro"]
 const PREMIO := [20, 50, 100, 160]
 const NOTA_MEDALHA := [30.0, 55.0, 80.0]   # a partir de que nota vale bronze, prata, ouro
-const W := 480.0
-const H := 270.0
+const W := 640.0
+const H := 340.0
 
 ## est: estação (0 verão ... 3 primavera); dia: dia da estação; h: abre e fecha (depois da meia-noite conta 24+).
 const FESTAS := [
@@ -197,7 +197,8 @@ func _comecar(f: Dictionary) -> void:
 	_tentativas(f.id)
 	_tent[f.id] = int(_tent.get(f.id, 0)) + 1
 	hud._limpar_painel(f.nome)
-	var txt: Label = hud._texto("", 15)
+	var txt: Label = hud._texto("", 18)
+	txt.custom_minimum_size.x = W
 	g = {"f": f, "t": 0.0, "fase": "contagem", "txt": txt, "no": null, "nota": -1.0, "fx": []}
 	if f.jogo == "presentes":
 		g.fase = "jogando"
@@ -265,7 +266,7 @@ func _tecla(k: String) -> void:
 		"alvo":
 			if k == "acao" and float(g.cool) <= 0.0:
 				g.cool = .45
-				g.tom.append({"x": g.px, "y": H - 40, "vx": 0.0, "vy": -380.0, "meu": true})
+				g.tom.append({"x": g.px, "y": H - 70.0, "vx": 0.0, "vy": -380.0, "meu": true})
 				jogo._acao("jogar", "")
 		"barra":
 			if k == "acao":
@@ -452,12 +453,12 @@ func _passo_alvo(dt: float) -> void:
 	g.joga = float(g.joga) - dt
 	if float(g.joga) <= 0.0:
 		g.joga = r.randf_range(1.0, 1.7)
-		var v := Vector2(float(g.px) - float(g.ox), H - 60.0 - 50.0) / .95
-		g.tom.append({"x": g.ox, "y": 50.0, "vx": v.x, "vy": v.y, "meu": false})
+		var v := Vector2(float(g.px) - float(g.ox), H - 60.0 - 130.0) / .95
+		g.tom.append({"x": g.ox, "y": 130.0, "vx": v.x, "vy": v.y, "meu": false})
 	for t in (g.tom as Array).duplicate():
 		t.x += float(t.vx) * dt
 		t.y += float(t.vy) * dt
-		if bool(t.meu) and float(t.y) <= 62.0:
+		if bool(t.meu) and float(t.y) <= 135.0:
 			g.tom.erase(t)
 			if absf(float(t.x) - float(g.ox)) < 30.0:
 				g.acertos += 1
@@ -491,7 +492,7 @@ func _passo_pegar(dt: float) -> void:
 		g.itens.append({"x": r.randf_range(30, W - 30), "y": -10.0, "v": r.randf_range(130, 200), "ouri": r.randf() < .25})
 	for it in (g.itens as Array).duplicate():
 		it.y += float(it.v) * dt
-		if float(it.y) >= H - 42.0 and float(it.y) < H - 20.0 and absf(float(it.x) - float(g.cx)) < 38.0:
+		if float(it.y) >= H - 62.0 and float(it.y) < H - 30.0 and absf(float(it.x) - float(g.cx)) < 44.0:
 			g.itens.erase(it)
 			if bool(it.ouri):
 				g.pts = maxi(0, int(g.pts) - 2)
@@ -599,7 +600,7 @@ func _bater(col: int) -> void:
 	melhor.e = 1
 	g.soma += 1.0 if d <= .09 else .6
 	g.nota_txt = "Perfeito!" if d <= .09 else "Bom!"
-	(g.fx as Array).append({"x": (col + .5) * W / int(c.col), "y": H - 50.0, "t": 0.0, "cor": c.cores[col]})
+	(g.fx as Array).append({"x": (col + .5) * W / int(c.col), "y": H - 64.0, "t": 0.0, "cor": c.cores[col]})
 
 func _passo_ritmo(dt: float) -> void:
 	var feitas := 0
@@ -679,8 +680,34 @@ func _fim(nota: float) -> void:
 	hud.perguntar("Resultado", t, [["Beleza!", func(): pass]])
 
 # ---------------------------------------------------------------- desenho
-func _txt(c: Control, p: Vector2, s: String, tam := 14, cor := Color("#fbefd5"), larg := -1.0, al := HORIZONTAL_ALIGNMENT_LEFT) -> void:
+func _txt(c: Control, p: Vector2, s: String, tam := 16, cor := Color("#fbefd5"), larg := -1.0, al := HORIZONTAL_ALIGNMENT_LEFT) -> void:
+	c.draw_string(hud.fonte_b, p + Vector2(1, 1), s, al, larg, tam, Color(0, 0, 0, .55))
 	c.draw_string(hud.fonte_b, p, s, al, larg, tam, cor)
+
+## Sombra no chão, corpo e cabeça: o jogador e os rivais.
+func _boneco(c: Control, p: Vector2, cor: Color, esc := 1.0, chapeu := true) -> void:
+	c.draw_set_transform(p + Vector2(0, 17 * esc), 0, Vector2(1, .35))
+	c.draw_circle(Vector2.ZERO, 14 * esc, Color(0, 0, 0, .3))
+	c.draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
+	c.draw_rect(Rect2(p + Vector2(-8, -3) * esc, Vector2(16, 20) * esc), cor)
+	c.draw_circle(p + Vector2(0, -10) * esc, 8 * esc, Color("#e0b27e"))
+	if chapeu:
+		c.draw_rect(Rect2(p + Vector2(-12, -17) * esc, Vector2(24, 4) * esc), Color("#4a3320"))
+		c.draw_rect(Rect2(p + Vector2(-7, -23) * esc, Vector2(14, 7) * esc), Color("#4a3320"))
+
+func _bandeirinhas(c: Control, y: float) -> void:
+	var cores := [Color("#e8584a"), Color("#f2c14e"), Color("#7fb069"), Color("#5bc0de")]
+	c.draw_line(Vector2(0, y), Vector2(W, y + 8), Color("#2e1c10"), 2)
+	for k in 16:
+		var x := 20.0 + k * 38.0
+		var yy := y + x / W * 8.0
+		c.draw_colored_polygon(PackedVector2Array([Vector2(x - 8, yy), Vector2(x + 8, yy), Vector2(x, yy + 18)]), cores[k % 4])
+
+func _arvore(c: Control, p: Vector2, esc := 1.0, cor := Color("#3f6b2c")) -> void:
+	c.draw_rect(Rect2(p + Vector2(-4, 0) * esc, Vector2(8, 28) * esc), Color("#5a3b22"))
+	c.draw_circle(p + Vector2(0, -6) * esc, 22 * esc, cor)
+	c.draw_circle(p + Vector2(-14, 6) * esc, 16 * esc, cor.darkened(.1))
+	c.draw_circle(p + Vector2(14, 6) * esc, 16 * esc, cor.lightened(.08))
 
 func _desenhar() -> void:
 	if g.is_empty() or not is_instance_valid(g.no):
@@ -697,149 +724,205 @@ func _desenhar() -> void:
 			_desenho_barra(c)
 		"ritmo":
 			_desenho_ritmo(c)
-	c.draw_rect(Rect2(0, 0, W, H), hud.LUZ_MADEIRA, false, 3)
+	c.draw_rect(Rect2(0, 0, W, H), hud.LUZ_MADEIRA, false, 4)
 	if g.fase == "contagem":
-		var n := 3 - int(float(g.t) / .8)
-		_txt(c, Vector2(0, H / 2 + 24), str(n) if float(g.t) < 2.4 else "VAI!", 72, hud.OURO, W, HORIZONTAL_ALIGNMENT_CENTER)
+		c.draw_circle(Vector2(W / 2, H / 2), 54, Color(0, 0, 0, .45))
+		_txt(c, Vector2(0, H / 2 + 26), str(3 - int(float(g.t) / .8)) if float(g.t) < 2.4 else "VAI!", 80, hud.OURO, W, HORIZONTAL_ALIGNMENT_CENTER)
 	elif g.fase == "acabou":
-		_txt(c, Vector2(0, H / 2 + 14), "Fim!", 56, hud.OURO, W, HORIZONTAL_ALIGNMENT_CENTER)
+		c.draw_rect(Rect2(0, H / 2 - 44, W, 78), Color(0, 0, 0, .55))
+		_txt(c, Vector2(0, H / 2 + 20), "Fim!", 64, hud.OURO, W, HORIZONTAL_ALIGNMENT_CENTER)
 
 func _desenho_corrida(c: Control) -> void:
 	var modo: String = g.f.modo
-	var fundo: Color = {"saco": Color("#9c8a55"), "natacao": Color("#3f87a6"), "galope": Color("#6f9a45")}[modo]
+	var fundo: Color = {"saco": Color("#a8935a"), "natacao": Color("#3f87a6"), "galope": Color("#6f9a45")}[modo]
 	c.draw_rect(Rect2(0, 0, W, H), fundo)
 	var nomes: Array = ["Juca"] + g.f.riv
-	var cores := [Color("#e8584a"), Color("#f2c14e"), Color("#7fb069"), Color("#b8a2d4")]
+	var cores := [Color("#e8584a"), Color("#f2c14e"), Color("#4f9a5a"), Color("#8a6bc2")]
+	var x0 := 120.0
+	var comp := 440.0
+	var alt := (H - 30.0) / 4.0
+	_bandeirinhas(c, 2)
 	for i in 4:
-		var y := 10.0 + i * 52.0
-		c.draw_rect(Rect2(0, y + 44, W, 2), fundo.darkened(.25))
+		var y := 26.0 + i * alt
+		c.draw_rect(Rect2(0, y, W, alt - 3), fundo.lightened(.06 if i % 2 == 0 else -.04))
 		if modo == "natacao":
+			for k in 16:
+				var xx := fmod(k * 40.0 + float(g.t) * 25.0, W)
+				c.draw_arc(Vector2(xx, y + alt - 12), 8, PI + .4, TAU - .4, 8, fundo.lightened(.35), 2)
 			for k in 12:
-				c.draw_line(Vector2(80 + k * 32 + fmod(float(g.t) * 20, 32), y + 40), Vector2(94 + k * 32 + fmod(float(g.t) * 20, 32), y + 36), fundo.lightened(.3), 2)
-		var x := 78.0 + float(g.pos[i]) / 100.0 * 340.0
-		x = minf(x, 418.0)
+				c.draw_circle(Vector2(x0 + k * 40, y), 4, Color("#f2c14e") if k % 2 == 0 else Color("#e8584a"))
+		var x := minf(x0 + float(g.pos[i]) / 100.0 * comp, x0 + comp)
+		var pe := Vector2(x, y + alt * .5)
 		if modo == "saco":
-			c.draw_rect(Rect2(x - 12, y + 18, 24, 22), Color("#7a5a30"))
+			c.draw_rect(Rect2(pe + Vector2(-13, 2), Vector2(26, 22)), Color("#8a6a3a"))
+			c.draw_rect(Rect2(pe + Vector2(-13, 2), Vector2(26, 4)), Color("#5a3b22"))
+			pe.y -= absf(sin(float(g.t) * 14.0 + i)) * 6.0 if float(g.t) > 0 else 0.0
 		if modo == "galope":
-			c.draw_rect(Rect2(x - 20, y + 20, 38, 16), Color("#5a3b22"))
-			c.draw_rect(Rect2(x + 14, y + 10, 10, 14), Color("#5a3b22"))
-		c.draw_circle(Vector2(x, y + 12 if modo != "natacao" else y + 30), 11, cores[i])
-		_txt(c, Vector2(4, y + 26), String(nomes[i]).left(11), 12)
-	c.draw_rect(Rect2(430, 0, 6, H), Color("#fbefd5"))
-	c.draw_rect(Rect2(436, 0, 6, H), Color("#2e1c10"))
-	if modo == "natacao":
-		c.draw_rect(Rect2(10, H - 12, 150, 8), Color("#2e1c10"))
-		c.draw_rect(Rect2(10, H - 12, 150 * float(g.folego), 8), Color("#7fd7ff"))
-		_txt(c, Vector2(166, H - 4), "fôlego (Espaço)", 11)
-	if modo == "galope":
-		c.draw_rect(Rect2(10, H - 12, 150, 8), Color("#2e1c10"))
-		c.draw_rect(Rect2(10, H - 12, 150 * float(g.est), 8), Color("#f2c14e"))
-		_txt(c, Vector2(166, H - 4), "energia do cavalo", 11)
+			c.draw_rect(Rect2(pe + Vector2(-26, 2), Vector2(50, 18)), Color("#5a3b22"))
+			c.draw_rect(Rect2(pe + Vector2(18, -8), Vector2(12, 16)), Color("#5a3b22"))
+			for lx in [-22, -8, 8, 20]:
+				c.draw_rect(Rect2(pe + Vector2(lx, 18), Vector2(4, 12)), Color("#3a2616"))
+			pe.y -= 12
+		if modo == "natacao":
+			c.draw_circle(pe + Vector2(0, 6), 9, Color("#e0b27e"))
+			c.draw_rect(Rect2(pe + Vector2(-9, 2), Vector2(18, 4)), cores[i])
+			c.draw_arc(pe + Vector2(-10, 12), 8, 0, PI, 8, Color(1, 1, 1, .8), 2)
+		else:
+			_boneco(c, pe + Vector2(0, -2), cores[i], .9)
+		_txt(c, Vector2(8, y + alt * .5 + 6), String(nomes[i]).left(14), 16, hud.OURO if i == 0 else hud.CREME)
+	c.draw_rect(Rect2(x0 + comp + 26, 26, 8, H - 26), Color("#fbefd5"))
+	for k in 8:
+		c.draw_rect(Rect2(x0 + comp + 34, 26 + k * 38, 8, 19), Color("#2e1c10"))
+	if modo == "natacao" or modo == "galope":
+		var v: float = g.folego if modo == "natacao" else g.est
+		c.draw_rect(Rect2(8, H - 22, 200, 14), Color("#2e1c10"))
+		c.draw_rect(Rect2(10, H - 20, 196 * v, 10), Color("#7fd7ff") if modo == "natacao" else Color("#f2c14e"))
+		_txt(c, Vector2(216, H - 10), "fôlego (Espaço)" if modo == "natacao" else "energia do cavalo", 14)
 
 func _desenho_alvo(c: Control) -> void:
 	c.draw_rect(Rect2(0, 0, W, H), Color("#8aa35a"))
-	c.draw_rect(Rect2(0, H - 50, W, 50), Color("#7a9249"))
+	c.draw_rect(Rect2(0, 0, W, 60), Color("#bcd8e8"))
+	for x in [60.0, 190.0, 330.0, 470.0, 590.0]:
+		_arvore(c, Vector2(x, 44), 1.0)
+	for k in 16:
+		c.draw_rect(Rect2(k * 42 + 2, 70, 6, 24), Color("#7a5a30"))
+	c.draw_rect(Rect2(0, 76, W, 5), Color("#9a7a48"))
+	c.draw_rect(Rect2(0, H - 60, W, 60), Color("#7a9249"))
 	var ox: float = g.ox
-	c.draw_circle(Vector2(ox, 36), 20, Color("#d9a066"))
-	c.draw_rect(Rect2(ox - 20, 48, 40, 26), Color("#2a5d8a"))
-	c.draw_rect(Rect2(ox - 24, 20, 48, 8), Color("#4a3320"))
-	_txt(c, Vector2(ox - 40, 90), "Tio Nestor", 11)
+	_boneco(c, Vector2(ox, 122), Color("#2a5d8a"), 1.5)
+	_txt(c, Vector2(ox - 42, 168), "Tio Nestor", 15)
 	var px: float = g.px
-	c.draw_circle(Vector2(px, H - 36), 17, Color("#e0b27e") if float(g.flash) <= 0.0 else Color("#d9423a"))
-	c.draw_rect(Rect2(px - 16, H - 20, 32, 20), Color("#7a2c24"))
-	_txt(c, Vector2(px - 12, H - 6), "Juca", 11)
+	_boneco(c, Vector2(px, H - 44), Color("#d9423a") if float(g.flash) > 0.0 else Color("#7a2c24"), 1.5)
+	_txt(c, Vector2(px - 18, H - 8), "Juca", 15)
 	for t in g.tom:
-		c.draw_circle(Vector2(float(t.x), float(t.y)), 8, Color("#d9301f"))
-		c.draw_circle(Vector2(float(t.x) - 2, float(t.y) - 2), 2.5, Color("#f08a7e"))
+		c.draw_circle(Vector2(float(t.x), float(t.y)), 10, Color("#d9301f"))
+		c.draw_circle(Vector2(float(t.x) - 3, float(t.y) - 3), 3, Color("#f08a7e"))
+		c.draw_rect(Rect2(float(t.x) - 3, float(t.y) - 12, 6, 3), Color("#3f7a2c"))
 	for q in g.fx:
-		c.draw_circle(Vector2(float(q.x), float(q.y)), 10 + float(q.t) * 60, Color(.85, .1, .1, .5 - float(q.t)))
+		c.draw_circle(Vector2(float(q.x), float(q.y) + 70), 14 + float(q.t) * 70, Color(.85, .1, .1, .6 - float(q.t)))
 
 func _desenho_pegar(c: Control) -> void:
-	c.draw_rect(Rect2(0, 0, W, H), Color("#527a3a"))
-	c.draw_rect(Rect2(0, 0, W, 14), Color("#2d4a22"))
+	c.draw_rect(Rect2(0, 0, W, H), Color("#5c8a40"))
+	c.draw_rect(Rect2(0, H - 60, W, 60), Color("#7a6a3a"))
+	for x in [70.0, 210.0, 350.0, 490.0, 600.0]:
+		c.draw_rect(Rect2(x - 7, 0, 14, 90), Color("#4a3320"))
+		c.draw_colored_polygon(PackedVector2Array([Vector2(x - 60, 40), Vector2(x, 0), Vector2(x + 60, 40)]), Color("#2d5a2a"))
+		c.draw_colored_polygon(PackedVector2Array([Vector2(x - 48, 22), Vector2(x, -22), Vector2(x + 48, 22)]), Color("#2d5a2a").lightened(.08))
 	for it in g.itens:
 		var p := Vector2(float(it.x), float(it.y))
 		if bool(it.ouri):
-			c.draw_circle(p, 12, Color("#3a2a1c"))
-			for k in 8:
-				c.draw_line(p, p + Vector2.from_angle(k * TAU / 8) * 17, Color("#6b4a2c"), 2)
+			c.draw_circle(p, 14, Color("#3a2a1c"))
+			for k in 10:
+				c.draw_line(p, p + Vector2.from_angle(k * TAU / 10) * 21, Color("#7b5a38"), 2)
 		else:
-			c.draw_circle(p, 8, Color("#7a4a26"))
-			c.draw_circle(p + Vector2(-2, -3), 2.5, Color("#b9824f"))
+			c.draw_circle(p, 10, Color("#7a4a26"))
+			c.draw_circle(p + Vector2(-3, -4), 3, Color("#c28d5a"))
 	var cx: float = g.cx
-	var cor := Color("#c99a5a") if float(g.flash) <= 0.0 else Color("#d9423a")
-	c.draw_rect(Rect2(cx - 38, H - 42, 76, 28), cor)
-	c.draw_rect(Rect2(cx - 42, H - 46, 84, 6), cor.darkened(.3))
-	_txt(c, Vector2(cx - 22, H - 22), "cesta", 12, hud.BORDA)
+	var cor := Color("#d9423a") if float(g.flash) > 0.0 else Color("#c99a5a")
+	c.draw_rect(Rect2(cx - 42, H - 56, 84, 36), cor)
+	for k in 4:
+		c.draw_line(Vector2(cx - 42 + k * 28, H - 56), Vector2(cx - 42 + k * 28, H - 20), cor.darkened(.35), 2)
+	c.draw_rect(Rect2(cx - 48, H - 62, 96, 8), cor.darkened(.25))
+	_boneco(c, Vector2(cx, H - 22), Color("#7a2c24"), .8)
 
 func _desenho_barra(c: Control) -> void:
 	var modo: String = g.f.modo
-	c.draw_rect(Rect2(0, 0, W, H), Color("#a88b5a") if modo == "vaivem" else (Color("#6e3a1c") if modo == "esquenta" else Color("#4f93b3")))
+	if modo == "vaivem":
+		c.draw_rect(Rect2(0, 0, W, H), Color("#b89b66"))
+		c.draw_rect(Rect2(0, 0, W, 70), Color("#8a6a3a"))
+		for k in 14:
+			c.draw_rect(Rect2(k * 48 + 6, 20, 8, 50), Color("#5a3b22"))
+		c.draw_rect(Rect2(0, 32, W, 6), Color("#6b4a2a"))
+		c.draw_rect(Rect2(0, 52, W, 6), Color("#6b4a2a"))
+		_bandeirinhas(c, 2)
+	elif modo == "esquenta":
+		c.draw_rect(Rect2(0, 0, W, H), Color("#5a2f18"))
+		c.draw_rect(Rect2(0, 190, W, 70), Color("#2a1810"))
+	else:
+		c.draw_rect(Rect2(0, 0, W, 120), Color("#bcd8e8"))
+		c.draw_rect(Rect2(0, 120, W, H - 120), Color("#4f93b3"))
+		for k in 10:
+			c.draw_arc(Vector2(30 + k * 62, 150 + (k % 3) * 28), 12, PI + .3, TAU - .3, 8, Color(1, 1, 1, .35), 2)
 	var marcas: Array = g.marcas
 	for k in int(g.n):
-		var p := Vector2(W / 2 + (k - (int(g.n) - 1) / 2.0) * 30, 232)
-		if k < marcas.size():
-			c.draw_circle(p, 9, Color("#6fae3e") if marcas[k] else Color("#b5523a"))
-		c.draw_arc(p, 9, 0, TAU, 24, hud.OURO, 2, true)
+		var p := Vector2(W / 2 + (k - (int(g.n) - 1) / 2.0) * 36, H - 26)
+		c.draw_circle(p, 11, Color("#6fae3e") if (k < marcas.size() and marcas[k]) else (Color("#b5523a") if k < marcas.size() else Color(0, 0, 0, .35)))
+		c.draw_arc(p, 11, 0, TAU, 24, hud.OURO, 2, true)
 	if modo == "reacao":
 		var fisgou: bool = g.estado == "fisgou"
-		var y := 110.0 + (30.0 if fisgou else sin(float(g.t) * 3.0) * 4.0)
-		c.draw_line(Vector2(W / 2, 0), Vector2(W / 2, y), Color("#fbefd5"), 2)
-		c.draw_circle(Vector2(W / 2, y), 9, Color("#d9423a"))
+		var y := 170.0 + (36.0 if fisgou else sin(float(g.t) * 3.0) * 5.0)
+		c.draw_line(Vector2(W / 2 + 90, 30), Vector2(W / 2, y), Color("#fbefd5"), 2)
+		c.draw_circle(Vector2(W / 2, y), 11, Color("#d9423a"))
+		c.draw_rect(Rect2(W / 2 - 11, y - 1, 22, 11), Color("#fbefd5"))
+		c.draw_arc(Vector2(W / 2, 205 + (36 if fisgou else 0)), 26 + (sin(float(g.t) * 8) * 6 if fisgou else 0), 0, TAU, 20, Color(1, 1, 1, .5), 3)
+		_boneco(c, Vector2(W / 2 + 100, 60), Color("#2a5d8a"), 1.4)
 		if fisgou:
-			_txt(c, Vector2(0, 80), "PUXA!", 54, hud.OURO, W, HORIZONTAL_ALIGNMENT_CENTER)
+			_txt(c, Vector2(0, 96), "PUXA!", 64, hud.OURO, W, HORIZONTAL_ALIGNMENT_CENTER)
 		return
-	var x0 := 30.0
-	var w := W - 60.0
-	c.draw_style_box(jogo.paineis._fundo(hud.BORDA, hud.LUZ_MADEIRA), Rect2(x0, 90, w, 40))
+	var x0 := 40.0
+	var w := W - 80.0
+	var by := 130.0
+	c.draw_style_box(jogo.paineis._fundo(hud.BORDA, hud.LUZ_MADEIRA), Rect2(x0 - 6, by - 6, w + 12, 56))
 	if modo == "esquenta":
-		# do cru ao queimado
 		for i in 40:
 			var t := i / 40.0
-			c.draw_rect(Rect2(x0 + t * w, 94, w / 40 + 1, 32), Color("#e88f8f").lerp(Color("#8a4a28"), clampf(t * 1.6, 0, 1)).lerp(Color("#1c1410"), clampf((t - .75) * 4, 0, 1)))
-		_txt(c, Vector2(x0, 150), "cru", 12)
-		_txt(c, Vector2(x0 + w - 60, 150), "carvão", 12)
+			c.draw_rect(Rect2(x0 + t * w, by, w / 40 + 1, 44), Color("#e88f8f").lerp(Color("#8a4a28"), clampf(t * 1.6, 0, 1)).lerp(Color("#1c1410"), clampf((t - .75) * 4, 0, 1)))
+		_txt(c, Vector2(x0, by + 72), "cru", 15)
+		_txt(c, Vector2(x0 + w - 56, by + 72), "carvão", 15)
+		for k in 9:
+			var chama := 10.0 + sin(float(g.t) * 12.0 + k) * 5.0
+			c.draw_colored_polygon(PackedVector2Array([Vector2(36 + k * 68, 250), Vector2(54 + k * 68, 250), Vector2(45 + k * 68, 232 - chama)]), Color("#f2711c"))
+	else:
+		c.draw_rect(Rect2(x0, by, w, 44), Color("#2e1c10"))
 	var a: float = g.alvo
 	var l: float = g.larg
-	c.draw_rect(Rect2(x0 + (a - l / 2) * w, 94, l * w, 32), Color("#6fae3e", .9))
+	c.draw_rect(Rect2(x0 + (a - l / 2) * w, by, l * w, 44), Color("#6fae3e", .92))
+	c.draw_rect(Rect2(x0 + (a - l / 6) * w, by, l / 3 * w, 44), Color("#a5dc62"))
 	var mx := x0 + clampf(_pos_barra(), 0, 1) * w
-	c.draw_rect(Rect2(mx - 3, 82, 6, 56), hud.CREME)
-	c.draw_colored_polygon(PackedVector2Array([Vector2(mx - 8, 76), Vector2(mx + 8, 76), Vector2(mx, 86)]), hud.OURO)
-	if modo == "esquenta":
-		var chama := 6.0 + sin(float(g.t) * 14.0) * 3.0
-		for k in 7:
-			c.draw_circle(Vector2(40 + k * 66, 200), 10 + chama, Color("#f2711c", .55))
+	c.draw_rect(Rect2(mx - 3, by - 14, 6, 72), hud.CREME)
+	c.draw_colored_polygon(PackedVector2Array([Vector2(mx - 9, by - 22), Vector2(mx + 9, by - 22), Vector2(mx, by - 10)]), hud.OURO)
 
 func _desenho_ritmo(c: Control) -> void:
 	var cf: Dictionary = RITMOS[g.f.modo]
 	var n := int(cf.col)
 	var cw := W / n
 	var noite: bool = g.f.modo == "fogos"
-	c.draw_rect(Rect2(0, 0, W, H), Color("#10162e") if noite else Color("#3a2416"))
+	var ylinha := H - 64.0
+	if noite:
+		c.draw_rect(Rect2(0, 0, W, H), Color("#0c1230"))
+		for k in 40:
+			c.draw_circle(Vector2(fmod(k * 97.0, W), fmod(k * 53.0, H - 90)), 1.3, Color(1, 1, 1, .6))
+		c.draw_rect(Rect2(0, H - 52, W, 52), Color("#16224a"))
+	else:
+		c.draw_rect(Rect2(0, 0, W, H), Color("#3a2416"))
+		for k in 10:
+			c.draw_rect(Rect2(0, k * 36, W, 2), Color(0, 0, 0, .18))
+		_bandeirinhas(c, 2)
 	for i in n:
-		c.draw_rect(Rect2(i * cw + 2, 0, cw - 4, H), Color(1, 1, 1, .05))
+		c.draw_rect(Rect2(i * cw + 3, 24, cw - 6, H - 24), Color(1, 1, 1, .06))
 		var rot: Array = {4: ["←", "↓", "↑", "→"], 3: ["←", "↑", "→"]}[n]
-		c.draw_circle(Vector2((i + .5) * cw, H - 50), 22, Color(String(cf.cores[i]), .35))
-		c.draw_arc(Vector2((i + .5) * cw, H - 50), 22, 0, TAU, 24, Color(String(cf.cores[i])), 3, true)
-		_txt(c, Vector2(i * cw, H - 14), rot[i], 18, hud.CREME, cw, HORIZONTAL_ALIGNMENT_CENTER)
+		c.draw_circle(Vector2((i + .5) * cw, ylinha), 28, Color(String(cf.cores[i]), .3))
+		c.draw_arc(Vector2((i + .5) * cw, ylinha), 28, 0, TAU, 28, Color(String(cf.cores[i])), 4, true)
+		_txt(c, Vector2(i * cw, H - 10), rot[i], 26, hud.CREME, cw, HORIZONTAL_ALIGNMENT_CENTER)
 	for nt in g.notas:
 		if int(nt.e) != 0:
 			continue
-		var y: float = (H - 50.0) - (float(nt.t) - float(g.t)) / float(cf.queda) * (H - 70.0)
-		if y > -20.0 and y < H:
+		var y: float = ylinha - (float(nt.t) - float(g.t)) / float(cf.queda) * (ylinha - 40.0)
+		if y > 10.0 and y < H:
 			var p := Vector2((int(nt.l) + .5) * cw, y)
-			c.draw_circle(p, 16, Color(String(cf.cores[int(nt.l)])))
-			c.draw_circle(p + Vector2(-4, -4), 4, Color(1, 1, 1, .6))
 			if noite:
-				c.draw_line(p, p + Vector2(0, 30), Color(1, 1, 1, .4), 2)
+				c.draw_line(p, p + Vector2(0, 36), Color(1, 1, 1, .35), 3)
+			c.draw_circle(p, 20, Color(String(cf.cores[int(nt.l)])))
+			c.draw_circle(p + Vector2(-6, -6), 6, Color(1, 1, 1, .6))
 	for q in g.fx:
 		var cor := Color(String(q.cor), 1.0 - float(q.t) / .7)
-		var rr := 18.0 + float(q.t) * (120.0 if noite else 50.0)
+		var rr := 24.0 + float(q.t) * (170.0 if noite else 60.0)
+		var o := Vector2(float(q.x), ylinha - (120.0 * float(q.t) if noite else 0.0))
 		if noite:
-			for k in 12:
-				c.draw_line(Vector2(float(q.x), float(q.y)) + Vector2.from_angle(k * TAU / 12) * rr * .5, Vector2(float(q.x), float(q.y)) + Vector2.from_angle(k * TAU / 12) * rr, cor, 3)
+			for k in 14:
+				c.draw_line(o + Vector2.from_angle(k * TAU / 14) * rr * .5, o + Vector2.from_angle(k * TAU / 14) * rr, cor, 4)
 		else:
-			c.draw_arc(Vector2(float(q.x), float(q.y)), rr, 0, TAU, 24, cor, 3, true)
+			c.draw_arc(o, rr, 0, TAU, 28, cor, 4, true)
 
 # ---------------------------------------------------------------- salvar
 func coletar() -> Dictionary:
