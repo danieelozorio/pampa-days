@@ -940,6 +940,13 @@ func _produto(n: Node3D, id: String) -> void:
 			_peca(n, anel, Color("#d9ccb0"), Vector3(0, .3, 0), Vector3.ONE, Vector3(-.4, .8, 1.2))
 			var fio := CylinderMesh.new(); fio.top_radius = .02; fio.bottom_radius = .02; fio.height = .35
 			_peca(n, fio, Color("#e7dcc4"), Vector3(.3, .06, .1), Vector3.ONE, Vector3(0, 0, 1.3))
+		"mel":
+			var pote := CylinderMesh.new(); pote.top_radius = .17; pote.bottom_radius = .17; pote.height = .36
+			_peca(n, pote, Color("#e0952a"), Vector3(0, .18, 0))
+			var tp := CylinderMesh.new(); tp.top_radius = .18; tp.bottom_radius = .18; tp.height = .08
+			_peca(n, tp, Color("#7a5a38"), Vector3(0, .4, 0))
+			var rot2 := CylinderMesh.new(); rot2.top_radius = .172; rot2.bottom_radius = .172; rot2.height = .14
+			_peca(n, rot2, Color("#f3e7c4"), Vector3(0, .18, 0))
 		"cogumelo":
 			var pe := CylinderMesh.new(); pe.top_radius = .08; pe.bottom_radius = .11; pe.height = .3
 			_peca(n, pe, Color("#efe4cc"), Vector3(0, .15, 0))
@@ -1321,6 +1328,17 @@ func linhas_bichos(aviso_l: Label, atualizar_info: Callable) -> void:
 		atualizar_info.call(), int(cav.PRECO))
 	bt_c.set_meta("bloq", cav.meu or not jogo.obras.feitos.has("estabulo"))
 	bt_c.disabled = bt_c.get_meta("bloq")
+	# a colmeia (abelhas.gd): até 3, dão mel conforme as flores e a estação
+	var ab = jogo.abelhas
+	var sub_a := func() -> String:
+		var e: String = ab.pode_comprar()
+		return "Dá mel todo dia, menos no inverno · tem %d de %d" % [ab.comprados, ab.MAX] + ("\n" + e if e != "" and not e.begins_with("Faltam") else "")
+	var bt_a := _linha_item("mel", "Colmeia", sub_a.call(), "Comprar", func(l: Label):
+		aviso_l.text = ab.comprar()
+		l.text = sub_a.call()
+		atualizar_info.call(), int(ab.PRECO))
+	bt_a.set_meta("bloq", ab.comprados >= ab.MAX)
+	bt_a.disabled = bt_a.get_meta("bloq")
 
 ## Linha de material vendido em lote (tábua, prego, corda, trato).
 func _linha_lote(id: String, aviso_l: Label, atualizar_info: Callable) -> void:
