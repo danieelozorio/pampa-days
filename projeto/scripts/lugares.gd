@@ -839,4 +839,9 @@ func retomar(l: Array) -> void:
 	if l.size() < 4 or not INFO.has(str(l[0])) or str(l[0]) == "sitio":
 		return
 	_entrar(str(l[0]))
-	_por_juca(origem.x + float(l[1]), origem.y + float(l[2]), float(l[3]))
+	var x := float(l[1]); var z := float(l[2]); var f := float(l[3])
+	# posição que não cabe no lugar (save estragado): chega pela entrada daquele lugar
+	if not (x >= 0.0 and x <= W and z >= 0.0 and z <= H and absf(f) < 1000.0):
+		var c: Array = d.chegada
+		x = c[0]; z = c[1]; f = c[2]
+	_por_juca(origem.x + x, origem.y + z, f)
