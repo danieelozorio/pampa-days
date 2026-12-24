@@ -18,6 +18,7 @@ var fonte: FontVariation
 var fonte_b: FontVariation
 var fonte_t: Font   # Rye: letra rústica de cartaz, só para títulos
 var dica_rolar: Label
+var tela_inicial_aberta := false
 var ico_clima: TextureRect
 var marcador_metas: PanelContainer
 var metas_linhas: VBoxContainer
@@ -243,6 +244,13 @@ func iniciar(j: Node) -> void:
 			_centralizar())
 	atualizar_barra()
 	atualizar_materiais()
+	# tela inicial: só com janela de verdade (testes sem tela pulam) e uma vez por execução
+	if not TelaInicial.vista and DisplayServer.get_name() != "headless":
+		var ti := TelaInicial.new()
+		ti.name = "TelaInicial"
+		raiz.add_child(ti)
+		raiz.move_child(ti, painel.get_index())   # abaixo das janelas, acima do resto
+		ti.iniciar(self)
 
 func _estilo(pad: int = 5) -> StyleBox:
 	return EstiloUi.caixa("couro", pad + 6, pad + 4)
