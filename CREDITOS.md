@@ -24,6 +24,9 @@ e pede licença da Tencent acima de 1 milhão de usuários por mês. Confira os 
 Baixados em 2026-12-24 por 5 moedas cada, reduzidos no Blender (textura 1K/2K, GLB). Autores de conta paga: a licença do Tripo só dá uso pessoal e não comercial (termos 5.2.3), então ficam apenas na versão local do Daniel (`D:\Pama days\modelos_pessoais\`). O jogo abre normalmente sem eles.
 - `arvore_gamebae.glb` — "stylized tree 3d model", autor gamebae (selo Max): https://studio.tripo3d.ai/pt/3d-model/stylized-tree-with-broad-green-leaves-and-textured-brown-trunk-0cbc74f8-713d-454a-9991-901739d476f9
 - `mulher_taverneira.glb` — "Tavern Keeper Woman – Free 3D Asset", autor SirFusselius (selo Pro): https://studio.tripo3d.ai/pt/3d-model/a-middle-aged-woman-wearing-historical-peasant-attire-consisting-of-a-1f3c199d-800c-4ecb-bc48-a44206c7b473
+- `homem_barbudo.glb` — "man character 3d model", autor dennialdi (selo Starter), reduzido de 4,9 milhões para 16 mil faces: https://studio.tripo3d.ai/pt/3d-model/a-stylized-character-of-a-man-with-short-black-hair-and-a-beard-weari-a7374f92-a898-41e5-8ec0-7efc601e9333
+- `arbusto_florido.glb` — "flowering shrub 3d model", autora Amanda (selo Pro), reduzido para 9 mil faces: https://studio.tripo3d.ai/pt/3d-model/flowering-shrub-with-white-petals-and-yellow-centers-green-leaves-mu-74c37b31-caa9-4f8c-b476-3b50e006f56a
+O jogo carrega esses arquivos de `modelos_pessoais/` (raiz do repositório, no `.gitignore`) via `projeto/scripts/modelos_pessoais.gd`, se existirem: árvore e dois arbustos perto da casa. Sem a pasta, nada muda.
 
 ## Kits CC0 (domínio público, crédito opcional)
 - KayKit Character Animations, RPG Tools Bits, Resource Bits e Furniture Bits (móveis dos interiores, projeto/assets/modelos/moveis_kaykit, textura repintada) — Kay Lousberg (kaylousberg.com)
