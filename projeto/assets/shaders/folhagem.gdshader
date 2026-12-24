@@ -17,14 +17,15 @@ varying vec3 mpos;
 // folhinhas: células pequenas com brilho e direção aleatórios, bordas escuras entre elas
 vec2 h2(vec2 p) { return fract(sin(vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)))) * 43758.5453); }
 float folhinhas(vec3 p) {
-	vec2 q = vec2(p.x + p.z * 0.7, p.y * 1.3 + p.z * 0.4) * 5.5;
+	vec2 q = vec2(p.x + p.z * 0.7, p.y * 1.3 + p.z * 0.4) * 9.0;
 	vec2 c = floor(q);
 	vec2 f = fract(q) - 0.5;
 	vec2 r = h2(c);
 	float a = r.x * 6.2832;
 	vec2 d = vec2(f.x * cos(a) + f.y * sin(a), -f.x * sin(a) + f.y * cos(a));
-	float forma = 1.0 - smoothstep(0.18, 0.42, length(d * vec2(1.0, 2.2)));
-	return mix(0.62, 1.12, forma) * mix(0.9, 1.1, r.y);
+	float forma = 1.0 - smoothstep(0.2, 0.46, length(d * vec2(1.0, 1.8)));
+	float nervura = smoothstep(0.05, 0.0, abs(d.x)) * step(abs(d.y), 0.36) * 0.22;   // nervura central
+	return (mix(0.58, 1.12, forma) + nervura * forma) * mix(0.88, 1.12, r.y);
 }
 
 void vertex() {
