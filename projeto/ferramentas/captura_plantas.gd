@@ -27,7 +27,7 @@ func _process(_dt: float) -> bool:
 		var centro := Vector3(m.pl.x, 1.5, m.pl.z) + dir_c * 0.2
 		var chao := MeshInstance3D.new()
 		var box := BoxMesh.new()
-		box.size = Vector3(6.6, .06, 8.6)
+		box.size = Vector3(7.0, .06, 9.8)
 		chao.mesh = box
 		var mat := StandardMaterial3D.new()
 		mat.albedo_color = Color("5a3a24")
@@ -41,7 +41,8 @@ func _process(_dt: float) -> bool:
 				if e == 3 and not Itens.CULTURAS[c].has("rebrota"):
 					continue
 				var n := Node3D.new()
-				n.position = centro + dir_d * (e - 1.5) * 1.45 + dir_c * (z - 2.5) * 1.35
+				n.position = centro + dir_d * (e - 1.5) * 1.5 + dir_c * (z - 2.5) * 1.55
+				n.scale = Vector3.ONE * m.roca.ESCALA_PE
 				m.add_child(n)
 				m.roca.montar_cultura(n, c, e)
 	for k in ZOOMS.size():

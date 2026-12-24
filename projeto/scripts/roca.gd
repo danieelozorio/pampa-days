@@ -300,6 +300,8 @@ func nova_manha(chuva: bool, virou: int = -1, geada_forte := false) -> Dictionar
 			if p.estagio == 3:
 				if not (geada_forte and p.cultura in Calendario.SENSIVEIS_GEADA):
 					p.dias += 1
+					if p.dias == int(Itens.CULTURAS[p.cultura].rebrota) - 1:
+						_montar_planta(q)   # perto de rebrotar: ganha flor
 			elif p.estagio < 2:
 				if geada_forte and p.cultura in Calendario.SENSIVEIS_GEADA:
 					queimadas += 1
@@ -367,71 +369,124 @@ func _montar_planta(q: Vector2i) -> void:
 	var n := Node3D.new()
 	n.position = Vector3(q.x + .5, .04, q.y + .5)
 	n.rotation.y = float(hash(q) % 628) / 100.0
+	n.scale = Vector3.ONE * ESCALA_PE
 	add_child(n)
 	p.no = n
-	montar_cultura(n, p.cultura, p.estagio)
+	montar_cultura(n, p.cultura, p.estagio, p.estagio == 3 and p.dias >= int(Itens.CULTURAS[p.cultura].rebrota) - 1)
 
-## Também usado nos ícones da barra.
-func montar_cultura(n: Node3D, cultura: String, estagio: int) -> void:
-	if estagio == 0 and cultura != "cenoura":
-		# semente na terra: só um montinho e a pontinha do broto
-		_peca(n, "crop_carrot", mats.talo, Vector3.ZERO, .32)
+## Os pés ficam um terço maiores que o modelo base, para lerem bem na câmera do jogo.
+const ESCALA_PE := 1.15
+
+## Cores das folhas de cada cultura: [base, ponta]. Cada uma tem tom e forma próprios já no broto.
+const FOLHAS := {
+	"cenoura": ["#4f9a2a", "#a8de5c"],   # verde-claro, rendado
+	"milho": ["#2f7a22", "#79b843"],     # lâmina estreita e comprida
+	"abobora": ["#25602a", "#4f9a3c"],   # folha larga, verde-escuro
+	"tomate": ["#2a6a45", "#5fae6a"],    # verde-azulado, recortado
+	"morango": ["#3a9a3a", "#9cd75e"],   # trevo redondo, verde vivo
+}
+var _folhas := {}
+
+## Material de folha com vento. escuro: pé já colhido (folha mais escura e cansada).
+func _folha(cultura: String, escuro := false) -> ShaderMaterial:
+	var chave := "%s%s" % [cultura, escuro]
+	if not _folhas.has(chave):
+		var m := ShaderMaterial.new()
+		m.shader = load("res://assets/shaders/planta_vento.gdshader")
+		var f: Array = FOLHAS[cultura]
+		var k := .62 if escuro else 1.0
+		m.set_shader_parameter("base", Color(f[0]) * Color(k, k, k))
+		m.set_shader_parameter("ponta", Color(f[1]) * Color(k, k, k))
+		m.set_shader_parameter("altura_ref", .5 if cultura != "milho" else 1.0)
+		_folhas[chave] = m
+	return _folhas[chave]
+
+func _flor(pai: Node3D, pos: Vector3, cor: Color, esc: float) -> void:
+	var mi := MeshInstance3D.new()
+	mi.mesh = load(M % "esfera_baixa")
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = cor
+	mat.roughness = .8
+	mi.material_override = mat
+	mi.position = pos
+	mi.scale = Vector3.ONE * esc
+	pai.add_child(mi)
+
+## Também usado nos ícones da barra. rebrotando: pé colhido a um dia de dar fruto (ganha flor).
+func montar_cultura(n: Node3D, cultura: String, estagio: int, rebrotando := false) -> void:
+	if cultura == "trigo":
+		_montar_trigo(n, estagio)
 		return
+	if cultura == "cenoura" and estagio == 2:
+		_comida(n, "carrot", Vector3(0, -.24, 0), 1.6)
+		_peca(n, "crop_carrot", _folha("cenoura"), Vector3(0, .05, 0), .8)
+		return
+	var f := _folha(cultura, estagio == 3)
+	# tamanho do pé: semente (broto minúsculo), crescendo, adulto
+	var t := .3 if estagio == 0 else (.75 if estagio == 1 else 1.0)
 	match cultura:
 		"cenoura":
-			if estagio == 2:
-				_comida(n, "carrot", Vector3(0, -.24, 0), 1.6)
-			else:
-				var ec := .55 if estagio == 0 else .9
-				_peca(n, "crop_carrot", "mat_lavouras_crop_pumpkin_2", Vector3.ZERO, ec)
-				_peca(n, "crop_carrot", "mat_lavouras_crop_pumpkin_2", Vector3(.1, 0, .06), ec * .85, 2.1)
-				_peca(n, "crop_carrot", "mat_lavouras_crop_pumpkin_2", Vector3(-.09, 0, .08), ec * .85, 4.2)
+			for k in 3:
+				_peca(n, "crop_carrot", f, Vector3(cos(k * 2.1) * .1, 0, sin(k * 2.1) * .1), (.55 if estagio else .35) * (1.0 - k * .12), k * 2.1)
+		"milho":
+			var qt := 1 if estagio == 0 else 2
+			for k in qt:
+				var pos := Vector3(-.17, 0, -.1) if k == 0 else Vector3(.17, 0, .12)
+				_peca(n, "crops_cornstaged", f, pos, .32 if estagio == 0 else (.7 if estagio == 1 else 1.2), k * 2.5)
+				if estagio == 2:
+					_comida(n, "corn", pos + Vector3(0, .62, 0), 1.2, k * 2.5 + .6, .5)
+					_comida(n, "corn", pos + Vector3(0, .9, 0), 1.05, k * 2.5 + 3.7, .5)
+				elif estagio == 3:
+					# palha onde estavam as espigas e, perto de rebrotar, as sedas novas
+					for h in [.62, .9]:
+						_flor(n, pos + Vector3(0.04, h, 0), Color("#b59a52") if not rebrotando else Color("#e8d27a"), .05)
 		"abobora":
+			for k in 3:
+				var ang := k * 2.1 + .4
+				_peca(n, "plant_1_big", f, Vector3(cos(ang) * .18 * t, 0, sin(ang) * .18 * t), .3 * t + .05, ang)
 			if estagio == 2:
-				_peca(n, "crop_carrot", "mat_lavouras_crop_pumpkin_2", Vector3(-.2, 0, .15), .9, 1.0)
 				_fruta(n, "pumpkin", Vector3(.05, 0, -.05), 2.0, float(hash(n.position) % 628) / 100.0, Color(1.0, .5, .22))
-			else:
-				_peca(n, "crop_carrot", "mat_lavouras_crop_pumpkin_2", Vector3.ZERO, .55 if estagio == 0 else .8, 0.0)
-				if estagio >= 1:
-					_peca(n, "crop_carrot", "mat_lavouras_crop_pumpkin_2", Vector3(.18, 0, .1), .6, 2.0)
-		"trigo":
-			if estagio == 0:
-				_peca(n, "crop_carrot", mats.talo, Vector3.ZERO, .45)
-			else:
-				# pronto: três touceiras douradas, para o canteiro parecer cheio
-				var e := .6 if estagio == 1 else 1.1
-				var lugares := [Vector3.ZERO] if estagio == 1 else [Vector3(-.18, 0, -.12), Vector3(.2, 0, -.05), Vector3(0, 0, .2)]
-				for k in lugares.size():
-					_peca(n, "crops_wheatstageb", mats.talo if estagio == 1 else "mat_lavouras_crops_wheatstageb", lugares[k], e, k * 2.1)
-					_peca(n, "crops_wheatstageb_2", mats.talo if estagio == 1 else "mat_lavouras_crops_wheatstageb_2", lugares[k], e, k * 2.1)
+			elif estagio == 3 and rebrotando:
+				_flor(n, Vector3(.05, .3, -.05), Color("#ffc21a"), .1)
+				_fruta(n, "pumpkin", Vector3(.12, 0, .1), .7, 1.0, Color(.5, .7, .3))
 		"tomate":
-			# pé de tomate: talo alto com tomates vermelhos pendurados (some a fruta na colheita)
-			var e := .35 if estagio == 1 else .55
-			_peca(n, "crops_cornstaged", mats.talo, Vector3.ZERO, e, 0.7)
+			_peca(n, "crops_cornstaged", f, Vector3.ZERO, .15 if estagio == 0 else (.45 if estagio == 1 else .8), .7)
+			if estagio >= 1:
+				for k in 4:
+					var ang := k * 1.57 + .5
+					_peca(n, "fern_1", f, Vector3(cos(ang) * .1, .12 + k * .13, sin(ang) * .1) * t, .1 * t + .06, ang)
 			if estagio == 2:
 				for k in 5:
 					var ang := k * 1.26
 					_fruta(n, "tomato", Vector3(cos(ang) * .2, .18 + k * .1, sin(ang) * .2), 2.8, ang)
+			elif estagio == 3:
+				for k in 3:
+					var ang := k * 2.1
+					# cabinhos secos onde havia tomate; perto de rebrotar, flor amarela e tomatinho verde
+					_flor(n, Vector3(cos(ang) * .17, .25 + k * .12, sin(ang) * .17), Color("#ffd23a") if rebrotando else Color("#6b5a2e"), .05)
+				if rebrotando:
+					_fruta(n, "tomato", Vector3(.15, .3, .1), 1.2, 0.0, Color(.55, .8, .35))
 		"morango":
-			# moita baixa e larga; morangos vermelhos aparecem em volta quando pronto
-			var e := .6 if estagio == 1 else 1.1
-			for k in 3:
-				_peca(n, "crop_carrot", mats.talo, Vector3(cos(k * 2.1) * .12, 0, sin(k * 2.1) * .12), e, k * 2.1)
+			var qt := 1 if estagio == 0 else 4
+			for k in qt:
+				var ang := k * 1.57
+				_peca(n, "clover_1", f, Vector3(cos(ang) * .1 * t, 0, sin(ang) * .1 * t), .3 * t + .08, ang)
 			if estagio == 2:
 				for k in 5:
 					var ang := k * 1.26
 					_fruta(n, "strawberry", Vector3(cos(ang) * .3, .1, sin(ang) * .3), 3.2, ang)
-		"milho":
-			if estagio == 0:
-				_peca(n, "crop_carrot", mats.talo, Vector3.ZERO, .5)
-			else:
-				var e := .5 if estagio == 1 else 1.0
-				# dois pés por quadrado, para a fileira parecer um milharal
-				for k in 2:
-					var pos := Vector3(-.17, 0, -.1) if k == 0 else Vector3(.17, 0, .12)
-					var rot := k * 2.5
-					_peca(n, "crops_cornstaged", mats.talo, pos, e, rot)
-					if estagio == 2:
-						# duas espigas do kit da Kenney, inclinadas para fora do talo
-						_comida(n, "corn", pos + Vector3(0, .5, 0), 1.0, rot + .6, .5)
-						_comida(n, "corn", pos + Vector3(0, .72, 0), .9, rot + 3.7, .5)
+			elif estagio == 3 and rebrotando:
+				for k in 3:
+					var ang := k * 2.1
+					_flor(n, Vector3(cos(ang) * .24, .12, sin(ang) * .24), Color("#fff6e0"), .06)
+
+func _montar_trigo(n: Node3D, estagio: int) -> void:
+	if estagio == 0:
+		_peca(n, "crop_carrot", mats.talo, Vector3.ZERO, .45)
+		return
+	# pronto: três touceiras douradas, para o canteiro parecer cheio
+	var e := .6 if estagio == 1 else 1.1
+	var lugares := [Vector3.ZERO] if estagio == 1 else [Vector3(-.18, 0, -.12), Vector3(.2, 0, -.05), Vector3(0, 0, .2)]
+	for k in lugares.size():
+		_peca(n, "crops_wheatstageb", mats.talo if estagio == 1 else "mat_lavouras_crops_wheatstageb", lugares[k], e, k * 2.1)
+		_peca(n, "crops_wheatstageb_2", mats.talo if estagio == 1 else "mat_lavouras_crops_wheatstageb_2", lugares[k], e, k * 2.1)

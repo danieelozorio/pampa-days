@@ -1449,8 +1449,31 @@ func _atualizar_cursor() -> void:
 	cursor.visible = acao_t <= 0
 	cursor.position = Vector3(q.x + .5, .07, q.y + .5)
 	cursor.scale = Vector3.ONE * (1.0 + sin(tm * 5) * .03)
+	_rotulo_planta(q)
 	var it = mochila[sel]
 	_tamanho_cursor(3 if it != null and Itens.ITENS[it.id].tipo == "semente" and not limpeza.tem(q) else 1)
+
+## Letreirinho sobre o pé que o Juca está mirando: quantos dias regados faltam.
+var _rotulo: Label3D
+func _rotulo_planta(q: Vector2i) -> void:
+	if _rotulo == null:
+		_rotulo = Label3D.new()
+		_rotulo.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		_rotulo.no_depth_test = true
+		_rotulo.pixel_size = .006
+		_rotulo.font_size = 34
+		_rotulo.outline_size = 10
+		_rotulo.outline_modulate = Color("3b2416")
+		add_child(_rotulo)
+	var p = roca.plantas.get(q)
+	if p == null or p.estagio == 2 or acao_t > 0:
+		_rotulo.visible = false
+		return
+	var c: Dictionary = Itens.CULTURAS[p.cultura]
+	var falta: int = (int(c.rebrota) if p.estagio == 3 else int(c.dias)) - int(p.dias)
+	_rotulo.text = "%s: %s em %d dia%s" % [c.nome, "dá de novo" if p.estagio == 3 else "pronto", falta, "" if falta == 1 else "s"]
+	_rotulo.position = Vector3(q.x + .5, 1.5, q.y + .5)
+	_rotulo.visible = true
 
 ## O contorno cobre 1 quadrado (ferramentas) ou 3 × 3 (saco de semente).
 func _tamanho_cursor(n: int) -> void:
