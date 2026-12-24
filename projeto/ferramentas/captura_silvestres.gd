@@ -63,11 +63,12 @@ func _process(_dt: float) -> bool:
 		650: _salvar("silvestres_4_tatu_fucando_ou_bola")
 		651:
 			s.limpar()
-			_cena(30.0, 60.0, 11.0, 1.0)
-			a4 = s.nascer("ema", Vector2(30.0, 67.5))
-		652, 670: m.clock_m = 11.0 * 60.0
-		676: _salvar("silvestres_5_ema_alerta")
-		677: m.clock_m = 11.0 * 60.0
-		700: _salvar("silvestres_6_ema_fugindo")
-		701: quit()
+			_cena(30.0, 61.0, 11.0, 2.3)
+			a4 = s.nascer("ema", Vector2(30.0, 64.5))
+		652, 656: m.clock_m = 11.0 * 60.0
+		657: _salvar("silvestres_5_ema_alerta")
+		672: _salvar("silvestres_6_ema_fugindo")
+		673: quit()
+	if passo >= 651 and passo < 673:
+		m.alvo = Vector3(30.0, 0, 63.0)   # câmera no meio entre o Juca e a ema
 	return false

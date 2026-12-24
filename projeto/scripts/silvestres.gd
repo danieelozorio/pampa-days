@@ -463,14 +463,14 @@ func _ema(a: Dictionary, dt: float, tm: float, d: float, jp: Vector2) -> void:
 				a.t = rng.randf_range(3.0, 8.0)
 				_sortear_alvo(a, 6.0)
 			_pernas(a, .5, anda)
-			m.pescoco.rotation.x = lerpf(m.pescoco.rotation.x, .15, minf(1.0, dt * 4.0))
+			m.pescoco.rotation.x = lerpf(m.pescoco.rotation.x, .55, minf(1.0, dt * 4.0))
 			if d < 10.0:
 				a.estado = "alerta"
 				a.t = rng.randf_range(1.5, 2.5)
 				chamou.emit("ema", a.no.global_position)
 		"alerta":
 			# para, estica o pescoço e vira a cabeça para o Juca
-			m.pescoco.rotation.x = lerpf(m.pescoco.rotation.x, -.25, minf(1.0, dt * 5.0))
+			m.pescoco.rotation.x = lerpf(m.pescoco.rotation.x, .0, minf(1.0, dt * 5.0))
 			a.face = lerp_angle(a.face, atan2(jp.x - a.x, jp.y - a.z), minf(1.0, dt * 4.0))
 			_pernas(a, .5, false)
 			if d < 6.5 or a.t <= 0:
@@ -490,7 +490,7 @@ func _ema(a: Dictionary, dt: float, tm: float, d: float, jp: Vector2) -> void:
 				_ir(a, Vector2(a.x, a.z) + Vector2(rng.randf_range(-3, 3), rng.randf_range(-3, 3)), 6.5, dt)
 			a.fase += dt * 12.0
 			_pernas(a, .9, true)
-			m.pescoco.rotation.x = lerpf(m.pescoco.rotation.x, .1, minf(1.0, dt * 4.0))
+			m.pescoco.rotation.x = lerpf(m.pescoco.rotation.x, .85, minf(1.0, dt * 4.0))
 			for k in 2:
 				(m.asas[k] as Node3D).rotation.z = (1.0 if k == 0 else -1.0) * (.6 + sin(tm * 14.0 + k) * .25)
 			if a.t <= 0 and d > 14.0:
@@ -634,23 +634,40 @@ func _m_tatu() -> Dictionary:
 
 func _m_ema() -> Dictionary:
 	var r := Node3D.new()
-	_parte(r, _esfera(.35), Color("#7d7467"), Vector3(0, .9, 0), Vector3(.9, .95, 1.5))
-	_parte(r, _esfera(.22), Color("#6c6458"), Vector3(0, .92, -.4), Vector3(1.0, .9, 1.0))   # penas da garupa
+	var corpo := Color("#5e5547")      # corpo escuro
+	var pena := Color("#8a7d68")       # penas soltas, mais claras
+	var pescoco_cor := Color("#d2c2a0") # pescoço e pernas claros: contrastam com o corpo
+	_parte(r, _esfera(.36), corpo, Vector3(0, .9, 0), Vector3(.95, .95, 1.5))
+	_parte(r, _esfera(.26), pena, Vector3(0, 1.0, -.12), Vector3(1.05, .8, 1.1))   # dorso fofo
+	# rabo de penas soltas: leque de tábuas finas atrás
+	for k in 7:
+		var ang := (k - 3) * .22
+		_parte(r, _caixa(.05, .03, .42), pena if k % 2 == 0 else corpo, Vector3(sin(ang) * .3, .95 - absf(k - 3) * .02, -.55 - cos(ang) * .12), Vector3.ONE, Vector3(.35, ang, 0))
+	# pescoço longo, inclinado para a frente (visível de cima); a cabeça vai junto
 	var pesc := Node3D.new()
-	pesc.position = Vector3(0, 1.05, .4)
+	pesc.position = Vector3(0, 1.08, .38)
 	r.add_child(pesc)
-	_parte(pesc, _cilindro(.045, .75), Color("#8d8374"), Vector3(0, .37, .05), Vector3.ONE, Vector3(.12, 0, 0))
-	_parte(pesc, _caixa(.09, .09, .18), Color("#8d8374"), Vector3(0, .78, .12))   # cabeça
-	_parte(pesc, _caixa(.04, .035, .08), Color("#4a4034"), Vector3(0, .77, .24))   # bico
+	_parte(pesc, _cilindro(.05, .95), pescoco_cor, Vector3(0, .47, 0))
+	_parte(pesc, _esfera(.075), pescoco_cor, Vector3(0, .98, .03), Vector3(.9, .9, 1.25))
+	_parte(pesc, _caixa(.04, .035, .1), Color("#3d3328"), Vector3(0, .97, .15))   # bico
+	for lado in [1.0, -1.0]:
+		_parte(pesc, _esfera(.016), Color("#16110c"), Vector3(lado * .055, 1.0, .06))   # olhos
+	# pernas compridas, claras, com joelho
 	var patas := []
 	for lado in [1.0, -1.0]:
-		patas.append(_pata(r, Vector3(lado * .14, .82, -.02), .03, .82, Color("#b9a98e")))
+		var pv := _pata(r, Vector3(lado * .15, .8, -.02), .034, .8, pescoco_cor)
+		_parte(pv, _esfera(.05), pescoco_cor, Vector3(0, -.42, .02))
+		_parte(pv, _caixa(.1, .03, .16), Color("#b8a880"), Vector3(0, -.8, .05))   # pé
+		patas.append(pv)
+	# asas com penas marcadas: cinco penas em leque de cada lado
 	var asas := []
 	for lado in [1.0, -1.0]:
 		var pv := Node3D.new()
-		pv.position = Vector3(lado * .3, 1.0, 0)
+		pv.position = Vector3(lado * .32, 1.05, .05)
 		r.add_child(pv)
-		_parte(pv, _caixa(.04, .3, .5), Color("#6c6458"), Vector3(lado * .02, -.1, -.05))
+		for k in 5:
+			var rot := Vector3(0, 0, lado * (.05 + k * .05))
+			_parte(pv, _caixa(.05, .03, .42 - k * .03), pena if k % 2 == 0 else Color("#a89a82"), Vector3(lado * (.03 + k * .035), -.12 - k * .04, -.12 - k * .04), Vector3.ONE, rot)
 		asas.append(pv)
 	return {"no": r, "patas": patas, "pescoco": pesc, "asas": asas}
 
