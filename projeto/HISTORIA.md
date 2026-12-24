@@ -69,12 +69,14 @@ Todas são moradoras que já existem (menos uma), uma de cada lugar e de cada of
 
 | Nome | Onde | Ofício | Jeito | Cena de apresentação | Laço com outros |
 |---|---|---|---|---|---|
-| Dra. Helena | hospital, Vila | médica | firme, séria, doce com bicho | cuidou do pai; diz que ele falava do Juca | amiga de Cléo; visita a mãe |
-| Anita | CTG | prenda, dança e chula | brincalhona, competitiva | desafia o Juca a dançar xote no baile | amiga da Marisa; Laurindo |
-| Dona Lúcia | farmácia, Vila | farmacêutica (comércio) | tímida, curiosa, boa de chás | conta o remédio que o pai pedia | fornece o chá da mãe; amiga da Neusa |
-| Jandira | Mata da Cascata | guia | livre, ama o mato | leva o Juca à pinguela do pinhão | sobrinha da Iara; quer ver o mundo |
-| Lígia | Ruínas das Missões | arqueóloga | curiosa, teimosa, intelectual | mostra um caco achado e a lua de mel dos pais dele | rival amistosa da Tainá |
-| Isadora | delegacia, Vila (nova, ano 2) | cabo de polícia | direita, sensata, humor seco | prende o Juca "por excesso de simpatia" | sucede o Moacir |
+| Dra. Helena | hospital, Vila | médica, 34 anos | firme, séria, doce com bicho | cuidou do pai; diz que ele falava do Juca | amiga de Cléo; visita a mãe |
+| Anita | CTG | prenda, dança e chula, 27 anos | brincalhona, competitiva | desafia o Juca a dançar xote no baile | amiga da Marisa; Laurindo |
+| Dona Lúcia | farmácia, Vila | farmacêutica (comércio), 33 anos (jovem, cabelo escuro) | tímida, curiosa, boa de chás | conta o remédio que o pai pedia | fornece o chá da mãe; amiga da Neusa |
+| Jandira | Mata da Cascata | guia, 28 anos | livre, ama o mato | leva o Juca à pinguela do pinhão | sobrinha da Iara; quer ver o mundo |
+| Lígia | Ruínas das Missões | arqueóloga, 31 anos | curiosa, teimosa, intelectual | mostra um caco achado e a lua de mel dos pais dele | rival amistosa da Tainá |
+| Isadora | delegacia, Vila (nova, ano 2) | cabo de polícia, 29 anos | direita, sensata, humor seco | prende o Juca "por excesso de simpatia" | sucede o Moacir |
+
+Idades: todas entre 27 e 34 anos. "Dona" na Lúcia é só o tratamento de balcão da Vila; no jogo ela é a farmacêutica jovem.
 
 Observações: Marisa, Tainá, Rosa, Cléo, Marlene e a padeira ficam como amigas, não como par. Crianças (Bel, Luana) nunca entram. Isadora precisa de modelo novo (por enquanto, a prenda_azul com poncho verde-oliva).
 

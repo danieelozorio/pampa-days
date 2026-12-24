@@ -124,6 +124,7 @@ func viajar(para: String, imediato := false) -> void:
 			_por_juca(origem.x + c[0], origem.y + c[1], c[2])
 			jogo.atividades.chegou(para)
 			jogo.historia.ao_chegar(para)
+			jogo.atividades.festas.ao_chegar(para)
 		jogo.salvar_logo(), imediato)
 
 ## De volta ao sítio sem gastar tempo (dormir, desmaio, começar o dia).
@@ -313,6 +314,9 @@ func atualizar(dt: float) -> void:
 	for c in coletas:
 		if (c.o as Node3D).visible:
 			(c.o as Node3D).position.y = float(c.y) + (absf(sin(jogo.tm * 2.2 + float(c.c.x))) * .1 if c.c.tipo in ["reliquia", "achado", "concha"] else 0.0)
+	var mf = _prontos[ativo].get("marco_festa")
+	if mf != null:
+		(mf as Node3D).visible = jogo.atividades.festas.ativa_aqui()   # a seta só aparece em dia de festa
 	for o in _prontos[ativo].marcos:
 		var seta: Node3D = o.get_node("Seta")
 		seta.position.y = float(o.get_meta("alto")) + sin(jogo.tm * 3.0) * .12
@@ -339,7 +343,7 @@ func _tocar(g: Dictionary, nome: String) -> void:
 		return
 	g.atual = nome
 	g.anim.play(nome, .25)
-	if nome != "andar":
+	if nome != "andar" and g.anim.current_animation != "":
 		g.anim.seek(randf() * g.anim.current_animation_length, true)   # cada um no seu tempo
 
 ## Pessoa com o esqueleto e as animações do Juca e a malha própria (blender/scripts/lugares/pessoas.py).
@@ -457,9 +461,15 @@ func _montar(id: String) -> void:
 		om.position = Vector3(l[0], l[1], l[2])
 		no.add_child(om)
 		p.lampadas.append(om)
+	var fp: Dictionary = jogo.atividades.festas.ponto(id)
+	if not fp.is_empty():
+		dd.coisas.append(fp)   # a "Largada das festas" não vem do JSON
 	for q in dd.coisas:
 		if q.has("marco"):
-			p.marcos.append(_por_marco(no, q.marco[0], q.marco[1], q.marco[2]))
+			var mk := _por_marco(no, q.marco[0], q.marco[1], q.marco[2])
+			p.marcos.append(mk)
+			if q.get("acao") == "festa":
+				p["marco_festa"] = mk
 	_prontos[id] = p
 
 func _grade_de_andar() -> AStarGrid2D:

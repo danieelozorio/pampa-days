@@ -74,8 +74,15 @@ const PERGUNTAS := [
 	["O que é um bolicho?", ["Um armazém de campanha", "Um tipo de pão", "Um cavalo novo"]],
 ]
 
+const FESTAS := preload("res://scripts/festas.gd")
+var festas: Node   # as festas do ano e seus jogos (festas.gd)
+
 func iniciar(j: Node) -> void:
 	jogo = j
+	festas = FESTAS.new()
+	festas.name = "Festas"
+	add_child(festas)
+	festas.iniciar(j)
 
 # ---------------------------------------------------------------- horários
 func _h24() -> float:
@@ -194,6 +201,8 @@ func fazer(ac: String, nome := "") -> bool:
 			_escola()
 		"museu":
 			_museu()
+		"festa":
+			festas.abrir()
 		"churrasco":
 			_churrasco()
 		"laco":
@@ -554,6 +563,7 @@ func liberar() -> Array:
 	var r: Array = []
 	for id in jogo.lugares.INFO:
 		visitados[id] = true
+	r.append_array(festas.liberar())
 	if reliquias.size() < 5:
 		for i in 5:
 			if not reliquias.has(i):
@@ -569,7 +579,7 @@ func coletar() -> Dictionary:
 	for i in reliquias:
 		rl[str(i)] = reliquias[i]
 	return {"visitados": visitados.keys(), "hoje": hoje, "colhidos": colhidos.keys(), "encomendas": encomendas, "dia_encomendas": _dia_encomendas,
-		"caso": caso, "casos": casos, "reliquias": rl, "vacina_ate": vacina_ate, "metas": jogo.metas.coletar()}
+		"caso": caso, "casos": casos, "reliquias": rl, "vacina_ate": vacina_ate, "metas": jogo.metas.coletar(), "festas": festas.coletar()}
 
 func restaurar(d: Dictionary) -> void:
 	for k in d.get("visitados", []):
@@ -583,5 +593,6 @@ func restaurar(d: Dictionary) -> void:
 	casos = int(d.get("casos", 0))
 	vacina_ate = int(d.get("vacina_ate", 0))
 	jogo.metas.restaurar(d.get("metas", {}))
+	festas.restaurar(d.get("festas", {}) if d.get("festas") is Dictionary else {})
 	for k in d.get("reliquias", {}):
 		reliquias[int(k)] = str(d.reliquias[k])
