@@ -6,6 +6,7 @@ extends Node
 ## (carinho, mate, consertos, dia) é conferido a cada meio segundo.
 
 const FESTAS := preload("res://scripts/festas.gd")
+const FESTA_CENA := preload("res://scripts/festa_cena.gd")
 const PEIXES := ["lambari", "jundia", "traira", "tainha", "dourado"]
 const BONUS_REDONDO := 60
 const SEMANA_REDONDA := 250   # a cada 7 dias redondos
@@ -73,6 +74,7 @@ const MARCOS := [
 
 var jogo: Node
 var festas = FESTAS.new()   # festas das estações (festas.gd)
+var cena: Node              # enfeites e gente das festas na Vila e no CTG (festa_cena.gd)
 var hoje: Array = []        # metas de hoje: {tipo, item, alvo, prog, pilas, texto, pago}
 var dia_meta := 0
 var ontem: Array = []       # tipo+item das metas de ontem (não repete na manhã seguinte)
@@ -86,6 +88,10 @@ var _legado := false       # save de antes das metas: o que já foi feito abre a
 func iniciar(j: Node) -> void:
 	jogo = j
 	festas.jogo = j
+	cena = FESTA_CENA.new()
+	cena.name = "FestaCena"
+	add_child(cena)
+	cena.iniciar(j)
 	sortear()
 
 func _process(dt: float) -> void:

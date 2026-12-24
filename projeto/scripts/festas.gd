@@ -20,6 +20,15 @@ const FESTAS := {
 		"prova": "Churrasco, chimarrão e bolo de rolo, tudo ao som da gaita e de uma vaneira bem puxada.",
 		"abre": "Os piquetes se enfeitaram de bandeira: é a Semana Farroupilha!"},
 }
+## Atividade própria de cada festa (uma vez por dia): rótulo, custo (energia, pilas, item), chance de dar certo, prêmio.
+const ATIVIDADES := {
+	"churrasco": {"rot": "Ajudar o assador a virar a costela", "energia": 10, "premio": 70, "ok": "Viraste costela até a brasa morrer. O assador te pagou 70 pilas e um espeto."},
+	"rodeio": {"rot": "Apostar no peão da vez (20 pilas)", "pilas": 20, "chance": .5, "premio": 60,
+		"ok": "O peão aguentou os oito segundos! A turma gritou e a aposta pagou 60 pilas.", "falha": "O potro derrubou o peão antes dos oito segundos. Faz parte."},
+	"pinhao": {"rot": "Sapecar pinhão na chapa (2 pinhões)", "item": "pinhao", "n": 2, "ganho_energia": 45, "premio": 40,
+		"ok": "Pinhão sapecado no ponto! +45 de energia e 40 pilas pela fornada."},
+	"farroupilha": {"rot": "Desfilar com a turma da Vila", "energia": 5, "premio": 90, "ok": "Desfilaste de bombacha e lenço, com a bandeira na frente. Prêmio de participação: 90 pilas."},
+}
 const PAGA_BARRACA := 2.2
 const MAX_POR_ITEM := 6
 const BONUS_FITA := 200
@@ -114,8 +123,36 @@ func abrir() -> void:
 		_entregar(id)
 		abrir())
 	b2.disabled = h.has("entrega") or tem == 0
+	var at: Dictionary = ATIVIDADES[id]
+	var b3: Button = hud._botao(hb, at.rot, "Uma vez por dia", func():
+		_atividade(id)
+		abrir())
+	b3.disabled = h.has("atividade") or not _pode(at)
 	hud._botao(hb, "Fechar", "Fechar (Esc)", func(): hud.fechar_painel())
 	hud._centralizar()
+
+func _pode(at: Dictionary) -> bool:
+	if jogo.energia < float(at.get("energia", 0)) + 1.0:
+		return false
+	if jogo.pilas < int(at.get("pilas", 0)):
+		return false
+	return not at.has("item") or int(jogo.contar(at.item)) >= int(at.n)
+
+func _atividade(id: String) -> void:
+	var at: Dictionary = ATIVIDADES[id]
+	if not _pode(at):
+		return
+	_hoje()["atividade"] = true
+	jogo.energia = maxf(1.0, jogo.energia - float(at.get("energia", 0)))
+	jogo.pilas -= int(at.get("pilas", 0))
+	if at.has("item"):
+		jogo.gastar(at.item, int(at.n))
+	jogo.energia = minf(jogo.ENERGIA_MAX, jogo.energia + float(at.get("ganho_energia", 0)))
+	var deu := randf() < float(at.get("chance", 1.0))
+	if deu:
+		jogo.pilas += int(at.premio)
+	jogo._acao("comemorar" if deu else "interagir", "")
+	jogo.hud.aviso(at.ok if deu else at.get("falha", ""))
 
 func _provar(id: String) -> void:
 	_hoje()["prova"] = true
