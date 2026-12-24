@@ -109,7 +109,7 @@ def chiqueiro(estado):
                         m.caixa(rd.choice(pe), tam, (x, y, hz * (fz + .5)), mat='pedra', var=.08, bevel=.03)
         ov = .4; yf = cyy - dd / 2 - ov; yb = cyy + dd / 2 + ov
         za, zb = h + .45, h + 1.25
-        m.agua((cx + ww / 2 + ov, yf, za), (cx - ww / 2 - ov, yf, za), (cx + ww / 2 + ov, yb, zb), (cx - ww / 2 - ov, yb, zb), cores=TEL_VELHA if velho else TEL)
+        m.agua((cx - ww / 2 - ov, yf, za), (cx + ww / 2 + ov, yf, za), (cx - ww / 2 - ov, yb, zb), (cx + ww / 2 + ov, yb, zb), cores=TEL_VELHA if velho else TEL)
         for q in (-.45, 0, .45):
             m.caixa('madeira_e', (.16, .16, .8), (cx + q * ww, cyy - dd / 2 + .1, h + .4)); m.caixa('madeira_e', (.16, .16, 1.5), (cx + q * ww, cyy + dd / 2 - .1, h + .7))
     abrigo(0, 6.0, 5.0, 0, velho)

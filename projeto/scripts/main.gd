@@ -760,7 +760,7 @@ func registrar_predio(n: Node) -> void:
 			var base: Material = (mi as MeshInstance3D).mesh.surface_get_material(i)
 			if n.has_meta("estilo_vila"):   # celeiro no kit da Vila: materiais do lugares.gd
 				base = lugares.material(String(base.resource_name))
-			var nm: StandardMaterial3D = base.duplicate()
+			var nm: Material = base.duplicate()
 			(mi as MeshInstance3D).set_surface_override_material(i, nm)
 			p.mats.append(nm)
 			if nm.get_meta("janela", false):
@@ -1362,6 +1362,9 @@ func _transparencia_predios() -> void:
 		if f != b.fade:
 			b.fade = f
 			for m in b.mats:
+				if m is ShaderMaterial:   # telha: some aos pontinhos (sem passar para o modo transparente)
+					m.set_shader_parameter("fade", f)
+					continue
 				m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA if f < 1 else BaseMaterial3D.TRANSPARENCY_DISABLED
 				m.albedo_color.a = f
 
