@@ -72,6 +72,7 @@ Teste: `ferramentas/teste_clique.gd`; captura com clique de verdade: `ferramenta
 - Saco de semente: planta 3 × 3 em volta do quadrado marcado, só em terra afofada e livre. Cenoura 4 dias, milho 6, abóbora 9.
 - Balde: rega 1 quadrado, 12 regadas; enche no poço ou na beira do arroio. Só cresce o pé que foi regado no dia (ou com chuva).
 - Pé pronto: F colhe com qualquer item na mão.
+- Fases do pé: semente (montinho), crescendo, pronto com fruto. Milho (rebrota em 3 dias regados) e abóbora (4 dias) deixam o pé sem fruto na colheita e dão outra vez; cenoura e trigo somem de uma vez (campo `rebrota` em `Itens.CULTURAS`, estágio 3 em `roca.gd`). Teste: `ferramentas/teste_plantio.gd`.
 - Caixa de remessa: com a colheita ou o produto escolhido, F põe tudo na caixa; paga na manhã seguinte. Sem nada para vender na mão, F abre o pedido (sementes, materiais e bichos, chegam na hora).
 - Dia: começa às 6h (o primeiro às 8h). F na cama, dentro de casa, dorme (e o Juca acorda lá dentro); às 2h o Juca cai no sono onde estiver. Estações de 28 dias; 20% de chance de chuva a partir do dia 3.
 - Teclas de teste da lavoura: F9 enche a mochila de sementes (5 sacos de cada), F6 pula para o próximo dia (como dormir), F7 rega todos os quadrados arados, F8 vai para o início da próxima estação (depois F6 para o dia virar). main._tecla_teste().

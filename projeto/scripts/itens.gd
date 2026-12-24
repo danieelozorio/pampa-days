@@ -80,12 +80,14 @@ const BICHOS_LOJA := ["galinha", "porco", "ovelha", "vaca"]
 const CAPACIDADE := {"galinheiro": [5, 10], "chiqueiro": [5, 10], "celeiro": [10, 20], "estabulo": [1, 3]}
 
 ## dias: dias regados até ficar pronta. item: o que a colheita rende.
+## rebrota: se existir, o pé fica de pé sem fruta depois da colheita e dá outra em tantos dias regados;
+## sem rebrota, o pé some de uma vez na colheita.
 ## estacoes: em que estações pega (0 verão, 1 outono, 2 inverno, 3 primavera; ver Calendario).
 ## Na virada da estação, o que não serve mais para a estação nova murcha.
 const CULTURAS := {
 	"cenoura": {"nome": "Cenoura", "dias": 4, "item": "cenoura", "estacoes": [0, 1, 2, 3]},
-	"milho": {"nome": "Milho", "dias": 6, "item": "milho", "estacoes": [3, 0]},
-	"abobora": {"nome": "Abóbora", "dias": 9, "item": "abobora", "estacoes": [0, 1]},
+	"milho": {"nome": "Milho", "dias": 6, "item": "milho", "estacoes": [3, 0], "rebrota": 3},
+	"abobora": {"nome": "Abóbora", "dias": 9, "item": "abobora", "estacoes": [0, 1], "rebrota": 4},
 	"trigo": {"nome": "Trigo", "dias": 5, "item": "trigo", "estacoes": [1, 2]},
 }
 

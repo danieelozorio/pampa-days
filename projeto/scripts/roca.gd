@@ -265,10 +265,17 @@ func colher(q: Vector2i) -> String:
 	if not pronta(q):
 		return ""
 	var p: Dictionary = plantas[q]
-	if p.no:
-		p.no.queue_free()
-	plantas.erase(q)
-	return Itens.CULTURAS[p.cultura].item
+	var c: Dictionary = Itens.CULTURAS[p.cultura]
+	if c.has("rebrota"):
+		# fica o pé sem fruta (estágio 3) e volta a dar fruta depois de alguns dias regados
+		p.estagio = 3
+		p.dias = 0
+		_montar_planta(q)
+	else:
+		if p.no:
+			p.no.queue_free()
+		plantas.erase(q)
+	return c.item
 
 ## Virada do dia: o que foi regado cresce um dia; a terra seca; com chuva, tudo amanhece molhado.
 ## virou: índice da estação nova quando a estação muda hoje (-1 se não muda). O que não
@@ -290,13 +297,22 @@ func nova_manha(chuva: bool, virou: int = -1, geada_forte := false) -> Dictionar
 	for q in plantas:
 		var p: Dictionary = plantas[q]
 		if molhado.has(q):
-			if p.estagio < 2:
+			if p.estagio == 3:
+				if not (geada_forte and p.cultura in Calendario.SENSIVEIS_GEADA):
+					p.dias += 1
+			elif p.estagio < 2:
 				if geada_forte and p.cultura in Calendario.SENSIVEIS_GEADA:
 					queimadas += 1
 				else:
 					p.dias += 1
 		elif p.estagio < 2:
 			secas += 1
+		if p.estagio == 3:
+			if p.dias >= int(Itens.CULTURAS[p.cultura].rebrota):
+				p.estagio = 2
+				_montar_planta(q)
+				prontas += 1
+			continue
 		var total: int = Itens.CULTURAS[p.cultura].dias
 		var e := 2 if p.dias >= total else (1 if p.dias * 3 >= total else 0)
 		if e != p.estagio:
@@ -344,6 +360,10 @@ func _montar_planta(q: Vector2i) -> void:
 
 ## Também usado nos ícones da barra.
 func montar_cultura(n: Node3D, cultura: String, estagio: int) -> void:
+	if estagio == 0 and cultura != "cenoura":
+		# semente na terra: só um montinho e a pontinha do broto
+		_peca(n, "crop_carrot", mats.talo, Vector3.ZERO, .18)
+		return
 	match cultura:
 		"cenoura":
 			if estagio == 2:
@@ -359,7 +379,7 @@ func montar_cultura(n: Node3D, cultura: String, estagio: int) -> void:
 				_comida(n, "pumpkin", Vector3(.05, 0, -.05), 1.5, float(hash(n.position) % 628) / 100.0)
 			else:
 				_peca(n, "crop_carrot", "mat_lavouras_crop_pumpkin_2", Vector3.ZERO, .55 if estagio == 0 else .8, 0.0)
-				if estagio == 1:
+				if estagio >= 1:
 					_peca(n, "crop_carrot", "mat_lavouras_crop_pumpkin_2", Vector3(.18, 0, .1), .6, 2.0)
 		"trigo":
 			if estagio == 0:

@@ -1693,11 +1693,15 @@ func _estado_planta(q: Vector2i) -> String:
 	var p: Dictionary = roca.plantas[q]
 	var c: Dictionary = Itens.CULTURAS[p.cultura]
 	var falta: int = int(c.dias) - int(p.dias)
+	if p.estagio == 3:
+		falta = int(c.rebrota) - int(p.dias)
 	var agua := "Já foi regada hoje." if roca.esta_molhado(q) else "Precisa de água hoje."
 	var prox := (Calendario.estacao_idx(dia) + 1) % 4
 	if not Calendario.cultura_serve(p.cultura, prox):
 		var r := Calendario.dias_restantes(dia)
 		agua += " Murcha %s (%s)." % [Calendario.com("no", Calendario.proxima(dia)), "amanhã" if r == 1 else "em %d dias" % r]
+	if p.estagio == 3:
+		return "%s: o pé já deu fruto e vai dar de novo. Faltam %d dia%s regado%s. %s" % [c.nome, falta, "" if falta == 1 else "s", "" if falta == 1 else "s", agua]
 	return "%s: falta%s %d dia%s regado%s. %s" % [c.nome, "" if falta == 1 else "m", falta, "" if falta == 1 else "s", "" if falta == 1 else "s", agua]
 
 func _perto_da_agua() -> bool:
