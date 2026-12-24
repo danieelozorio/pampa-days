@@ -4,6 +4,7 @@ shader_type spatial;
 uniform sampler2D albedo_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D normal_tex : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform float normal_scale = 0.45;
+uniform float fade = 1.0;        // < 1: some em pontinhos quando o Juca passa atrás do prédio
 uniform float granulado = 0.3;   // 0 = textura crua, 1 = só a cor média
 
 varying vec3 mundo;
@@ -17,6 +18,7 @@ float ruido(vec2 p) {
 void vertex() { mundo = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
 
 void fragment() {
+	if (fade < 1.0 && fract(52.9829189 * fract(dot(FRAGCOORD.xy, vec2(0.06711056, 0.00583715)))) > fade) { discard; }
 	vec3 t = texture(albedo_tex, UV).rgb;
 	float lum = max(dot(t, vec3(0.333)), 0.05);
 	vec3 c = t * mix(1.0, 0.5 / lum, granulado * 0.5);
