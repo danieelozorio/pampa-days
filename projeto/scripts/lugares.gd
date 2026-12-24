@@ -366,9 +366,13 @@ const VARIANTES := {
 	"Arqueóloga Lígia": {"alt": 1.03, "barriga": 1.0, "cor": Color(1, 1, 1), "id": "ligia", "moca": true, "cabelo": Color(.15, .09, .06), "tex": "res://assets/modelos/pessoas/ligia.jpg", "safari": true},
 	"Cabo Isadora": {"malha": "guarda", "alt": 1.02, "larg": .86, "barriga": .8, "cor": Color(1, 1, 1), "id": "isadora", "moca": true, "rabo": true, "cabelo": Color(.14, .09, .06)},
 	"Dra. Helena": {"alt": 1.07, "barriga": .95, "cor": Color(1, 1, 1), "id": "helena", "moca": true, "cabelo": Color(.1, .06, .04)},
-	"Dona Lúcia": {"alt": .97, "barriga": 1.0, "cor": Color(1, 1, 1), "id": "lucia", "cabelo_escuro": Color(.3, .19, .12), "moca": true, "cabelo": Color(.1, .06, .04)},"Dona Cida": {"alt": .97, "barriga": 1.1, "cor": Color(1, 1, 1), "id": "dona_cida", "tex": "res://assets/modelos/pessoas/dona_cida.jpg"},
+	"Dona Lúcia": {"alt": .97, "barriga": 1.0, "cor": Color(1, 1, 1), "id": "lucia", "cabelo_escuro": Color(.3, .19, .12), "moca": true, "cabelo": Color(.1, .06, .04)},
+	"Dona Cida": {"alt": .97, "barriga": 1.1, "cor": Color(1, 1, 1), "id": "dona_cida", "tex": "res://assets/modelos/pessoas/dona_cida.jpg"},
 	"Seu Aparício": {"alt": 1.1, "barriga": .88, "cor": Color(1.12, .93, .85), "bigode": true}}
 func pessoa(id: String, nome := "") -> Node3D:
+	if id == "mae" or id == "dona_cida":      # a Mãe do Juca tem um visual só: no mundo, no retrato e nas cenas
+		id = "erveira"
+		nome = "Dona Cida"
 	var vr_m: Dictionary = VARIANTES.get(nome, {})
 	id = vr_m.get("malha", id)
 	var o: Node3D = jogo._cena("Jogador")
