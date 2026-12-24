@@ -132,9 +132,6 @@ static func _conteudo_ok(d: Dictionary) -> bool:
 			return false
 	if not _lista_de(d.get("jogador"), 3):
 		return false
-	# posição absurda (fora do mundo) recusa o save inteiro: melhor a cópia boa do que abrir no vazio
-	if not (_no_mundo(d.jogador[0], d.jogador[1]) and absf(float(d.jogador[2])) < 1000.0):
-		return false
 	for k in ["consertos", "removidos", "arado", "molhado", "plantas"]:
 		if not (d.get(k) is Array):
 			return false
@@ -179,6 +176,9 @@ static func _sanear(d: Dictionary) -> Dictionary:
 		else:
 			mochila.append(null)
 	d["mochila"] = mochila
+	# posição absurda (fora do mundo): o Juca volta para a porteira leste e o resto do save fica
+	if not (_no_mundo(d.jogador[0], d.jogador[1]) and absf(float(d.jogador[2])) < 1000.0):
+		d["jogador"] = [53.0, 14.5, PI]
 	d["pilas"] = clampi(int(d.pilas), 0, TETO_PILAS)
 	for k in ["materiais", "caixa"]:
 		var lim := {}
