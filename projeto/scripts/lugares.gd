@@ -384,6 +384,15 @@ func material(nome: String) -> Material:
 		sm.set_meta("janela", false)
 		_mats[nome] = sm
 		return sm
+	if nome == "telha":
+		var st := ShaderMaterial.new()
+		st.resource_name = nome
+		st.shader = load("res://assets/shaders/telha.gdshader")
+		st.set_shader_parameter("albedo_tex", load("res://assets/texturas/lugares/telha.png"))
+		st.set_shader_parameter("normal_tex", load("res://assets/texturas/lugares/telha_n.png"))
+		st.set_meta("janela", false)
+		_mats[nome] = st
+		return st
 	var m := StandardMaterial3D.new()
 	m.resource_name = nome
 	m.vertex_color_use_as_albedo = true
