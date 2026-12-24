@@ -38,6 +38,7 @@ var f_titulo: Label
 var f_texto: Label
 var f_jogo: Label
 var f_rolagem: ScrollContainer   # texto da ficha (rola se a tela for baixa)
+var _dica_reservada := false      # a janela rola e guardou o lugar da dica "role para ver mais"
 var btn_x: Button                 # × no cabeçalho da janela: fecha mesmo com o corpo rolado
 var grega: Control                # fita fina sob o título da janela (some em tela baixa)
 var coluna: VBoxContainer       # relógio, paiol e dica de teclas (canto de cima)
@@ -1117,13 +1118,16 @@ func _centralizar() -> void:
 	p_rolagem.custom_minimum_size.y = 0
 	dica_rolar.visible = false
 	degrade_rolar.visible = false
+	_dica_reservada = false
 	painel.reset_size()
 	await get_tree().process_frame
 	var conteudo := p_corpo.get_combined_minimum_size().y
 	p_rolagem.custom_minimum_size.y = conteudo
 	painel.reset_size()
 	var sobra := (raiz.size.y - _res_topo() - MARGEM - _res_baixo()) - painel.get_combined_minimum_size().y
-	if sobra < 0:   # vai rolar: já guarda o lugar da dica "role para ver mais"
+	if sobra < 0:
+		_dica_reservada = true
+		# vai rolar: já guarda o lugar da dica "role para ver mais"
 		p_rolagem.custom_minimum_size.y = maxf(60, conteudo + sobra - dica_rolar.get_combined_minimum_size().y - 8.0)
 	painel.reset_size()
 	var area := Vector2(raiz.size.x, raiz.size.y - _res_topo() - _res_baixo())
@@ -1139,7 +1143,7 @@ func _reserva_barra() -> float:
 ## "role para ver mais" aparece quando o corpo da janela tem o que rolar abaixo.
 func _ver_dica_rolar() -> void:
 	var sb := p_rolagem.get_v_scroll_bar()
-	dica_rolar.visible = painel_aberto and sb.max_value > sb.page + 2 and sb.value < sb.max_value - sb.page - 2
+	dica_rolar.visible = painel_aberto and _dica_reservada and sb.max_value > sb.page + 2 and sb.value < sb.max_value - sb.page - 2
 	degrade_rolar.visible = dica_rolar.visible
 
 ## Teclado: o primeiro botão da janela já nasce com foco (Tab muda, Enter aperta).
