@@ -13,6 +13,9 @@ extends Node3D
 const X0 := 380.0
 const MODELOS := "res://assets/modelos/lugares/%s.glb"
 const PESSOAS := "res://assets/modelos/pessoas/%s.glb"
+## Largura da barriga de cada pessoa (1 = reto): gordos e magros para as silhuetas não se repetirem.
+const BARRIGA := {"ferreiro": 1.3, "bolicheiro": 1.35, "patrao": 1.22, "assador": 1.3, "padre": 1.2, "pecuarista": 1.15, "padeira": 1.15,
+	"peao": .9, "guarda": .92, "pescador": .95, "vovo": .95, "gaiteiro": 1.05, "delegado": 1.1, "guri": .92}
 ## Corpo de cada pessoa: altura (Juca = 1,3), largura e cabeça, para ninguém ter a mesma silhueta.
 ## [altura, largura, cabeça]
 const CORPO := {"guri": [1.1, .95, 1.3], "guria": [1.1, .95, 1.3], "vovo": [1.3, 1.0, 1.2],
@@ -356,13 +359,19 @@ func _tocar(g: Dictionary, nome: String) -> void:
 		g.anim.seek(randf() * g.anim.current_animation_length, true)   # cada um no seu tempo
 
 ## Pessoa com o esqueleto e as animações do Juca e a malha própria (blender/scripts/lugares/pessoas.py).
-func pessoa(id: String) -> Node3D:
+## Quem repete o mesmo modelo (os dois guardas) ganha variação: altura, barriga, cor da roupa e um bigode grisalho.
+const VARIANTES := {"Dona Cida": {"alt": .97, "barriga": 1.1, "cor": Color(1, 1, 1), "id": "dona_cida", "tex": "res://assets/modelos/pessoas/dona_cida.jpg"},
+	"Seu Aparício": {"alt": 1.1, "barriga": .88, "cor": Color(1.12, .93, .85), "bigode": true}}
+func pessoa(id: String, nome := "") -> Node3D:
 	var o: Node3D = jogo._cena("Jogador")
 	var corpo := o.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
 	var src := (load(PESSOAS % id) as PackedScene).instantiate()
 	var m := src.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
 	corpo.mesh = m.mesh
 	corpo.skin = m.skin
+	var vr0: Dictionary = VARIANTES.get(nome, {})
+	var rid: String = vr0.get("id", id)
+	corpo.mesh = Rostos.modelar(m.mesh, m.skin, rid)
 	for i in corpo.mesh.get_surface_count():
 		var mt := corpo.mesh.surface_get_material(i) as StandardMaterial3D
 		mt.roughness = .85
@@ -370,9 +379,22 @@ func pessoa(id: String) -> Node3D:
 			mt.vertex_color_use_as_albedo = true
 			mt.vertex_color_is_srgb = true
 	src.free()
-	var cp: Array = CORPO.get(id, [1.45, 1.0, 1.2])
-	Vida.instalar(o, true, cp[2])
-	Acessorios.vestir(o, id)
+	var cp: Array = (CORPO.get(id, [1.45, 1.0, 1.2]) as Array).duplicate()
+	var vr: Dictionary = VARIANTES.get(nome, {})
+	if not vr.is_empty():
+		cp[0] *= vr.alt
+		for i in corpo.mesh.get_surface_count():
+			var mv := (corpo.mesh.surface_get_material(i) as StandardMaterial3D).duplicate() as StandardMaterial3D
+			mv.albedo_color = vr.cor
+			if vr.has("tex"):
+				mv.albedo_texture = load(vr.tex)
+			corpo.mesh.surface_set_material(i, mv)
+	cp[2] = maxf(cp[2] + .2, 1.4)   # cabeça maior: o rosto aparece no zoom normal (avaliação do PR 87)
+	Vida.instalar(o, true, cp[2], BARRIGA.get(id, 1.0) * float(vr.get("barriga", 1.0)))
+	if vr.get("bigode", false):
+		Acessorios.bigode_grisalho(o)
+	Acessorios.vestir(o, rid)
+	Acessorios.rosto(o, rid)
 	Contorno.tamanho(o, cp[0], cp[1])
 	Contorno.aplicar(o, 1.1)
 	var an := o.find_child("AnimationPlayer", true, false) as AnimationPlayer
@@ -762,7 +784,7 @@ func _montar_plantas(no: Node3D, dd: Dictionary) -> void:
 
 func _montar_gente(no: Node3D, dd: Dictionary, p: Dictionary) -> void:
 	for n in dd.gente:
-		var o := pessoa(n.id)
+		var o := pessoa(n.id, str(n.get("nome", "")))
 		o.scale = Vector3.ONE * float(n.get("esc", 1.0))
 		no.add_child(o)
 		o.rotation.y = n.f
