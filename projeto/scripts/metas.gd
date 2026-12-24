@@ -398,6 +398,7 @@ func abrir() -> void:
 	var novas := _nao_lidas()
 	jogo.hud.perguntar("Caderno do Juca", "\n".join(t), [
 		["Ver o álbum", func(): abrir_album()],
+		["Moradores", func(): jogo.paineis.moradores()],
 		["Ler o caderno do pai" + (" (%d nova%s)" % [novas, "" if novas == 1 else "s"] if novas > 0 else ""), func(): ler(_primeira_nao_lida())],
 		["Fechar", func(): pass]])
 
