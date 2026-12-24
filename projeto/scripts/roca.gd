@@ -351,7 +351,10 @@ func _comida(pai: Node3D, nome: String, pos := Vector3.ZERO, esc := 1.0, rot := 
 func _fruta(pai: Node3D, malha: String, pos: Vector3, esc: float, rot: float) -> void:
 	var mi := MeshInstance3D.new()
 	mi.mesh = load(M % malha)
-	mi.material_override = load("res://assets/materiais/mat_bancafeira_apple.tres")
+	# a cor do kit sai desbotada à luz do jogo: escurece para o vermelho aparecer
+	var mat := (load("res://assets/materiais/mat_bancafeira_apple.tres") as Material).duplicate() as StandardMaterial3D
+	mat.albedo_color = Color(1.0, .55, .55)
+	mi.material_override = mat
 	mi.position = pos
 	mi.scale = Vector3.ONE * esc
 	mi.rotation.y = rot
@@ -372,12 +375,12 @@ func _montar_planta(q: Vector2i) -> void:
 func montar_cultura(n: Node3D, cultura: String, estagio: int) -> void:
 	if estagio == 0 and cultura != "cenoura":
 		# semente na terra: só um montinho e a pontinha do broto
-		_peca(n, "crop_carrot", mats.talo, Vector3.ZERO, .18)
+		_peca(n, "crop_carrot", mats.talo, Vector3.ZERO, .32)
 		return
 	match cultura:
 		"cenoura":
 			if estagio == 2:
-				_comida(n, "carrot", Vector3(0, -.24, 0), .95)
+				_comida(n, "carrot", Vector3(0, -.24, 0), 1.6)
 			else:
 				var ec := .55 if estagio == 0 else .9
 				_peca(n, "crop_carrot", "mat_lavouras_crop_pumpkin_2", Vector3.ZERO, ec)
@@ -408,16 +411,16 @@ func montar_cultura(n: Node3D, cultura: String, estagio: int) -> void:
 			if estagio == 2:
 				for k in 5:
 					var ang := k * 1.26
-					_fruta(n, "tomato", Vector3(cos(ang) * .13, .2 + k * .09, sin(ang) * .13), 2.2, ang)
+					_fruta(n, "tomato", Vector3(cos(ang) * .2, .18 + k * .1, sin(ang) * .2), 2.8, ang)
 		"morango":
 			# moita baixa e larga; morangos vermelhos aparecem em volta quando pronto
-			var e := .5 if estagio == 1 else .8
+			var e := .6 if estagio == 1 else 1.1
 			for k in 3:
 				_peca(n, "crop_carrot", mats.talo, Vector3(cos(k * 2.1) * .12, 0, sin(k * 2.1) * .12), e, k * 2.1)
 			if estagio == 2:
-				for k in 6:
-					var ang := k * 1.05
-					_fruta(n, "strawberry", Vector3(cos(ang) * .2, .06, sin(ang) * .2), 2.5, ang)
+				for k in 5:
+					var ang := k * 1.26
+					_fruta(n, "strawberry", Vector3(cos(ang) * .3, .1, sin(ang) * .3), 3.2, ang)
 		"milho":
 			if estagio == 0:
 				_peca(n, "crop_carrot", mats.talo, Vector3.ZERO, .5)
