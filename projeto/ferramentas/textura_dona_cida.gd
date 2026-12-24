@@ -49,6 +49,23 @@ func _initialize() -> void:
 				3: n = Color.from_hsv(.11, .16, clampf(.9 + (c.v - .6) * .3, 0, 1))
 				4: n = Color.from_hsv(.0, .78, clampf(.8 + (c.v - .8) * .5, 0, 1))
 			img.set_pixel(x, y, n)
+	# alisa o pontilhado da trama (cabelo e saia) com a média dos vizinhos do mesmo rótulo
+	var cop := img.duplicate() as Image
+	for y in ht:
+		for x in w:
+			var l0 := lis[y * w + x]
+			if l0 != 1 and l0 != 2:
+				continue
+			var soma := Color(0, 0, 0, 0)
+			var q := 0
+			for dy in range(-3, 4):
+				for dx in range(-3, 4):
+					var xx := clampi(x + dx, 0, w - 1)
+					var yy := clampi(y + dy, 0, ht - 1)
+					if lis[yy * w + xx] == l0:
+						soma += cop.get_pixel(xx, yy)
+						q += 1
+			img.set_pixel(x, y, soma / float(q))
 	img.save_jpg("res://assets/modelos/pessoas/dona_cida.jpg", .93)
 	print("ok dona_cida")
 	quit()
