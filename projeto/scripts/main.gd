@@ -1039,6 +1039,8 @@ func zona_em(x: float, z: float) -> Array:
 	return best
 
 # ---------------------------------------------------------------- dia e noite
+var _noite_aplicada := -1.0
+
 func _luz_do_dia(h: float) -> void:
 	# sol, lua, céu, ambiente e sombras ficam em sol.gd
 	sol.atualizar(h, alvo, chuva)
@@ -1047,6 +1049,10 @@ func _luz_do_dia(h: float) -> void:
 		geada_agora = g
 		_aplicar_geada()
 	var n: float = sol.noite
+	# janelas, lampiões e cor do ambiente só mudam quando a noite muda (poupa trabalho a cada quadro)
+	if is_equal_approx(n, _noite_aplicada):
+		return
+	_noite_aplicada = n
 	for m in mats_janela:
 		m.emission_energy_multiplier = n * 1.6
 	for l in lampioes:
