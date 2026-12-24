@@ -15,13 +15,13 @@ func _process(_dt: float) -> bool:
 		return false
 	var r = m.roca
 	var falhas := 0
-	for c in ["abobora", "cenoura"]:
-		var q := Vector2i(30 if c == "abobora" else 33, 20)
+	for c in ["abobora", "cenoura", "tomate", "morango"]:
+		var q := Vector2i(30 + ["abobora", "cenoura", "tomate", "morango"].find(c) * 3, 20)
 		r.plantas[q] = {"cultura": c, "dias": Itens.CULTURAS[c].dias, "estagio": 2, "no": null}
 		r.colher(q)
 		var ficou: bool = r.plantas.has(q)
 		print(c, " ficou depois de colher: ", ficou)
-		if ficou != (c == "abobora"):
+		if ficou != Itens.CULTURAS[c].has("rebrota"):
 			falhas += 1
 	var q := Vector2i(30, 20)
 	if r.pronta(q):

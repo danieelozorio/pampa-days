@@ -347,6 +347,16 @@ func _comida(pai: Node3D, nome: String, pos := Vector3.ZERO, esc := 1.0, rot := 
 	no.rotation = Vector3(incl, rot, 0)
 	pai.add_child(no)
 
+## Fruta do kit de comida da Kenney (malha com o material de comida).
+func _fruta(pai: Node3D, malha: String, pos: Vector3, esc: float, rot: float) -> void:
+	var mi := MeshInstance3D.new()
+	mi.mesh = load(M % malha)
+	mi.material_override = load("res://assets/materiais/mat_bancafeira_apple.tres")
+	mi.position = pos
+	mi.scale = Vector3.ONE * esc
+	mi.rotation.y = rot
+	pai.add_child(mi)
+
 func _montar_planta(q: Vector2i) -> void:
 	var p: Dictionary = plantas[q]
 	if p.no:
@@ -391,6 +401,23 @@ func montar_cultura(n: Node3D, cultura: String, estagio: int) -> void:
 				for k in lugares.size():
 					_peca(n, "crops_wheatstageb", mats.talo if estagio == 1 else "mat_lavouras_crops_wheatstageb", lugares[k], e, k * 2.1)
 					_peca(n, "crops_wheatstageb_2", mats.talo if estagio == 1 else "mat_lavouras_crops_wheatstageb_2", lugares[k], e, k * 2.1)
+		"tomate":
+			# pé de tomate: talo alto com tomates vermelhos pendurados (some a fruta na colheita)
+			var e := .35 if estagio == 1 else .55
+			_peca(n, "crops_cornstaged", mats.talo, Vector3.ZERO, e, 0.7)
+			if estagio == 2:
+				for k in 5:
+					var ang := k * 1.26
+					_fruta(n, "tomato", Vector3(cos(ang) * .13, .2 + k * .09, sin(ang) * .13), 2.2, ang)
+		"morango":
+			# moita baixa e larga; morangos vermelhos aparecem em volta quando pronto
+			var e := .5 if estagio == 1 else .8
+			for k in 3:
+				_peca(n, "crop_carrot", mats.talo, Vector3(cos(k * 2.1) * .12, 0, sin(k * 2.1) * .12), e, k * 2.1)
+			if estagio == 2:
+				for k in 6:
+					var ang := k * 1.05
+					_fruta(n, "strawberry", Vector3(cos(ang) * .2, .06, sin(ang) * .2), 2.5, ang)
 		"milho":
 			if estagio == 0:
 				_peca(n, "crop_carrot", mats.talo, Vector3.ZERO, .5)

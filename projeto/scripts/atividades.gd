@@ -32,7 +32,7 @@ const COLETA := {
 const LOJAS := {
 	"farmacia": {"nome": "Farmácia", "pessoa": "farmaceutica", "fala": "Bom dia, Juca! Tem chá para o cansaço, fortificante para o dia puxado e remédio para os bichos.", "vende": ["cha", "fortificante", "remedio"]},
 	"armazem": {"nome": "Bolicho do Ataliba", "pessoa": "bolicheiro", "fala": "Buenas! Aqui eu pago na hora, 10% a mais que a caixa de remessa.",
-		"vende": ["sem_cenoura", "sem_milho", "sem_abobora", "sem_trigo", "rapadura", "tabua", "prego", "corda", "foice", "vara"], "compra": ["colheita", "produto"], "taxa": 1.1},
+		"vende": ["sem_cenoura", "sem_milho", "sem_abobora", "sem_tomate", "sem_morango", "sem_trigo", "rapadura", "tabua", "prego", "corda", "foice", "vara"], "compra": ["colheita", "produto"], "taxa": 1.1},
 	"padaria": {"nome": "Padaria Pão Nosso", "pessoa": "padeira", "fala": "Saiu agora do forno! Leva um pão para a tua mãe também.", "vende": ["pao", "cuca"]},
 	"pecuaria": {"nome": "Pecuária Campo Bom", "pessoa": "pecuarista", "fala": "Bicho bom é bicho bem tratado. Eu mando entregar no sítio no mesmo dia.", "vende": ["trato", "remedio"], "bichos": true},
 	"peixaria": {"nome": "Peixaria do Seu Lauro", "pessoa": "pescador", "fala": "Peixe eu pago 30% a mais que a caixa. Tainha e dourado, então, nem se fala!", "vende": ["vara"], "compra_ids": ["lambari", "jundia", "traira", "tainha", "dourado"], "taxa": 1.3},
