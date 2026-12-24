@@ -70,6 +70,10 @@ func _process(_dt: float) -> bool:
 	_ok(Som._amb_alvo["fogo"] == 0.35, "fogo de chão no churrasco")
 	Som.atualizar(0.1, 14.0, 1, false, false, false, false, [], 0.0, "")
 	_ok(Som._amb_alvo["festa"] == 0.0, "sem festa, sem murmúrio")
+	for id in ["saco", "natacao", "tomate", "cavalo", "pinhao", "rodeio", "churrasco", "fandango", "pesca", "chula", "natal", "virada"]:
+		var tema: String = Som.tema_festa("festa_" + id)
+		_ok(tema != "" and Som._carregar("musica_" + tema) != null, "festa %s toca %s" % [id, tema])
+	_ok(Som.tema_festa("festa_inexistente") == "" and Som.tema_festa("") == "", "festa desconhecida não toca nada")
 	_ok(m._musica_festa() == "", "sem a cena das festas, o jogo não toca música de festa")
 	Som.definir_volumes(0.7, 0.8)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://som.cfg"))

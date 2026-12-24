@@ -15,6 +15,14 @@ const ACOES := {
 	"serrar": "serrar", "regar": "regar", "colher": "colher", "jogar": "jogar",
 	"pescar_esperar": "jogar", "comemorar": "comemorar", "interagir": "clique_fundo",
 }
+## Qual dos quatro temas toca em cada festa (id da festa -> tema), por clima:
+## animada (rodeio), dançante (churrasco), fogo de chão e solene (pinhão), campeira e de gala (farroupilha).
+const TEMAS_FESTA := {
+	"saco": "festa_rodeio", "tomate": "festa_rodeio", "rodeio": "festa_rodeio",
+	"natacao": "festa_churrasco", "churrasco": "festa_churrasco", "fandango": "festa_churrasco",
+	"pinhao": "festa_pinhao", "pesca": "festa_pinhao", "natal": "festa_pinhao",
+	"cavalo": "festa_farroupilha", "chula": "festa_farroupilha", "virada": "festa_farroupilha",
+}
 const BICHOS := ["vaca", "ovelha", "porco", "galinha"]
 
 var vol_musica := 0.7   # 0 a 1
@@ -128,8 +136,16 @@ func acao(anim: String, atraso: float) -> void:
 	else:
 		get_tree().create_timer(atraso).timeout.connect(func(): tocar(nome))
 
+## Tema de música de uma festa ("festa_<id>" ou "<id>"), ou "" se não houver.
+static func tema_festa(festa: String) -> String:
+	var id := festa.trim_prefix("festa_")
+	if TEMAS_FESTA.has(id):
+		return TEMAS_FESTA[id]
+	return festa if festa in ["festa_churrasco", "festa_rodeio", "festa_pinhao", "festa_farroupilha"] else ""
+
 ## Chamado todo quadro pelo jogo (main._process).
 func atualizar(dt: float, hora: float, estacao: int, chuva: bool, dentro: bool, andando: bool, correndo: bool, tipos_bichos: Array, agua := 0.0, festa := "") -> void:
+	festa = tema_festa(festa)
 	# passos
 	if andando and dt > 0.0:
 		_passo_t -= dt

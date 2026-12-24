@@ -1516,7 +1516,7 @@ func _musica_festa() -> String:
 	var cena = metas.get("cena") if metas != null else null
 	if cena != null and cena.has_method("musica"):
 		var m = cena.musica()
-		if m is String and ResourceLoader.exists("res://assets/som/musica_%s.ogg" % m):
+		if m is String and Som.tema_festa(m) != "":
 			return m
 	return ""
 

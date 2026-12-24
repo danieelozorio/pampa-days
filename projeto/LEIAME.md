@@ -62,7 +62,7 @@ clique esquerdo no chão leva o Juca até lá pelo caminho mais curto, contornan
 e a água; segurando o botão ele segue o cursor. Clique esquerdo num bicho, num cão, numa porta, na
 caixa de remessa ou no depósito de trato: anda até lá e faz o mesmo que o F. Clique direito em
 qualquer lugar: anda até lá e usa o que está na mão (num quadrado da lavoura, para do lado dele,
-virado para ele). Shift corre, o teclado continua valendo e cancela o clique. O caminho é um A* numa
+Dentro das salas, clicar na porta (ou no vão da parede) leva o Juca até ela e ele sai sozinho (só até 0,8 m da porta, e bicho, móvel e item têm prioridade) (`interiores.porta_do_clique`, `teste_porta_clique.gd`). virado para ele). Shift corre, o teclado continua valendo e cancela o clique. O caminho é um A* numa
 grade de meio metro com a mesma colisão do teclado (`scripts/clique_mov.gd`); lá fora a grade do mapa
 é preenchida aos poucos e refeita quando a colisão muda. Marca amarela no chão onde clicou.
 Teste: `ferramentas/teste_clique.gd`; captura com clique de verdade: `ferramentas/captura_clique.gd`.
