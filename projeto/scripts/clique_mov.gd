@@ -135,11 +135,16 @@ func alvo_em(p: Vector2, direito: bool) -> Dictionary:
 	if not b.is_empty():
 		return {"tipo": "bicho", "a": b.a, "raio": 1.3}
 	var dentro: bool = jogo.interiores.dentro != ""
-	if not dentro:
+	var longe: bool = jogo.lugares.ativo != ""   # na Vila e nos outros lugares
+	if not dentro and longe:
+		var e: Dictionary = jogo.lugares.perto(p.x, p.y)
+		if not e.is_empty():
+			return {"tipo": "ponto", "p": Vector2(e.x, e.z), "raio": maxf(.6, float(e.raio) * .8)}
+	elif not dentro:
 		var c: Dictionary = jogo.caes.cao_perto(p.x, p.y)
 		if not c.is_empty():
 			return {"tipo": "cao", "a": c, "raio": .9}
-		var fixos := [[jogo.PORTA_CASA, .9], [jogo.CAIXA, 1.2], [jogo.bichos.DEPOSITO.pos, .9]]
+		var fixos := [[jogo.PORTA_CASA, .9], [jogo.CAIXA, 1.2], [jogo.bichos.DEPOSITO.pos, .9], [Vector2(54.3, 14.5), .6]]
 		if direito:
 			fixos.append([jogo.POCO, 1.2])
 		for id in jogo.interiores.SALAS:
@@ -151,7 +156,7 @@ func alvo_em(p: Vector2, direito: bool) -> Dictionary:
 				return {"tipo": "ponto", "p": f[0], "raio": f[1]}
 	if not direito:
 		return {}
-	if not dentro:
+	if not dentro and not longe:
 		var q := Vector2i(int(floor(p.x)), int(floor(p.y)))
 		var ob: Dictionary = jogo.limpeza.perto(p.x, p.y, .6)
 		if not ob.is_empty():
@@ -212,7 +217,12 @@ func _rota(p: Vector2) -> bool:
 	var c0 := _cel(pos)
 	var c1 := _cel(p)
 	if jogo.interiores.dentro == "":
-		_grade_mapa()
+		if jogo.lugares.ativo != "":
+			_grade = jogo.lugares.astar   # pronta desde a chegada (lugares._grade_de_andar)
+			_reg = _grade.region
+			_dentro = ""
+		else:
+			_grade_mapa()
 		c1 = c1.clamp(_reg.position, _reg.end - Vector2i.ONE)
 	elif _grade == null or _grade == _mapa or not _reg.has_point(c0) or not _reg.has_point(c1) or _dentro != jogo.interiores.dentro:
 		_montar(pos, p)
@@ -276,7 +286,7 @@ func _vigiar_mapa() -> void:
 		_mapa_n = 0
 
 func _process(dt: float) -> void:
-	if not ligado or jogo == null or jogo.interiores.dentro != "":
+	if not ligado or jogo == null or jogo.interiores.dentro != "" or jogo.lugares.ativo != "":
 		return
 	_chave_t -= dt
 	if _chave_t <= 0:

@@ -365,6 +365,9 @@ func alternar_mapa() -> void:
 		desenho_mapa.queue_redraw()
 
 func _desenhar_mapa() -> void:
+	if jogo.lugares.ativo != "":
+		_desenhar_mapa_lugar()
+		return
 	var m: Dictionary = jogo.mapa
 	var tam := desenho_mapa.size
 	var prop := float(m.altura) / float(m.largura)
@@ -403,6 +406,46 @@ func _desenhar_mapa() -> void:
 	var aviso := "Toque ou aperte M para voltar"
 	var aw := fonte.get_string_size(aviso, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
 	c.draw_string(fonte, Vector2((tam.x - aw) / 2, o.y + H + 30), aviso, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, CREME)
+
+## Mapa da Vila e dos outros lugares: a foto de cima e o nome de cada porta e ponto.
+var _foto_mapa: Texture2D
+func _desenhar_mapa_lugar() -> void:
+	var l: Dictionary = jogo.lugares.d
+	var c := desenho_mapa
+	var tam := c.size
+	var prop := float(l.altura) / float(l.largura)
+	var W := minf(tam.x * .94, tam.y * .82 / prop)
+	var H := W * prop
+	var o := Vector2((tam.x - W) / 2, (tam.y - H) / 2 - 4)
+	var s := W / float(l.largura)
+	c.draw_rect(Rect2(o - Vector2(4, 4), Vector2(W + 8, H + 8)), MADEIRA)
+	_foto_mapa = load("res://assets/texturas/lugares/mapa_%s.jpg" % l.id)   # guardada: senão some antes do desenho
+	c.draw_texture_rect(_foto_mapa, Rect2(o, Vector2(W, H)), false)
+	var nomes: Array = []
+	for p in l.portas:
+		nomes.append([SalasLugares.SALAS[p.id].nome, p.x, p.z - 2.2])
+	for q in l.coisas:
+		if q.acao != "" or l.portas.is_empty():
+			nomes.append([q.nome, q.x, q.z])
+	var postos: Array = []
+	for n in nomes:
+		var w := fonte_b.get_string_size(n[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x + 12
+		var r := Rect2(o + Vector2(n[1], n[2]) * s - Vector2(w / 2, 10), Vector2(w, 19))
+		r.position.x = clampf(r.position.x, o.x + 2, o.x + W - w - 2)
+		r.position.y = clampf(r.position.y, o.y + 2, o.y + H - 21)
+		# nome em cima de outro nome: desce até achar lugar
+		while postos.any(func(z): return z.intersects(r.grow(1))):
+			r.position.y += 4
+		postos.append(r)
+		c.draw_rect(r, Color(MADEIRA, .88))
+		c.draw_string(fonte_b, r.position + Vector2(6, 15), n[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 14, CREME)
+	var pj: Array = jogo.interiores.posicao_salva()
+	c.draw_arc(o + (Vector2(pj[0], pj[1]) - jogo.lugares.origem) * s, 13, 0, TAU, 32, OURO, 4, true)
+	var tw := fonte_b.get_string_size(l.nome, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x
+	c.draw_string(fonte_b, Vector2((tam.x - tw) / 2, o.y - 14), l.nome, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, OURO)
+	var av := "Toque ou aperte M para voltar"
+	var aw := fonte.get_string_size(av, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
+	c.draw_string(fonte, Vector2((tam.x - aw) / 2, o.y + H + 28), av, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, CREME)
 
 # ---------------------------------------------------------------- barra de itens
 func _criar_barra() -> void:
@@ -599,8 +642,17 @@ func _modelo_icone(n: Node3D, id: String) -> void:
 		mi.mesh = cm; mi.material_override = mt; mi.rotation.x = 1.1
 		n.add_child(mi)
 		return
+	if id == "achado":
+		# objeto perdido do delegado: um medalhão de ouro
+		var disco := CylinderMesh.new(); disco.top_radius = .3; disco.bottom_radius = .3; disco.height = .08
+		_peca(n, disco, Color("#e8b93a"), Vector3(0, .34, 0), Vector3.ONE, Vector3(1.25, 0, 0))
+		var pedra := SphereMesh.new(); pedra.radius = .11; pedra.height = .14
+		_peca(n, pedra, Color("#b8322c"), Vector3(0, .36, .05))
+		return
 	var tipo: String = Itens.ITENS[id].tipo
 	match tipo:
+		"comida", "remedio":
+			_comida(n, id)
 		"ferramenta" when jogo.GLB_ITEM.has(id):
 			var ob := (load(jogo.GLB_ITEM[id]) as PackedScene).instantiate() as Node3D
 			# a cuia e o balde de pé; tesoura, foice e vara vêm com o cabo no Z: deitam na diagonal
@@ -709,6 +761,81 @@ func _produto(n: Node3D, id: String) -> void:
 			for k in 3:
 				var a := k * 2.1
 				_peca(n, esf, Color("#f3e9d2"), Vector3(cos(a) * .12, .42, sin(a) * .12), Vector3(.06, .03, .06))
+
+		"pinhao":
+			for k in 5:
+				var a := k * 1.35
+				_peca(n, esf, Color(["#8a4526", "#a1552f", "#7a3a20"][k % 3]), Vector3(cos(a) * .16, .14 + (k % 2) * .1, sin(a) * .13), Vector3(.17, .38, .17), Vector3(.5 * sin(a), 0, .9 * cos(a)))
+		"marcela", "erva":
+			var haste := CylinderMesh.new(); haste.top_radius = .015; haste.bottom_radius = .02; haste.height = .6
+			for k in 7:
+				var a := k * .9
+				var t := Vector3(cos(a) * .14, .62, sin(a) * .14)
+				_peca(n, haste, Color("#6f8f3a"), Vector3(t.x * .5, .3, t.z * .5), Vector3.ONE, Vector3(sin(a) * .25, 0, -cos(a) * .25))
+				if id == "marcela":
+					_peca(n, esf, Color("#f0c53a" if k % 2 == 0 else "#dba92c"), t, Vector3(.17, .12, .17))
+				else:
+					_peca(n, esf, Color("#4f8a35" if k % 2 == 0 else "#3e7429"), t - Vector3(0, .06 * (k % 3), 0), Vector3(.24, .1, .15), Vector3(0, a, .4))
+			var laco := TorusMesh.new(); laco.inner_radius = .05; laco.outer_radius = .09
+			_peca(n, laco, Color("#c99a5a"), Vector3(0, .2, 0))
+		"concha":
+			# leque: gomos que abrem a partir da base
+			for k in 9:
+				var a := (k - 4) * .27
+				_peca(n, esf, Color("#f3cfae" if k % 2 == 0 else "#dd9d78"), Vector3(sin(a) * .26, .08 + cos(a) * .3, 0), Vector3(.13, .52, .2), Vector3(0, 0, -a))
+			_peca(n, esf, Color("#c98463"), Vector3(0, .06, 0), Vector3(.2, .12, .2))
+		"tainha", "dourado", "lambari", "jundia", "traira":
+			var cor := Color({"tainha": "#9fb1bd", "dourado": "#e6a92f", "lambari": "#c7cfcb", "jundia": "#6e6a55", "traira": "#5d5a3c"}[id])
+			var g: float = {"lambari": .75, "dourado": 1.1}.get(id, 1.0)
+			var p := Node3D.new()
+			p.rotation = Vector3(0, 0, .35)
+			p.scale = Vector3(g, 1.0, 1.0)
+			n.add_child(p)
+			_peca(p, esf, cor, Vector3(0, .3, 0), Vector3(.95, .36, .22))
+			_peca(p, esf, cor.lightened(.45), Vector3(.02, .24, .01), Vector3(.8, .22, .215))
+			var cauda := PrismMesh.new(); cauda.size = Vector3(.36, .26, .05)
+			_peca(p, cauda, cor.darkened(.2), Vector3(-.54, .3, 0), Vector3.ONE, Vector3(0, 0, -PI / 2))
+			var nad := PrismMesh.new(); nad.size = Vector3(.3, .16, .04)
+			_peca(p, nad, cor.darkened(.25), Vector3(-.04, .52, 0))
+			_peca(p, esf, Color("#1d1a16"), Vector3(.33, .35, .09), Vector3(.06, .06, .05))
+
+## Pão, cuca, rapadura, chá, fortificante e remédio (ícones da barra e das lojas).
+func _comida(n: Node3D, id: String) -> void:
+	var esf := SphereMesh.new(); esf.radius = .5; esf.height = 1.0
+	var cx := BoxMesh.new(); cx.size = Vector3.ONE
+	var cil := CylinderMesh.new(); cil.top_radius = .5; cil.bottom_radius = .5; cil.height = 1.0
+	match id:
+		"pao":
+			_peca(n, esf, Color("#c98338"), Vector3(0, .2, 0), Vector3(1.0, .44, .5))
+			for k in 3:
+				_peca(n, esf, Color("#f0cf94"), Vector3(-.25 + k * .25, .39, 0), Vector3(.07, .06, .34), Vector3(0, .5, 0))
+		"cuca":
+			_peca(n, cx, Color("#d8973f"), Vector3(0, .14, 0), Vector3(.95, .28, .6))
+			_peca(n, cx, Color("#f1d9a0"), Vector3(0, .3, 0), Vector3(.92, .07, .57))
+			for k in 11:
+				_peca(n, esf, Color("#5a2550" if k % 3 != 0 else "#f7e7bd"), Vector3(-.38 + (k % 4) * .25, .35, -.18 + (k / 4) * .18), Vector3(.12, .1, .12))
+		"rapadura":
+			_peca(n, cx, Color("#8a4f22"), Vector3(0, .13, 0), Vector3(.75, .26, .5))
+			_peca(n, cx, Color("#a5652f"), Vector3(.08, .38, .02), Vector3(.62, .24, .44), Vector3(0, .35, 0))
+			_peca(n, cx, Color("#ead9b0"), Vector3(0, .13, 0), Vector3(.2, .27, .515))
+		"cha":
+			_peca(n, cil, Color("#f4efe3"), Vector3(0, .25, 0), Vector3(.55, .48, .55))
+			_peca(n, cil, Color("#c98a2b"), Vector3(0, .485, 0), Vector3(.47, .03, .47))
+			var asa := TorusMesh.new(); asa.inner_radius = .1; asa.outer_radius = .16
+			_peca(n, asa, Color("#f4efe3"), Vector3(.33, .26, 0), Vector3.ONE, Vector3(PI / 2, 0, 0))
+			_peca(n, cil, Color("#e9e0cc"), Vector3(0, .02, 0), Vector3(.9, .05, .9))
+			for k in 3:
+				_peca(n, esf, Color("#f0c53a"), Vector3(cos(k * 2.1) * .1, .51, sin(k * 2.1) * .1), Vector3(.1, .05, .1))
+		"fortificante", "remedio":
+			var forte := id == "fortificante"
+			_peca(n, cil, Color("#7a3b1c" if forte else "#e9eef0"), Vector3(0, .28, 0), Vector3(.42, .54, .42))
+			_peca(n, esf, Color("#7a3b1c" if forte else "#e9eef0"), Vector3(0, .55, 0), Vector3(.42, .22, .42))
+			_peca(n, cil, Color("#7a3b1c" if forte else "#e9eef0"), Vector3(0, .68, 0), Vector3(.17, .16, .17))
+			_peca(n, cil, Color("#d8b25a" if forte else "#c23b34"), Vector3(0, .8, 0), Vector3(.22, .12, .22))
+			_peca(n, cil, Color("#f3e4bd" if forte else "#3f8f63"), Vector3(0, .28, 0), Vector3(.43, .28, .43))
+			var cor := Color("#c23b34") if forte else Color("#ffffff")
+			_peca(n, cx, cor, Vector3(.1, .28, .19), Vector3(.18, .06, .04), Vector3(0, .5, 0))
+			_peca(n, cx, cor, Vector3(.1, .28, .19), Vector3(.06, .18, .04), Vector3(0, .5, 0))
 
 func _fruto(n: Node3D, id: String) -> void:
 	match id:
@@ -847,19 +974,7 @@ func abrir_loja(aba: String = "sementes") -> void:
 					aviso_l.text = erro if erro != "" else "Comprou %s. Está na barra." % fe.nome.to_lower()
 					atualizar_info.call())
 		"bichos":
-			for tipo in Itens.BICHOS_LOJA:
-				var bi: Dictionary = Itens.BICHOS[tipo]
-				var sub := func() -> String:
-					var e: String = jogo.bichos.pode_comprar(tipo)
-					var t2 := "%d pilas · dá %s · tem %d · %s: %d de %d" % [bi.preco, Itens.nome(bi.produto).to_lower(), jogo.bichos.quantos(tipo),
-						Itens.NOMES_OBRA[bi.casa], jogo.bichos.quantos_no(bi.cercado), jogo.bichos.vagas(tipo)]
-					return t2 + ("\n" + e if e != "" and not e.begins_with("Faltam") else "")
-				var bt := _linha_item("bicho_" + tipo, bi.nome, sub.call(), "Comprar", func(l: Label):
-					var r: String = jogo.bichos.comprar(tipo)
-					aviso_l.text = r
-					l.text = sub.call()
-					atualizar_info.call())
-				bt.disabled = jogo.bichos.pode_comprar(tipo).begins_with("Conserte")
+			linhas_bichos(aviso_l, atualizar_info)
 			_linha_lote("trato", aviso_l, atualizar_info)
 		"obras":
 			# reformas: o pedido é feito na própria construção (F), aqui só a lista
@@ -890,6 +1005,22 @@ func abrir_loja(aba: String = "sementes") -> void:
 	p_corpo.add_child(hb2)
 	_botao(hb2, "Fechar", "Fechar (Esc)", func(): fechar_painel())
 	_centralizar()
+
+## Bichos à venda (caixa de remessa e pecuária da Vila).
+func linhas_bichos(aviso_l: Label, atualizar_info: Callable) -> void:
+	for tipo in Itens.BICHOS_LOJA:
+		var bi: Dictionary = Itens.BICHOS[tipo]
+		var sub := func() -> String:
+			var e: String = jogo.bichos.pode_comprar(tipo)
+			var t2 := "%d pilas · dá %s · tem %d · %s: %d de %d" % [bi.preco, Itens.nome(bi.produto).to_lower(), jogo.bichos.quantos(tipo),
+				Itens.NOMES_OBRA[bi.casa], jogo.bichos.quantos_no(bi.cercado), jogo.bichos.vagas(tipo)]
+			return t2 + ("\n" + e if e != "" and not e.begins_with("Faltam") else "")
+		var bt := _linha_item("bicho_" + tipo, bi.nome, sub.call(), "Comprar", func(l: Label):
+			var r: String = jogo.bichos.comprar(tipo)
+			aviso_l.text = r
+			l.text = sub.call()
+			atualizar_info.call())
+		bt.disabled = jogo.bichos.pode_comprar(tipo).begins_with("Conserte")
 
 ## Linha de material vendido em lote (tábua, prego, corda, trato).
 func _linha_lote(id: String, aviso_l: Label, atualizar_info: Callable) -> void:
@@ -929,7 +1060,7 @@ func _linha_item(id: String, titulo: String, sub: String, botao: String, acao: C
 # ---------------------------------------------------------------- bancada do pai
 func abrir_bancada() -> void:
 	_limpar_painel("Bancada do pai")
-	_texto("A serra e o martelo do pai ainda servem: aqui a lenha dos tocos vira tábua para os consertos. Machado e picareta de aço, só com o ferreiro da cidade (em breve).", 15)
+	_texto("A serra e o martelo do pai ainda servem: aqui a lenha dos tocos vira tábua para os consertos. Machado e picareta de aço, só com o Germano, na ferraria da vila.", 15)
 	var aviso_l := _lbl("", 14)
 	aviso_l.add_theme_color_override("font_color", Color("#ffb08a"))
 	var serrar := func(n: int, info_l: Label):

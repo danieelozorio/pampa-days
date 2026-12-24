@@ -3,6 +3,9 @@
 ## Código e modelos próprios
 Código, cenas, scripts do Blender e modelos modelados por script: © Ozório. Todos os direitos reservados (a definir).
 
+A Vila, o CTG, a mata, a lagoa, as Missões e os móveis das lojas (blender/scripts/lugares) são modelados por script.
+Os 23 moradores usam o corpo e o esqueleto do Juca (ver o Tripo e o KayKit abaixo).
+
 ## Modelos gerados no Tripo AI (tripo3d.ai)
 Juca (jogador), cavalo, "kit misto" de natureza (árvores, tocos, pedras, arbustos) e o umbu velho
 e a borboleta-monarca partiram de modelos gerados no Tripo e foram reduzidos e retexturizados no Blender.

@@ -11,6 +11,7 @@ extends Node3D
 ## estoque. De noite cada bicho dorme parado na frente do seu cochinho (o cavalo na sua baia).
 ## Por dentro a sala não segue o tamanho de fora; ampliada (nível 2), fica maior ("n2" em SALAS)
 ## e ganha os cochinhos a mais. A sala é refeita ao entrar quando o nível mudou.
+## As salas da Vila, do CTG e do museu usam o mesmo sistema (salas_lugares.gd).
 ## Teste: ferramentas/teste_interiores.gd.
 
 var jogo: Node
@@ -149,26 +150,33 @@ const SALAS := {
 	},
 }
 
+## Dados fixos de uma sala: as do sítio (SALAS) ou as da Vila, do CTG e do museu (SalasLugares).
+func _dados(id: String) -> Dictionary:
+	return SALAS[id] if SALAS.has(id) else SalasLugares.SALAS[id]
+
 func iniciar(j: Node) -> void:
 	jogo = j
 	for id in SALAS:
-		var s := Node3D.new()
-		s.name = "Sala_" + id
-		var o: Vector2 = SALAS[id].origem
-		s.position = Vector3(o.x, 0, o.y)
-		s.visible = false
-		add_child(s)
-		_salas[id] = s
-		_montar(id)
+		_criar_sala(id)
+
+func _criar_sala(id: String) -> void:
+	var s := Node3D.new()
+	s.name = "Sala_" + id
+	var o := origem(id)
+	s.position = Vector3(o.x, 0, o.y)
+	s.visible = false
+	add_child(s)
+	_salas[id] = s
+	_montar(id)
 
 ## Nível da construção que aparece no mapa (1 para a casa).
 func nivel(id: String) -> int:
-	var obra: String = SALAS[id].obra
+	var obra: String = _dados(id).get("obra", "")
 	return jogo.obras.nivel_mostrado(obra) if obra != "" and jogo.obras != null else 1
 
-## A sala no nível atual: SALAS[id] com o "n2" por cima, se a construção foi ampliada.
+## A sala no nível atual: _dados(id) com o "n2" por cima, se a construção foi ampliada.
 func sala(id := "") -> Dictionary:
-	var q: Dictionary = SALAS[id if id != "" else dentro]
+	var q: Dictionary = _dados(id if id != "" else dentro)
 	if nivel(id if id != "" else dentro) >= 2 and q.has("n2"):
 		q = q.duplicate()
 		q.merge(q.n2, true)
@@ -176,7 +184,7 @@ func sala(id := "") -> Dictionary:
 
 ## Quantos lugares a sala tem (Itens.CAPACIDADE pelo nível).
 func lugares(id: String) -> int:
-	var c: Array = Itens.CAPACIDADE.get(SALAS[id].obra, [0])
+	var c: Array = Itens.CAPACIDADE.get(_dados(id).obra, [0])
 	return int(c[clampi(nivel(id) - 1, 0, c.size() - 1)])
 
 ## (Re)monta a sala no nível atual.
@@ -188,17 +196,20 @@ func _montar(id: String) -> void:
 		c.free()
 	_montes.erase(id)
 	_nivel_feito[id] = nivel(id)
-	call("_montar_" + id, s)
+	if SALAS.has(id):
+		call("_montar_" + id, s)
+	else:
+		SalasLugares.montar(self, id, s)
 
 func origem(id := "") -> Vector2:
-	return SALAS[id if id != "" else dentro].origem   # a origem não muda com o nível
+	return _dados(id if id != "" else dentro).get("origem", SalasLugares.ORIGEM)   # a origem não muda com o nível
 
 # ---------------------------------------------------------------- entrar e sair
 ## Porta de alguma construção perto do ponto ("" se nenhuma ou se ainda não foi consertada).
 ## A casa fica de fora: a porta dela é a PORTA_CASA do main.
 func porta_perto(x: float, z: float) -> String:
 	for id in SALAS:
-		var s: Dictionary = SALAS[id]
+		var s: Dictionary = _dados(id)
 		if s.obra == "" or not jogo.obras.feitos.has(s.obra):
 			continue
 		if Vector2(x, z).distance_to(fora(id)) < 1.5:
@@ -207,7 +218,7 @@ func porta_perto(x: float, z: float) -> String:
 
 ## Porta lá fora no nível que aparece no mapa ("fora_n2": o celeiro duplo do nível 2 entra pelo portão da esquerda).
 func fora(id: String) -> Vector2:
-	var s: Dictionary = SALAS[id]
+	var s: Dictionary = _dados(id)
 	return s.get("fora_n%d" % nivel(id), s.fora)
 
 ## Onde o Juca aparece lá fora ao sair: [x, z, ângulo].
@@ -215,17 +226,23 @@ func porta_fora(id: String) -> Vector3:
 	if id == "casa":
 		var p: Vector2 = jogo.PORTA_CASA
 		return Vector3(p.x, p.y + .9, -PI / 2)
+	if SalasLugares.SALAS.has(id):
+		for p in jogo.lugares.d.portas:
+			if p.id == id:
+				return Vector3(jogo.lugares.origem.x + p.x, jogo.lugares.origem.y + p.z, -PI / 2)
 	var f: Vector2 = fora(id)
 	return Vector3(f.x, f.y, -PI / 2)
 
 func entrar(id: String, imediato := false) -> void:
-	if dentro != "" or not SALAS.has(id):
+	if dentro != "" or not (SALAS.has(id) or SalasLugares.SALAS.has(id)):
 		return
 	_trocar(func():
-		if int(_nivel_feito.get(id, 0)) != nivel(id):
+		if not _salas.has(id):
+			_criar_sala(id)   # as salas dos lugares só são montadas na primeira visita
+		elif int(_nivel_feito.get(id, 0)) != nivel(id):
 			_montar(id)
 		var s: Dictionary = sala(id)
-		var o: Vector2 = s.origem
+		var o := origem(id)
 		dentro = id
 		_salas[id].visible = true
 		_zoom_fora = jogo.zoom_u
@@ -258,7 +275,7 @@ func _parar_juca() -> void:
 		jogo.alvo = alvo_camera(jogo.alvo)
 	jogo.sol.abafado = dentro != ""   # com teto: o sol clareia a sala mas não faz sombra
 	jogo.chuva_fx.visible = dentro == ""
-	jogo.borboletas.visible = dentro == ""
+	jogo.borboletas.visible = dentro == "" and jogo.lugares.ativo == ""
 	jogo.hud.fechar_ficha()
 
 ## Cortina escura (a mesma do dormir): escurece, troca de lugar e clareia.
@@ -310,7 +327,7 @@ func _noite() -> bool:
 
 ## Quem dorme nesta sala: os bichos do cercado e, no estábulo, o cavalo.
 func moradores(id: String) -> Array:
-	var s: Dictionary = SALAS[id]   # (cercado e cavalo não mudam com o nível)
+	var s: Dictionary = _dados(id)   # (cercado e cavalo não mudam com o nível)
 	var l: Array = []
 	if s.has("cercado"):
 		for b in jogo.bichos.lista:
@@ -382,7 +399,7 @@ func caixas_de(id: String) -> Array:
 
 ## Cochinho perto do ponto local (-1 se nenhum).
 func _caixa_perto(p: Vector2, alcance := .45) -> int:
-	if not SALAS[dentro].has("cercado"):
+	if not _dados(dentro).has("cercado"):
 		return -1
 	var cx := caixas_de(dentro)
 	var melhor := -1
@@ -456,7 +473,7 @@ func zona(x: float, z: float) -> Array:
 		return jogo.bichos.ficha(b)
 	var k := _caixa_perto(_local(x, z))
 	if k >= 0:
-		var cheio: bool = jogo.bichos.caixas(SALAS[dentro].cercado)[k]
+		var cheio: bool = jogo.bichos.caixas(_dados(dentro).cercado)[k]
 		return ["Cochinho %d" % (k + 1), "Tem trato para hoje." if cheio else "Vazio: F põe 1 porção de trato.", "Pôr trato (F)"]
 	var c := _coisa_perto(x, z)
 	if not c.is_empty():
@@ -474,7 +491,7 @@ func usar() -> bool:
 	# o cochinho bem na frente do Juca ganha do bicho (de noite eles dormem colados nele)
 	var k := _caixa_perto(_local(jogo.pl.x + fx, jogo.pl.z + fz), .2)
 	if k >= 0:
-		jogo.bichos.por_na_caixa(SALAS[dentro].cercado, k)
+		jogo.bichos.por_na_caixa(_dados(dentro).cercado, k)
 		return true
 	var b: Dictionary = jogo.bichos.bicho_perto(jogo.pl.x + fx, jogo.pl.z + fz)
 	if not b.is_empty():
@@ -482,7 +499,7 @@ func usar() -> bool:
 		return true
 	k = _caixa_perto(_local(jogo.pl.x + fx, jogo.pl.z + fz))
 	if k >= 0:
-		jogo.bichos.por_na_caixa(SALAS[dentro].cercado, k)
+		jogo.bichos.por_na_caixa(_dados(dentro).cercado, k)
 		return true
 	var c := _coisa_perto(jogo.pl.x + fx, jogo.pl.z + fz)
 	if c.is_empty():
@@ -496,13 +513,15 @@ func usar() -> bool:
 		"Porta":
 			sair()
 		"Caixa de trato":
-			jogo.bichos.pegar_trato(SALAS[dentro].cercado)
+			jogo.bichos.pegar_trato(_dados(dentro).cercado)
 		"Fogão a lenha":
 			jogo.hud.aviso("O fogão está quente e a chaleira chiando. A água do mate está no ponto.")
 		"Mesa":
 			jogo.hud.aviso("O Juca tomou uma cuia de chimarrão. Bah, que bom!")
 		_:
-			jogo.hud.aviso(c[4])
+			var ac: String = _dados(dentro).get("acoes", {}).get(c[0], "")
+			if ac == "" or not jogo.atividades.fazer(ac, c[0]):
+				jogo.hud.aviso(c[4])
 	return true
 
 func atualizar(_dt: float) -> void:
@@ -518,6 +537,8 @@ func atualizar(_dt: float) -> void:
 	elif not _noite() and not _abrigados.is_empty():
 		_devolver()
 	_mostrar_montes()
+	if s.has("lugar"):
+		SalasLugares.atualizar(self, dentro, _salas[dentro])
 	var n: float = jogo.sol.noite
 	for l in _luzes:
 		l.l.light_energy = lerpf(l.dia, l.noite, n) * jogo.K_LUZ
@@ -784,9 +805,9 @@ func _caixa_trato(s: Node3D, x: float, z: float) -> void:
 
 ## Mostra o trato de cada cochinho.
 func _mostrar_montes() -> void:
-	if not _montes.has(dentro) or not SALAS[dentro].has("cercado"):
+	if not _montes.has(dentro) or not _dados(dentro).has("cercado"):
 		return
-	var cx: Array = jogo.bichos.caixas(SALAS[dentro].cercado)
+	var cx: Array = jogo.bichos.caixas(_dados(dentro).cercado)
 	var montes: Array = _montes[dentro]
 	for i in montes.size():
 		montes[i].visible = i < cx.size() and cx[i]

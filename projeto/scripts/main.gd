@@ -83,6 +83,12 @@ var obras: Node3D     # bancada do pai, ponte e consertos (obras.gd)
 var graficos: Node    # qualidade dos gráficos: alto ou leve (graficos.gd)
 var bichos: Node3D    # galinhas, porcos, vacas e ovelhas (bichos.gd)
 var interiores: Node3D   # dentro da casa e das construções (interiores.gd)
+const LUGARES := preload("res://scripts/lugares.gd")
+const ATIVIDADES := preload("res://scripts/atividades.gd")
+const PAINEIS := preload("res://scripts/paineis.gd")
+var lugares: Node3D      # Vila, CTG, mata, lagoa e Missões (lugares.gd)
+var atividades: Node     # lojas, encomendas, delegado, laço, baile... (atividades.gd)
+var paineis: Node        # as janelas dos lugares (paineis.gd)
 var clique: Node      # andar clicando com o mouse, opção do menu Jogo (clique_mov.gd)
 const CLIQUE := preload("res://scripts/clique_mov.gd")
 var niveis := {"machado": 1, "picareta": 1}
@@ -158,6 +164,7 @@ func _ready() -> void:
 	add_child(limpeza)
 	limpeza.iniciar(self)
 	roca.iniciar(self)
+	marcar_solido(LUGARES.PLACA.x - .25, LUGARES.PLACA.y - .25, LUGARES.PLACA.x + .2, LUGARES.PLACA.y + .2)   # antes das obras: elas guardam a colisão
 	obras = OBRAS.new()
 	obras.name = "Obras"
 	add_child(obras)
@@ -178,6 +185,18 @@ func _ready() -> void:
 	graficos.name = "Graficos"
 	add_child(graficos)
 	graficos.iniciar(self)
+	atividades = ATIVIDADES.new()
+	atividades.name = "Atividades"
+	add_child(atividades)
+	atividades.iniciar(self)
+	lugares = LUGARES.new()
+	lugares.name = "Lugares"
+	add_child(lugares)
+	lugares.iniciar(self)
+	paineis = PAINEIS.new()
+	paineis.name = "Paineis"
+	add_child(paineis)
+	paineis.iniciar(self)
 	clique = CLIQUE.new()
 	clique.name = "CliqueMov"
 	add_child(clique)
@@ -204,6 +223,7 @@ func _ready() -> void:
 	get_viewport().size_changed.connect(_ajustar_camera)
 	_ajustar_camera()
 	hud.iniciar(self)
+	lugares.retomar(salvo.get("lugar", []))
 	_hora_salva = int(clock_m / 60.0)
 	_ligar_salvar_web()
 	if not salvo.is_empty():
@@ -218,6 +238,11 @@ func salvar() -> bool:
 	if ok:
 		ultimo_salvo = _quando()
 	return ok
+
+## Salva no meio de uma troca de lugar, com a cortina fechada (dormindo = true).
+func salvar_logo() -> void:
+	if Salvar.gravar(self):
+		ultimo_salvo = _quando()
 
 func _quando() -> String:
 	return "%s, %02d:%02d" % [Calendario.titulo(dia), int(clock_m / 60.0) % 24, int(fmod(clock_m, 60.0))]
@@ -250,7 +275,7 @@ func comecar_de_novo() -> void:
 ## Gasta a energia de um trabalho. Chegando a zero, o Juca desmaia.
 func cansar(trabalho: String, vezes: int = 1) -> void:
 	var antes := energia
-	energia = maxf(0.0, energia - float(Itens.ENERGIA[trabalho]) * vezes)
+	energia = maxf(0.0, energia - float(Itens.ENERGIA[trabalho]) * vezes * atividades.esforco())
 	if energia <= 0.0:
 		hud.aviso("O Juca não aguenta mais...")
 		get_tree().create_timer(.9).timeout.connect(func(): dormir(true, true))
@@ -306,12 +331,15 @@ func ceifar(q: Vector2i) -> void:
 
 ## Vara de pesca: uma lançada. O peixe sai do sorteio de Itens.PEIXES (fim da tarde morde mais).
 func pescar() -> void:
-	if not cabe("lambari") and not cabe("jundia") and not cabe("traira"):
+	var peixes: Array = atividades.peixes()   # a lagoa e a mata têm os seus
+	if peixes.is_empty():
+		peixes = Itens.PEIXES
+	if not peixes.any(func(p): return cabe(p[0])):
 		hud.aviso("A mochila está cheia.")
 		return
 	_acao("pescar_esperar", "Vara", func():
 		cansar("pescar")
-		var peixe := sortear_peixe(sorteio.randf(), fmod(clock_m / 60.0, 24.0))
+		var peixe := sortear_peixe(sorteio.randf(), fmod(clock_m / 60.0, 24.0), peixes)
 		if peixe == "" or not cabe(peixe):
 			hud.aviso("Só beliscou... o peixe levou a isca." if peixe == "" else "Fisgou, mas não tem lugar na mochila.")
 			return
@@ -319,10 +347,10 @@ func pescar() -> void:
 		hud.aviso("Fisgou %s!" % Itens.plural(peixe, 1)), 2.6)
 
 ## Sorteio da pesca: r de 0 a 1 e a hora do dia. Vazio = não pegou nada.
-static func sortear_peixe(r: float, hora: float) -> String:
+static func sortear_peixe(r: float, hora: float, peixes: Array = Itens.PEIXES) -> String:
 	var mult: float = Itens.PESCA_TARDE if hora >= 16.0 and hora < 19.0 else 1.0
 	var soma := 0.0
-	for p in Itens.PEIXES:
+	for p in peixes:
 		soma += float(p[1]) * mult
 		if r < soma:
 			return p[0]
@@ -352,7 +380,7 @@ func _oferecer_comer(id: String) -> void:
 		hud.aviso("O Juca está sem fome: a energia está cheia.")
 		return
 	var nome := Itens.plural(id, 1)
-	var v := "Beber" if id == "leite" else "Comer"
+	var v := "Beber" if id in ["leite", "cha", "fortificante"] else "Comer"
 	hud.perguntar(v + "?", "%s %s? Devolve %d de energia (você está com %d de %d)." % [v, nome, ganho, int(energia), int(ENERGIA_MAX)],
 		[[v, func():
 			tirar(sel, 1)
@@ -545,6 +573,8 @@ static func _amostra(img: Image, u: float, v: float, repete: bool) -> Color:
 
 ## Mesma conta do terreno.gdshader (afundar): leito do arroio e ondulação do campo.
 func altura_chao(x: float, z: float) -> float:
+	if lugares != null and lugares.contem(x):
+		return lugares.altura(x, z)
 	if _mascara == null:
 		return 0.0
 	var m := _amostra(_mascara, x / _mapa_tam.x, z / _mapa_tam.y, false)
@@ -825,6 +855,8 @@ func cell_of(x: float, z: float) -> int:
 	return int(floor(z * 2)) * CW + int(floor(x * 2))
 
 func celula(x: float, z: float) -> int:
+	if lugares != null and lugares.contem(x):
+		return lugares.celula(x, z)
 	var i := int(floor(x * 2)); var j := int(floor(z * 2))
 	if i < 0 or j < 0 or i >= CW or j >= CH:
 		return 0
@@ -833,6 +865,8 @@ func celula(x: float, z: float) -> int:
 func hit(x: float, z: float) -> bool:
 	if interiores != null and interiores.dentro != "":
 		return interiores.hit(x, z)
+	if lugares != null and lugares.contem(x):
+		return lugares.hit(x, z)
 	if x < .3 or z < .3 or x > MW - .3 or z > MH - .3:
 		return true
 	var c := celula(x, z)
@@ -863,6 +897,8 @@ func _ponte_quebrada() -> bool:
 func deck_y(x: float, z: float) -> float:
 	if interiores != null and interiores.dentro != "":
 		return 0.0
+	if lugares != null and lugares.contem(x):
+		return lugares.piso(x, z)
 	for b in mapa.bridges:
 		if b.get("quebrada", false):
 			continue
@@ -952,6 +988,8 @@ func corpos() -> Array:
 	for n in npcs:
 		if (n.o as Node3D).visible:
 			r.append(["pessoa", 1.0, 0.0, n.x, n.z, n])
+	if lugares != null:
+		r.append_array(lugares.corpos())
 	return r
 
 ## O Juca indo de (x0, z0) para (x1, z1) entra em algum bicho ou pessoa?
@@ -973,6 +1011,8 @@ func esbarra_no_juca(tipo: String, escala: float, ang: float, x0: float, z0: flo
 func zona_em(x: float, z: float) -> Array:
 	if interiores != null and interiores.dentro != "":
 		return interiores.zona(x, z)
+	if lugares != null and lugares.contem(x):
+		return lugares.zona(x, z)
 	var best: Array = []
 	var ba := 1e9
 	for q in mapa.zones:
@@ -1053,6 +1093,8 @@ func _process(delta: float) -> void:
 	_animar_jogador(pl.mv, correndo)
 	caes.atualizar(dt)
 	interiores.atualizar(dt)
+	if not parado:
+		lugares.atualizar(dt)
 	for i in roupas.size():
 		roupas[i].rotation.x = sin(tm * 2 + i) * .18
 	for i in fumacas.size():
@@ -1084,6 +1126,8 @@ func _process(delta: float) -> void:
 	var hd := _meia_altura() / sin(PITCH)
 	if interiores.dentro != "":
 		alvo = interiores.alvo_camera(alvo)
+	elif lugares.ativo != "":
+		alvo = lugares.alvo_camera(alvo, hw, hd)
 	else:
 		alvo.x = MW / 2.0 if hw * 2 >= MW else clampf(alvo.x, hw, MW - hw)
 		alvo.z = MH / 2.0 if hd * 2 >= MH else clampf(alvo.z, hd - 2, MH - hd)
@@ -1457,6 +1501,8 @@ func usar() -> void:
 	var pos := Vector2(pl.x, pl.z)
 	if interiores.dentro != "" and interiores.usar():
 		return
+	if interiores.dentro == "" and lugares.ativo != "" and lugares.usar():
+		return
 	if id == "cuia":
 		tomar_mate()
 		return
@@ -1481,7 +1527,7 @@ func usar() -> void:
 		if _perto_da_agua():
 			pescar()
 		else:
-			hud.aviso("Chegue na beira do arroio ou do açude para pescar.")
+			hud.aviso("Chegue na beira da água para pescar.")
 		return
 	# balde: enche no poço ou no arroio
 	if id == "balde" and (pos.distance_to(POCO) < 1.8 or _perto_da_agua()):
@@ -1518,7 +1564,11 @@ func usar() -> void:
 		return
 	# bancada do pai e consertos (ponte e construções)
 	var zn := zona_em(pl.x, pl.z)
-	if not zn.is_empty():
+	if not zn.is_empty() and lugares.ativo == "" and interiores.dentro == "":
+		# porteiras da estrada: a Vila e os outros lugares
+		if zn[0] in lugares.PORTEIRAS:
+			paineis.viagem()
+			return
 		if zn[0] == obras.ZONA_BANCADA.nome:
 			hud.abrir_bancada()
 			return
@@ -1651,7 +1701,7 @@ func _golpear(ob: Dictionary, id: String) -> void:
 		return
 	var nv := nivel_ferr(ferr)
 	if int(info.nivel) > nv:
-		hud.aviso("%s é dur%s demais para %s. Só sai com %s de aço, que o ferreiro da cidade vai fazer (em breve)." % [
+		hud.aviso("%s é dur%s demais para %s. Só sai com %s de aço, que o Germano faz na ferraria da vila (saia pela porteira leste)." % [
 			info.nome, "a" if ob.tipo == "tora" else "o", "o machado velho" if ferr == "machado" else "a picareta velha",
 			"o machado" if ferr == "machado" else "a picareta"])
 		return
@@ -1759,6 +1809,7 @@ func liberar_tudo() -> String:
 	for it in ["foice", "vara"]:
 		if dar(it):
 			feito.append(Itens.nome(it).to_lower())
+	feito.append_array(atividades.liberar())
 	energia = ENERGIA_MAX
 	hud.atualizar_barra()
 	salvar()
@@ -1968,11 +2019,18 @@ func _virar_dia(desmaiou: bool, por_cansaco: bool = false) -> void:
 	var aviso_fim := _aviso_fim_estacao()
 	if aviso_fim != "":
 		linhas.append(aviso_fim)
+	atividades.nova_manha()
+	if lugares.ativo != "":
+		# caiu no sono longe de casa: alguém da estrada traz o Juca de volta
+		interiores.sair(true)
+		lugares.voltar_para_casa()
 	aplicar_estacao()
 	clock_m = acorda
 	pl.x = PORTA_CASA.x; pl.z = PORTA_CASA.y + .9; pl.f = -PI / 2
 	jogador.rotation.y = pl.f
 	alvo = Vector3(pl.x, 0, pl.z)
+	if interiores.dentro == "":
+		interiores._parar_juca()   # veio de outro lugar: sol, chuva e borboletas de fora
 	interiores.ao_acordar(desmaiou)   # dormiu na cama: acorda dentro de casa
 	chuva_fx.emitting = chuva
 	_hora_salva = int(clock_m / 60.0)
@@ -2029,6 +2087,8 @@ func _aplicar_geada() -> void:
 	if mat_acude:
 		mat_acude.set_shader_parameter("gelo", clampf(geada_agora / geada * 1.6, 0.0, 1.0) if geada >= Calendario.GEADA_FORTE else 0.0)
 		mat_acude.set_shader_parameter("geada", geada_agora)
+	if lugares != null:
+		lugares.aplicar_estacao()
 
 static func _hm_hora(h: float) -> String:
 	var m := int(round(h * 4.0)) * 15

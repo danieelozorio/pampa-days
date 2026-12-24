@@ -33,6 +33,8 @@ Renderizador: Compatibility (roda no navegador e no editor web).
   Sai andando pela porta ou com F nela. Salvar lá dentro grava a porta de fora e os bichos no cercado. Móveis: cama, cômoda, prateleira, retratos, mesa, cadeiras, poltrona, abajur e banquinho do KayKit Furniture Bits (CC0, assets/modelos/moveis_kaykit; a textura do kit foi repintada: azul virou vermelho de coberta, amarelo virou couro); tapete, cabide, plantas, capacho, banco e caixote do Kenney Furniture Kit (CC0, assets/modelos/moveis, cores trocadas em interiores._movel); o resto (cama, fogão a lenha, ninhos, baia, feno) é feito de caixas e cilindros no próprio script.
   Texturas: palha e madeira pintadas (cinza, tileáveis, 512 px, relevo suave; sem fio fino para não serrilhar) em assets/texturas/interior, ligadas pela cor da peça em interiores._mat (triplanar); valem para todos os interiores. Lá dentro o sol não faz sombra (sol.abafado).
   Teste: ferramentas/teste_interiores.gd; capturas: captura_interiores.gd (xvfb).
+- scripts/lugares.gd: a Vila, o CTG, a Mata da Cascata, a Lagoa e as Ruínas das Missões (ver "Lugares fora do sítio").
+  scripts/atividades.gd (o que se faz neles), scripts/paineis.gd (as janelas) e scripts/salas_lugares.gd (as salas por dentro).
 - scripts/hud.gd: placas do HUD, barra de itens (ícones renderizados na hora), avisos, painéis (dormir, caixa de remessa, resumo da manhã), ficha da área e mapa (tecla M).
   A ficha fica acima da barra e abaixo do relógio, dos botões e do nome da área, em qualquer tamanho de janela (o texto rola se não couber); os painéis também rolam. Capturas em vários tamanhos, fora e dentro da casa: captura_fichas.gd (xvfb).
 - scripts/roca.gd: a roça. Quadrados de 1 m afofados e molhados, pés plantados e o crescimento a cada noite.
@@ -82,14 +84,14 @@ Teste: `ferramentas/teste_clique.gd`; captura com clique de verdade: `ferramenta
 
 ## Limpar e consertar o sítio
 - Machado tira tocos (3 feixes de lenha) e troncos (4); picareta quebra pedras (3 pedras). Dois golpes cada.
-- Nível 2, maiores e mais escuros: tora grande (8 lenha) e pedregulho (8 pedras). Só 6 no mapa (3 de cada lado do arroio), fora das trilhas. Só saem com o machado ou a picareta de aço, que vão ser feitos no ferreiro da cidade (ainda não existe; Itens.MELHORIA e main.melhorar_ferramenta já estão prontos para ele).
+- Nível 2, maiores e mais escuros: tora grande (8 lenha) e pedregulho (8 pedras). Só 6 no mapa (3 de cada lado do arroio), fora das trilhas. Só saem com o machado ou a picareta de aço, feitos pelo Germano, na ferraria da Vila (Itens.MELHORIA: 250 pilas e material cada).
 - Bancada do pai (encostada na casa, lado oeste): serra 1 feixe de lenha em 1 tábua.
 - Lenha, pedra, tábua, prego e corda não ocupam a barra: aparecem embaixo das pilas. Tábua, prego (pacote de 10) e corda também se compram na caixa de remessa.
 - F perto da ponte ou de uma construção abre o conserto: ponte 12 tábuas, 20 pregos, 2 cordas (abre a lavoura de lá); galinheiro 10 tábuas, 15 pregos, 1 corda; chiqueiro 20 pedras, 4 tábuas, 10 pregos; estábulo 15 tábuas, 10 pedras, 20 pregos, 2 cordas; celeiro 25 tábuas, 20 pedras, 40 pregos, 2 cordas.
 - Tocos e pedras não voltam a nascer.
 
 ## Bichos
-- scripts/bichos.gd. Comprar na caixa de remessa, aba Bichos (provisório, até existir a cidade). Só depois do conserto: galinha (300 pilas) no galinheiro, porco (700) no chiqueiro, vaca (1200) e ovelha (900) na mangueira do celeiro. Cada um ganha um nome (Mimosa, Pintada, Toicinho...).
+- scripts/bichos.gd. Comprar na caixa de remessa, aba Bichos, ou na pecuária da Vila. Só depois do conserto: galinha (300 pilas) no galinheiro, porco (700) no chiqueiro, vaca (1200) e ovelha (900) na mangueira do celeiro. Cada um ganha um nome (Mimosa, Pintada, Toicinho...).
 - Quantos cabem (Itens.CAPACIDADE, nível 1 / ampliado): galinheiro 5 / 10 galinhas, chiqueiro 5 / 10 porcos, celeiro 10 / 20 entre vacas e ovelhas somadas, estábulo 1 / 3 cavalos (a compra de cavalos ainda não existe).
 - Trato: pacote de 10 porções na caixa de remessa (40 pilas). Vai para o depósito de trato (tulha entre o galinheiro e a casa, bichos.DEPOSITO); o estoque aparece embaixo das pilas. F no depósito tira para a mochila as porções que faltam nos cochos hoje (item "Porção de trato"). Dentro de cada construção tem uma caixa de trato (F dá as porções que faltam ali, do mesmo estoque) e um cochinho separado para cada bicho que cabe, em fileiras (não tem cocho lá fora). O celeiro é de corredor deitado (cresce para o lado na ampliação): baias em cima e embaixo, uma para cada vaca ou ovelha, com o cochinho virado para o corredor. F num cochinho põe 1 porção nele; o montinho de trato aparece no cochinho cheio. Sem porção, milho na mão vale 2 porções.
 - De noite cada bicho come 1 porção. Quem comeu amanhece com o produto: ovo (galinha, todo dia), leite (vaca, todo dia), cogumelo (porco fuça, a cada 2 dias), lã (ovelha, a cada 3 dias). Produto pronto aparece em cima do bicho; F pega. O que sobra no cocho estraga de noite.
@@ -102,6 +104,18 @@ Teste: `ferramentas/teste_clique.gd`; captura com clique de verdade: `ferramenta
 - Das 20h às 6h os bichos ficam dentro da construção, cada um parado no seu lugar fixo, na frente do seu cochinho (interiores.lugar_de; o cavalo na sua baia) (entrando lá, o Juca vê os bichos dormindo: scripts/interiores.gd).
 - Vaca e ovelha são os modelos do Tripo, com esqueleto e animações (parado, pastar, andar) feitos no Blender (../blender/LEIAME.md). Cada vaca comprada vem numa pelagem (preta, caramelo, marrom, avermelhada) e cada ovelha também (branca, marrom, preta); a pelagem fica salva. Galinha (amarela, carijó, ruiva, branca, preta, pintada) e porco também são do Tripo, animados. Quem tem a animação "olhar" (ovelha, galinha, porco) às vezes olha em volta quando está parado.
 - Teste: ferramentas/teste_bichos.gd (sem tela), captura_bichos.gd, captura_trato.gd e captura_lugares.gd (xvfb).
+
+## Lugares fora do sítio
+- F na porteira leste (ou oeste) abre a estrada: escolha o lugar num cartão com foto. A viagem gasta de 25 a 80 minutos do relógio. Em cada lugar, a "Parada da estrada" abre a mesma janela. Quem não volta até as 2h acorda em casa às 9h, como no desmaio.
+- Cada lugar é montado na mesma cena, longe do sítio (x a partir de 380), só na primeira visita. main.gd passa colisão, altura do chão, câmera, zonas e F para lugares.gd quando o Juca está lá. Dados: dados/lugar_<id>.json e assets/texturas/lugares/mascara_<id>.png, gerados por ../sitio/lugares.py (que também confere se dá para chegar andando em tudo).
+- Vila do Pampa: farmácia (8h às 20h: chá, fortificante, remédio de bicho), bolicho do Ataliba (7h às 21h: compra colheita e produtos na hora, 10% acima da caixa de remessa), padaria (6h às 19h; no forno, 2 feixes de trigo viram 1 pão), ferraria (8h às 18h: machado e picareta de aço), pecuária (8h às 18h: bichos, trato, remédio), hospital (24h: consulta 40 pilas enche a energia uma vez por dia; vacina 120 pilas faz o trabalho cansar 20% menos por 14 dias; leito), delegacia (24h: um caso de objeto perdido por dia, escondido num dos lugares), escola (pergunta do dia, 20 pilas), igreja, coreto (banda no domingo, 14h às 20h), chafariz e mural com 3 encomendas por dia (pagam 60% acima da caixa).
+- CTG: churrasco (80 de energia, 1 vez por dia, 30 pilas; de graça na noite de baile), tiro de laço (15 pilas, 3 rodadas por dia, prêmios de 15, 45 e 120) e baile no sábado, das 19h às 2h.
+- Mata da Cascata: pinhão, marcela e erva-mate rebrotam todo dia; a Dona Iara paga 40% a mais por eles e renova a erva da cuia (25 pilas); banho de cascata (20 de energia); pesca no poço.
+- Lagoa dos Barros: conchas, farol, peixaria (30% a mais pelos peixes) e a ponta do trapiche, onde saem tainha e dourado.
+- Ruínas das Missões: cinco relíquias escondidas; o museu paga 60 pilas por cada uma e 400 pelas cinco.
+- Preços, horários e textos: constantes no começo de atividades.gd. Tudo fica no jogo salvo ("lugar" e "atividades").
+- Mapa (tecla M) e cartões da estrada usam fotos tiradas do próprio jogo. Se mudar um lugar, refaça com `xvfb-run -a godot --rendering-driver opengl3 --path projeto --script res://ferramentas/captura_lugares_novos.gd -- projeto/assets/texturas/lugares mapas`.
+- Teste: ferramentas/teste_lugares.gd. Capturas: captura_lugares_novos.gd.
 
 ## Cachorros
 - scripts/caes.gd. O Pingo (velhinho) segue o Juca perto de casa. Na manhã do dia 3 chega um filhote de pastor alemão (sem nome: o jogador escolhe no primeiro F, numa caixa de texto do hud.pedir_nome), que segue o Juca mais longe e dá voltinhas perto dele.

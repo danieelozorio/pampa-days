@@ -361,6 +361,9 @@ func tratar(b: Dictionary) -> void:
 	a.w = 2.5
 	a.tx = a.x; a.tz = a.z
 	a.face = atan2(-(jogo.pl.z - a.z), jogo.pl.x - a.x)
+	if jogo.item_na_mao() == "remedio":
+		jogo.atividades.dar_remedio(b)
+		return
 	if int(b.pronto) > 0:
 		var prod: String = info.produto
 		# a lã só sai com a tesoura de tosquia na mão

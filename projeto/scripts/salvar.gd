@@ -34,7 +34,9 @@ static func coletar(j: Node) -> Dictionary:
 		"dia": j.dia, "minuto": j.clock_m, "chuva": j.chuva, "choveu_ontem": j.choveu_ontem, "geada": j.geada,
 		"pilas": j.pilas, "energia": j.energia, "mates": j.mates, "balde": j.balde_agua, "sel": j.sel,
 		"mochila": mochila, "materiais": j.materiais, "caixa": j.caixa, "niveis": j.niveis,
-		"jogador": j.interiores.posicao_salva() if j.interiores != null else [j.pl.x, j.pl.z, j.pl.f],
+		# fora do sítio, "lugar" guarda onde ele está e "jogador" fica na porteira leste
+		"jogador": [53.0, 14.5, PI] if j.lugares.ativo != "" else j.interiores.posicao_salva(),
+		"lugar": j.lugares.coletar(), "atividades": j.atividades.coletar(),
 		"arado": _lista_q(roca.arado), "molhado": _lista_q(roca.molhado), "plantas": plantas,
 		"removidos": removidos, "golpes": golpes,
 		"consertos": j.obras.feitos.keys(),
@@ -126,6 +128,7 @@ static func aplicar(j: Node, d: Dictionary) -> void:
 		j.bichos.restaurar(d.bichos)
 	if d.has("caes"):
 		j.caes.restaurar(d.caes)
+	j.atividades.restaurar(d.get("atividades", {}))
 	var roca: Node = j.roca
 	for a in d.arado:
 		var q := Vector2i(int(a[0]), int(a[1]))

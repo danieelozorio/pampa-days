@@ -28,7 +28,7 @@ O `main` é o ponto de encontro: o que um faz tem que chegar logo ao `main` para
 ## Ferramentas na nuvem
 O ambiente instala tudo com `preparar_nuvem.sh` (veja o README). Se faltar algo, rode `bash preparar_nuvem.sh`.
 - Godot: `godot --headless --path projeto --script res://ferramentas/teste_<x>.gd` roda os testes sem tela
-  (teste_salvar, teste_bichos, teste_limpeza, teste_obras, teste_estacoes, teste_movimento, teste_liberar, teste_colisao, teste_interiores, teste_cuia, teste_tesoura, teste_clique, teste_pesca).
+  (teste_salvar, teste_bichos, teste_limpeza, teste_obras, teste_estacoes, teste_movimento, teste_liberar, teste_colisao, teste_interiores, teste_cuia, teste_tesoura, teste_clique, teste_pesca, teste_lugares).
   Ao criar algo novo que se destrava no jogo, inclua em `main.liberar_tudo()` (botão Jogo → Liberar tudo).
 - Exportar: `godot --headless --path projeto --export-release "Windows" ../build/windows/PampaDays.exe`
   (presets Web, Windows e Linux em `projeto/export_presets.cfg`). `build/` fica fora do git.
@@ -42,6 +42,7 @@ O ambiente instala tudo com `preparar_nuvem.sh` (veja o README). Se faltar algo,
 - `projeto/` — jogo Godot (leia `projeto/LEIAME.md`: controles, laço da roça, bichos, consertos).
 - `blender/` — scripts que geram os modelos (.glb) e prévias.
 - `sitio/gerar.py` → `kit.json` → `projeto/ferramentas/construir_sitio.gd` monta `cenas/Mundo.tscn`.
+- `sitio/lugares.py` → `projeto/dados/lugar_<id>.json`: Vila, CTG, mata, lagoa e Missões (`lugares.gd`, `atividades.gd`, `paineis.gd`, `salas_lugares.gd`).
 - `migracao/`, `prototipo-web/` — histórico do protótipo three.js, só referência.
 - Créditos e licenças: `CREDITOS.md` (atualize ao trazer modelo novo do Tripo ou de kit).
 
@@ -49,4 +50,4 @@ O ambiente instala tudo com `preparar_nuvem.sh` (veja o README). Se faltar algo,
 - Casa: os três níveis são modelos Hunyuan3D (`blender/scripts/casas_tripo/casa_hunyuan.py` e `casa_hunyuan_n2n3.py`).
   Falta confirmar a origem das casas 2 e 3 (vieram do Gabriel) para os créditos.
 - Licença do Hunyuan3D-2 (ver `CREDITOS.md`): conferir antes de publicar o jogo.
-- Ainda não existem: a cidade e o ferreiro (melhoria das ferramentas pronta em `Itens.MELHORIA`).
+- Ainda não existe: comprar cavalo (o estábulo já conta as vagas).

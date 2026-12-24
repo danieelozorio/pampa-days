@@ -42,6 +42,20 @@ const ITENS := {
 	"lambari": {"nome": "Lambari", "um": "1 lambari", "varios": "%d lambaris", "tipo": "produto", "venda": 20, "energia": 8, "dica": "Peixe miúdo do arroio. Vende na caixa de remessa, ou coma (F)"},
 	"jundia": {"nome": "Jundiá", "um": "1 jundiá", "varios": "%d jundiás", "tipo": "produto", "venda": 60, "energia": 15, "dica": "Bagre de couro do fundo. Vende na caixa de remessa, ou coma (F)"},
 	"traira": {"nome": "Traíra", "um": "1 traíra", "varios": "%d traíras", "tipo": "produto", "venda": 120, "energia": 25, "dica": "Peixe brabo, difícil de fisgar. Vende na caixa de remessa, ou coma (F)"},
+	## Coisas dos lugares de fora (atividades.gd): colhidas na mata, na lagoa e no campo.
+	"pinhao": {"nome": "Pinhão", "um": "1 pinhão", "varios": "%d pinhões", "tipo": "produto", "venda": 14, "energia": 10, "dica": "Da araucária, na Mata da Cascata. A Dona Iara paga mais. Ou coma (F)"},
+	"marcela": {"nome": "Marcela", "um": "1 ramo de marcela", "varios": "%d ramos de marcela", "tipo": "produto", "venda": 12, "dica": "Flor de chá do campo. A Dona Iara paga mais que a caixa de remessa"},
+	"erva": {"nome": "Erva-mate", "um": "1 maço de erva-mate", "varios": "%d maços de erva-mate", "tipo": "produto", "venda": 16, "dica": "Erva nativa da mata. A Dona Iara paga mais que a caixa de remessa"},
+	"concha": {"nome": "Concha", "um": "1 concha", "varios": "%d conchas", "tipo": "produto", "venda": 25, "dica": "Da praia da lagoa. Vende no bolicho da vila ou na caixa de remessa"},
+	"tainha": {"nome": "Tainha", "um": "1 tainha", "varios": "%d tainhas", "tipo": "produto", "venda": 90, "energia": 25, "dica": "Peixe da lagoa. A peixaria paga mais. Ou coma (F)"},
+	"dourado": {"nome": "Dourado", "um": "1 dourado", "varios": "%d dourados", "tipo": "produto", "venda": 220, "energia": 35, "dica": "O rei do rio, raro: só na ponta do trapiche. A peixaria paga mais"},
+	## Comida e remédio das lojas da Vila.
+	"pao": {"nome": "Pão caseiro", "um": "1 pão", "varios": "%d pães", "tipo": "comida", "preco": 20, "energia": 30, "dica": "Da padaria da vila. Coma (F): +30 de energia"},
+	"cuca": {"nome": "Cuca de uva", "um": "1 cuca", "varios": "%d cucas", "tipo": "comida", "preco": 45, "energia": 60, "dica": "Da padaria da vila. Coma (F): +60 de energia"},
+	"rapadura": {"nome": "Rapadura", "um": "1 rapadura", "varios": "%d rapaduras", "tipo": "comida", "preco": 15, "energia": 18, "dica": "Do bolicho. Coma (F): +18 de energia"},
+	"cha": {"nome": "Chá de marcela", "um": "1 chá de marcela", "varios": "%d chás de marcela", "tipo": "comida", "preco": 30, "energia": 40, "dica": "Beba (F): +40 de energia"},
+	"fortificante": {"nome": "Fortificante", "um": "1 fortificante", "varios": "%d fortificantes", "tipo": "comida", "preco": 90, "energia": 100, "dica": "Beba (F): +100 de energia"},
+	"remedio": {"nome": "Remédio de bicho", "um": "1 remédio de bicho", "varios": "%d remédios de bicho", "tipo": "remedio", "preco": 60, "dica": "Com ele na mão, aperte F num bicho: sobe meio coração de amizade"},
 	"cogumelo": {"nome": "Cogumelo", "um": "1 cogumelo", "varios": "%d cogumelos", "tipo": "produto", "venda": 90, "energia": 15, "dica": "O porco fuça e acha no chiqueiro. Vende na caixa de remessa, ou coma (F)"},
 }
 
@@ -92,7 +106,7 @@ const MATERIAIS_LOJA := ["tabua", "prego", "corda"]
 ## Ferramentas que se compram uma vez (aba Materiais).
 const FERRAMENTAS_LOJA := ["foice", "vara"]
 
-## Ferramentas que sobem de nível no ferreiro (na cidade, ainda por fazer).
+## Ferramentas que sobem de nível no ferreiro (a ferraria da Vila: paineis.ferreiro).
 ## Nível 2 quebra as toras grandes e os pedregulhos. Até lá eles ficam na fazenda,
 ## poucos e fora das trilhas, para não trancar o jogador.
 const NIVEIS := {"machado": ["Machado", "Machado de aço"], "picareta": ["Picareta", "Picareta de aço"]}
