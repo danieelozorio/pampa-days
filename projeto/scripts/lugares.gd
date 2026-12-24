@@ -363,12 +363,12 @@ func _tocar(g: Dictionary, nome: String) -> void:
 ## Pessoa com o esqueleto e as animações do Juca e a malha própria (blender/scripts/lugares/pessoas.py).
 ## Quem repete o mesmo modelo (os dois guardas) ganha variação: altura, barriga, cor da roupa e um bigode grisalho.
 const VARIANTES := {
-	"Anita": {"alt": 1.0, "barriga": 1.0, "cor": Color(1, 1, 1), "id": "anita", "moca": true, "cabelo": Color(.2, .1, .06)},
-	"Jandira": {"alt": .96, "larg": .92, "barriga": .95, "cor": Color(1, 1, 1), "id": "jandira", "moca": true, "cabelo": Color(.05, .04, .04), "tex": "res://assets/modelos/pessoas/jandira.jpg"},
-	"Arqueóloga Lígia": {"alt": 1.03, "barriga": 1.0, "cor": Color(1, 1, 1), "id": "ligia", "moca": true, "cabelo": Color(.15, .09, .06), "tex": "res://assets/modelos/pessoas/ligia.jpg", "safari": true},
-	"Cabo Isadora": {"malha": "guarda", "alt": 1.02, "larg": .86, "barriga": .8, "cor": Color(1, 1, 1), "id": "isadora", "moca": true, "rabo": true, "cabelo": Color(.14, .09, .06)},
-	"Dra. Helena": {"alt": 1.07, "barriga": .95, "cor": Color(1, 1, 1), "id": "helena", "moca": true, "cabelo": Color(.1, .06, .04)},
-	"Dona Lúcia": {"alt": .97, "barriga": 1.0, "cor": Color(1, 1, 1), "id": "lucia", "cabelo_escuro": Color(.3, .19, .12), "moca": true, "cabelo": Color(.1, .06, .04)},
+	"Anita": {"alt": 1.0, "barriga": 1.0, "cor": Color(1, 1, 1), "id": "anita", "moca": true, "cabelo": Color(.2, .1, .06), "olhos": Color(.2, .45, .75), "pele": Color(1.0, .96, .94), "sardas": .9, "cabelo_escuro": Color(.5, .27, .14)},
+	"Jandira": {"alt": .96, "larg": .92, "barriga": .95, "cor": Color(1, 1, 1), "id": "jandira", "moca": true, "cabelo": Color(.05, .04, .04), "tex": "res://assets/modelos/pessoas/jandira.jpg", "olhos": Color(.16, .1, .06), "pele": Color(.95, .85, .76), "cabelo_escuro": Color(.1, .08, .07), "lenco": Color(.42, .24, .14)},
+	"Arqueóloga Lígia": {"alt": 1.03, "barriga": 1.0, "cor": Color(1, 1, 1), "id": "ligia", "moca": true, "cabelo": Color(.15, .09, .06), "tex": "res://assets/modelos/pessoas/ligia.jpg", "safari": true, "olhos": Color(.25, .5, .3), "pele": Color(1.0, .93, .86), "cabelo_escuro": Color(.3, .17, .1), "saia": Color(.38, .12, .2)},
+	"Cabo Isadora": {"malha": "guarda", "alt": 1.02, "larg": .86, "barriga": .8, "cor": Color(1, 1, 1), "id": "isadora", "moca": true, "rabo": true, "cabelo": Color(.55, .38, .18), "olhos": Color(.35, .4, .45), "pele": Color(.92, .82, .75), "cabelo_escuro": Color(.55, .4, .22)},
+	"Dra. Helena": {"alt": 1.07, "barriga": .95, "cor": Color(1, 1, 1), "id": "helena", "moca": true, "cabelo": Color(.1, .06, .04), "olhos": Color(.15, .3, .22), "pele": Color(.9, .8, .72), "avental": true, "cabelo_escuro": Color(.16, .1, .08)},
+	"Dona Lúcia": {"alt": .97, "barriga": 1.0, "cor": Color(1, 1, 1), "id": "lucia", "cabelo_escuro": Color(.3, .19, .12), "moca": true, "cabelo": Color(.1, .06, .04), "olhos": Color(.3, .2, .1), "avental": true, "sardas": .6},
 	"Dona Cida": {"alt": .97, "barriga": 1.1, "cor": Color(1, 1, 1), "id": "dona_cida", "tex": "res://assets/modelos/pessoas/dona_cida.jpg"},
 	"Seu Aparício": {"alt": 1.1, "barriga": .88, "cor": Color(1.12, .93, .85), "bigode": true}}
 func pessoa(id: String, nome := "") -> Node3D:
@@ -405,8 +405,14 @@ func pessoa(id: String, nome := "") -> Node3D:
 			if vr.has("tex"):
 				mv.albedo_texture = load(vr.tex)
 			corpo.mesh.surface_set_material(i, mv)
+	var marcas := {}      # cabelo, pele, olhos, sardas, avental, saia e lenço de cada moça (sombreador em Rostos.personalizar)
+	for k in ["pele", "olhos", "sardas", "avental", "saia", "lenco"]:
+		if vr0.has(k):
+			marcas[k] = vr0[k]
 	if vr0.has("cabelo_escuro"):
-		corpo.mesh = Rostos.tingir_cabelo(corpo.mesh, 1.2, vr0.cabelo_escuro)
+		marcas["cabelo"] = vr0.cabelo_escuro
+	if not marcas.is_empty():
+		corpo.mesh = Rostos.personalizar(corpo.mesh, marcas)
 	if vr0.get("moca", false):
 		Acessorios.sobrancelhas(o, vr0.get("cabelo", Color(.12, .07, .05)))
 	cp[2] = maxf(cp[2] + .2, 1.4)   # cabeça maior: o rosto aparece no zoom normal (avaliação do PR 87)
