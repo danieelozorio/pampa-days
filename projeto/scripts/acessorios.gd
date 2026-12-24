@@ -7,7 +7,7 @@ class_name Acessorios
 const PONCHOS := {"peao": [Color(.72, .12, .1), Color(.15, .1, .08)], "patrao": [Color(.12, .18, .42), Color(.85, .75, .5)],
 	"pecuarista": [Color(.45, .3, .15), Color(.8, .7, .5)], "pescador": [Color(.3, .4, .2), Color(.9, .85, .6)],
 	"gaiteiro": [Color(.45, .1, .22), Color(.9, .8, .55)], "guia": [Color(.82, .6, .15), Color(.2, .12, .08)],
-	"vovo": [Color(.55, .4, .7), Color(.95, .9, .95)]}
+	"vovo": [Color(.55, .4, .7), Color(.95, .9, .95)], "dona_cida": [Color(.55, .08, .12), Color(.95, .85, .6)]}
 const OCULOS := ["vovo", "professora", "medica", "padre", "farmaceutica", "bolicheiro"]
 
 static func _mat(c: Color, rugo := .85, metal := 0.0) -> StandardMaterial3D:
@@ -101,7 +101,7 @@ static func vestir(raiz: Node, id: String) -> void:
 		var esq := e as Skeleton3D
 		if PONCHOS.has(id):
 			var c: Array = PONCHOS[id]
-			if id == "vovo":      # xale curto
+			if id == "vovo" or id == "dona_cida":      # xale curto
 				_prender(esq, "chest", poncho_malha(c[0], c[1], .26, .14, .27), _mat_poncho(), Vector3(0, .87, 0))
 			else:
 				_prender(esq, "chest", poncho_malha(c[0], c[1]), _mat_poncho(), Vector3(0, .88, 0))

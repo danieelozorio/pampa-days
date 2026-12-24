@@ -346,7 +346,7 @@ func _tocar(g: Dictionary, nome: String) -> void:
 
 ## Pessoa com o esqueleto e as animações do Juca e a malha própria (blender/scripts/lugares/pessoas.py).
 ## Quem repete o mesmo modelo (os dois guardas) ganha variação: altura, barriga, cor da roupa e um bigode grisalho.
-const VARIANTES := {"Dona Cida": {"alt": .94, "barriga": 1.08, "cor": Color(1.05, .97, .9)},
+const VARIANTES := {"Dona Cida": {"alt": .97, "barriga": 1.1, "cor": Color(1, 1, 1), "id": "dona_cida", "tex": "res://assets/modelos/pessoas/dona_cida.jpg"},
 	"Seu Aparício": {"alt": 1.1, "barriga": .88, "cor": Color(1.12, .93, .85), "bigode": true}}
 func pessoa(id: String, nome := "") -> Node3D:
 	var o: Node3D = jogo._cena("Jogador")
@@ -355,7 +355,9 @@ func pessoa(id: String, nome := "") -> Node3D:
 	var m := src.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
 	corpo.mesh = m.mesh
 	corpo.skin = m.skin
-	corpo.mesh = Rostos.modelar(m.mesh, m.skin, id)
+	var vr0: Dictionary = VARIANTES.get(nome, {})
+	var rid: String = vr0.get("id", id)
+	corpo.mesh = Rostos.modelar(m.mesh, m.skin, rid)
 	for i in corpo.mesh.get_surface_count():
 		var mt := corpo.mesh.surface_get_material(i) as StandardMaterial3D
 		mt.roughness = .85
@@ -370,13 +372,15 @@ func pessoa(id: String, nome := "") -> Node3D:
 		for i in corpo.mesh.get_surface_count():
 			var mv := (corpo.mesh.surface_get_material(i) as StandardMaterial3D).duplicate() as StandardMaterial3D
 			mv.albedo_color = vr.cor
+			if vr.has("tex"):
+				mv.albedo_texture = load(vr.tex)
 			corpo.mesh.surface_set_material(i, mv)
 	cp[2] = maxf(cp[2] + .2, 1.4)   # cabeça maior: o rosto aparece no zoom normal (avaliação do PR 87)
 	Vida.instalar(o, true, cp[2], BARRIGA.get(id, 1.0) * float(vr.get("barriga", 1.0)))
 	if vr.get("bigode", false):
 		Acessorios.bigode_grisalho(o)
-	Acessorios.vestir(o, id)
-	Acessorios.rosto(o, id)
+	Acessorios.vestir(o, rid)
+	Acessorios.rosto(o, rid)
 	Contorno.tamanho(o, cp[0], cp[1])
 	Contorno.aplicar(o, 1.1)
 	var an := o.find_child("AnimationPlayer", true, false) as AnimationPlayer
