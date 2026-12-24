@@ -32,6 +32,8 @@ var _vozes: Array = []   # pool de players de efeito
 var _passo_t := 0.0
 var _passo_i := 0
 var _bicho_t := 12.0
+var tema_cena := ""      # numa cena (cena.gd) toca só este tema calmo; "" = o normal do dia
+var cena_db := 0.0       # e a música baixa um pouco
 var _musica_atual := ""
 var _mus: Array = []     # dois players, para o fade cruzado
 var _mus_ativo := 0
@@ -156,7 +158,7 @@ func atualizar(dt: float, hora: float, estacao: int, chuva: bool, dentro: bool, 
 	else:
 		_passo_t = minf(_passo_t, 0.1)
 	# música
-	var faixa := "musica_" + festa if festa != "" else "musica_casa" if dentro else (
+	var faixa := tema_cena if tema_cena != "" else "musica_" + festa if festa != "" else "musica_casa" if dentro else (
 		"musica_chuva" if chuva else (
 		"musica_noite" if (hora >= 19.5 or hora < 5.5) else (
 		"musica_manha" if hora < 12.5 else "musica_tarde")))
@@ -199,7 +201,7 @@ func _trocar_musica(faixa: String, dt: float) -> void:
 			p.play(rng.randf() * maxf(0.0, s.get_length() - 2.0))   # entra num ponto qualquer, para não ser sempre igual
 	for i in 2:
 		var p: AudioStreamPlayer = _mus[i]
-		var alvo := 0.0 if i == _mus_ativo else -80.0
+		var alvo := cena_db if i == _mus_ativo else -80.0
 		p.volume_db = move_toward(p.volume_db, alvo, (80.0 / FADE) * dt)
 		if i != _mus_ativo and p.volume_db <= -79.0 and p.playing:
 			p.stop()
