@@ -1,122 +1,84 @@
 class_name EstiloUi
 extends RefCounted
-## Cara da interface: couro curtido com costura de linha, rebites dourados e guarda-pampa (a grega
-## gaúcha). Tudo é desenhado aqui, em código, uma vez, e vira StyleBoxTexture de 9 fatias.
+## Cara da interface: caixas lisas e limpas, em três temas. O tema vem da variável de ambiente
+## PAMPA_TEMA (vidro, erva ou pala); sem ela vale "vidro". Tudo é StyleBoxFlat, sem textura.
 
-const SOMBRA := 6          # folga transparente em volta, onde mora a sombra
-const BORDA_FATIA := 14    # largura da moldura (borda + costura + rebite)
-const MIOLO := 32          # miolo que se repete (múltiplo do passo da costura)
-const PASSO := 8           # costura: 5 de linha, 3 de vão
+static var tema: String = OS.get_environment("PAMPA_TEMA") if OS.get_environment("PAMPA_TEMA") in ["vidro", "erva", "pala"] else "vidro"
 
-static var _cache := {}
-static var _grega_tex: Texture2D
-
-# cor do fundo, cor da borda, cor da linha da costura, rebite
-const TIPOS := {
-	"couro": [Color("#5c3a21"), Color("#24140a"), Color("#e8cf9a"), true],
-	"claro": [Color("#7a4e2c"), Color("#24140a"), Color("#f4dfae"), true],
-	"escuro": [Color("#3a2416"), Color("#1c0f07"), Color("#b79a6a"), false],
-	"ouro": [Color("#7a4e2c"), Color("#ffd36b"), Color("#ffe7a8"), true],
-	"vermelho": [Color("#8c2b22"), Color("#3a0f0b"), Color("#ffd36b"), true],
-	"apagado": [Color("#33261b"), Color("#1c0f07"), Color("#6e5a43"), false],
+# painel, linha (borda do painel), botão, botão em cima, card, linha do card, destaque, faixa (título/aba ativa),
+# texto do título, raio, usa fonte rústica nos títulos
+const TEMAS := {
+	"vidro": {
+		"painel": Color(0.105, 0.075, 0.055, .93), "linha": Color(1, .83, .42, .38),
+		"botao": Color(.20, .15, .11, .95), "botao_alto": Color(.31, .23, .14, .98),
+		"card": Color(1, 1, 1, .055), "linha_card": Color(1, 1, 1, .10),
+		"destaque": Color("#ffd36b"), "faixa": Color(0, 0, 0, 0), "titulo": Color("#ffd36b"),
+		"raio": 14, "rye": false, "sublinhado": true,
+	},
+	"erva": {
+		"painel": Color("#1f3a2a"), "linha": Color("#0d1d13"),
+		"botao": Color("#2f5640"), "botao_alto": Color("#3b6b4f"),
+		"card": Color("#18301f"), "linha_card": Color("#2f5640"),
+		"destaque": Color("#f2c230"), "faixa": Color("#b8312b"), "titulo": Color("#fff4dc"),
+		"raio": 6, "rye": true, "sublinhado": false,
+	},
+	"pala": {
+		"painel": Color("#1d2a3a"), "linha": Color("#0d1520"),
+		"botao": Color("#2b3f57"), "botao_alto": Color("#385273"),
+		"card": Color("#16212e"), "linha_card": Color("#2b3f57"),
+		"destaque": Color("#ecc98a"), "faixa": Color("#2f5d8c"), "titulo": Color("#ffffff"),
+		"raio": 20, "rye": false, "sublinhado": false,
+	},
 }
 
-static func _ruido(x: int, y: int) -> float:
-	var n := (x * 374761393 + y * 668265263) & 0x7fffffff
-	n = ((n ^ (n >> 13)) * 1274126177) & 0x7fffffff
-	return float(n & 1023) / 1023.0
+static func t() -> Dictionary:
+	return TEMAS[tema]
 
-## Distância (com sinal, negativa por dentro) a um retângulo de cantos redondos.
-static func _sd(px: float, py: float, w: float, h: float, r: float) -> float:
-	var qx := absf(px - w / 2.0) - (w / 2.0 - r)
-	var qy := absf(py - h / 2.0) - (h / 2.0 - r)
-	return Vector2(maxf(qx, 0.0), maxf(qy, 0.0)).length() + minf(maxf(qx, qy), 0.0) - r
+static func cor(nome: String) -> Color:
+	return TEMAS[tema][nome]
 
-static func _imagem(tipo: String) -> Image:
-	var cfg: Array = TIPOS[tipo]
-	var fundo: Color = cfg[0]
-	var borda: Color = cfg[1]
-	var linha: Color = cfg[2]
-	var rebite: bool = cfg[3]
-	var tam := 2 * (SOMBRA + BORDA_FATIA) + MIOLO
-	var img := Image.create(tam, tam, false, Image.FORMAT_RGBA8)
-	var w := float(tam - 2 * SOMBRA)
-	var h := w
-	for y in tam:
-		for x in tam:
-			var lx := x - SOMBRA + .5
-			var ly := y - SOMBRA + .5
-			var sd := _sd(lx, ly, w, h, 11.0)
-			var c := Color(0, 0, 0, 0)
-			# sombra suave, deslocada para baixo
-			var ss := _sd(lx, ly - 3.0, w, h, 11.0)
-			if ss < SOMBRA:
-				c = Color(0, 0, 0, .34 * clampf(1.0 - maxf(ss, 0.0) / SOMBRA, 0, 1))
-			if sd < 0.5:
-				var prof := -sd   # profundidade a partir da borda
-				# grão do couro (ruído em dois tamanhos) e um escurecer leve para baixo
-				var g := _ruido(x, y) * .07 + _ruido(x / 3, y / 3) * .06 - .065
-				var cor := Color(fundo.r + g, fundo.g + g * .8, fundo.b + g * .6)
-				cor = cor.darkened(clampf(ly / h, 0, 1) * .16)
-				if prof < 2.0:
-					cor = borda
-				elif prof < 3.2 and ly < h * .5:
-					cor = fundo.lightened(.28)   # brilho da quina de cima
-				# costura: linha tracejada a 6 px da borda, só nos trechos retos
-				if absf(prof - 6.0) < .75:
-					var em_x := lx > BORDA_FATIA and lx < w - BORDA_FATIA
-					var em_y := ly > BORDA_FATIA and ly < h - BORDA_FATIA
-					if (em_x and int(lx) % PASSO < 5) or (em_y and int(ly) % PASSO < 5):
-						cor = linha
-				if rebite:
-					for cx in [8.0, w - 8.0]:
-						for cy in [8.0, h - 8.0]:
-							var d := Vector2(lx - cx, ly - cy).length()
-							if d < 2.6:
-								cor = Color("#8a5a14") if d > 2.0 else (Color("#fff3c4") if d < 1.0 else Color("#ffd36b"))
-				c = c.blend(Color(cor.r, cor.g, cor.b, clampf(.5 - sd, 0, 1)))
-			img.set_pixel(x, y, c)
-	return img
-
-## Moldura de couro. tipo: couro, claro, escuro, ouro, vermelho ou apagado.
-static func caixa(tipo: String = "couro", pad_x: float = 14.0, pad_y: float = 8.0) -> StyleBoxTexture:
-	if not _cache.has(tipo):
-		_cache[tipo] = ImageTexture.create_from_image(_imagem(tipo))
-	var s := StyleBoxTexture.new()
-	s.texture = _cache[tipo]
-	var m := float(SOMBRA + BORDA_FATIA)
-	s.texture_margin_left = m; s.texture_margin_right = m
-	s.texture_margin_top = m; s.texture_margin_bottom = m
-	s.expand_margin_left = SOMBRA; s.expand_margin_right = SOMBRA
-	s.expand_margin_top = SOMBRA; s.expand_margin_bottom = SOMBRA
-	s.axis_stretch_horizontal = StyleBoxTexture.AXIS_STRETCH_MODE_TILE_FIT
-	s.axis_stretch_vertical = StyleBoxTexture.AXIS_STRETCH_MODE_TILE_FIT
-	s.content_margin_left = pad_x; s.content_margin_right = pad_x
-	s.content_margin_top = pad_y; s.content_margin_bottom = pad_y
+static func _base(bg: Color, borda: Color, largura: int, raio: int) -> StyleBoxFlat:
+	var s := StyleBoxFlat.new()
+	s.bg_color = bg
+	s.border_color = borda
+	s.set_border_width_all(largura)
+	s.set_corner_radius_all(raio)
+	s.anti_aliasing = true
 	return s
 
-## Textura de um meandro (a grega do pampa).
-static func grega() -> Texture2D:
-	if _grega_tex:
-		return _grega_tex
-	var cel := ["XXXXXXX.", "X.....X.", "X.XXX.X.", "X.X.X.X.", "X.X.XXX.", "X.X....."]
-	var esc := 2
-	var img := Image.create(8 * esc, 6 * esc, false, Image.FORMAT_RGBA8)
-	for j in 6:
-		for i in 8:
-			if cel[j][i] == "X":
-				for dy in esc:
-					for dx in esc:
-						img.set_pixel(i * esc + dx, j * esc + dy, Color("#c9a24a"))
-	_grega_tex = ImageTexture.create_from_image(img)
-	return _grega_tex
+## Caixa da interface. tipo: couro (painel), claro (botão), ouro (botão em cima, foco, escolhido),
+## escuro (card, vaga), vermelho (faixa de título e aba ativa) ou apagado (desligado).
+## Os nomes são os de antes da troca de visual: quem chama não muda.
+static func caixa(tipo: String = "couro", pad_x: float = 14.0, pad_y: float = 8.0) -> StyleBoxFlat:
+	var c: Dictionary = TEMAS[tema]
+	var r: int = c.raio
+	var s: StyleBoxFlat
+	match tipo:
+		"claro":
+			s = _base(c.botao, c.linha_card, 1, maxi(r - 4, 4))
+		"ouro":
+			s = _base(c.botao_alto, c.destaque, 2, maxi(r - 4, 4))
+		"escuro":
+			s = _base(c.card, c.linha_card, 1, maxi(r - 4, 4))
+		"vermelho":
+			s = _base(c.faixa, c.destaque if c.sublinhado else c.faixa, 0, maxi(r - 6, 3))
+			if c.sublinhado:
+				s.border_width_bottom = 3
+		"apagado":
+			s = _base(Color(c.card, .5), Color(c.linha_card, .5), 1, maxi(r - 4, 4))
+		_:
+			s = _base(c.painel, c.linha, 1, r)
+			s.shadow_color = Color(0, 0, 0, .4)
+			s.shadow_size = 12
+			s.shadow_offset = Vector2(0, 4)
+	s.content_margin_left = pad_x; s.content_margin_right = pad_x
+	s.content_margin_top = maxf(pad_y, 4.0); s.content_margin_bottom = maxf(pad_y, 4.0)
+	return s
 
-## Fita de grega que se repete na largura, para separar o título do corpo da janela.
-static func fita_grega() -> TextureRect:
-	var t := TextureRect.new()
-	t.texture = grega()
-	t.stretch_mode = TextureRect.STRETCH_TILE
-	t.custom_minimum_size = Vector2(0, 12)
-	t.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	t.modulate = Color(1, 1, 1, .85)
-	return t
+## Fio que separa o título do corpo da janela (cor de destaque, fino).
+static func fita_grega() -> Control:
+	var f := ColorRect.new()
+	f.color = Color(cor("destaque"), .55)
+	f.custom_minimum_size = Vector2(0, 2)
+	f.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return f

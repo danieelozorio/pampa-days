@@ -1,11 +1,12 @@
 extends CanvasLayer
 ## HUD em placas de madeira: relógio, nome da área, botões, ficha da área e mapa.
 
-const MADEIRA := Color("#4a2f1c")
-const BORDA := Color("#2e1c10")
-const LUZ_MADEIRA := Color("#6b4529")
-const CREME := Color("#fbefd5")
-const OURO := Color("#ffd36b")
+# cores de texto e linha: o destaque (OURO) muda com o tema (estilo_ui.gd)
+var BORDA := Color("#2e1c10")
+var MADEIRA := Color("#4a2f1c")
+var LUZ_MADEIRA := Color("#6b4529")
+var CREME := Color("#fbefd5")
+var OURO: Color = EstiloUi.cor("destaque")
 
 var jogo: Node
 var ficha_aberta := false
@@ -18,6 +19,7 @@ var fonte: FontVariation
 var fonte_b: FontVariation
 var fonte_t: Font   # Rye: letra rústica de cartaz, só para títulos
 var dica_rolar: Label
+var degrade_rolar: TextureRect
 var _chave_metas := ""
 var ico_clima: TextureRect
 var marcador_metas: PanelContainer
@@ -72,7 +74,7 @@ func iniciar(j: Node) -> void:
 	var base: FontFile = load("res://assets/fontes/Baloo2.ttf")
 	fonte = FontVariation.new(); fonte.base_font = base; fonte.variation_opentype = {"wght": 500}
 	fonte_b = FontVariation.new(); fonte_b.base_font = base; fonte_b.variation_opentype = {"wght": 700}
-	fonte_t = load("res://assets/fontes/Rye-Regular.ttf")
+	fonte_t = load("res://assets/fontes/Rye-Regular.ttf") if EstiloUi.t().rye else fonte_b
 	raiz = Control.new()
 	raiz.set_anchors_preset(Control.PRESET_FULL_RECT)
 	raiz.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -166,7 +168,7 @@ func iniciar(j: Node) -> void:
 	ficha.custom_minimum_size.x = LARG_FICHA
 	var fv := VBoxContainer.new(); fv.add_theme_constant_override("separation", 2); ficha.add_child(fv)
 	var fh := HBoxContainer.new(); fv.add_child(fh)
-	f_titulo = _lbl_t("", 22); f_titulo.size_flags_horizontal = Control.SIZE_EXPAND_FILL; fh.add_child(f_titulo)
+	f_titulo = _lbl_t("", 22); f_titulo.add_theme_color_override("font_color", EstiloUi.cor("titulo")); f_titulo.size_flags_horizontal = Control.SIZE_EXPAND_FILL; fh.add_child(f_titulo)
 	var bx := _botao(fh, "×", "Fechar", func(): fechar_ficha())
 	bx.custom_minimum_size = Vector2(36, 36)
 	f_rolagem = ScrollContainer.new()
@@ -223,10 +225,29 @@ func iniciar(j: Node) -> void:
 	faixa.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	pv.add_child(faixa)
 	p_titulo = _lbl_t("", 22); faixa.add_child(p_titulo)
+	p_titulo.add_theme_color_override("font_color", EstiloUi.cor("titulo"))
 	pv.add_child(EstiloUi.fita_grega())
 	p_rolagem = ScrollContainer.new()
 	p_rolagem.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	pv.add_child(p_rolagem)
+	var pilha := PanelContainer.new()   # a rolagem e, por cima, um degradê quando há mais abaixo
+	pilha.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+	pilha.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pv.add_child(pilha)
+	pilha.add_child(p_rolagem)
+	var gr := Gradient.new()
+	gr.colors = PackedColorArray([Color(EstiloUi.cor("painel"), 0), Color(EstiloUi.cor("painel"), 1)])
+	var gt := GradientTexture2D.new()
+	gt.gradient = gr
+	gt.fill_from = Vector2(0, 0); gt.fill_to = Vector2(0, 1)
+	gt.width = 4; gt.height = 36
+	degrade_rolar = TextureRect.new()
+	degrade_rolar.texture = gt
+	degrade_rolar.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	degrade_rolar.custom_minimum_size = Vector2(0, 36)
+	degrade_rolar.size_flags_vertical = Control.SIZE_SHRINK_END
+	degrade_rolar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	degrade_rolar.visible = false
+	pilha.add_child(degrade_rolar)
 	dica_rolar = _lbl("· · ·  role para ver mais  · · ·", 14, true)
 	dica_rolar.add_theme_color_override("font_color", OURO)
 	dica_rolar.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -237,6 +258,7 @@ func iniciar(j: Node) -> void:
 	p_corpo.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	p_rolagem.add_child(p_corpo)
 	painel.visible = false
+	_subir_aviso()
 	# janela mudou de tamanho: ficha e painel voltam a caber na tela
 	raiz.resized.connect(func():
 		_encaixar_topo()
@@ -247,7 +269,7 @@ func iniciar(j: Node) -> void:
 	atualizar_materiais()
 
 func _estilo(pad: int = 5) -> StyleBox:
-	return EstiloUi.caixa("couro", pad + 6, pad + 4)
+	return EstiloUi.caixa("couro", pad + 13, pad + 9)
 
 func _placa(pai: Control, pad: int = 5) -> PanelContainer:
 	var p := PanelContainer.new()
@@ -542,7 +564,7 @@ func _criar_barra() -> void:
 		hb.add_child(pv)
 		var ic := TextureRect.new()
 		ic.set_anchors_preset(Control.PRESET_FULL_RECT)
-		ic.offset_left = 9; ic.offset_top = 8; ic.offset_right = -9; ic.offset_bottom = -9
+		ic.offset_left = 5; ic.offset_top = 5; ic.offset_right = -5; ic.offset_bottom = -5
 		ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -621,6 +643,17 @@ func atualizar_materiais() -> void:
 		ic.tooltip_text = Itens.nome(id)
 		paiol.add_child(ic)
 		paiol.add_child(_lbl(str(n), 14, true))
+
+## O aviso passa para cima de qualquer janela (senão some atrás dela e sobra uma borda).
+func _subir_aviso() -> void:
+	var cx := VBoxContainer.new()
+	cx.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	cx.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, 126)
+	cx.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	cx.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	placa_aviso.get_parent().remove_child(placa_aviso)
+	cx.add_child(placa_aviso)
+	raiz.add_child(cx)
 
 ## Liga o marcador às metas de hoje; só refaz as linhas quando algo muda.
 func _atualizar_metas() -> void:
@@ -990,6 +1023,7 @@ func _centralizar() -> void:
 func _ver_dica_rolar() -> void:
 	var sb := p_rolagem.get_v_scroll_bar()
 	dica_rolar.visible = painel_aberto and sb.max_value > sb.page + 2 and sb.value < sb.max_value - sb.page - 2
+	degrade_rolar.visible = dica_rolar.visible
 
 ## Teclado: o primeiro botão da janela já nasce com foco (Tab muda, Enter aperta).
 func _focar_primeiro(raiz_busca: Node) -> void:
@@ -1189,11 +1223,12 @@ func _linha_item(id: String, titulo: String, sub: String, botao: String, acao: C
 	var t := _lbl(titulo, 16, true)
 	t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	t.custom_minimum_size.x = 180 if em_grade else 300
+	t.add_theme_constant_override("line_spacing", -7)
 	if em_grade:
 		t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vb.add_child(t)
 	var d := _lbl(sub, 15)
-	d.add_theme_color_override("font_color", Color("#ffe7a8"))
+	d.add_theme_color_override("font_color", OURO.lightened(.3))
 	d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	d.custom_minimum_size.x = 180 if em_grade else 300
 	d.add_theme_constant_override("line_spacing", -5)
