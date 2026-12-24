@@ -1172,6 +1172,10 @@ func _animar_jogador(mv: bool, corre: bool) -> void:
 		_preparar_ferramentas()
 	if acao_t > 0:
 		return
+	if cavalgada.montado:
+		if anim_jogador.current_animation != "sentado_cadeira":
+			anim_jogador.play("sentado_cadeira", .2)
+		return
 	mov.animar(anim_jogador, minf(.05, get_process_delta_time()))
 
 func _andar(o: Node3D, mv: bool, sp: float = 10.0) -> void:

@@ -53,6 +53,57 @@ func _process(_dt: float) -> bool:
 		ok(c.meu, "restaurar traz o cavalo")
 		c.restaurar({})
 		ok(not c.meu, "save antigo (sem cavalo) abre")
+		# montar e descer colado em cerca, água, parede: ninguém fica preso
+		c.meu = true
+		var pontos := {"cerca do piquete": Vector2(46.4, 11.0), "parede do estábulo": Vector2(48.0, 8.9), "canto do piquete": Vector2(46.4, 9.7)}
+		for e in m.mapa.get("zones", []):
+			pass
+		for xi in range(460, 550, 2):
+			var px := xi / 10.0
+			if not m.hit(px, 11.0) and m.hit(px + .45, 11.0):
+				pontos["cerca/parede do piquete"] = Vector2(px, 11.0)
+				break
+		var agua := _achar_agua()
+		if agua != Vector2.ZERO:
+			pontos["beira da água"] = agua
+		for nome in pontos:
+			var p: Vector2 = pontos[nome]
+			if m.hit(p.x, p.y):
+				print("(pulado: ponto sólido) ", nome)
+				continue
+			var cav: Dictionary = c.cavalo()
+			cav.x = p.x + .5; cav.z = p.y; cav.erase("fora")
+			m.pl.x = p.x; m.pl.z = p.y; m.pl.f = 0.0
+			c.montar(cav)
+			ok(c.montado, "monta em " + nome)
+			c.atualizar(.016)
+			c.apear()
+			ok(not c.montado, "desce em " + nome)
+			var livre := false
+			for dir in [Vector2(1, 0), Vector2(-1, 0), Vector2(0, 1), Vector2(0, -1)]:
+				var nx: float = m.pl.x + dir.x * .15
+				var nz: float = m.pl.z + dir.y * .15
+				if m._livre(nx, nz) and not m.esbarra_em_alguem(m.pl.x, m.pl.z, nx, nz):
+					livre = true
+			if not livre:
+				var qtos := 0
+				for dir in [Vector2(1, 0), Vector2(-1, 0), Vector2(0, 1), Vector2(0, -1)]:
+					if m._livre(m.pl.x + dir.x * .15, m.pl.z + dir.y * .15):
+						qtos += 1
+				print("  (sem cavalo no caminho: %d direções livres; Juca em %s, cavalo em %s,%s)" % [qtos, Vector2(m.pl.x, m.pl.z), cav.x, cav.z])
+			ok(livre, "não prende o Juca em " + nome)
 		print("FIM falhas=%d" % falhas)
 		quit(1 if falhas > 0 else 0)
 	return false
+
+func _achar_agua() -> Vector2:
+	for x in range(2, 60):
+		for z in range(2, 60):
+			if m.celula(float(x), float(z)) == 2 and not m.hit(float(x) - .9, float(z)):
+				var n := 0
+				for d in [Vector2(1, 0), Vector2(-1, 0), Vector2(0, 1), Vector2(0, -1)]:
+					if m._livre(float(x) - .9 + d.x * .15, float(z) + d.y * .15):
+						n += 1
+				if n >= 3 and x > 10:
+					return Vector2(float(x) - .9, float(z))
+	return Vector2.ZERO
