@@ -24,6 +24,8 @@ var jogo: Node
 
 func iniciar(j: Node) -> void:
 	jogo = j
+	if j.mundo != null:
+		sombras_sitio(j.mundo)
 	var cfg := ConfigFile.new()
 	if cfg.load(ARQ) == OK:
 		modo = String(cfg.get_value("graficos", "modo", "alto"))
@@ -183,3 +185,68 @@ static func sombra_contato(no: Node3D, raio: float, forca := 0.5) -> void:
 	q.position = Vector3(0, 0.03, 0)
 	q.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	no.add_child(q)
+
+## Sombra de contato do sítio: árvores (um MultiMesh só, uma chamada de desenho) e um halo macio sob cada construção.
+static func sombras_sitio(mundo: Node3D) -> void:
+	var arv := mundo.get_node_or_null("Arvores")
+	if arv != null:
+		var vistos := {}
+		var trans: Array = []
+		for n in arv.get_children():
+			if not ("dados" in n):
+				continue
+			var d: PackedFloat32Array = n.dados
+			for i in range(0, d.size() - 11, 12):
+				var chave := Vector2i(roundi(d[i + 3] * 4.0), roundi(d[i + 11] * 4.0))
+				if vistos.has(chave):
+					continue
+				vistos[chave] = true
+				var e := Vector3(d[i], d[i + 4], d[i + 8]).length()
+				var r := 1.6 * maxf(e, 0.5)
+				trans.append(Transform3D(Basis.from_scale(Vector3(r, 1.0, r)), Vector3(d[i + 3], 0.035, d[i + 11])))
+		if not trans.is_empty():
+			var mm := MultiMesh.new()
+			mm.transform_format = MultiMesh.TRANSFORM_3D
+			var pm := PlaneMesh.new()
+			pm.size = Vector2(2.0, 2.0)
+			pm.material = _material_sombra()
+			mm.mesh = pm
+			mm.instance_count = trans.size()
+			for k in trans.size():
+				mm.set_instance_transform(k, trans[k])
+			var mi := MultiMeshInstance3D.new()
+			mi.name = "SombrasArvores"
+			mi.multimesh = mm
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			mi.custom_aabb = AABB(Vector3(-300, -5, -300), Vector3(600, 20, 600))
+			mundo.add_child(mi)
+	var obras := mundo.get_node_or_null("Construcoes")
+	if obras != null:
+		for c in obras.get_children():
+			var modelo := c.get_node_or_null("Modelo") as Node3D
+			if modelo == null:
+				continue
+			var caixa := AABB()
+			var primeiro := true
+			for mi2 in modelo.find_children("*", "MeshInstance3D", true, false):
+				var a: AABB = (mi2 as MeshInstance3D).global_transform * (mi2 as MeshInstance3D).get_aabb()
+				caixa = a if primeiro else caixa.merge(a)
+				primeiro = false
+			if primeiro or caixa.size.x < 0.5:
+				continue
+			var q := MeshInstance3D.new()
+			q.name = "SombraPredio"
+			var p2 := PlaneMesh.new()
+			p2.size = Vector2(caixa.size.x * 1.5, caixa.size.z * 1.5)
+			p2.material = _material_sombra()
+			q.mesh = p2
+			q.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			mundo.add_child(q)
+			q.global_position = Vector3(caixa.get_center().x, 0.03, caixa.get_center().z)
+
+static func _material_sombra() -> ShaderMaterial:
+	if _mat_sombra == null:
+		_mat_sombra = ShaderMaterial.new()
+		_mat_sombra.shader = load("res://assets/shaders/sombra_contato.gdshader")
+		_mat_sombra.set_shader_parameter("forca", 0.55)
+	return _mat_sombra
