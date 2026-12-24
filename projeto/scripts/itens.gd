@@ -131,11 +131,13 @@ const FERRAMENTAS_LOJA := ["foice", "vara"]
 ## Ferramentas que sobem de nível no ferreiro (a ferraria da Vila: paineis.ferreiro).
 ## Nível 2 quebra as toras grandes e os pedregulhos. Até lá eles ficam na fazenda,
 ## poucos e fora das trilhas, para não trancar o jogador.
-const NIVEIS := {"machado": ["Machado", "Machado de aço"], "picareta": ["Picareta", "Picareta de aço"]}
+const NIVEIS := {"machado": ["Machado", "Machado de aço"], "picareta": ["Picareta", "Picareta de aço", "Picareta reforçada"]}
 const MELHORIA := {
 	"machado": {"pilas": 250, "itens": {"pedra": 10, "lenha": 5}},
 	"picareta": {"pilas": 250, "itens": {"lenha": 10, "pedra": 5}},
 }
+## Nível 3 (só picareta): abre os andares 16 a 20 da mina.
+const MELHORIA_3 := {"picareta": {"pilas": 600, "itens": {"ferro": 10, "carvao": 10, "prata": 4}}}
 
 ## Tocos e pedras da lavoura. nivel 2 só sai com a ferramenta de aço.
 ## golpes: quantos golpes com a ferramenta do mesmo nível (a de aço tira 1 golpe).

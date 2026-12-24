@@ -354,13 +354,14 @@ func serrar(n: int) -> String:
 	return ""
 
 func melhorar(ferr: String) -> String:
-	if jogo.nivel_ferr(ferr) >= 2:
-		return "Já é de aço."
-	var m: Dictionary = Itens.MELHORIA[ferr]
+	var nv: int = jogo.nivel_ferr(ferr)
+	if nv >= 3 or (nv == 2 and not Itens.MELHORIA_3.has(ferr)):
+		return "Já está no máximo."
+	var m: Dictionary = Itens.MELHORIA_3[ferr] if nv == 2 else Itens.MELHORIA[ferr]
 	var f := falta(m.itens, int(m.pilas))
 	if f != "":
 		return f + "."
 	pagar(m.itens, int(m.pilas))
-	jogo.niveis[ferr] = 2
+	jogo.niveis[ferr] = nv + 1
 	jogo.hud.atualizar_barra()
 	return ""

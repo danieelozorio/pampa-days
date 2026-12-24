@@ -125,7 +125,7 @@ Teste: `ferramentas/teste_clique.gd`; captura com clique de verdade: `ferramenta
   20 andares em 4 faixas: Pedreira (1-5: pedra, argila, cobre), Veio de ferro (6-10: ferro, carvão, quartzo), Prata (11-15:
   prata, ametista, ouro) e Fundo da terra (16-20: opala, fósseis e ouro). Elevador nos andares 5, 10, 15 e 20 (e na entrada, depois
   de chegar lá): pergunta para onde ir entre os já visitados. Descer do 5 para o 6 exige picareta de aço (nível 2, Germano) e do
-  15 para o 16 a reforçada (nível 3); sem luta. Todo minério vende na caixa (argila 25, carvão 35, ferro 60, quartzo 80, cobre 90,
+  15 para o 16 a reforçada (nível 3: Germano faz por 600 pilas, 10 ferro, 10 carvão e 4 prata, só depois da de aço); sem luta. Todo minério vende na caixa (argila 25, carvão 35, ferro 60, quartzo 80, cobre 90,
   prata 160, ametista 220, fóssil 280, ouro 350, opala 500). O save guarda o andar, o mais fundo, o lugar no andar e as
   rochas quebradas hoje; save antigo abre sem mina.
 - Preços, horários e textos: constantes no começo de atividades.gd. Tudo fica no jogo salvo ("lugar" e "atividades").

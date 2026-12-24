@@ -99,6 +99,15 @@ func _process(_dt: float) -> bool:
 	M.ir_para(1, true, true)  # (o elevador usa a cortina; aqui vai direto)
 	_ok(M.andar == 1, "o elevador do andar 5 volta à entrada")
 	_ok(M.dados().coisas.any(func(c): return c[0] == "Elevador"), "no andar 1 aparece o elevador")
+	# picareta nível 3 no ferreiro
+	m.niveis["picareta"] = 2
+	m.pilas = 1000
+	_ok(m.obras.melhorar("picareta") != "", "sem ferro, carvão e prata não melhora")
+	for id in ["ferro", "carvao", "prata"]:
+		m.guardar(id, 10)
+	_ok(m.melhorar_ferramenta("picareta") == "" and m.nivel_ferr("picareta") == 3, "picareta reforçada (nível 3)")
+	_ok(m.nome_item("picareta") == "Picareta reforçada", "nome da picareta nível 3")
+	_ok(m.obras.melhorar("picareta") != "", "nível 3 é o máximo")
 	# salvar e carregar dentro do andar 3
 	M.ir_para(3, true, true)
 	m.pl.x = o.x + 8.0; m.pl.z = o.y + 6.0
