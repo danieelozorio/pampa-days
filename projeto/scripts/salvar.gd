@@ -59,6 +59,7 @@ static func coletar(j: Node) -> Dictionary:
 		"obras": {"niveis": j.obras.niveis, "campo_sul": j.obras.campo_sul, "potreiro": j.bichos.potreiro_ligado},
 		"bichos": j.bichos.coletar(),
 		"silvestres": j.silvestres.coletar(),
+		"cavalo": j.cavalgada.coletar(),
 		"caes": j.caes.coletar(),
 	}
 
@@ -325,6 +326,8 @@ static func aplicar(j: Node, d: Dictionary) -> void:
 	if d.has("bichos"):
 		j.bichos.restaurar(d.bichos)
 	j.silvestres.restaurar(d.get("silvestres", {}))
+	if d.has("cavalo"):
+		j.cavalgada.restaurar(d.cavalo)
 	if d.has("caes"):
 		j.caes.restaurar(d.caes)
 	j.atividades.restaurar(d.get("atividades", {}))

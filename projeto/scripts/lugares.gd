@@ -13,6 +13,9 @@ extends Node3D
 const X0 := 380.0
 const MODELOS := "res://assets/modelos/lugares/%s.glb"
 const PESSOAS := "res://assets/modelos/pessoas/%s.glb"
+## Largura da barriga de cada pessoa (1 = reto): gordos e magros para as silhuetas não se repetirem.
+const BARRIGA := {"ferreiro": 1.3, "bolicheiro": 1.35, "patrao": 1.22, "assador": 1.3, "padre": 1.2, "pecuarista": 1.15, "padeira": 1.15,
+	"peao": .9, "guarda": .92, "pescador": .95, "vovo": .95, "gaiteiro": 1.05, "delegado": 1.1, "guri": .92}
 ## Corpo de cada pessoa: altura (Juca = 1,3), largura e cabeça, para ninguém ter a mesma silhueta.
 ## [altura, largura, cabeça]
 const CORPO := {"guri": [1.1, .95, 1.3], "guria": [1.1, .95, 1.3], "vovo": [1.3, 1.0, 1.2],
@@ -75,6 +78,16 @@ const COLETA_GLB := {"pinhao": "pinhao", "marcela": "marcela", "reliquia": "reli
 
 var jogo: Node
 var ativo := ""            # "" = no sítio
+var _aguas_mundo := {}     # id do lugar -> retângulos de água no mundo (para o som)
+
+## 0 a 1: quão perto de água corrente o Juca está neste lugar (1 = na beira ou a menos de 2 m).
+func agua_perto(x: float, z: float) -> float:
+	var dmin := 1e9
+	for r in _aguas_mundo.get(ativo, []):
+		var dx := maxf(maxf(r[0] - x, x - r[2]), 0.0)
+		var dz := maxf(maxf(r[1] - z, z - r[3]), 0.0)
+		dmin = minf(dmin, sqrt(dx * dx + dz * dz))
+	return clampf(1.0 - (dmin - 2.0) / 10.0, 0.0, 1.0)
 var d := {}                # dados do lugar ativo (JSON)
 var origem := Vector2.ZERO
 var W := 0
@@ -346,13 +359,19 @@ func _tocar(g: Dictionary, nome: String) -> void:
 		g.anim.seek(randf() * g.anim.current_animation_length, true)   # cada um no seu tempo
 
 ## Pessoa com o esqueleto e as animações do Juca e a malha própria (blender/scripts/lugares/pessoas.py).
-func pessoa(id: String) -> Node3D:
+## Quem repete o mesmo modelo (os dois guardas) ganha variação: altura, barriga, cor da roupa e um bigode grisalho.
+const VARIANTES := {"Dona Cida": {"alt": .97, "barriga": 1.1, "cor": Color(1, 1, 1), "id": "dona_cida", "tex": "res://assets/modelos/pessoas/dona_cida.jpg"},
+	"Seu Aparício": {"alt": 1.1, "barriga": .88, "cor": Color(1.12, .93, .85), "bigode": true}}
+func pessoa(id: String, nome := "") -> Node3D:
 	var o: Node3D = jogo._cena("Jogador")
 	var corpo := o.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
 	var src := (load(PESSOAS % id) as PackedScene).instantiate()
 	var m := src.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
 	corpo.mesh = m.mesh
 	corpo.skin = m.skin
+	var vr0: Dictionary = VARIANTES.get(nome, {})
+	var rid: String = vr0.get("id", id)
+	corpo.mesh = Rostos.modelar(m.mesh, m.skin, rid)
 	for i in corpo.mesh.get_surface_count():
 		var mt := corpo.mesh.surface_get_material(i) as StandardMaterial3D
 		mt.roughness = .85
@@ -360,9 +379,22 @@ func pessoa(id: String) -> Node3D:
 			mt.vertex_color_use_as_albedo = true
 			mt.vertex_color_is_srgb = true
 	src.free()
-	var cp: Array = CORPO.get(id, [1.45, 1.0, 1.2])
-	Vida.instalar(o, true, cp[2])
-	Acessorios.vestir(o, id)
+	var cp: Array = (CORPO.get(id, [1.45, 1.0, 1.2]) as Array).duplicate()
+	var vr: Dictionary = VARIANTES.get(nome, {})
+	if not vr.is_empty():
+		cp[0] *= vr.alt
+		for i in corpo.mesh.get_surface_count():
+			var mv := (corpo.mesh.surface_get_material(i) as StandardMaterial3D).duplicate() as StandardMaterial3D
+			mv.albedo_color = vr.cor
+			if vr.has("tex"):
+				mv.albedo_texture = load(vr.tex)
+			corpo.mesh.surface_set_material(i, mv)
+	cp[2] = maxf(cp[2] + .2, 1.4)   # cabeça maior: o rosto aparece no zoom normal (avaliação do PR 87)
+	Vida.instalar(o, true, cp[2], BARRIGA.get(id, 1.0) * float(vr.get("barriga", 1.0)))
+	if vr.get("bigode", false):
+		Acessorios.bigode_grisalho(o)
+	Acessorios.vestir(o, rid)
+	Acessorios.rosto(o, rid)
 	Contorno.tamanho(o, cp[0], cp[1])
 	Contorno.aplicar(o, 1.1)
 	var an := o.find_child("AnimationPlayer", true, false) as AnimationPlayer
@@ -384,6 +416,15 @@ func material(nome: String) -> Material:
 		sm.set_meta("janela", false)
 		_mats[nome] = sm
 		return sm
+	if nome == "telha":
+		var st := ShaderMaterial.new()
+		st.resource_name = nome
+		st.shader = load("res://assets/shaders/telha.gdshader")
+		st.set_shader_parameter("albedo_tex", load("res://assets/texturas/lugares/telha.png"))
+		st.set_shader_parameter("normal_tex", load("res://assets/texturas/lugares/telha_n.png"))
+		st.set_meta("janela", false)
+		_mats[nome] = st
+		return st
 	var m := StandardMaterial3D.new()
 	m.resource_name = nome
 	m.vertex_color_use_as_albedo = true
@@ -434,6 +475,14 @@ func _montar(id: String) -> void:
 	var o: Vector2 = INFO[id].origem
 	no.position = Vector3(o.x, 0, o.y)
 	add_child(no)
+	# retângulos de água no mundo (x0, z0, x1, z1), para o som da água chegar perto deles
+	var rets: Array = []
+	for a in dd.get("aguas", []):
+		if a is Dictionary and a.has("ret"):
+			rets.append([o.x + a.ret[0], o.y + a.ret[1], o.x + a.ret[2], o.y + a.ret[3]])
+	if dd.has("queda"):
+		rets.append([o.x + dd.queda[0] - dd.queda[2] / 2.0, o.y + dd.queda[1] - 1.0, o.x + dd.queda[0] + dd.queda[2] / 2.0, o.y + dd.queda[1] + 3.0])
+	_aguas_mundo[id] = rets
 	var p := {"d": dd, "no": no, "gente": [], "coletas": [], "bichos": [], "fogos": [], "lampadas": [], "marcos": []}
 	var c: PackedByteArray = (dd.colisao as String).to_ascii_buffer()
 	for i in c.size():
@@ -498,6 +547,11 @@ func _montar_chao(id: String, no: Node3D, dd: Dictionary) -> void:
 	m.set_shader_parameter("origem", origem)
 	if dd.has("praca"):
 		m.set_shader_parameter("praca", Vector4(dd.praca[0], dd.praca[1], dd.praca[2], dd.praca[3]))
+	for q in dd.get("estruturas", []):
+		if q is Dictionary and q.get("tipo", "") == "chafariz":
+			m.set_shader_parameter("fonte", Vector2(q.x, q.z))
+	if id == "vila":
+		m.set_shader_parameter("fonte", Vector2(39.0, 34.4))   # chafariz da praça
 	m.set_shader_parameter("areia", float(dd.get("areia", 0.0)))
 	m.set_shader_parameter("vermelha", float(dd.get("terra_vermelha", 0.0)))
 	m.set_shader_parameter("mata", float(dd.get("tom_mata", 0.0)))
@@ -719,6 +773,8 @@ func _montar_plantas(no: Node3D, dd: Dictionary) -> void:
 		for i in range(0, l.size(), 4):
 			var y := altura(origem.x + l[i], origem.y + l[i + 1])
 			_copia(dados, l[i], y, l[i + 1], l[i + 2], l[i + 3])
+		if nome.begins_with("arv") or nome.begins_with("ara") or nome.begins_with("pin") or nome == "umbu":
+			_sombras_chao(no, l, 1.7)
 		if PLANTAS_GLB.has(nome):
 			_instancias(no, _malha_glb(PLANTAS_GLB[nome]), null, dados, nome != "junco")
 			continue
@@ -728,7 +784,7 @@ func _montar_plantas(no: Node3D, dd: Dictionary) -> void:
 
 func _montar_gente(no: Node3D, dd: Dictionary, p: Dictionary) -> void:
 	for n in dd.gente:
-		var o := pessoa(n.id)
+		var o := pessoa(n.id, str(n.get("nome", "")))
 		o.scale = Vector3.ONE * float(n.get("esc", 1.0))
 		no.add_child(o)
 		o.rotation.y = n.f
@@ -862,3 +918,31 @@ func retomar(l: Array) -> void:
 		var c: Array = d.chegada
 		x = c[0]; z = c[1]; f = c[2]
 	_por_juca(origem.x + x, origem.y + z, f)
+
+## Sombra de contato das árvores: um MultiMesh de manchas macias no chão (uma chamada de desenho por tipo).
+## l: lista [x, z, ângulo, escala, ...]; raio em metros para escala 1.
+func _sombras_chao(no: Node3D, l: Array, raio: float) -> void:
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	var pm := PlaneMesh.new()
+	pm.size = Vector2(2.0, 2.0)
+	pm.material = Graficos_sombra_material()
+	mm.mesh = pm
+	mm.instance_count = l.size() / 4
+	for i in range(0, l.size(), 4):
+		var e: float = float(l[i + 3]) * raio
+		var y := altura(origem.x + l[i], origem.y + l[i + 1]) + 0.04
+		mm.set_instance_transform(i / 4, Transform3D(Basis.from_scale(Vector3(e, 1.0, e)), Vector3(l[i], y, l[i + 1])))
+	var mi := MultiMeshInstance3D.new()
+	mi.multimesh = mm
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.custom_aabb = AABB(Vector3(-200, -5, -200), Vector3(400, 20, 400))
+	no.add_child(mi)
+
+func Graficos_sombra_material() -> Material:
+	var gr := preload("res://scripts/graficos.gd")
+	if gr._mat_sombra == null:
+		var tmp := Node3D.new()
+		gr.sombra_contato(tmp, 0.1)   # cria o material compartilhado
+		tmp.free()
+	return gr._mat_sombra
