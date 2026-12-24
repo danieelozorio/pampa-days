@@ -348,6 +348,8 @@ func _andar_ate(g: Dictionary, x: float, z: float, passo: float) -> bool:
 	g.f = atan2(-v.y, v.x)
 	if not jogo.esbarra_no_juca("pessoa", 1.0, 0.0, g.x, g.z, g.x + q.x, g.z + q.y):
 		g.x += q.x; g.z += q.y
+	else:   # o Juca no caminho: espera virada para ele e segue quando ele sai
+		g.f = atan2(-(jogo.pl.z - g.z), jogo.pl.x - g.x)
 	return false
 
 func _tocar(g: Dictionary, nome: String) -> void:
