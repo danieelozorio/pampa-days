@@ -209,23 +209,40 @@ func _comecar(f: Dictionary) -> void:
 		_ini_presentes()
 	else:
 		var tela := Control.new()   # a cena 3D (se tiver) fica embaixo e o desenho leve da interface em cima
-		tela.custom_minimum_size = Vector2(W, H)
-		hud.p_corpo.add_child(tela)
 		var c := Control.new()
-		c.custom_minimum_size = Vector2(W, H)
-		c.size = Vector2(W, H)
 		c.mouse_filter = Control.MOUSE_FILTER_STOP
 		if f.id in COM_3D:
+			# jogo em 3D: ocupa quase a tela toda, sem o painel de madeira em volta
+			hud.painel.visible = false
+			hud.raiz.add_child(tela)
+			tela.set_anchors_preset(Control.PRESET_FULL_RECT)
+			tela.offset_left = 20; tela.offset_top = 20; tela.offset_right = -20; tela.offset_bottom = -20
+			c.set_anchors_preset(Control.PRESET_FULL_RECT)
 			var mundo := MUNDO.new()
 			tela.add_child(mundo)
 			g.mundo = mundo
+			g.tela = tela
 			g.m3 = {}
 			_montar_3d(f, tela, mundo)
+		else:
+			tela.custom_minimum_size = Vector2(W, H)
+			hud.p_corpo.add_child(tela)
+			c.custom_minimum_size = Vector2(W, H)
+			c.size = Vector2(W, H)
 		tela.add_child(c)
 		c.draw.connect(_desenhar)
 		c.gui_input.connect(_mouse)
 		g.no = c
 		_ini_jogo(f)
+		if f.id in COM_3D:
+			var b := Button.new()
+			b.text = "Desistir (Esc)"
+			b.focus_mode = Control.FOCUS_NONE
+			b.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+			b.offset_left = -170; b.offset_top = -50; b.offset_right = -12; b.offset_bottom = -12
+			b.pressed.connect(func(): _desistir())
+			tela.add_child(b)
+			return
 		var hb: HBoxContainer = jogo.paineis._linha_botoes()
 		hud._botao(hb, "Desistir", "Sair da festa sem prêmio", func(): _desistir())
 	jogo.paineis._embaixo()
@@ -380,6 +397,7 @@ func _process(dt: float) -> void:
 func _desistir() -> void:
 	if g.is_empty():
 		return
+	_soltar_tela()
 	g = {}
 	hud.fechar_painel()
 	jogo.hud.aviso("Saiu da festa no meio do jogo: sem prêmio.")
@@ -761,10 +779,16 @@ func _nota_presentes() -> float:
 	return clampf(float(g.acertos) / 3.0 * 100.0, 0, 100)
 
 # ---------------------------------------------------------------- resultado e prêmio
+## Tira a tela cheia dos jogos em 3D.
+func _soltar_tela() -> void:
+	if g.has("tela") and is_instance_valid(g.tela):
+		(g.tela as Node).queue_free()
+
 func _fim(nota: float) -> void:
 	if g.is_empty():
 		return
 	var f: Dictionary = g.f
+	_soltar_tela()
 	g = {}
 	var med := 0
 	for i in 3:
@@ -789,37 +813,73 @@ const XA := -2.4    # rodeio: de onde a vaca parte
 const XB := 4.6     # e até onde vai
 const X0 := -5.2    # saco: largada
 const X1 := 4.8     # e chegada (pos 0 a 100)
-const LANES := [2.3, .8, -.7, -2.2]   # z de cada pista: o Juca na da frente
+const LANES := [2.7, .95, -.8, -2.55]   # z de cada pista: o Juca na da frente
+const PLATEIA := ["vovo", "padeira", "guri", "gaiteiro", "bolicheiro", "professora", "guria", "peao", "padre", "prenda_azul", "pescador", "prenda_rosa"]
+
+## Cor do chão: o verde do campo da estação (o mesmo do mapa), puxado para a terra batida no rodeio.
+func _cor_chao(terra := 0.0) -> Color:
+	var est := Calendario.estacao_idx(jogo.dia)
+	return (Color(Calendario.CAMPO[est][1]) * 1.2).lerp(Color("#d8b98a"), terra)
 
 func _montar_3d(f: Dictionary, tela: Control, mundo: Node) -> void:
 	var m3: Dictionary = g.m3
+	m3.pop = {}
+	m3.poeira = 0.0
+	m3.vibra = 0.0
 	if f.id == "rodeio":
-		mundo.montar(jogo, tela, Vector2(W, H), Color("#cfae78"))
-		mundo.camera(Vector3(.2, 3.4, 6.8), Vector3(.2, .85, -.2), 46.0)
+		mundo.montar(jogo, tela, Vector2(W, H), _cor_chao(.8))
+		mundo.camera(Vector3(-.4, 3.7, 8.4), Vector3(-.4, .9, -.1), 46.0)
 		for x in [-7.5, -4.5, -1.5, 1.5, 4.5, 7.5]:
 			mundo.peca("cerca_rodeio", Vector3(x, 0, -3.6))
-		mundo.peca("arquibancada", Vector3(-3.4, 0, -5.4))
-		mundo.peca("arquibancada", Vector3(3.4, 0, -5.4))
-		mundo.peca("araucaria_a", Vector3(-8.5, 0, -4.8))
-		mundo.peca("araucaria_b", Vector3(9.0, 0, -6.5), 40.0)
+		mundo.peca("arquibancada", Vector3(-3.6, 0, -5.6))
+		mundo.peca("arquibancada", Vector3(3.6, 0, -5.6))
+		mundo.peca("araucaria_a", Vector3(-9.0, 0, -4.8))
+		mundo.peca("araucaria_b", Vector3(9.6, 0, -6.5), 40.0)
 		mundo.peca("bandeirinhas", Vector3(-3.0, 0, -3.3))
 		mundo.peca("bandeirinhas", Vector3(3.0, 0, -3.3))
+		m3.plateia = mundo.plateia(PLATEIA, Vector3(-7.4, 0, -4.4), Vector3(7.4, 0, -4.4), -PI / 2.0)
+		# o Juca laça montado no cavalo
+		var cav: Node3D = mundo.bicho("Cavalo")
+		cav.position = Vector3(-5.2, 0, 1.0)
+		var ap := cav.find_child("AnimationPlayer", true, false) as AnimationPlayer
+		jogo.cavalgada.preparar(ap)
+		m3.cav = cav
 		var ju: Node3D = mundo.juca()
-		ju.position = Vector3(-4.2, 0, 1.1)
-		ju.rotation.y = 0.0
+		ju.position = cav.position
 		m3.juca = ju
-		var vaca: Node3D = mundo.bicho("Vaca")
+		var vaca: Node3D = mundo.bicho("Vaca", "avermelhada")
 		vaca.position = Vector3(XA, 0, .9)
 		m3.vaca = vaca
 		m3.zona = mundo.disco(Vector3(0, .02, .9), 1.0, Color(.35, .85, .2, .5))
+		# a corda girando sobre a cabeça: uma argola presa à mão por um fio
+		var pivo := Node3D.new()
+		mundo.raiz.add_child(pivo)
+		var fio := MeshInstance3D.new()
+		var cm := CylinderMesh.new()
+		cm.top_radius = .02; cm.bottom_radius = .02; cm.height = .7
+		fio.mesh = cm
+		fio.rotation.z = PI / 2.0
+		fio.position = Vector3(.35, 0, 0)
+		var mt := StandardMaterial3D.new()
+		mt.albedo_color = Color("#d8b45a")
+		fio.material_override = mt
+		pivo.add_child(fio)
+		var arg := MeshInstance3D.new()
+		var tm := TorusMesh.new()
+		tm.inner_radius = .36; tm.outer_radius = .42
+		arg.mesh = tm
+		arg.material_override = mt
+		arg.position = Vector3(.95, 0, 0)
+		arg.rotation.x = .25
+		pivo.add_child(arg)
+		m3.pivo = pivo
 		m3.dir = 1.0
 		m3.xant = XA
 	elif f.id == "saco":
-		var est := Calendario.estacao_idx(jogo.dia)
-		mundo.montar(jogo, tela, Vector2(W, H), Color(Calendario.CAMPO[est][1]))
-		mundo.camera(Vector3(-.2, 5.4, 7.2), Vector3(-.2, .4, -.1), 40.0)
+		mundo.montar(jogo, tela, Vector2(W, H), _cor_chao(.0))
+		mundo.camera(Vector3(-.2, 4.9, 11.0), Vector3(-.2, .6, .7), 40.0)
 		mundo.caixa(Vector3(X0 - .5, .015, 0), Vector3(.18, .03, 6.2), Color("#fbefd5"))     # largada
-		for z in [1.55, .05, -1.45]:
+		for z in [1.82, .08, -1.67]:
 			mundo.caixa(Vector3((X0 + X1) / 2, .012, z), Vector3(X1 - X0 + 1.4, .02, .07), Color(1, 1, 1, .9))   # divisórias
 		for z in [-2.75, 2.75]:
 			mundo.caixa(Vector3(X1 + .6, 1.3, z), Vector3(.14, 2.6, .14), Color("#5a3b22"))
@@ -832,6 +892,7 @@ func _montar_3d(f: Dictionary, tela: Control, mundo: Node) -> void:
 		mundo.peca("araucaria_b", Vector3(8.8, 0, -5.0), 70.0)
 		mundo.peca("bandeirinhas", Vector3(-4.5, 0, -3.2))
 		mundo.peca("bandeirinhas", Vector3(1.5, 0, -3.2))
+		m3.plateia = mundo.plateia(PLATEIA, Vector3(-7.4, 0, -4.5), Vector3(7.4, 0, -4.5), -PI / 2.0)
 		var ids := ["guri", "padeira", "vovo"]
 		var corr: Array = []
 		for i in 4:
@@ -859,18 +920,34 @@ func _montar_3d(f: Dictionary, tela: Control, mundo: Node) -> void:
 			w.add_child(faixa)
 			w.position = Vector3(X0, 0, LANES[i])
 			w.rotation.y = 0.0
-			corr.append({"w": w, "o": o, "ant": 0.0})
+			corr.append({"w": w, "o": o, "ant": 0.0, "voo": false, "fim": false})
 		m3.corr = corr
 
 func _atualizar_3d(dt: float) -> void:
+	var m3: Dictionary = g.m3
+	# a torcida: parada e acenando; vibra quando alguém acerta ou chega
+	m3.vibra = maxf(0.0, float(m3.vibra) - dt)
+	for o in m3.plateia:
+		MUNDO.tocar(o, "comemorar" if float(m3.vibra) > 0.0 else "acenar", 1.2 if float(m3.vibra) > 0.0 else .8)
+	if m3.pop.has("t"):
+		m3.pop.t = float(m3.pop.t) - dt
+		if float(m3.pop.t) <= 0.0:
+			m3.pop = {}
 	if g.f.id == "rodeio":
 		_cena_rodeio(dt)
 	elif g.f.id == "saco":
 		_cena_saco(dt)
 
+## Letreiro que sobe e some no meio da tela ("Laçou!", "Passou raspando...").
+func _letreiro(texto: String, ok: bool) -> void:
+	g.m3.pop = {"t": 1.3, "txt": texto, "ok": ok}
+
 func _cena_rodeio(dt: float) -> void:
 	var m3: Dictionary = g.m3
+	var mundo: Node = g.mundo
 	var vaca: Node3D = m3.vaca
+	var cav: Node3D = m3.cav
+	var ju: Node3D = m3.juca
 	var pos: float = _pos_barra()
 	var x := lerpf(XA, XB, pos)
 	var anim_ok: bool = float(g.fim_rodada) <= 0.0 and g.fase == "jogando"
@@ -880,6 +957,10 @@ func _cena_rodeio(dt: float) -> void:
 			m3.dir = signf(dx)
 		vaca.position.x = x
 		MUNDO.tocar(vaca, "galope", .6 + float(g.vel) * .9)
+		m3.poeira = float(m3.poeira) - dt
+		if float(m3.poeira) <= 0.0:
+			m3.poeira = .16
+			mundo.poeira(Vector3(x - float(m3.dir) * .5, .1, vaca.position.z), Color(.8, .7, .5, .6), 5, .8, .5)
 	else:
 		MUNDO.tocar(vaca, "parado" if g.fase != "jogando" or float(g.fim_rodada) > 0.0 else "andar")
 	m3.xant = x
@@ -889,14 +970,24 @@ func _cena_rodeio(dt: float) -> void:
 	z.position.x = lerpf(XA, XB, float(g.alvo))
 	z.scale = Vector3(larg / 2.0, 1.0, larg / 2.0)
 	(z.material_override as StandardMaterial3D).albedo_color.a = .42 + .12 * sin(float(g.t) * 6.0)
-	MUNDO.tocar(m3.juca, "parado")
+	# cavalo e Juca em cima: o cavalo bufa de leve, o Juca gira o laço até soltar
+	MUNDO.tocar(cav, "parado")
+	MUNDO.tocar(ju, "sentado_cadeira")
+	mundo.sentar(ju, cav)
+	var pivo: Node3D = m3.pivo
+	var girando: bool = g.fase == "jogando" and float(g.fim_rodada) <= 0.0
+	pivo.visible = girando
+	pivo.position = ju.position + Vector3(.1, 2.35, 0)
+	pivo.rotation.y -= dt * 9.0
 
 ## O laço sai da mão do Juca e cai na vaca (acerto) ou na frente dela (erro).
 func _laco_3d(acertou: bool) -> void:
 	var m3: Dictionary = g.m3
 	var mundo: Node = g.mundo
 	var vaca: Node3D = m3.vaca
-	MUNDO.uma_vez(m3.juca, "jogar")
+	var ju: Node3D = m3.juca
+	MUNDO.uma_vez(ju, "jogar")
+	mundo.poeira(m3.cav.position + Vector3(0, .1, 0), Color(.8, .7, .5, .7), 10, 1.2, .6)
 	if m3.has("anel") and is_instance_valid(m3.anel):
 		(m3.anel as Node).queue_free()
 	var anel := MeshInstance3D.new()
@@ -906,20 +997,35 @@ func _laco_3d(acertou: bool) -> void:
 	var mt := StandardMaterial3D.new()
 	mt.albedo_color = Color("#d8b45a")
 	anel.material_override = mt
-	anel.position = Vector3(-3.8, 1.5, 1.1)
+	anel.position = ju.position + Vector3(.9, 2.7, 0)
 	mundo.raiz.add_child(anel)
 	m3.anel = anel
 	var alvo := Vector3(vaca.position.x, 1.05 if acertou else .06, vaca.position.z)
 	if not acertou:
 		alvo.x -= float(m3.dir) * 1.5
 	var tw := anel.create_tween()
-	tw.tween_property(anel, "position", alvo + Vector3(0, 1.2 if acertou else .5, 0), .45).set_trans(Tween.TRANS_SINE)
-	tw.tween_property(anel, "position", alvo, .2)
+	tw.tween_property(anel, "position", alvo + Vector3(0, 1.4 if acertou else .7, 0), .4).set_trans(Tween.TRANS_SINE)
+	tw.tween_property(anel, "position", alvo, .18)
 	if acertou:
-		tw.parallel().tween_property(anel, "scale", Vector3(.62, .62, .62), .2)
+		tw.parallel().tween_property(anel, "scale", Vector3(.62, .62, .62), .18)
+	tw.tween_callback(func():
+		if g.is_empty() or not g.has("mundo"):
+			return
+		if acertou:
+			mundo.fogos(alvo + Vector3(0, .6, 0), Color("#ffd36b"))
+			mundo.poeira(alvo, Color(1, .9, .4, .9), 16, 2.0, .7)
+			vaca.scale = Vector3.ONE * 1.12
+			vaca.create_tween().tween_property(vaca, "scale", Vector3.ONE, .3)
+		else:
+			mundo.poeira(alvo, Color(.75, .65, .5, .8), 14, 1.4, .6)
+	)
+	_letreiro("Laçou!" if acertou else "Passou raspando...", acertou)
+	if acertou:
+		m3.vibra = 1.6
 
 func _cena_saco(dt: float) -> void:
 	var m3: Dictionary = g.m3
+	var mundo: Node = g.mundo
 	var corr: Array = m3.corr
 	for i in 4:
 		var c: Dictionary = corr[i]
@@ -933,17 +1039,28 @@ func _cena_saco(dt: float) -> void:
 		c.ant = lerpf(float(c.ant), pos, minf(1.0, dt * 8.0)) if anda else pos
 		if i == 0 and not anda:
 			c.ant = pos
+		# poeira a cada aterrissagem
+		var no_ar := pulo > .12
+		if c.voo and not no_ar:
+			mundo.poeira(Vector3(x, .05, LANES[i]), Color(.8, .72, .52, .7), 6, .9, .5)
+		c.voo = no_ar
 		w.position = Vector3(x, pulo, LANES[i])
 		MUNDO.tocar(c.o, "pular" if (anda or pos >= 100.0) else "parado", 1.0)
 		if pos >= 100.0:
 			MUNDO.tocar(c.o, "comemorar")
+			if not c.fim:
+				c.fim = true
+				m3.vibra = 1.5
+				mundo.fogos(Vector3(x, 2.0, LANES[i]), Color("#ffd36b") if i == 0 else Color("#8fd0ff"))
+				if i == 0:
+					_letreiro("Chegou!", true)
 
-## Interface leve por cima da cena 3D: tempo, pontos e as teclas escritas na tela desde a contagem.
-func _chip(c: Control, pos: Vector2, texto: String, tam := 18, direita := false, cor := Color("#fbefd5")) -> void:
+## Interface leve por cima da cena 3D: título, tempo, pontos e as teclas escritas na tela.
+func _chip(c: Control, pos: Vector2, texto: String, tam := 18, direita := false, alfa := 1.0) -> void:
 	var tw: float = hud.fonte_b.get_string_size(texto, HORIZONTAL_ALIGNMENT_LEFT, -1, tam).x
 	var r := Rect2(pos.x - (tw + 24 if direita else 0.0), pos.y, tw + 24, tam + 14)
-	c.draw_style_box(jogo.paineis._fundo(Color(.14, .08, .04, .78), hud.OURO), r)
-	c.draw_string(hud.fonte_b, r.position + Vector2(12, tam + 3), texto, HORIZONTAL_ALIGNMENT_LEFT, -1, tam, cor)
+	c.draw_style_box(jogo.paineis._fundo(Color(.14, .08, .04, .78 * alfa), Color(hud.OURO, alfa)), r)
+	c.draw_string(hud.fonte_b, r.position + Vector2(12, tam + 3), texto, HORIZONTAL_ALIGNMENT_LEFT, -1, tam, Color(.98, .94, .84, alfa))
 
 func _tecla_cap(c: Control, centro: Vector2, rotulo: String, ativa: bool, larg := 54.0) -> void:
 	var r := Rect2(centro - Vector2(larg / 2, 20), Vector2(larg, 40))
@@ -952,20 +1069,44 @@ func _tecla_cap(c: Control, centro: Vector2, rotulo: String, ativa: bool, larg :
 	c.draw_style_box(jogo.paineis._fundo(hud.OURO if ativa else Color(.2, .12, .07, .9), hud.OURO if ativa else hud.LUZ_MADEIRA), r)
 	c.draw_string(hud.fonte_b, r.position + Vector2(0, 28), rotulo, HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 22, hud.BORDA if ativa else hud.CREME)
 
+## Tamanho da tela de jogo (a tela cheia dos jogos em 3D).
+func _tam(c: Control) -> Vector2:
+	return c.size if c.size.x > 200.0 else Vector2(W, H)
+
 func _hud_3d(c: Control) -> void:
+	var S := _tam(c)
 	var seg := maxf(0.0, float(g.t)) if g.fase != "contagem" else 0.0
+	_chip(c, Vector2(14, 14), String(g.f.nome), 22)
+	var ajuda := ""
+	var ativa: bool = g.fase == "jogando"
 	match g.f.id:
 		"rodeio":
-			_chip(c, Vector2(12, 12), "Armada %d de 5" % mini(int(g.rodada) + 1, 5))
-			_chip(c, Vector2(W - 12, 12), "Laços: %d" % int(round(float(g.acertos))), 18, true)
-			_chip(c, Vector2(W / 2 - 170, 56), "Solte o laço com a vaca dentro do verde", 17)
-			_tecla_cap(c, Vector2(W / 2, H - 38), "ESPAÇO", g.fase == "jogando" and float(g.fim_rodada) <= 0.0, 130.0)
+			_chip(c, Vector2(S.x - 14, 14), "Laços: %d" % int(round(float(g.acertos))), 20, true)
+			_chip(c, Vector2(S.x - 14, 58), "Armada %d de 5" % mini(int(g.rodada) + 1, 5), 18, true)
+			ajuda = "Solte o laço com a vaca dentro do verde"
+			_tecla_cap(c, Vector2(S.x / 2, S.y - 44), "ESPAÇO", ativa and float(g.fim_rodada) <= 0.0, 150.0)
 		"saco":
-			_chip(c, Vector2(12, 12), "%dº lugar de 4" % (_lugar_corrida() + 1))
-			_chip(c, Vector2(W - 12, 12), "Tempo %.1f s" % seg, 18, true)
-			_chip(c, Vector2(W / 2 - 160, 56), "Alterne as teclas para pular de saco", 17)
-			_tecla_cap(c, Vector2(W / 2 - 40, H - 38), "←", int(g.esp) == 0 and g.fase == "jogando")
-			_tecla_cap(c, Vector2(W / 2 + 40, H - 38), "→", int(g.esp) == 1 and g.fase == "jogando")
+			_chip(c, Vector2(S.x - 14, 14), "Tempo: %.1f s" % seg, 20, true)
+			_chip(c, Vector2(S.x - 14, 58), "%dº lugar de 4" % (_lugar_corrida() + 1), 18, true)
+			ajuda = "Alterne as teclas para pular de saco"
+			_tecla_cap(c, Vector2(S.x / 2 - 40, S.y - 44), "←", int(g.esp) == 0 and ativa)
+			_tecla_cap(c, Vector2(S.x / 2 + 40, S.y - 44), "→", int(g.esp) == 1 and ativa)
+	# a dica fica no alto e some depois da contagem
+	var a := 1.0
+	if g.fase != "contagem":
+		a = clampf(3.2 - float(g.t), 0.0, 1.0) if int(g.get("rodada", 0)) == 0 and g.fase == "jogando" else 0.0
+	if ajuda != "" and a > 0.0:
+		var tw: float = hud.fonte_b.get_string_size(ajuda, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x
+		_chip(c, Vector2(S.x / 2 - (tw + 24) / 2, 14), ajuda, 20, false, a)
+	if g.has("m3") and (g.m3 as Dictionary).has("pop") and (g.m3.pop as Dictionary).has("t"):
+		var p: Dictionary = g.m3.pop
+		var k := 1.0 - float(p.t) / 1.3
+		var al := clampf(float(p.t) / .4, 0.0, 1.0)
+		var cor := Color("#ffd36b") if p.ok else Color("#f0d0b0")
+		var ty := S.y * .3 - k * 40.0
+		var tam := 54 + int(10 * minf(k * 4.0, 1.0))
+		_txt(c, Vector2(3, ty + 3), String(p.txt), tam, Color(.1, .05, .02, al * .8), S.x, HORIZONTAL_ALIGNMENT_CENTER)
+		_txt(c, Vector2(0, ty), String(p.txt), tam, Color(cor, al), S.x, HORIZONTAL_ALIGNMENT_CENTER)
 
 # ---------------------------------------------------------------- desenho
 func _txt(c: Control, p: Vector2, s: String, tam := 16, cor := Color("#fbefd5"), larg := -1.0, al := HORIZONTAL_ALIGNMENT_LEFT) -> void:
@@ -1003,12 +1144,13 @@ func _desenhar() -> void:
 	var c: Control = g.no
 	if g.has("mundo"):
 		_hud_3d(c)
+		var S := _tam(c)
 		if g.fase == "contagem":
-			c.draw_circle(Vector2(W / 2, H / 2 - 20), 54, Color(0, 0, 0, .45))
-			_txt(c, Vector2(0, H / 2 + 6), str(3 - int(float(g.t) / .8)) if float(g.t) < 2.4 else "VAI!", 80, hud.OURO, W, HORIZONTAL_ALIGNMENT_CENTER)
+			c.draw_circle(Vector2(S.x / 2, S.y / 2 - 20), 64, Color(0, 0, 0, .45))
+			_txt(c, Vector2(0, S.y / 2 + 10), str(3 - int(float(g.t) / .8)) if float(g.t) < 2.4 else "VAI!", 90, hud.OURO, S.x, HORIZONTAL_ALIGNMENT_CENTER)
 		elif g.fase == "acabou":
-			c.draw_rect(Rect2(0, H / 2 - 64, W, 78), Color(0, 0, 0, .55))
-			_txt(c, Vector2(0, H / 2 - 2), "Fim!", 64, hud.OURO, W, HORIZONTAL_ALIGNMENT_CENTER)
+			c.draw_rect(Rect2(0, S.y / 2 - 64, S.x, 78), Color(0, 0, 0, .55))
+			_txt(c, Vector2(0, S.y / 2 - 2), "Fim!", 64, hud.OURO, S.x, HORIZONTAL_ALIGNMENT_CENTER)
 		return
 	match g.f.jogo:
 		"corrida":

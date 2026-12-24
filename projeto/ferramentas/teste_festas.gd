@@ -247,7 +247,10 @@ func _desistir_e_tempo() -> void:
 	F._comecar(f)   # botão Desistir no meio
 	F.g.fase = "jogando"
 	F._passo(.5)
-	_ok(_botao("Desistir") and F.g.is_empty() and m.pilas == p0, "Desistir no meio: sem prêmio")
+	var bt3d: bool = F.g.has("tela") and (F.g.tela as Node).find_children("*", "Button", true, false).size() > 0
+	if bt3d:
+		((F.g.tela as Node).find_children("*", "Button", true, false)[0] as Button).pressed.emit()   # jogo em 3D: botão na tela cheia
+	_ok((bt3d or _botao("Desistir")) and F.g.is_empty() and m.pilas == p0, "Desistir no meio: sem prêmio")
 	for q in F.FESTAS:
 		if q.id == "natal":
 			_jogar(q)

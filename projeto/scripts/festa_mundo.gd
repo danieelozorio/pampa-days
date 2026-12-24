@@ -9,15 +9,20 @@ var raiz: Node3D
 var cam: Camera3D
 var sol: DirectionalLight3D
 
-## Monta o viewport (tamanho em pixels) dentro de pai. chao: cor do chão; ceu: cor do horizonte.
-func montar(j: Node, pai: Control, tam: Vector2, chao: Color, ceu := Color("#a9d2ea")) -> void:
+## Monta o viewport (tamanho em pixels) dentro de pai. O céu, a luz e o ambiente são cópia dos do mapa
+## (mesma hora do dia, sol.gd); chao_cor e chao_tex vestem o chão.
+var chao: MeshInstance3D
+
+func montar(j: Node, pai: Control, tam: Vector2, chao_cor: Color, chao_tex := "res://assets/texturas/grama_detalhe.png", chao_y := 0.0) -> void:
 	jogo = j
 	var cont := SubViewportContainer.new()
 	cont.stretch = true
-	cont.custom_minimum_size = tam
-	cont.size = tam
 	cont.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	pai.add_child(cont)
+	# acompanha o tamanho da tela de jogo
+	var ajustar := func(): cont.size = pai.size if pai.size.x > 10.0 else tam
+	ajustar.call()
+	pai.resized.connect(ajustar)
 	vp = SubViewport.new()
 	vp.size = Vector2i(tam)
 	vp.own_world_3d = true
@@ -26,56 +31,31 @@ func montar(j: Node, pai: Control, tam: Vector2, chao: Color, ceu := Color("#a9d
 	cont.add_child(vp)
 	raiz = Node3D.new()
 	vp.add_child(raiz)
-	var env := Environment.new()
-	env.background_mode = Environment.BG_SKY
-	var sm := ProceduralSkyMaterial.new()
-	sm.sky_top_color = ceu.darkened(.18)
-	sm.sky_horizon_color = ceu.lightened(.35)
-	sm.ground_horizon_color = ceu.lightened(.35)
-	sm.ground_bottom_color = chao.darkened(.3)
-	var sky := Sky.new()
-	sky.sky_material = sm
-	env.sky = sky
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	env.ambient_light_energy = .42
-	env.tonemap_exposure = .7
-	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	env.fog_enabled = true
-	env.fog_light_color = ceu.lightened(.35)
-	env.fog_density = .006
 	var we := WorldEnvironment.new()
-	we.environment = env
+	we.environment = jogo.amb.environment.duplicate(true)
 	raiz.add_child(we)
-	sol = DirectionalLight3D.new()
-	sol.light_energy = .75
-	sol.light_color = Color("#fff1d6")
+	sol = jogo.sol_luz.duplicate() as DirectionalLight3D
 	sol.shadow_enabled = true
-	sol.directional_shadow_max_distance = 30.0
+	sol.directional_shadow_max_distance = 40.0
 	raiz.add_child(sol)
 	sol.look_at_from_position(Vector3(-5, 9, 6), Vector3(0, 0, 0))
 	cam = Camera3D.new()
 	cam.fov = 42.0
+	cam.far = 200.0
 	raiz.add_child(cam)
-	# chão com manchas de capim (ou de areia) em volta de tudo
-	var ruido := FastNoiseLite.new()
-	ruido.frequency = .03
-	var tex := NoiseTexture2D.new()
-	tex.noise = ruido
-	tex.seamless = true
-	tex.width = 256; tex.height = 256
-	var gr := Gradient.new()
-	gr.set_color(0, chao.darkened(.28)); gr.set_color(1, chao.darkened(.05))
-	tex.color_ramp = gr
 	var mt := StandardMaterial3D.new()
-	mt.albedo_texture = tex
-	mt.uv1_scale = Vector3(7, 7, 1)
+	mt.albedo_texture = load(chao_tex)
+	mt.albedo_color = chao_cor
+	mt.uv1_scale = Vector3(30, 30, 1)
 	mt.roughness = 1.0
-	var pl := MeshInstance3D.new()
+	mt.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	chao = MeshInstance3D.new()
 	var pm := PlaneMesh.new()
-	pm.size = Vector2(70, 70)
-	pl.mesh = pm
-	pl.material_override = mt
-	raiz.add_child(pl)
+	pm.size = Vector2(90, 90)
+	chao.mesh = pm
+	chao.material_override = mt
+	chao.position.y = chao_y
+	raiz.add_child(chao)
 
 func camera(de: Vector3, para: Vector3, fov := 42.0) -> void:
 	cam.fov = fov
@@ -104,10 +84,187 @@ func morador(id: String, nome := "") -> Node3D:
 	raiz.add_child(o)
 	return o
 
-func bicho(nome: String) -> Node3D:
+func bicho(nome: String, pelagem := "") -> Node3D:
 	var o: Node3D = jogo._cena(nome)
 	raiz.add_child(o)
+	if pelagem != "":
+		jogo.BICHOS.pintar(o, nome.to_lower(), pelagem)
 	return o
+
+## Põe o Juca (ou outro) na sela do cavalo, no quadril, como cavalgada.gd faz no mapa.
+func sentar(c: Node3D, cavalo: Node3D) -> void:
+	var sh := cavalo.find_child("Skeleton3D", true, false) as Skeleton3D
+	var sj := c.find_child("Skeleton3D", true, false) as Skeleton3D
+	c.rotation.y = cavalo.rotation.y
+	if sh == null or sj == null:
+		c.position = cavalo.position + Vector3(0, 1.0, 0)
+		return
+	var osso_c := sh.find_bone("corpo")
+	var osso_q := sj.find_bone("hips")
+	var alvo: Vector3 = (sh.global_transform * sh.get_bone_global_pose(osso_c)).origin
+	alvo += Vector3.UP * .22 + cavalo.global_transform.basis.x.normalized() * .45
+	var quadril: Vector3 = (sj.global_transform * sj.get_bone_global_pose(osso_q)).origin
+	c.global_position += alvo - quadril
+
+## Quem fica olhando: pessoas em fila, cada uma no seu ritmo de acenar ou torcer.
+func plateia(ids: Array, de: Vector3, ate: Vector3, olha_para: float, anim := "acenar") -> Array:
+	var r: Array = []
+	for i in ids.size():
+		var o := morador(String(ids[i]))
+		o.position = de.lerp(ate, (i + .5) / ids.size())
+		o.rotation.y = olha_para
+		tocar(o, anim, .8 + .15 * (i % 4))
+		var an := o.find_child("AnimationPlayer", true, false) as AnimationPlayer
+		if an != null and an.current_animation != "":
+			an.seek(float(i) * .37, true)
+		r.append(o)
+	return r
+
+func _sumir(n: Node, seg: float) -> void:
+	get_tree().create_timer(seg).timeout.connect(func(): if is_instance_valid(n): n.queue_free())
+
+## Sopro de poeira (ou outro efeito, com outra cor) que some sozinho.
+func poeira(pos: Vector3, cor := Color(.85, .78, .6, .8), n := 12, forca := 1.2, vida := .6) -> void:
+	var p := CPUParticles3D.new()
+	p.one_shot = true
+	p.emitting = true
+	p.amount = n
+	p.lifetime = vida
+	p.explosiveness = 1.0
+	p.direction = Vector3.UP
+	p.spread = 70.0
+	p.initial_velocity_min = forca * .5
+	p.initial_velocity_max = forca
+	p.gravity = Vector3(0, -2.0, 0)
+	var sm := SphereMesh.new()
+	sm.radius = .06; sm.height = .12
+	var m := StandardMaterial3D.new()
+	m.albedo_color = cor
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	sm.material = m
+	p.mesh = sm
+	var cv := Curve.new()
+	cv.add_point(Vector2(0, 1)); cv.add_point(Vector2(1, 0))
+	p.scale_amount_curve = cv
+	p.position = pos
+	raiz.add_child(p)
+	_sumir(p, vida + .4)
+
+## Fogo de artifício no céu: raios que abrem e caem.
+func fogos(pos: Vector3, cor: Color) -> void:
+	var p := CPUParticles3D.new()
+	p.one_shot = true
+	p.emitting = true
+	p.amount = 90
+	p.lifetime = 1.6
+	p.explosiveness = 1.0
+	p.direction = Vector3.UP
+	p.spread = 180.0
+	p.initial_velocity_min = 3.0
+	p.initial_velocity_max = 5.5
+	p.gravity = Vector3(0, -2.2, 0)
+	var sm := SphereMesh.new()
+	sm.radius = .08; sm.height = .16
+	var m := StandardMaterial3D.new()
+	m.albedo_color = cor
+	m.emission_enabled = true
+	m.emission = cor
+	m.emission_energy_multiplier = 3.0
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	sm.material = m
+	p.mesh = sm
+	var cv := Curve.new()
+	cv.add_point(Vector2(0, 1)); cv.add_point(Vector2(1, .1))
+	p.scale_amount_curve = cv
+	p.position = pos
+	raiz.add_child(p)
+	var l := OmniLight3D.new()
+	l.light_color = cor
+	l.light_energy = 3.0
+	l.omni_range = 14.0
+	l.position = pos
+	raiz.add_child(l)
+	var tw := l.create_tween()
+	tw.tween_property(l, "light_energy", 0.0, 1.2)
+	_sumir(p, 2.2)
+	_sumir(l, 2.2)
+
+## Chama de fogueira: partículas laranjas que sobem.
+func chama(pos: Vector3, tam := 1.0) -> CPUParticles3D:
+	var p := CPUParticles3D.new()
+	p.amount = int(30 * tam)
+	p.lifetime = .8
+	p.direction = Vector3.UP
+	p.spread = 14.0
+	p.initial_velocity_min = .8 * tam
+	p.initial_velocity_max = 1.6 * tam
+	p.gravity = Vector3(0, 1.2, 0)
+	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	p.emission_sphere_radius = .22 * tam
+	var sm := SphereMesh.new()
+	sm.radius = .1 * tam; sm.height = .2 * tam
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color("#ff9a2a")
+	m.emission_enabled = true
+	m.emission = Color("#ff6a1c")
+	m.emission_energy_multiplier = 2.0
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	sm.material = m
+	p.mesh = sm
+	var cv := Curve.new()
+	cv.add_point(Vector2(0, 1)); cv.add_point(Vector2(1, 0))
+	p.scale_amount_curve = cv
+	p.position = pos
+	raiz.add_child(p)
+	return p
+
+## Água com transparência.
+func agua(centro: Vector3, tam: Vector2) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	var pm := PlaneMesh.new()
+	pm.size = tam
+	mi.mesh = pm
+	var m := StandardMaterial3D.new()
+	m.albedo_texture = load("res://assets/texturas/agua.png")
+	m.albedo_color = Color(.55, .78, .9, .72)
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.roughness = .12
+	m.uv1_scale = Vector3(10, 6, 1)
+	mi.material_override = m
+	mi.position = centro
+	raiz.add_child(mi)
+	return mi
+
+func esfera(pos: Vector3, raio: float, cor: Color, brilho := 0.0) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	var sm := SphereMesh.new()
+	sm.radius = raio; sm.height = raio * 2.0
+	mi.mesh = sm
+	var m := StandardMaterial3D.new()
+	m.albedo_color = cor
+	m.roughness = .7
+	if brilho > 0.0:
+		m.emission_enabled = true
+		m.emission = cor
+		m.emission_energy_multiplier = brilho
+	mi.material_override = m
+	mi.position = pos
+	raiz.add_child(mi)
+	return mi
+
+func cone(pos: Vector3, raio: float, alto: float, cor: Color) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	var cm := CylinderMesh.new()
+	cm.top_radius = 0.0; cm.bottom_radius = raio; cm.height = alto
+	mi.mesh = cm
+	var m := StandardMaterial3D.new()
+	m.albedo_color = cor
+	m.roughness = .9
+	mi.material_override = m
+	mi.position = pos
+	raiz.add_child(mi)
+	return mi
 
 func _ciclos(o: Node3D) -> void:
 	var an := o.find_child("AnimationPlayer", true, false) as AnimationPlayer
