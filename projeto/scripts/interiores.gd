@@ -663,7 +663,9 @@ func _paredes(s: Node3D, w: float, d: float, porta: Array, cor: String, rodape: 
 	var fundo := MeshInstance3D.new()
 	var pm := PlaneMesh.new()
 	pm.size = Vector2(90, 90)
-	pm.material = _mat("#0d0a12", 1.0)
+	var sm := ShaderMaterial.new()
+	sm.shader = load("res://assets/shaders/fundo_sala.gdshader")
+	pm.material = sm
 	fundo.mesh = pm
 	fundo.position = Vector3(w / 2, -.04, d / 2)
 	s.add_child(fundo)
