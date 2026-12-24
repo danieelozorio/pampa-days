@@ -1,26 +1,48 @@
 extends SceneTree
-## Fila de pessoas com as roupas do Acessorios (poncho, xale, avental), de frente. Não mexe no save.
-## godot --rendering-driver opengl3 --path projeto --script res://ferramentas/captura_roupas.gd
-const IDS := ["peao", "ferreiro", "pescador", "vovo", "professora", "guria", "padeira", "patrao", "bolicheiro", "assador", "padre", "medica"]
+## Fila de moradores de verdade (malha própria + roupas e rosto do Acessorios), de frente. Não mexe no save.
+## godot --rendering-driver opengl3 --path projeto --script res://ferramentas/captura_roupas.gd -- [ids separados por vírgula]
+var ids := ["peao", "ferreiro", "pescador", "vovo", "professora", "guria", "padeira", "patrao", "bolicheiro", "assador", "padre", "medica"]
 var n := 0
+var saida := ""
+
+func _pessoa(id: String, modelar := true) -> Node3D:
+	var o := (load("res://cenas/personagens/Jogador.tscn") as PackedScene).instantiate() as Node3D
+	var corpo := o.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
+	var src := (load("res://assets/modelos/pessoas/%s.glb" % id) as PackedScene).instantiate()
+	var m := src.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
+	corpo.mesh = Rostos.modelar(m.mesh, m.skin, id) if modelar else m.mesh
+	corpo.skin = m.skin
+	for i in corpo.mesh.get_surface_count():
+		var mt := corpo.mesh.surface_get_material(i) as StandardMaterial3D
+		mt.roughness = .85
+		if mt.albedo_texture == null:
+			mt.vertex_color_use_as_albedo = true
+			mt.vertex_color_is_srgb = true
+	src.free()
+	return o
 
 func _initialize() -> void:
-	for i in IDS.size():
-		var o := (load("res://cenas/personagens/Jogador.tscn") as PackedScene).instantiate() as Node3D
+	var a := OS.get_cmdline_user_args()
+	saida = a[1] if a.size() > 1 else "x"
+	if a.size() > 0:
+		ids = Array(a[0].split(","))
+	for i in ids.size():
+		var o := _pessoa(ids[i], not (a.size() > 1 and a[1] == "antes"))
 		root.add_child(o)
-		Vida.instalar(o, false, 1.2)
-		Acessorios.vestir(o, IDS[i])
-		Acessorios.rosto(o, IDS[i])
-		Contorno.tamanho(o, 1.5)
+		var cp: Array = (load("res://scripts/lugares.gd") as GDScript).CORPO.get(ids[i], [1.45, 1.0, 1.2])
+		Vida.instalar(o, false, cp[2])
+		Acessorios.vestir(o, ids[i])
+		Acessorios.rosto(o, ids[i])
+		Contorno.tamanho(o, cp[0], cp[1])
 		Contorno.aplicar(o, 1.1)
-		o.position = Vector3((i % 6 - 2.5) * .9, 0, -(i / 6) * 1.6)
+		o.position = Vector3((i - (ids.size() - 1) * .5) * 1.0, 0, 0)
 		o.rotation.y = -PI / 2
 		(o.find_child("AnimationPlayer", true, false) as AnimationPlayer).play("parado")
 	var c := Camera3D.new()
 	root.add_child(c)
-	c.fov = 25
-	c.position = Vector3(0, 1.6, 5.5)
-	c.look_at(Vector3(0, 1.3, 0.0))
+	c.fov = 28
+	var perto := a.size() > 1
+	c.look_at_from_position(Vector3(0, .95, 5.2) if perto else Vector3(0, 1.9, 7.5), Vector3(0, .95 if perto else 1.1, 0.4))
 	var l := DirectionalLight3D.new()
 	root.add_child(l)
 	l.rotation_degrees = Vector3(-40, 20, 0)
@@ -28,6 +50,6 @@ func _initialize() -> void:
 func _process(_dt: float) -> bool:
 	n += 1
 	if n == 30:
-		root.get_texture().get_image().save_png("D:/Pama days/personagens/capturas/vida/roupas.png")
+		root.get_texture().get_image().save_png("D:/Pama days/personagens/capturas/vida/roupas_" + saida + ".png")
 		quit()
 	return false

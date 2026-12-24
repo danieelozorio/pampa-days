@@ -345,6 +345,7 @@ func pessoa(id: String) -> Node3D:
 	var m := src.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
 	corpo.mesh = m.mesh
 	corpo.skin = m.skin
+	corpo.mesh = Rostos.modelar(m.mesh, m.skin, id)
 	for i in corpo.mesh.get_surface_count():
 		var mt := corpo.mesh.surface_get_material(i) as StandardMaterial3D
 		mt.roughness = .85
