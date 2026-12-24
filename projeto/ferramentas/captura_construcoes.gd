@@ -8,6 +8,7 @@ var saida := "/tmp/capt"
 const OBRAS := [["casa", 26.5, 9.5, 1.2], ["galinheiro", 15.75, 9.5, 1.5], ["chiqueiro", 7.5, 9.5, 1.3], ["celeiro", 39.5, 10.0, 0.9], ["estabulo", 49.5, 10.0, 1.1]]
 
 func _initialize() -> void:
+	TelaInicial.vista = true
 	Salvar.apagar()
 	var a := OS.get_cmdline_user_args()
 	if a.size() > 0:
