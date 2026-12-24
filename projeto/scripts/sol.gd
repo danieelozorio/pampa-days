@@ -24,8 +24,8 @@ const CAMADA_JUCA := 2      # camada de render só do Juca (bit 2)
 ## No Compatibility o ambiente "do céu" ignora a energia (fica igual dia e noite)
 ## e era ~metade da luz, por isso as sombras quase não apareciam. Agora o
 ## ambiente é uma cor (tirada do céu e do chão da hora) e o sol pesa mais.
-const GANHO_SOL := 7.0
-const GANHO_AMB := 0.32
+const GANHO_SOL := 7.8
+const GANHO_AMB := 0.25
 ## No Forward+ (versão de Windows, gráfico completo) a mesma luz sai mais escura:
 ## estes fatores deixam a cena com o brilho do Compatibility (calibrado por captura).
 const FP_SOL := 1.6
