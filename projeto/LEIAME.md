@@ -71,9 +71,11 @@ Teste: `ferramentas/teste_clique.gd`; captura com clique de verdade: `ferramenta
 
 ## O laço de plantar, colher e vender
 - Pá: afofa 1 quadrado da lavoura (tira o capim do quadrado). Tocos e pedras bloqueiam até serem tirados.
-- Saco de semente: planta 3 × 3 em volta do quadrado marcado, só em terra afofada e livre. Cenoura 4 dias, milho 6, abóbora 9.
+- Saco de semente: planta 3 × 3 em volta do quadrado marcado, só em terra afofada e livre. Cenoura 4 dias, milho 6, abóbora 9, tomate 5, morango 5.
 - Balde: rega 1 quadrado, 12 regadas; enche no poço ou na beira do arroio. Só cresce o pé que foi regado no dia (ou com chuva).
 - Pé pronto: F colhe com qualquer item na mão.
+- Fases do pé: semente, crescendo, pronto e, nas que rebrotam, pé colhido (escuro, com cabinhos; no dia antes de dar de novo ganha flor). Cada cultura tem folha e cor próprias (`FOLHAS` em `roca.gd`, shader `planta_vento.gdshader` com balanço ao vento). Mirando um pé aparece o letreiro com os dias que faltam. Milho (rebrota em 3 dias regados) e abóbora (4) rebrotam; cenoura e trigo somem na colheita (`rebrota` em `Itens.CULTURAS`, estágio 3). Teste: `ferramentas/teste_plantio.gd`; captura: `captura_plantas.gd`.
+- Culturas novas: tomate (verão e outono, 5 dias, volta a cada 3) e morango (primavera e outono, 5 dias, volta a cada 2); sementes na loja a 120 e 140 pilas, a geada forte queima os dois. Frutas vêm do kit da Kenney.
 - Caixa de remessa: com a colheita ou o produto escolhido, F põe tudo na caixa; paga na manhã seguinte. Sem nada para vender na mão, F abre o pedido (sementes, materiais e bichos, chegam na hora).
 - Dia: começa às 6h (o primeiro às 8h). F na cama, dentro de casa, dorme (e o Juca acorda lá dentro); às 2h o Juca cai no sono onde estiver. Estações de 28 dias; 20% de chance de chuva a partir do dia 3.
 - Teclas de teste da lavoura: F9 enche a mochila de sementes (5 sacos de cada), F6 pula para o próximo dia (como dormir), F7 rega todos os quadrados arados, F8 vai para o início da próxima estação (depois F6 para o dia virar). main._tecla_teste().

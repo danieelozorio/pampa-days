@@ -1052,9 +1052,11 @@ func _fruto(n: Node3D, id: String) -> void:
 			c.scale = Vector3.ONE * 1.2
 			n.add_child(c)
 			jogo.roca.montar_cultura(c, "trigo", 2)
-		"milho", "abobora":
+		"milho", "abobora", "tomate", "morango":
 			var mi := MeshInstance3D.new()
-			mi.mesh = load("res://assets/malhas/malha_%s.res" % ("corn" if id == "milho" else "pumpkin"))
+			mi.mesh = load("res://assets/malhas/malha_%s.res" % {"milho": "corn", "abobora": "pumpkin", "tomate": "tomato", "morango": "strawberry"}[id])
+			if id == "tomate" or id == "morango":
+				mi.scale = Vector3.ONE * 2.2
 			mi.material_override = load("res://assets/materiais/mat_bancafeira_apple.tres")
 			n.add_child(mi)
 
