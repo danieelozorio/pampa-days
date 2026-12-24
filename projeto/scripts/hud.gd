@@ -18,6 +18,7 @@ var fonte: FontVariation
 var fonte_b: FontVariation
 var fonte_t: Font   # Rye: letra rústica de cartaz, só para títulos
 var dica_rolar: Label
+var _chave_metas := ""
 var ico_clima: TextureRect
 var marcador_metas: PanelContainer
 var metas_linhas: VBoxContainer
@@ -61,6 +62,7 @@ var barra_energia: ColorRect
 var lbl_energia: Label
 const LARG_ENERGIA := 96.0
 const LARG_FICHA := 540.0
+const RESERVA_TOPO := 72.0    # janelas também não cobrem os botões de cima
 const RESERVA_BARRA := 96.0   # janelas não cobrem a barra de itens
 const MARGEM := 12.0          # folga entre as janelas do HUD e a borda da tela
 
@@ -326,6 +328,8 @@ func atualizar(zona: Array) -> void:
 	barra_energia.size.x = LARG_ENERGIA * e
 	barra_energia.color = Color("#8fcf5a") if e > .3 else (Color("#f0c24a") if e > .1 else Color("#e06a4a"))
 	lbl_energia.text = str(int(ceil(jogo.energia)))
+	if jogo.metas != null:
+		_atualizar_metas()
 	zona_atual = zona
 	var zn: String = zona[0] if not zona.is_empty() else ""
 	if zn != nome_zona:
@@ -617,6 +621,18 @@ func atualizar_materiais() -> void:
 		ic.tooltip_text = Itens.nome(id)
 		paiol.add_child(ic)
 		paiol.add_child(_lbl(str(n), 14, true))
+
+## Liga o marcador às metas de hoje; só refaz as linhas quando algo muda.
+func _atualizar_metas() -> void:
+	var linhas: Array = []
+	var chave := ""
+	for m in jogo.metas.hoje:
+		var t: String = "%s (%d/%d)" % [m.texto, m.prog, m.alvo] if int(m.alvo) > 1 else str(m.texto)
+		linhas.append([t, bool(m.pago)])
+		chave += "%s|%s;" % [t, m.pago]
+	if chave != _chave_metas:
+		_chave_metas = chave
+		definir_metas(linhas)
 
 ## Marcador das metas do dia. linhas: [[texto, feita]]; vazio esconde o marcador.
 func definir_metas(linhas: Array) -> void:
@@ -960,11 +976,12 @@ func _centralizar() -> void:
 	var conteudo := p_corpo.get_combined_minimum_size().y
 	p_rolagem.custom_minimum_size.y = conteudo
 	painel.reset_size()
-	var sobra := (raiz.size.y - 2 * MARGEM - RESERVA_BARRA) - painel.get_combined_minimum_size().y
+	var sobra := (raiz.size.y - RESERVA_TOPO - MARGEM - RESERVA_BARRA) - painel.get_combined_minimum_size().y
 	if sobra < 0:
 		p_rolagem.custom_minimum_size.y = maxf(60, conteudo + sobra)
 	painel.reset_size()
-	painel.position = ((raiz.size - Vector2(0, RESERVA_BARRA) - painel.size) / 2).max(Vector2(MARGEM, MARGEM))
+	var area := Vector2(raiz.size.x, raiz.size.y - RESERVA_TOPO - RESERVA_BARRA)
+	painel.position = Vector2((raiz.size.x - painel.size.x) / 2, RESERVA_TOPO + (area.y - painel.size.y) / 2).max(Vector2(MARGEM, RESERVA_TOPO))
 	await get_tree().process_frame
 	_ver_dica_rolar()
 	_focar_primeiro(painel)
