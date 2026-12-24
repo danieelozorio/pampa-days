@@ -42,6 +42,9 @@ const ITENS := {
 	## Porção tirada do depósito (bichos.gd DEPOSITO): vai na mochila até o cocho.
 	"porcao": {"nome": "Porção de trato", "um": "1 porção de trato", "varios": "%d porções de trato", "tipo": "racao",
 		"dica": "Leve até o cocho, dentro da construção, e aperte F: 1 porção por bicho por dia"},
+	## Da mina (mina.gd, andares 1 a 5). Vendem na caixa de remessa.
+	"argila": {"nome": "Argila", "um": "1 torrão de argila", "varios": "%d torrões de argila", "tipo": "produto", "venda": 25, "dica": "Do fundo da mina. Vende na caixa de remessa"},
+	"cobre": {"nome": "Cobre", "um": "1 pedaço de cobre", "varios": "%d pedaços de cobre", "tipo": "produto", "venda": 90, "dica": "Veio de cobre da mina. Vende na caixa de remessa"},
 	"ovo": {"nome": "Ovo", "um": "1 ovo", "varios": "%d ovos", "tipo": "produto", "venda": 30, "energia": 10, "dica": "Da galinha. Vende na caixa de remessa, ou coma (F)"},
 	"leite": {"nome": "Leite", "um": "1 garrafa de leite", "varios": "%d garrafas de leite", "tipo": "produto", "venda": 70, "energia": 20, "dica": "Da vaca. Vende na caixa de remessa, ou beba (F)"},
 	"la": {"nome": "Lã", "um": "1 novelo de lã", "varios": "%d novelos de lã", "tipo": "produto", "venda": 180, "dica": "Da ovelha, a cada 3 dias. Vende na caixa de remessa"},
@@ -101,7 +104,7 @@ const CULTURAS := {
 
 ## Energia do Juca (cheia = 100). Quanto cada ação gasta.
 ## Colher, encher o balde, vender e andar não gastam.
-const ENERGIA := {"arar": 2, "regar": 1, "plantar": 1, "golpe": 2, "serrar": 1, "conserto": 15, "obra": 25, "trato": 1, "tirar": 1, "pescar": 2, "ceifar": 2}
+const ENERGIA := {"arar": 2, "regar": 1, "plantar": 1, "golpe": 2, "serrar": 1, "conserto": 15, "obra": 25, "trato": 1, "tirar": 1, "pescar": 2, "ceifar": 2, "descer": 3}
 
 ## Chimarrão: cada mate repõe energia; a erva rende uns mates por dia e é trocada ao acordar.
 const MATE := {"energia": 15, "por_dia": 4}
