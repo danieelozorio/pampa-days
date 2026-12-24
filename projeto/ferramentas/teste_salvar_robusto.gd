@@ -64,11 +64,14 @@ func _initialize() -> void:
 	_esperar(t.obras.niveis.is_empty() and t.obras.campo_sul == false, "obras tortas não saneadas")
 	_esperar(t.bichos.lista.is_empty() and t.caes.is_empty() and t.lugar.is_empty(), "bichos/cães/lugar tortos não saneados")
 	_esperar(not t.atividades.has("visitados") and not t.atividades.has("hoje") and not t.atividades.has("casos"), "atividades tortas não saneadas")
-	# posição absurda recusa o save (cai no bom); quantidades e quadrados fora do mundo são limitados
-	var longe := bom.duplicate(true); longe["seq"] = 20; longe["jogador"] = [99999.0, 2.0, 0.0]
-	_escrever(A, longe); _esperar(Salvar.ler().get("seq", 0) == 5, "jogador fora do mundo aceito")
+	# posição absurda: o save vale, mas o Juca vai para a porteira leste
+	var longe := bom.duplicate(true); longe["seq"] = 20; longe["jogador"] = [99999.0, 2.0, 0.0]; longe["pilas"] = 777
+	_escrever(A, longe)
+	var lo := Salvar.ler()
+	_esperar(lo.get("seq", 0) == 20 and lo.pilas == 777, "save com jogador fora do mundo deveria valer")
+	_esperar(lo.jogador == [53.0, 14.5, PI], "jogador fora do mundo deveria ir para a porteira")
 	longe["jogador"] = [1.0, -400.0, 0.0]
-	_escrever(A, longe); _esperar(Salvar.ler().get("seq", 0) == 5, "jogador com z absurdo aceito")
+	_escrever(A, longe); _esperar(Salvar.ler().jogador == [53.0, 14.5, PI], "jogador com z absurdo deveria ir para a porteira")
 	var enorme := bom.duplicate(true); enorme["seq"] = 21; enorme["pilas"] = 9.9e15
 	enorme["mochila"] = [{"id": "pa", "n": 2000000000}]; enorme["materiais"] = {"tabua": 1e12, "prego": -5}
 	enorme["arado"] = [[1, 2], [9999, 3], [-4, 1]]; enorme["molhado"] = [[1, 2], [3, 5000]]

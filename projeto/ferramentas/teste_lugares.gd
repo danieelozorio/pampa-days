@@ -65,6 +65,7 @@ func _process(_dt: float) -> bool:
 		_missoes_e_mata()
 	elif t == 7:
 		_salvar_e_dormir()
+		_posicao_absurda_nos_lugares()
 		print("FALHAS: %d" % falhas)
 		quit(1 if falhas > 0 else 0)
 	return false
@@ -298,6 +299,18 @@ func _missoes_e_mata() -> void:
 	var est: int = A.colhidos.size()
 	A.nova_manha()
 	_ok(est > 0 and A.colhidos.is_empty(), "a mata rebrota no outro dia")
+
+## Save com posição absurda dentro de um lugar: o Juca chega pela entrada daquele lugar, em cada um dos cinco.
+func _posicao_absurda_nos_lugares() -> void:
+	for id in ["vila", "ctg", "mata", "lagoa", "missoes"]:
+		for ruim in [[99999.0, 5.0, 0.0], [5.0, -300.0, 0.0], [5.0, 5.0, 1e9]]:
+			L.retomar([id, ruim[0], ruim[1], ruim[2]])
+			var c: Array = L.d.chegada
+			_ok(L.ativo == id and absf(m.pl.x - (L.origem.x + c[0])) < .01 and absf(m.pl.z - (L.origem.y + c[1])) < .01,
+				"%s: posição absurda %s vai para a entrada" % [id, str(ruim)])
+		L.retomar([id, 10.0, 10.0, 0.5])
+		_ok(absf(m.pl.x - (L.origem.x + 10.0)) < .01, id + ": posição boa continua onde estava")
+	L.voltar_para_casa()
 
 func _salvar_e_dormir() -> void:
 	m.hud.fechar_painel()
