@@ -188,7 +188,7 @@ func moradores() -> void:
 	for grupo in [["Para conquistar", true], ["Amigos", false]]:
 		hud._texto(grupo[0], 16)
 		var g := GridContainer.new()
-		g.columns = 5
+		g.columns = clampi(int((hud.raiz.size.x - 90.0) / 102.0), 2, 5)
 		g.add_theme_constant_override("h_separation", 6)
 		g.add_theme_constant_override("v_separation", 6)
 		hud.p_corpo.add_child(g)
