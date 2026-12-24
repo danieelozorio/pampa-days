@@ -39,7 +39,8 @@ func _entrou(n: Node) -> void:
 		# adiado: quem cria o nó costuma pôr a malha e o material logo depois do add_child
 		_ajustar_no.call_deferred(n)
 
-func _ajustar_no(n: Node) -> void:
+# sem tipo no argumento: se o nó já foi liberado, o Godot recusaria a chamada com erro
+func _ajustar_no(n) -> void:
 	if not ligado or not is_instance_valid(n):
 		return
 	var g := n as GeometryInstance3D
