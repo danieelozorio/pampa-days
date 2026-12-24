@@ -62,7 +62,7 @@ clique esquerdo no chão leva o Juca até lá pelo caminho mais curto, contornan
 e a água; segurando o botão ele segue o cursor. Clique esquerdo num bicho, num cão, numa porta, na
 caixa de remessa ou no depósito de trato: anda até lá e faz o mesmo que o F. Clique direito em
 qualquer lugar: anda até lá e usa o que está na mão (num quadrado da lavoura, para do lado dele,
-virado para ele). Shift corre, o teclado continua valendo e cancela o clique. O caminho é um A* numa
+Dentro das salas, clicar na porta (ou no vão da parede) leva o Juca até ela e ele sai sozinho (só até 0,8 m da porta, e bicho, móvel e item têm prioridade) (`interiores.porta_do_clique`, `teste_porta_clique.gd`). virado para ele). Shift corre, o teclado continua valendo e cancela o clique. O caminho é um A* numa
 grade de meio metro com a mesma colisão do teclado (`scripts/clique_mov.gd`); lá fora a grade do mapa
 é preenchida aos poucos e refeita quando a colisão muda. Marca amarela no chão onde clicou.
 Teste: `ferramentas/teste_clique.gd`; captura com clique de verdade: `ferramentas/captura_clique.gd`.
@@ -110,6 +110,7 @@ Teste: `ferramentas/teste_clique.gd`; captura com clique de verdade: `ferramenta
 - Cada lugar é montado na mesma cena, longe do sítio (x a partir de 380), só na primeira visita. main.gd passa colisão, altura do chão, câmera, zonas e F para lugares.gd quando o Juca está lá. Dados: dados/lugar_<id>.json e assets/texturas/lugares/mascara_<id>.png, gerados por ../sitio/lugares.py (que também confere se dá para chegar andando em tudo).
 - Vila do Pampa: farmácia (8h às 20h: chá, fortificante, remédio de bicho), bolicho do Ataliba (7h às 21h: compra colheita e produtos na hora, 10% acima da caixa de remessa), padaria (6h às 19h; no forno, 2 feixes de trigo viram 1 pão), ferraria (8h às 18h: machado e picareta de aço), pecuária (8h às 18h: bichos, trato, remédio), hospital (24h: consulta 40 pilas enche a energia uma vez por dia; vacina 120 pilas faz o trabalho cansar 20% menos por 14 dias; leito), delegacia (24h: um caso de objeto perdido por dia, escondido num dos lugares), escola (pergunta do dia, 20 pilas), igreja, coreto (banda no domingo, 14h às 20h), chafariz e mural com 3 encomendas por dia (pagam 60% acima da caixa).
 - CTG: churrasco (80 de energia, 1 vez por dia, 30 pilas; de graça na noite de baile), tiro de laço (15 pilas, 3 rodadas por dia, prêmios de 15, 45 e 120) e baile no sábado, das 19h às 2h.
+- Festas do ano (scripts/festas.gd, teste_festas.gd): 3 por estação, de 14h às 20h (Natal e fandango à noite), com jogo para participar. Verão: corrida de saco (dia 7, Vila), natação (14, Lagoa), guerra de tomate (21, Vila). Outono: corrida de cavalos (7, CTG), festa do pinhão (14, Mata), rodeio de laço (21, CTG). Inverno: concurso do churrasco (7, CTG), fandango da gaita (14, Vila), torneio de pesca (21, Lagoa). Primavera: chula da Semana Farroupilha (20, CTG), ceia de Natal com amigo secreto (25, Vila), virada do ano com fogos (28, Lagoa). Em dia de festa o resumo da manhã avisa (e 2 dias antes), e a "Largada das festas" do lugar mostra uma seta amarela. Seis tipos de jogo: corrida, alvo, pegar, barra, ritmo, presentes. Nota de 0 a 100 vira medalha (bronze 30, prata 55, ouro 80); prêmio de 20 a 160 pilas, 2 tentativas por festa (paga só a diferença) e +25 de energia. A melhor fita de cada festa fica salva (Largada fora de festa mostra a próxima e as fitas).
 - Mata da Cascata: pinhão, marcela e erva-mate rebrotam todo dia; a Dona Iara paga 40% a mais por eles e renova a erva da cuia (25 pilas); banho de cascata (20 de energia); pesca no poço.
 - Lagoa dos Barros: conchas, farol, peixaria (30% a mais pelos peixes) e a ponta do trapiche, onde saem tainha e dourado.
 - Ruínas das Missões: cinco relíquias escondidas; o museu paga 60 pilas por cada uma e 400 pelas cinco.
@@ -135,6 +136,13 @@ Créditos dos modelos: Quaternius Stylized Nature MegaKit e Kenney Nature/Food k
 - Captura: ferramentas/captura_gente.gd.
 - Rodada 2 (nota 6,0 no PR 81): vida.gd agora também anima o corpo: andar e correr sobem e descem a cada passo, inclinam para a frente e balançam de lado; ferramenta e trabalho jogam o corpo para dentro do golpe; parado respira fundo, passa o peso de um pé para o outro e olha em volta; cabeça maior (Juca 1,12x, pessoas 1,1 a 1,3x). Pessoas maiores e com largura própria (lugares.CORPO: altura, largura, cabeça). Faixa de quadros: ferramentas/captura_vida.gd.
 - Roupas e adereços (scripts/acessorios.gd, peças presas aos ossos): poncho/xale por morador (peão, patrão, pecuarista, pescador, gaiteiro, guia, vovó) e avental (padeira, assador, ferreiro, bolicheiro, erveira, enfermeira) em cores diferentes; o Juca ganha facão nas costas, cuia de chimarrão no quadril e esporas nas botas. Captura: ferramentas/captura_roupas.gd. Atenção: captura_gente e vários testes chamam Salvar.apagar (apagam o save do jogo no PC); faça cópia antes.
+
+## Som e música (2026-12-24)
+- `scripts/som.gd` (autoload `Som`): músicas ambientes em laço (manhã, tarde, noite, chuva, dentro de casa) que trocam com fade de 3 s conforme hora, chuva e lugar; ambientes (vento, chuva, grilos, pássaros); efeitos das ações (enxada, machado, martelo, serra, regar, colher, pescar), passos por chão, portas, caixa de remessa, moedas, botões, bichos e sino da manhã. Efeitos repetidos têm variantes (`nome_1`, `nome_2`...) para não cansar.
+- Volume de Música e de Sons no menu Jogo, salvo em `user://som.cfg` (separado do save do jogo). Barramentos: Musica, Efeitos, Ambiente.
+- Os efeitos são gravados CC0 da Kenney, a música da manhã é gravada CC0 e o resto sai de `som/gerar.py`; veja `som/LEIAME.md`. Total ~3 MB.
+- No navegador o som só começa depois do primeiro clique ou tecla.
+- Teste: `godot --headless --path projeto --script res://ferramentas/teste_som.gd`. Para tocar algo novo: `Som.tocar("nome")`.
 
 ## Metas, caderno do pai e álbum (2026-12-24)
 - scripts/metas.gd (tecla N): 3 metas por dia (colher, mate, lenha/pedra, carinho, pescar; sorteadas pelo dia, só as que o jogador já pode fazer), pagam pilas e, com as 3, "dia redondo" (+60). Meta que passou só deixa de valer: nada se perde por ficar fora.

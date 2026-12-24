@@ -75,6 +75,16 @@ const COLETA_GLB := {"pinhao": "pinhao", "marcela": "marcela", "reliquia": "reli
 
 var jogo: Node
 var ativo := ""            # "" = no sítio
+var _aguas_mundo := {}     # id do lugar -> retângulos de água no mundo (para o som)
+
+## 0 a 1: quão perto de água corrente o Juca está neste lugar (1 = na beira ou a menos de 2 m).
+func agua_perto(x: float, z: float) -> float:
+	var dmin := 1e9
+	for r in _aguas_mundo.get(ativo, []):
+		var dx := maxf(maxf(r[0] - x, x - r[2]), 0.0)
+		var dz := maxf(maxf(r[1] - z, z - r[3]), 0.0)
+		dmin = minf(dmin, sqrt(dx * dx + dz * dz))
+	return clampf(1.0 - (dmin - 2.0) / 10.0, 0.0, 1.0)
 var d := {}                # dados do lugar ativo (JSON)
 var origem := Vector2.ZERO
 var W := 0
@@ -123,6 +133,7 @@ func viajar(para: String, imediato := false) -> void:
 			var c: Array = d.chegada
 			_por_juca(origem.x + c[0], origem.y + c[1], c[2])
 			jogo.atividades.chegou(para)
+			jogo.atividades.festas.ao_chegar(para)
 		jogo.salvar_logo(), imediato)
 
 ## De volta ao sítio sem gastar tempo (dormir, desmaio, começar o dia).
@@ -312,6 +323,9 @@ func atualizar(dt: float) -> void:
 	for c in coletas:
 		if (c.o as Node3D).visible:
 			(c.o as Node3D).position.y = float(c.y) + (absf(sin(jogo.tm * 2.2 + float(c.c.x))) * .1 if c.c.tipo in ["reliquia", "achado", "concha"] else 0.0)
+	var mf = _prontos[ativo].get("marco_festa")
+	if mf != null:
+		(mf as Node3D).visible = jogo.atividades.festas.ativa_aqui()   # a seta só aparece em dia de festa
 	for o in _prontos[ativo].marcos:
 		var seta: Node3D = o.get_node("Seta")
 		seta.position.y = float(o.get_meta("alto")) + sin(jogo.tm * 3.0) * .12
@@ -338,7 +352,7 @@ func _tocar(g: Dictionary, nome: String) -> void:
 		return
 	g.atual = nome
 	g.anim.play(nome, .25)
-	if nome != "andar":
+	if nome != "andar" and g.anim.current_animation != "":
 		g.anim.seek(randf() * g.anim.current_animation_length, true)   # cada um no seu tempo
 
 ## Pessoa com o esqueleto e as animações do Juca e a malha própria (blender/scripts/lugares/pessoas.py).
@@ -430,6 +444,14 @@ func _montar(id: String) -> void:
 	var o: Vector2 = INFO[id].origem
 	no.position = Vector3(o.x, 0, o.y)
 	add_child(no)
+	# retângulos de água no mundo (x0, z0, x1, z1), para o som da água chegar perto deles
+	var rets: Array = []
+	for a in dd.get("aguas", []):
+		if a is Dictionary and a.has("ret"):
+			rets.append([o.x + a.ret[0], o.y + a.ret[1], o.x + a.ret[2], o.y + a.ret[3]])
+	if dd.has("queda"):
+		rets.append([o.x + dd.queda[0] - dd.queda[2] / 2.0, o.y + dd.queda[1] - 1.0, o.x + dd.queda[0] + dd.queda[2] / 2.0, o.y + dd.queda[1] + 3.0])
+	_aguas_mundo[id] = rets
 	var p := {"d": dd, "no": no, "gente": [], "coletas": [], "bichos": [], "fogos": [], "lampadas": [], "marcos": []}
 	var c: PackedByteArray = (dd.colisao as String).to_ascii_buffer()
 	for i in c.size():
@@ -456,9 +478,15 @@ func _montar(id: String) -> void:
 		om.position = Vector3(l[0], l[1], l[2])
 		no.add_child(om)
 		p.lampadas.append(om)
+	var fp: Dictionary = jogo.atividades.festas.ponto(id)
+	if not fp.is_empty():
+		dd.coisas.append(fp)   # a "Largada das festas" não vem do JSON
 	for q in dd.coisas:
 		if q.has("marco"):
-			p.marcos.append(_por_marco(no, q.marco[0], q.marco[1], q.marco[2]))
+			var mk := _por_marco(no, q.marco[0], q.marco[1], q.marco[2])
+			p.marcos.append(mk)
+			if q.get("acao") == "festa":
+				p["marco_festa"] = mk
 	_prontos[id] = p
 
 func _grade_de_andar() -> AStarGrid2D:
