@@ -85,15 +85,34 @@ func _process(_dt: float) -> bool:
 	_ok(I.sala().porta == [0.0, 0.0], "andar 2 sem porta para fora (só escada)")
 	M.ir_para(5, true, true)
 	_ok(M.andar == 5 and M.fundo == 5, "desceu ao andar 5 (mais fundo)")
-	_ok(M.dados().coisas.any(func(c): return c[0] == "Escada entulhada"), "a escada do andar 5 está entulhada")
+	_ok(M.dados().coisas.any(func(c): return c[0] == "Elevador"), "o andar 5 tem elevador")
+	M.ir_para(20, true, true)
+	_ok(M.dados().coisas.any(func(c): return c[0] == "Escada entulhada"), "a escada do andar 20 está entulhada")
+	_ok(M.fundo == 20 and M.destinos_elevador().size() == 4, "elevadores 5, 10, 15 e entrada (fora o andar atual) %d" % M.destinos_elevador().size())
+	_ok(Mina.nivel_exigido(5) == 1 and Mina.nivel_exigido(6) == 2 and Mina.nivel_exigido(16) == 3, "níveis de picareta por faixa")
+	var tem := {}
+	for a in range(6, 21):
+		M.ir_para(a, true, true)
+		for c in M.dados().coisas:
+			tem[str(c[0])] = true
+	_ok(tem.size() > 3, "andares fundos têm minérios variados %s" % str(tem.keys()))
 	M.ir_para(1, true, true)  # (o elevador usa a cortina; aqui vai direto)
 	_ok(M.andar == 1, "o elevador do andar 5 volta à entrada")
 	_ok(M.dados().coisas.any(func(c): return c[0] == "Elevador"), "no andar 1 aparece o elevador")
+	# picareta nível 3 no ferreiro
+	m.niveis["picareta"] = 2
+	m.pilas = 1000
+	_ok(m.obras.melhorar("picareta") != "", "sem ferro, carvão e prata não melhora")
+	for id in ["ferro", "carvao", "prata"]:
+		m.guardar(id, 10)
+	_ok(m.melhorar_ferramenta("picareta") == "" and m.nivel_ferr("picareta") == 3, "picareta reforçada (nível 3)")
+	_ok(m.nome_item("picareta") == "Picareta reforçada", "nome da picareta nível 3")
+	_ok(m.obras.melhorar("picareta") != "", "nível 3 é o máximo")
 	# salvar e carregar dentro do andar 3
 	M.ir_para(3, true, true)
 	m.pl.x = o.x + 8.0; m.pl.z = o.y + 6.0
 	var d: Dictionary = Salvar.coletar(m)
-	_ok(int(d.atividades.mina.andar) == 3 and int(d.atividades.mina.fundo) == 5, "o save guarda o andar e o mais fundo")
+	_ok(int(d.atividades.mina.andar) == 3 and int(d.atividades.mina.fundo) == 20, "o save guarda o andar e o mais fundo")
 	_ok(d.atividades.mina.pos.size() == 3, "o save guarda o lugar dentro do andar")
 	M.restaurar(d.atividades.mina)
 	I.sair(true)
