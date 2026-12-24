@@ -10,7 +10,7 @@ from vila import rodar
 
 TEL = ('telha', 'telha2', 'telha3', 'telha', 'telha')
 TEL_VELHA = ('#8a5a40', '#7a4c36', '#6a4330', '#8a5a40', '#7d5039')
-TEL_ESC = ('#8a5640', '#7d4a36', '#6c4130', '#74463a', '#7d4a36')   # estábulo: telha mais escura
+TEL_ESC = ('#7a6c66', '#6c5f5a', '#84766f', '#675a55', '#6c5f5a')   # estábulo: telha cinza-ardósia (o celeiro é de telha vermelha)
 
 
 def cerca(m, x1, y1, x2, y2, velha=False):

@@ -119,6 +119,153 @@ func _embaixo() -> void:
 	if hud.painel_aberto:
 		hud.painel.position.y = maxf(hud.painel.position.y, hud.raiz.size.y - hud.painel.size.y - 24.0)
 
+# ---------------------------------------------------------------- amizade e presentes
+## "♥♥♥♡♡" com os corações cheios e os que faltam.
+func coracoes_texto(p: Dictionary) -> String:
+	var c: int = jogo.amizade.coracoes(p.id)
+	var m: int = jogo.amizade.coracoes_max(p)
+	return "♥".repeat(c) + "♡".repeat(m - c)
+
+const GOSTOS := {"adora": ["Adora", "♥♥"], "gosta": ["Gosta", "♥"], "nao_gosta": ["Não gosta", "✖"], "odeia": ["Odeia", "✖✖"], "neutro": ["Tanto faz", "·"]}
+
+## Cabeçalho com retrato, nome, corações e aniversário (presente e caderno).
+func _cabecalho(p: Dictionary) -> void:
+	var hb := HBoxContainer.new()
+	hb.add_theme_constant_override("separation", 14)
+	hud.p_corpo.add_child(hb)
+	_moldura(hb, p.retrato, 96)
+	var vb := VBoxContainer.new()
+	vb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	hb.add_child(vb)
+	vb.add_child(hud._lbl("%s · %s" % [p.nome, p.papel], 18, true))
+	var c: Label = hud._lbl(coracoes_texto(p), 22)
+	c.add_theme_color_override("font_color", Color("#ff8a9a"))
+	vb.add_child(c)
+	vb.add_child(hud._lbl("Aniversário: %s, dia %d" % [Calendario.ESTACOES[int(p.aniversario[0])], int(p.aniversario[1])], 14))
+
+## Janela de presente: retrato, corações e, em cada item, o que o Juca já sabe do gosto da pessoa.
+func presente(n: Dictionary) -> void:
+	var A: Amizade = jogo.amizade
+	var p: Dictionary = A.pessoa(n.nome)
+	hud._limpar_painel("Presente para %s" % n.nome)
+	_cabecalho(p)
+	hud._texto("1 presente por dia e 2 por semana (no aniversário, sem limite). Gosto que ainda não se descobriu: dê o presente para ver a reação.", 14)
+	var aviso_l := _aviso()
+	var vistos := {}
+	for v in jogo.mochila:
+		if v == null or vistos.has(v.id) or Itens.ITENS[v.id].tipo == "ferramenta":
+			continue
+		vistos[v.id] = true
+		var id: String = v.id
+		var sub := func() -> String:
+			var g: String = A.sabe(p.id, id)
+			return "você tem %d · %s" % [jogo.contar(id), ("%s %s" % [GOSTOS[g][1], GOSTOS[g][0]]) if g != "" else "? ainda não sabe"]
+		hud._linha_item(id, Itens.nome(id), sub.call(), "Dar", func(l: Label):
+			var r: Dictionary = A.presentear(n.nome, id, jogo.dia)
+			if not r.ok:
+				aviso_l.text = r.motivo
+				return
+			for i in jogo.mochila.size():
+				if jogo.mochila[i] != null and jogo.mochila[i].id == id:
+					jogo.tirar(i, 1)
+					break
+			aviso_l.text = "%s\n(%s%d de carisma)" % [Amizade.frase(r.gosto), "+" if r.ganho >= 0 else "", r.ganho]
+			for a in r.avisos:
+				aviso_l.text += "\n" + a
+				jogo.hud.aviso(a)
+			l.text = sub.call())
+	if vistos.is_empty():
+		hud._texto("A mochila está sem nada que dê de presente.", 15)
+	hud.p_corpo.add_child(aviso_l)
+	hud._botao(_linha_botoes(), "Fechar", "Fechar (Esc)", func(): hud.fechar_painel())
+	hud._centralizar()
+
+## Caderno: grade de cartões dos moradores (retrato, nome e corações); clicar abre a página da pessoa.
+func moradores() -> void:
+	var A: Amizade = jogo.amizade
+	hud._limpar_painel("Moradores")
+	hud._texto("Uma página para cada pessoa: corações, aniversário e os gostos que o Juca já descobriu. Os vizinhos às vezes dão dicas.", 15)
+	for grupo in [["Para conquistar", true], ["Amigos", false]]:
+		hud._texto(grupo[0], 16)
+		var g := GridContainer.new()
+		g.columns = clampi(int((hud.raiz.size.x - 90.0) / 102.0), 2, 5)
+		g.add_theme_constant_override("h_separation", 6)
+		g.add_theme_constant_override("v_separation", 6)
+		hud.p_corpo.add_child(g)
+		for p in A.cfg.pessoas:
+			if p.candidata != grupo[1] or not p.get("existe", true):
+				continue
+			g.add_child(_cartao_morador(p))
+	hud._botao(_linha_botoes(), "Voltar", "Voltar", func(): jogo.metas.abrir())
+	hud._centralizar()
+
+func _cartao_morador(p: Dictionary) -> Control:
+	var c := PanelContainer.new()
+	c.add_theme_stylebox_override("panel", EstiloUi.caixa("escuro", 4, 6))
+	c.custom_minimum_size = Vector2(96, 0)
+	c.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	c.gui_input.connect(func(ev: InputEvent):
+		if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT:
+			pagina(p))
+	c.mouse_entered.connect(func(): c.add_theme_stylebox_override("panel", EstiloUi.caixa("ouro", 4, 6)))
+	c.mouse_exited.connect(func(): c.add_theme_stylebox_override("panel", EstiloUi.caixa("escuro", 4, 6)))
+	var vb := VBoxContainer.new()
+	vb.alignment = BoxContainer.ALIGNMENT_CENTER
+	vb.add_theme_constant_override("separation", 4)
+	vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	c.add_child(vb)
+	var hb := CenterContainer.new()
+	hb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vb.add_child(hb)
+	_moldura(hb, p.retrato, 56)
+	var n: Label = hud._lbl(p.nome, 13, true)
+	n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	n.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	n.custom_minimum_size.x = 86
+	vb.add_child(n)
+	var h: Label = hud._lbl(coracoes_texto(p), 9 if p.candidata else 12)
+	h.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	h.add_theme_color_override("font_color", Color("#ff8a9a"))
+	vb.add_child(h)
+	for f in vb.get_children():
+		if f is Label:
+			f.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return c
+
+## Página de uma pessoa: o que se sabe e o que ainda é "?".
+func pagina(p: Dictionary) -> void:
+	var A: Amizade = jogo.amizade
+	hud._limpar_painel(p.nome)
+	_cabecalho(p)
+	for g in ["adora", "gosta", "nao_gosta", "odeia"]:
+		var total: int = (p[g] as Array).size()
+		var sabidos: Array = (p[g] as Array).filter(func(it): return A.sabe(p.id, it) == g)
+		var hb := HBoxContainer.new()
+		hb.add_theme_constant_override("separation", 6)
+		hb.custom_minimum_size.y = 38
+		hud.p_corpo.add_child(hb)
+		var t: Label = hud._lbl("%s %s" % [GOSTOS[g][1], GOSTOS[g][0]], 15, true)
+		t.custom_minimum_size.x = 120
+		t.size_flags_vertical = Control.SIZE_FILL
+		t.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		hb.add_child(t)
+		for it in sabidos:
+			var ic := TextureRect.new()
+			ic.texture = hud.icone(it)
+			ic.tooltip_text = Itens.nome(it)
+			ic.custom_minimum_size = Vector2(36, 36)
+			ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			hb.add_child(ic)
+		for i in total - sabidos.size():
+			var q: Label = hud._lbl("?", 22)
+			q.custom_minimum_size = Vector2(36, 36)
+			q.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+			q.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			hb.add_child(q)
+	hud._botao(_linha_botoes(), "Voltar", "Voltar", func(): moradores())
+	hud._centralizar()
+
 # ---------------------------------------------------------------- lojas
 func loja(id: String, aba := "") -> void:
 	var L: Dictionary = jogo.atividades.LOJAS[id]
