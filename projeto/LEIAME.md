@@ -120,8 +120,11 @@ Teste: `ferramentas/teste_clique.gd`; captura com clique de verdade: `ferramenta
 - Mina do Pampa (scripts/mina.gd, teste_mina.gd): a boca (barranco, túnel escorado, caminho de terra) fica ao lado das Ruínas das Missões, no canto sudeste. Pedras são malhas sem musgo geradas no código (Mina.malha_rocha); cada andar tem a sua cor. Cada andar é uma
   sala sorteada de novo a cada dia (pedra, veio de argila, veio de cobre; mais cobre quanto mais fundo). Quebra com a picareta
   (2 a 3 golpes, 3 energia por descida), escada de mão para descer e subir, sempre com caminho livre até a escada e a saída.
-  O andar 5 tem o elevador (abre o atalho entrada-andar 5). Por enquanto vai até o andar 5 (plano: 20, de 5 em 5: Pedreira,
-  Ferro, Prata, Fundo da terra). Argila (25 pilas) e cobre (90) vendem na caixa. O save guarda o andar, o lugar no andar e as
+  20 andares em 4 faixas: Pedreira (1-5: pedra, argila, cobre), Veio de ferro (6-10: ferro, carvão, quartzo), Prata (11-15:
+  prata, ametista, ouro) e Fundo da terra (16-20: opala, fósseis e ouro). Elevador nos andares 5, 10, 15 e 20 (e na entrada, depois
+  de chegar lá): pergunta para onde ir entre os já visitados. Descer do 5 para o 6 exige picareta de aço (nível 2, Germano) e do
+  15 para o 16 a reforçada (nível 3); sem luta. Todo minério vende na caixa (argila 25, carvão 35, ferro 60, quartzo 80, cobre 90,
+  prata 160, ametista 220, fóssil 280, ouro 350, opala 500). O save guarda o andar, o mais fundo, o lugar no andar e as
   rochas quebradas hoje; save antigo abre sem mina.
 - Preços, horários e textos: constantes no começo de atividades.gd. Tudo fica no jogo salvo ("lugar" e "atividades").
 - Mapa (tecla M) e cartões da estrada usam fotos tiradas do próprio jogo. Se mudar um lugar, refaça com `xvfb-run -a godot --rendering-driver opengl3 --path projeto --script res://ferramentas/captura_lugares_novos.gd -- projeto/assets/texturas/lugares mapas`.
