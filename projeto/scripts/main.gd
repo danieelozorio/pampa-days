@@ -54,6 +54,7 @@ var caes: Node   # Pingo e o pastor alemão (scripts/caes.gd)
 var fumacas: Array = []
 var folhas: Array = []
 var borboletas: Node3D   # borboletas.gd: monarcas entre as flores, por estação e hora
+var silvestres: Node3D   # silvestres.gd: quero-quero, capivara, tatu e ema, só perto da câmera
 var roupas: Array = []
 var boia: Node3D
 var linha: Node3D
@@ -71,6 +72,7 @@ const GRAFICOS := preload("res://scripts/graficos.gd")
 const BICHOS := preload("res://scripts/bichos.gd")
 const CAES := preload("res://scripts/caes.gd")
 const BORBOLETAS := preload("res://scripts/borboletas.gd")
+const SILVESTRES := preload("res://scripts/silvestres.gd")
 const INTERIORES := preload("res://scripts/interiores.gd")
 const PORTA_CASA := Vector2(26.5, 10.3)
 const POCO := Vector2(32.25, 9.75)
@@ -866,6 +868,10 @@ func _criar_efeitos() -> void:
 	borboletas.name = "Borboletas"
 	add_child(borboletas)
 	borboletas.iniciar(self)
+	silvestres = SILVESTRES.new()
+	silvestres.name = "Silvestres"
+	add_child(silvestres)
+	silvestres.iniciar(self)
 
 # ---------------------------------------------------------------- colisão
 func cell_of(x: float, z: float) -> int:
@@ -1132,6 +1138,7 @@ func _process(delta: float) -> void:
 		l.sp.position = Vector3(l.src[0] + sin(l.t * 1.4 + l.o) * .5 + q * 1.6, .05 + 3.3 * (1 - q) * (1 - q * .15), l.src[1] + .3 + q * .5)
 		l.sp.modulate.a = (1 - q) / .15 if q > .85 else minf(1, l.t * 2)
 	borboletas.atualizar(dt, tm)
+	silvestres.atualizar(dt, tm)
 	_atualizar_cursor()
 	if chuva_fx.emitting:
 		chuva_fx.position = Vector3(alvo.x, 9.0, alvo.z + 2.0)
