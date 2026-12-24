@@ -236,6 +236,7 @@ func porta_fora(id: String) -> Vector3:
 func entrar(id: String, imediato := false) -> void:
 	if dentro != "" or not (SALAS.has(id) or SalasLugares.SALAS.has(id)):
 		return
+	jogo.cavalgada.apear()   # de cavalo não se entra: desce na porta
 	_trocar(func():
 		if not _salas.has(id):
 			_criar_sala(id)   # as salas dos lugares só são montadas na primeira visita
