@@ -28,6 +28,7 @@ e pede licença da Tencent acima de 1 milhão de usuários por mês. Confira os 
 ## Fonte
 Baloo 2 — Ek Type, SIL Open Font License 1.1 (projeto/assets/fontes/OFL.txt).
 
-## Som e música
-Todos os sons e músicas (projeto/assets/som) são gerados por código em `som/gerar.py` (síntese em numpy, sem amostras nem áudio de terceiros).
-Obra própria do projeto, sem restrição de uso: dedicada ao domínio público (CC0).
+## Som e música (projeto/assets/som)
+- Efeitos gravados (passos, enxada, machado, martelo, colher, semear, portas, baús, moedas, botões, painéis, erro, comemorar): Kenney (kenney.nl) — Impact Sounds, Interface Sounds e RPG Audio, CC0. Mapa em `som/importar_kenney.py`.
+- Música da manhã: "Apple Cider", Zane Little Music, CC0 (opengameart.org/content/apple-cider).
+- O resto (músicas da tarde, noite, chuva e casa, ambientes, bichos, serra, regador, mate, cama, sino) é gerado por código em `som/gerar.py`: obra própria do projeto, dedicada ao domínio público (CC0).

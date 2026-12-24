@@ -278,7 +278,8 @@ if __name__ == "__main__":
     # ---- ambientes ----
     for n, f in (("amb_vento", amb_vento), ("amb_chuva", amb_chuva), ("amb_grilos", amb_grilos), ("amb_passaros", amb_passaros), ("amb_agua", amb_agua)): sal(n, f())
     # ---- músicas (violão de milonga + pad suave) ----
-    sal("musica_manha", musica("manha", 55, "M", 92, [0, 3, 4, 0], 0.85, 1.0, 0.6, True, 11))   # sol maior, claro
+    # musica_manha: trocada pelo "Apple Cider" gravado (CC0), ver som/LEIAME.md; a sintetizada fica de reserva
+    if not os.path.exists(os.path.join(PASTA, "musica_manha.ogg")): sal("musica_manha", musica("manha", 55, "M", 92, [0, 3, 4, 0], 0.85, 1.0, 0.6, True, 11))   # sol maior, claro
     sal("musica_tarde", musica("tarde", 50, "M", 84, [0, 4, 5, 3], 0.8, 0.8, 0.8, False, 22))   # ré maior, morno
     sal("musica_noite", musica("noite", 57, "m", 66, [0, 5, 3, 4], 0.55, 0.4, 1.2, True, 33))   # lá menor, calma
     sal("musica_chuva", musica("chuva", 52, "m", 62, [0, 3, 5, 4], 0.5, 0.35, 1.3, True, 44))   # mi menor, recolhida

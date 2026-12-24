@@ -139,6 +139,6 @@ Créditos dos modelos: Quaternius Stylized Nature MegaKit e Kenney Nature/Food k
 ## Som e música (2026-12-24)
 - `scripts/som.gd` (autoload `Som`): músicas ambientes em laço (manhã, tarde, noite, chuva, dentro de casa) que trocam com fade de 3 s conforme hora, chuva e lugar; ambientes (vento, chuva, grilos, pássaros); efeitos das ações (enxada, machado, martelo, serra, regar, colher, pescar), passos por chão, portas, caixa de remessa, moedas, botões, bichos e sino da manhã. Efeitos repetidos têm variantes (`nome_1`, `nome_2`...) para não cansar.
 - Volume de Música e de Sons no menu Jogo, salvo em `user://som.cfg` (separado do save do jogo). Barramentos: Musica, Efeitos, Ambiente.
-- Os `.ogg` em `assets/som/` saem de `som/gerar.py` (`python3 som/gerar.py`); para mudar um som, mude o script e rode de novo. Total ~2,4 MB.
+- Os efeitos são gravados CC0 da Kenney, a música da manhã é gravada CC0 e o resto sai de `som/gerar.py`; veja `som/LEIAME.md`. Total ~3 MB.
 - No navegador o som só começa depois do primeiro clique ou tecla.
 - Teste: `godot --headless --path projeto --script res://ferramentas/teste_som.gd`. Para tocar algo novo: `Som.tocar("nome")`.
