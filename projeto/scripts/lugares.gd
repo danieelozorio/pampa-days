@@ -707,6 +707,8 @@ func _montar_plantas(no: Node3D, dd: Dictionary) -> void:
 		for i in range(0, l.size(), 4):
 			var y := altura(origem.x + l[i], origem.y + l[i + 1])
 			_copia(dados, l[i], y, l[i + 1], l[i + 2], l[i + 3])
+		if nome.begins_with("arv") or nome.begins_with("ara") or nome.begins_with("pin") or nome == "umbu":
+			_sombras_chao(no, l, 1.7)
 		if PLANTAS_GLB.has(nome):
 			_instancias(no, _malha_glb(PLANTAS_GLB[nome]), null, dados, nome != "junco")
 			continue
@@ -815,3 +817,31 @@ func retomar(l: Array) -> void:
 		return
 	_entrar(str(l[0]))
 	_por_juca(origem.x + float(l[1]), origem.y + float(l[2]), float(l[3]))
+
+## Sombra de contato das árvores: um MultiMesh de manchas macias no chão (uma chamada de desenho por tipo).
+## l: lista [x, z, ângulo, escala, ...]; raio em metros para escala 1.
+func _sombras_chao(no: Node3D, l: Array, raio: float) -> void:
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	var pm := PlaneMesh.new()
+	pm.size = Vector2(2.0, 2.0)
+	pm.material = Graficos_sombra_material()
+	mm.mesh = pm
+	mm.instance_count = l.size() / 4
+	for i in range(0, l.size(), 4):
+		var e: float = float(l[i + 3]) * raio
+		var y := altura(origem.x + l[i], origem.y + l[i + 1]) + 0.04
+		mm.set_instance_transform(i / 4, Transform3D(Basis.from_scale(Vector3(e, 1.0, e)), Vector3(l[i], y, l[i + 1])))
+	var mi := MultiMeshInstance3D.new()
+	mi.multimesh = mm
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.custom_aabb = AABB(Vector3(-200, -5, -200), Vector3(400, 20, 400))
+	no.add_child(mi)
+
+func Graficos_sombra_material() -> Material:
+	var gr := preload("res://scripts/graficos.gd")
+	if gr._mat_sombra == null:
+		var tmp := Node3D.new()
+		gr.sombra_contato(tmp, 0.1)   # cria o material compartilhado
+		tmp.free()
+	return gr._mat_sombra
