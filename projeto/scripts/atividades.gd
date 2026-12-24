@@ -93,7 +93,8 @@ func fechado(id: String) -> String:
 ## Sábado, das 19h às 2h.
 func tem_baile() -> bool:
 	# depois da meia-noite o dia do jogo ainda é o mesmo (só vira ao dormir)
-	return Calendario.semana(jogo.dia).to_lower().contains("bado") and _h24() >= 19.0
+	# na semana da festa o baile também abre à noite
+	return (Calendario.semana(jogo.dia).to_lower().contains("bado") or jogo.metas.festas.ativa() != "") and _h24() >= 19.0
 
 func chegou(id: String) -> void:
 	if not visitados.has(id):
@@ -204,7 +205,9 @@ func fazer(ac: String, nome := "") -> bool:
 			if _uma_vez("farol", 0, 10, "Lá de cima dá para ver a lagoa inteira, a vila e até o umbu do avô. +10 de energia.", "O Juca já subiu hoje. Oitenta e dois degraus, uma vez por dia chega."):
 				jogo.set_zoom(.5)   # a vista lá de cima
 		"coreto":
-			if Calendario.semana(jogo.dia).to_lower().begins_with("domingo") and _h24() >= 14 and _h24() < 20:
+			if jogo.metas.festas.ativa() != "":
+				jogo.metas.festas.abrir()
+			elif Calendario.semana(jogo.dia).to_lower().begins_with("domingo") and _h24() >= 14 and _h24() < 20:
 				_uma_vez("coreto", 0, 15, "A banda tocou um dobrado e a praça inteira bateu palma. +15 de energia.", "A banda já tocou para o Juca hoje.")
 			else:
 				jogo.hud.aviso("O coreto está quieto. A banda toca no domingo, das 14h às 20h.")
@@ -436,7 +439,7 @@ func _churrasco() -> void:
 	if hoje.has("churrasco"):
 		_fala("assador", N, "Já repetiu hoje! Amanhã tem mais costela.")
 		return
-	var preco := 0 if tem_baile() else CHURRASCO
+	var preco := 0 if tem_baile() or jogo.metas.festas.ativa() != "" else CHURRASCO
 	_fala("assador", N, "Costela no ponto, salsichão e pão com alho. %s Devolve 80 de energia." % ("Hoje é por conta da casa!" if preco == 0 else "São %d pilas." % preco), [["Comer", func():
 		if preco > 0 and not _pagar(preco):
 			return
@@ -484,7 +487,7 @@ func _laco() -> void:
 				jogo.paineis.laco()]])
 
 func fim_do_laco(acertos: int) -> void:
-	var p: int = LACO_PREMIO[clampi(acertos, 0, 3)]
+	var p: int = LACO_PREMIO[clampi(acertos, 0, 3)] * (2 if jogo.metas.festas.laco_dobro() else 1)
 	jogo.pilas += p
 	if acertos == 3:
 		jogo._acao("comemorar", "")

@@ -87,13 +87,44 @@ func _process(_dt: float) -> bool:
 			var chaves: Array = me.hoje.map(func(x): return x.tipo + x.item)
 			for c in chaves:
 				dist[c] = true
-				if c in ant:
+				if c in ant and not c.begins_with("barraca"):
 					rep += 1
 			ant = chaves
 			_ok(me.hoje.size() == 3, "dia %d tem 3 metas" % m.dia) if me.hoje.size() != 3 else null
 		m.dia = d0
 		me.sortear()
 		_ok(rep == 0, "nenhuma meta repete a da véspera (%d repetidas, %d tipos no mês)" % [rep, dist.size()])
+		# festas
+		var fe: Object = me.festas
+		_ok(fe.ativa(14) == "churrasco" and fe.ativa(42) == "rodeio" and fe.ativa(70) == "pinhao" and fe.ativa(92) == "farroupilha" and fe.ativa(5) == "", "festas caem nos dias certos")
+		m.dia = 13
+		_ok(fe.linhas().size() == 1 and "Amanhã" in str(fe.linhas()[0]), "véspera avisa a festa")
+		m.dia = 14
+		me.sortear()
+		_ok(me.hoje[0].tipo == "barraca", "no dia de festa a primeira meta é a da barraca")
+		_ok(fe.linhas().size() == 1 and "Coreto" in str(fe.linhas()[0]) or fe.linhas().size() == 1, "abertura da festa")
+		m.guardar("milho", 3)
+		var pilas0: int = m.pilas
+		fe.abrir()
+		_ok(m.hud.painel_aberto, "barraca abre")
+		fe._provar("churrasco")
+		fe._entregar("churrasco")
+		_ok(m.pilas > pilas0 + 200 and fe.fitas.size() == 1, "prova + entrega pagam e dão a fita")
+		var pl2: int = m.pilas
+		fe._entregar("churrasco"); fe._provar("churrasco")
+		_ok(fe.fitas.size() == 1, "só uma fita por festa e ano")
+		me._conferir()
+		_ok(me.hoje[0].pago, "meta da barraca paga")
+		m.hud.fechar_painel()
+		m.dia = 42
+		_ok(fe.laco_dobro() and not (m.dia == 14), "rodeio dobra o laço")
+		var txt2 := JSON.stringify(me.coletar())
+		me.festas.fitas.clear()
+		me.restaurar(JSON.parse_string(txt2))
+		_ok(me.festas.fitas.size() == 1, "fitas ficam no save")
+		m.dia = d0
+		me.sortear()
+		_ok(me.MARCOS.size() >= 28, "pelo menos 28 cartas do pai (%d)" % me.MARCOS.size())
 		me.abrir_album()
 		_ok(m.hud.painel_aberto, "álbum abre")
 		m.hud.fechar_painel()

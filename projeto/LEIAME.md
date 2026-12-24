@@ -141,3 +141,8 @@ Créditos dos modelos: Quaternius Stylized Nature MegaKit e Kenney Nature/Food k
 - 11 tipos de meta (colher, mate, lenha, pedra, tábua, carinho, produto, pesca, obra, visita a um lugar, festa do CTG); não repete a de ontem. Álbum com cartões (botão no caderno). 14 cartas do pai (MARCOS) abrem com marcos do jogo (primeira colheita, ponte, galinheiro, 3 corações, Vila, estação, ano...) e pagam pilas uma vez. Álbum: tudo o que já passou por main.guardar.
 - Resumo da manhã mostra o dia de ontem, as metas de hoje e a dica da próxima carta. Salvo dentro de "atividades.metas"; save antigo abre as cartas já merecidas sem pagar de novo.
 - Teste: ferramentas/teste_metas.gd.
+
+## Festas das estações, recompensas e cartas (2026-12-24)
+- scripts/festas.gd (dentro de metas.gd, `jogo.metas.festas`): Festa do Churrasco (verão, dias 14-16), Rodeio Crioulo (outono, 14-16), Festa do Pinhão (inverno, 14-16) e Semana Farroupilha (primavera, dias 8-14). O resumo da manhã avisa na véspera, na abertura e no último dia.
+- Durante a festa: F no coreto da Vila abre a Barraca da Festa (provar a comida: +40 de energia; entregar o que a festa pede: paga 2,2× a caixa). As duas coisas no mesmo dia dão a fita da festa (+200, uma por festa e ano). No CTG o churrasco sai de graça, o baile abre à noite e, no Rodeio e na Farroupilha, o tiro de laço paga em dobro. A 1ª meta do dia vira a da barraca (150 pilas).
+- Metas pagam até 3× lá pelo dia 120 (metas.fator()); a cada 7 dias redondos tem prêmio extra. Agora são 29 cartas do pai.
