@@ -32,7 +32,7 @@ func _process(_dt: float) -> bool:
 		m.pl.x = a.x - .5; m.pl.z = a.z; m.pl.f = 0.0
 		ok(c.usar() and c.montado, "F perto do cavalo monta")
 		ok(m.jogador.position.y >= 0.0, "Juca sobe na sela")
-		m.mov.montaria = c.VEL
+		m.mov.montaria = c.fator(false)
 		var d: Vector2 = m.mov.passo(Vector2(1, 0), false, false, 1.0)
 		ok(d.length() > 0.0, "anda montado")
 		m.mov.parar(); m.mov.montaria = 1.0
@@ -92,6 +92,16 @@ func _process(_dt: float) -> bool:
 						qtos += 1
 				print("  (sem cavalo no caminho: %d direções livres; Juca em %s, cavalo em %s,%s)" % [qtos, Vector2(m.pl.x, m.pl.z), cav.x, cav.z])
 			ok(livre, "não prende o Juca em " + nome)
+		# passada: o casco em apoio anda para trás (relativo ao corpo) na velocidade do chão
+		var ap: AnimationPlayer = c.cavalo().anim
+		c.preparar(ap)
+		var hsk: Skeleton3D = c.cavalo().o.find_child("Skeleton3D", true, false)
+		for g in [["trote_m", 4.2], ["galope_m", 8.4]]:
+			var vs := _vel_apoio(ap.get_animation(g[0]), hsk)
+			var esc: float = clampf(float(g[1]) / (c.RENDE * float(c.GAITOS[g[0]])), .4, 3.5)
+			var chao := vs * esc
+			print("   ", g[0], ": casco em apoio a ", snappedf(vs, .01), " m/s na velocidade 1; com a animação a ", snappedf(esc, .01), "x dá ", snappedf(chao, .01), " m/s contra ", g[1], " m/s do chão")
+			ok(absf(chao - float(g[1])) / float(g[1]) < .25, "casco não desliza no " + str(g[0]) + " (dentro de 25%)")
 		print("FIM falhas=%d" % falhas)
 		quit(1 if falhas > 0 else 0)
 	return false
@@ -107,3 +117,37 @@ func _achar_agua() -> Vector2:
 				if n >= 3 and x > 10:
 					return Vector2(float(x) - .9, float(z))
 	return Vector2.ZERO
+
+## Velocidade média, para trás, dos cascos enquanto estão no chão (a metade mais baixa da passada).
+func _vel_apoio(an: Animation, sk: Skeleton3D) -> float:
+	var L := an.length
+	var N := 60
+	var soma := 0.0
+	var n := 0
+	for nome in ["casco.mao.l", "casco.mao.r", "casco.pata.l", "casco.pata.r"]:
+		var b := sk.find_bone(nome)
+		var ys := []
+		var zs := []
+		for i in N + 1:
+			_pose(an, sk, L * i / N)
+			var t := Transform3D.IDENTITY
+			var k := b
+			while k >= 0:
+				t = sk.get_bone_pose(k) * t
+				k = sk.get_bone_parent(k)
+			ys.append(t.origin.y); zs.append(t.origin.z)
+		var lim: float = float(ys.min()) + (float(ys.max()) - float(ys.min())) * .35
+		for i in N:
+			if ys[i] <= lim and zs[i + 1] < zs[i]:
+				soma += (zs[i] - zs[i + 1]) / (L / N)
+				n += 1
+	return soma / maxf(1, n)
+
+func _pose(an: Animation, sk: Skeleton3D, t: float) -> void:
+	for ti in an.get_track_count():
+		var bi := sk.find_bone(str(an.track_get_path(ti)).get_slice(":", 1))
+		if bi < 0:
+			continue
+		match an.track_get_type(ti):
+			Animation.TYPE_POSITION_3D: sk.set_bone_pose_position(bi, an.position_track_interpolate(ti, t))
+			Animation.TYPE_ROTATION_3D: sk.set_bone_pose_rotation(bi, an.rotation_track_interpolate(ti, t))

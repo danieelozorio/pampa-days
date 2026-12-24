@@ -962,7 +962,7 @@ func _mover(dt: float) -> void:
 	elif not mov.movendo():
 		pl.f = mov.angulo_mira()   # parado, vira para o quadrado marcado
 	var quer_correr := Input.is_action_pressed("correr") or jl > 90
-	mov.montaria = cavalgada.VEL if cavalgada.montado else 1.0
+	mov.montaria = cavalgada.fator(quer_correr) if cavalgada.montado else 1.0
 	var d := mov.passo(dir, quer_correr, energia <= 10.0, dt)   # cansado arrasta os pés
 	var nx: float = pl.x + d.x
 	var nz: float = pl.z + d.y

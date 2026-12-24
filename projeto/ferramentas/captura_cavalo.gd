@@ -46,6 +46,23 @@ func _process(_dt: float) -> bool:
 			m.alvo = Vector3(a.x, 0, a.z)
 			m.set_zoom(2.2)
 			c.usar()
+			# chão aberto: uma faixa livre de 30 m para correr, para o cavalo não parar na cerca
+			var achou := false
+			for z0 in range(6, 70, 2):
+				for x0 in range(2, 40, 2):
+					var livre := true
+					for dx in range(0, 30):
+						if m.hit(float(x0 + dx), float(z0)) or m.hit(float(x0 + dx), float(z0) + .6):
+							livre = false
+							break
+					if livre:
+						m.pl.x = float(x0); m.pl.z = float(z0)
+						achou = true
+						break
+				if achou:
+					break
+			print("faixa livre: ", achou, " em ", m.pl.x, ",", m.pl.z)
+			m.alvo = Vector3(m.pl.x, 0, m.pl.z)
 		12: _salvar("1_parado_camera_do_jogo")
 		13: _lado(true)
 		20: _salvar("2_parado_de_lado")
@@ -58,14 +75,34 @@ func _process(_dt: float) -> bool:
 		43:
 			_lado(false)
 			Input.action_press("correr")
-		60: _salvar("5_galopando_camera_do_jogo")
-		61: _lado(true)
-		62: _salvar("6_galopando_de_lado")
-		63:
+		85: _salvar("5_galopando_camera_do_jogo")
+		86: _lado(true)
+		87: _salvar("6_galopando_de_lado")
+		88:
 			Input.action_release("direita")
 			Input.action_release("correr")
 			print("pos Juca ", m.pl.x, " ", m.pl.z, " cavalo ", c.cavalo().x)
-		70: quit()
-	if passo > 21 and passo < 70 and passo % 3 == 0 and lado != null and lado.current:
+		100: quit()
+	if passo >= 12 and passo < 100 and c.montado:
+		_medir(c)
+	if passo > 21 and passo < 100 and passo % 3 == 0 and lado != null and lado.current:
 		_lado(true)
 	return false
+
+var _med := {}   # fase -> [menor folga, maior folga, menor y do quadril, maior y do quadril]
+func _medir(c: Node) -> void:
+	var a: Dictionary = c.cavalo()
+	var sh := a.o.find_child("Skeleton3D", true, false) as Skeleton3D
+	var sj := m.jogador.find_child("Skeleton3D", true, false) as Skeleton3D
+	var lombo: Vector3 = (sh.global_transform * sh.get_bone_global_pose(sh.find_bone("corpo"))).origin
+	var quadril: Vector3 = (sj.global_transform * sj.get_bone_global_pose(sj.find_bone("hips"))).origin
+	var fase := "parado" if passo < 21 else ("andando" if passo < 43 else ("andando_rapido" if passo < 80 else "galopando"))
+	var folga: float = quadril.y - lombo.y - float(c.SELA_CIMA)   # 0 = quadril exatamente na sela
+	var r: Array = _med.get(fase, [9.0, -9.0, 9.0, -9.0, 9.0, -9.0])
+	r[0] = minf(r[0], folga); r[1] = maxf(r[1], folga)
+	r[2] = minf(r[2], lombo.y); r[3] = maxf(r[3], lombo.y)
+	r[4] = minf(r[4], quadril.y); r[5] = maxf(r[5], quadril.y)
+	_med[fase] = r
+	if passo == 99:
+		for k in _med:
+			print("MEDIDA ", k, " folga quadril-sela [", snappedf(_med[k][0], .001), ", ", snappedf(_med[k][1], .001), "] m; sobe e desce do lombo ", snappedf(_med[k][3] - _med[k][2], .001), " m; do quadril ", snappedf(_med[k][5] - _med[k][4], .001), " m")

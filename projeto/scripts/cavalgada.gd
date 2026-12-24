@@ -6,9 +6,19 @@ extends Node
 ## deixado para trás volta ao piquete na manhã seguinte. O modelo é o cavalo do estábulo.
 
 const PRECO := 2500
-const VEL := 1.8
-const ALTURA := .32     # quanto o Juca sobe na sela (m; sentado, com o quadril no lombo)
-const FRENTE := .3      # quanto ele senta à frente do meio do cavalo (m)
+const VEL_ANDAR := 1.5   # montado, o passo normal rende 1,5x (4,2 m/s)
+const VEL_CORRER := 1.4   # e a corrida 1,4x (8,4 m/s)
+const VEL := 1.5          # (teste e texto)
+## Sela: onde o quadril do Juca fica em relação ao osso "corpo" do cavalo, seguindo o
+## sobe e desce dele (m: para cima, para a frente do cavalo).
+const SELA_CIMA := .22
+const SELA_FRENTE := .3
+## Passada: a animação "galope" do cavalo tem passadas curtas (feita para ele andar
+## devagar no piquete). Montado, cópias com as pernas balançando K vezes mais; a
+## velocidade da animação acompanha a do chão: velocidade = RENDE * K * velocidade_da_animação
+## (medido em teste_cavalo: o casco em apoio anda para trás na velocidade do chão).
+const RENDE := 2.0
+const GAITOS := {"trote_m": 2.0, "galope_m": 3.0}
 
 var jogo: Node
 var meu := false
@@ -16,6 +26,41 @@ var montado := false
 
 func iniciar(j: Node) -> void:
 	jogo = j
+
+func fator(correndo: bool) -> float:
+	return VEL_CORRER if correndo else VEL_ANDAR
+
+## Cria no AnimationPlayer do cavalo os passos largos (uma vez só).
+func preparar(ap: AnimationPlayer) -> void:
+	if ap == null or ap.has_animation("trote_m") or not ap.has_animation("galope") or not ap.has_animation("parado"):
+		return
+	var lib := ap.get_animation_library("")
+	var ref := ap.get_animation("parado")
+	for nome in GAITOS:
+		var k: float = GAITOS[nome]
+		var an := ap.get_animation("galope").duplicate() as Animation
+		for ti in an.get_track_count():
+			if an.track_get_type(ti) != Animation.TYPE_ROTATION_3D:
+				continue
+			var osso := str(an.track_get_path(ti)).get_slice(":", 1)
+			if not (osso.begins_with("coxa") or osso.begins_with("canela") or osso.begins_with("casco")):
+				continue
+			var rt := _trilha(ref, an.track_get_path(ti))
+			if rt < 0:
+				continue
+			var q0: Quaternion = ref.track_get_key_value(rt, 0)
+			for ki in an.track_get_key_count(ti):
+				var dq: Quaternion = q0.inverse() * (an.track_get_key_value(ti, ki) as Quaternion)
+				var ang := dq.get_angle()
+				var eixo := dq.get_axis() if ang > .0001 else Vector3.UP
+				an.track_set_key_value(ti, ki, q0 * Quaternion(eixo, ang * k))
+		lib.add_animation(nome, an)
+
+func _trilha(an: Animation, caminho: NodePath) -> int:
+	for ti in an.get_track_count():
+		if an.track_get_path(ti) == caminho and an.track_get_type(ti) == Animation.TYPE_ROTATION_3D:
+			return ti
+	return -1
 
 func cavalo() -> Dictionary:
 	for a in jogo.animais:
@@ -98,6 +143,10 @@ func apear() -> void:
 	a.tx = a.x; a.tz = a.z
 	a.w = 1e9   # espera aqui até a manhã seguinte
 	jogo.jogador.position.y = jogo.deck_y(jogo.pl.x, jogo.pl.z)
+	if a.anim != null:
+		a.anim.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_IDLE
+		a.anim.speed_scale = 1.0
+		a.anim.play("parado", .25)
 
 ## O cavalo inteiro (cabeça e garupa) está em chão livre?
 func _cabe(a: Dictionary) -> bool:
@@ -116,8 +165,9 @@ func _juca_sai() -> bool:
 			return true
 	return false
 
-## Todo quadro, depois de o Juca ser posto: leva o cavalo e sobe o Juca na sela.
-func atualizar(_dt: float) -> void:
+## Todo quadro, depois de o Juca ser posto: leva o cavalo e senta o Juca na sela, com o
+## quadril seguindo o sobe e desce do lombo.
+func atualizar(dt: float) -> void:
 	if not montado:
 		return
 	var a := cavalo()
@@ -130,13 +180,35 @@ func atualizar(_dt: float) -> void:
 	a.o.position = Vector3(a.x, y, a.z)
 	a.o.rotation.y = jogo.jogador.rotation.y
 	a.face = a.o.rotation.y
-	jogo.jogador.position = Vector3(jogo.pl.x + cos(float(jogo.pl.f)) * FRENTE, y + ALTURA, jogo.pl.z - sin(float(jogo.pl.f)) * FRENTE)
 	if a.anim != null:
+		preparar(a.anim)
+		a.anim.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
+		var v: float = jogo.mov.v.length()
 		var nome := "parado"
+		var escala := 1.0
 		if jogo.mov.movendo():
-			nome = "galope" if jogo.mov.correndo and a.anim.has_animation("galope") else "andar"
+			nome = "galope_m" if jogo.mov.correndo else "trote_m"
+			escala = clampf(v / (RENDE * float(GAITOS[nome])), .4, 3.5)
 		if a.anim.current_animation != nome:
 			a.anim.play(nome, .25)
+		a.anim.speed_scale = escala
+		a.anim.advance(dt)   # manual: a pose já vale neste quadro, o quadril não fica um quadro atrás
+	_sentar(a)
+
+## Põe o quadril do Juca no ponto da sela (osso "corpo" do cavalo + SELA_*).
+func _sentar(a: Dictionary) -> void:
+	var j: Node3D = jogo.jogador
+	var sh := a.o.find_child("Skeleton3D", true, false) as Skeleton3D
+	var sj := j.find_child("Skeleton3D", true, false) as Skeleton3D
+	if sh == null or sj == null:
+		j.position.y = a.o.position.y + .35
+		return
+	var osso_c := sh.find_bone("corpo")
+	var osso_q := sj.find_bone("hips")
+	var alvo: Vector3 = (sh.global_transform * sh.get_bone_global_pose(osso_c)).origin
+	alvo += Vector3.UP * SELA_CIMA + (a.o.global_transform.basis.z).normalized() * SELA_FRENTE
+	var quadril: Vector3 = (sj.global_transform * sj.get_bone_global_pose(osso_q)).origin
+	j.global_position += alvo - quadril
 
 ## De manhã, o cavalo que ficou na rua volta ao piquete.
 func nova_manha() -> void:
