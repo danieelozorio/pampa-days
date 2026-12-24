@@ -21,6 +21,7 @@ var fonte_t: Font   # Rye: letra rústica de cartaz, só para títulos
 var dica_rolar: Label
 var degrade_rolar: TextureRect
 var _chave_metas := ""
+var tela_inicial_aberta := false
 var ico_clima: TextureRect
 var marcador_metas: PanelContainer
 var metas_linhas: VBoxContainer
@@ -267,6 +268,13 @@ func iniciar(j: Node) -> void:
 			_centralizar())
 	atualizar_barra()
 	atualizar_materiais()
+	# tela inicial: só com janela de verdade (testes sem tela pulam) e uma vez por execução
+	if not TelaInicial.vista and DisplayServer.get_name() != "headless":
+		var ti := TelaInicial.new()
+		ti.name = "TelaInicial"
+		raiz.add_child(ti)
+		raiz.move_child(ti, painel.get_index())   # abaixo das janelas, acima do resto
+		ti.iniciar(self)
 
 func _estilo(pad: int = 5) -> StyleBox:
 	return EstiloUi.caixa("couro", pad + 13, pad + 9)
@@ -1349,12 +1357,7 @@ func abrir_calendario() -> void:
 	var hoje := Calendario.dia_estacao(d)
 	for i in range(1, Calendario.DIAS_ESTACAO + 1):
 		var c := PanelContainer.new()
-		var st := StyleBoxFlat.new()
-		st.set_corner_radius_all(6)
-		st.bg_color = LUZ_MADEIRA if i == hoje else (Color("#2e1c10") if i < hoje else Color("#3a2416"))
-		st.border_color = OURO if i == hoje else BORDA
-		st.set_border_width_all(3 if i == hoje else 1)
-		c.add_theme_stylebox_override("panel", st)
+		c.add_theme_stylebox_override("panel", EstiloUi.caixa("ouro" if i == hoje else ("apagado" if i < hoje else "escuro"), 4, 2))
 		c.custom_minimum_size = Vector2(58, 40)
 		var l := _lbl(str(i), 16, i == hoje)
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

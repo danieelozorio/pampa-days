@@ -238,7 +238,7 @@ func _ready() -> void:
 
 # ---------------------------------------------------------------- salvar
 func salvar() -> bool:
-	if dormindo:
+	if dormindo or hud.tela_inicial_aberta:   # na tela inicial nada é gravado
 		return false
 	var ok := Salvar.gravar(self)
 	if ok:

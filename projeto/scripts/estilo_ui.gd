@@ -61,7 +61,7 @@ static func caixa(tipo: String = "couro", pad_x: float = 14.0, pad_y: float = 8.
 		"escuro":
 			s = _base(c.card, c.linha_card, 1, maxi(r - 4, 4))
 		"vermelho":
-			s = _base(c.faixa, c.destaque if c.sublinhado else c.faixa, 0, maxi(r - 6, 3))
+			s = _base(c.faixa, c.destaque if c.sublinhado else c.faixa, 0, 0 if c.sublinhado else maxi(r - 6, 3))
 			if c.sublinhado:
 				s.border_width_bottom = 3
 		"apagado":
