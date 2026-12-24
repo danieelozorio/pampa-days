@@ -135,6 +135,10 @@ func alvo_em(p: Vector2, direito: bool) -> Dictionary:
 	if not b.is_empty():
 		return {"tipo": "bicho", "a": b.a, "raio": 1.3}
 	var dentro: bool = jogo.interiores.dentro != ""
+	if dentro:
+		var porta: Dictionary = jogo.interiores.porta_do_clique(p)
+		if not porta.is_empty():
+			return {"tipo": "ponto", "p": porta.p, "raio": porta.raio}
 	var longe: bool = jogo.lugares.ativo != ""   # na Vila e nos outros lugares
 	if not dentro and longe:
 		var e: Dictionary = jogo.lugares.perto(p.x, p.y)
