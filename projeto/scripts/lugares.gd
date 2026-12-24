@@ -351,11 +351,12 @@ func _tocar(g: Dictionary, nome: String) -> void:
 ## Pessoa com o esqueleto e as animações do Juca e a malha própria (blender/scripts/lugares/pessoas.py).
 ## Quem repete o mesmo modelo (os dois guardas) ganha variação: altura, barriga, cor da roupa e um bigode grisalho.
 const VARIANTES := {
-	"Jandira": {"alt": .96, "larg": .92, "barriga": .95, "cor": Color(1, 1, 1), "id": "jandira", "tex": "res://assets/modelos/pessoas/jandira.jpg"},
-	"Arqueóloga Lígia": {"alt": 1.03, "barriga": 1.0, "cor": Color(1, 1, 1), "id": "ligia", "tex": "res://assets/modelos/pessoas/ligia.jpg", "safari": true},
-	"Cabo Isadora": {"malha": "guarda", "alt": 1.02, "larg": .86, "barriga": .8, "cor": Color(1, 1, 1), "id": "isadora", "rabo": true, "cabelo": Color(.14, .09, .06)},
-	"Dra. Helena": {"alt": 1.07, "barriga": .95, "cor": Color(1, 1, 1), "id": "helena"},
-	"Dona Lúcia": {"alt": .93, "barriga": 1.05, "cor": Color(1, 1, 1), "id": "lucia"},"Dona Cida": {"alt": .97, "barriga": 1.1, "cor": Color(1, 1, 1), "id": "dona_cida", "tex": "res://assets/modelos/pessoas/dona_cida.jpg"},
+	"Anita": {"alt": 1.0, "barriga": 1.0, "cor": Color(1, 1, 1), "id": "anita", "moca": true, "cabelo": Color(.2, .1, .06)},
+	"Jandira": {"alt": .96, "larg": .92, "barriga": .95, "cor": Color(1, 1, 1), "id": "jandira", "moca": true, "cabelo": Color(.05, .04, .04), "tex": "res://assets/modelos/pessoas/jandira.jpg"},
+	"Arqueóloga Lígia": {"alt": 1.03, "barriga": 1.0, "cor": Color(1, 1, 1), "id": "ligia", "moca": true, "cabelo": Color(.15, .09, .06), "tex": "res://assets/modelos/pessoas/ligia.jpg", "safari": true},
+	"Cabo Isadora": {"malha": "guarda", "alt": 1.02, "larg": .86, "barriga": .8, "cor": Color(1, 1, 1), "id": "isadora", "moca": true, "rabo": true, "cabelo": Color(.14, .09, .06)},
+	"Dra. Helena": {"alt": 1.07, "barriga": .95, "cor": Color(1, 1, 1), "id": "helena", "moca": true, "cabelo": Color(.1, .06, .04)},
+	"Dona Lúcia": {"alt": .97, "barriga": 1.0, "cor": Color(1, 1, 1), "id": "lucia", "cabelo_escuro": Color(.3, .19, .12), "moca": true, "cabelo": Color(.1, .06, .04)},"Dona Cida": {"alt": .97, "barriga": 1.1, "cor": Color(1, 1, 1), "id": "dona_cida", "tex": "res://assets/modelos/pessoas/dona_cida.jpg"},
 	"Seu Aparício": {"alt": 1.1, "barriga": .88, "cor": Color(1.12, .93, .85), "bigode": true}}
 func pessoa(id: String, nome := "") -> Node3D:
 	var vr_m: Dictionary = VARIANTES.get(nome, {})
@@ -388,6 +389,10 @@ func pessoa(id: String, nome := "") -> Node3D:
 			if vr.has("tex"):
 				mv.albedo_texture = load(vr.tex)
 			corpo.mesh.surface_set_material(i, mv)
+	if vr0.has("cabelo_escuro"):
+		corpo.mesh = Rostos.tingir_cabelo(corpo.mesh, 1.2, vr0.cabelo_escuro)
+	if vr0.get("moca", false):
+		Acessorios.sobrancelhas(o, vr0.get("cabelo", Color(.12, .07, .05)))
 	cp[2] = maxf(cp[2] + .2, 1.4)   # cabeça maior: o rosto aparece no zoom normal (avaliação do PR 87)
 	Vida.instalar(o, true, cp[2], BARRIGA.get(id, 1.0) * float(vr.get("barriga", 1.0)))
 	if vr.get("bigode", false):

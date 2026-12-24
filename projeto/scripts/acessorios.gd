@@ -212,3 +212,13 @@ static func chapeu_safari(raiz: Node) -> void:
 		f.bottom_radius = .187
 		f.height = .03
 		_prender(e as Skeleton3D, "head", f, fita, Vector3(0, 1.29, 0))
+
+## Sobrancelhas e pálpebras de alto contraste, pintadas em 3D (aparecem no zoom normal; usadas nas moças casáveis).
+static func sobrancelhas(raiz: Node, cor: Color) -> void:
+	var m := _mat(cor, .9)
+	for e in raiz.find_children("*", "Skeleton3D", true, false):
+		for lado in [-1, 1]:
+			var cm := CapsuleMesh.new()
+			cm.radius = .007
+			cm.height = .06
+			_prender(e as Skeleton3D, "head", cm, m, Vector3(.056 * lado, 1.172, .205), Basis(Vector3.BACK, PI / 2 + .16 * lado) * Basis(Vector3.RIGHT, -.2))

@@ -11,7 +11,7 @@ const TIPOS := {
 	"idoso": {"olho": .8, "dist": .0, "nariz": .045, "boca": .95, "queixo_l": 1.04, "queixo_z": .02, "bochecha": -.035, "testa": .012},
 	"mae": {"olho": 1.18, "dist": .004, "nariz": .012, "boca": 1.02, "queixo_l": .95, "queixo_z": .004, "bochecha": .015, "testa": .004},
 	"juca": {"olho": 1.08, "dist": .0, "nariz": .0, "boca": 1.0, "queixo_l": .97, "queixo_z": .006, "bochecha": .02, "testa": .0}}
-const TIPO_DE := {"jandira": "mulher", "ligia": "mulher", "isadora": "mulher", "helena": "mulher", "lucia": "mulher", "dona_cida": "mae", "guri": "crianca", "guria": "crianca", "vovo": "idoso", "padre": "idoso", "patrao": "idoso", "pescador": "idoso",
+const TIPO_DE := {"anita": "mulher", "jandira": "mulher", "ligia": "mulher", "isadora": "mulher", "helena": "mulher", "lucia": "mulher", "dona_cida": "mae", "guri": "crianca", "guria": "crianca", "vovo": "idoso", "padre": "idoso", "patrao": "idoso", "pescador": "idoso",
 	"padeira": "mulher", "enfermeira": "mulher", "medica": "mulher", "farmaceutica": "mulher", "professora": "mulher",
 	"erveira": "mulher", "prenda_azul": "mulher", "prenda_rosa": "mulher", "guia": "mulher"}
 
@@ -120,3 +120,22 @@ static func modelar(malha: Mesh, skin: Skin, id: String) -> Mesh:
 ## Troca a malha do MeshInstance3D pela de rosto modelado.
 static func aplicar(mi: MeshInstance3D, id: String) -> void:
 	mi.mesh = modelar(mi.mesh, mi.skin, id)
+
+## Tinge o cabelo (cinza/branco da textura, acima de y_min) sem mexer na textura: o branco do cabelo, da blusa e do avental é o mesmo
+## pedaço da atlas, então a troca é por shader (altura do vértice + pouca saturação).
+static func tingir_cabelo(malha: Mesh, y_min: float, cor: Color) -> Mesh:
+	var sh := Shader.new()
+	sh.code = "shader_type spatial;\nuniform sampler2D tex : source_color, filter_linear_mipmap, repeat_enable;\nuniform vec3 cor;\nuniform float y_min;\nvarying float yy;\nvarying float zz;\nvoid vertex() { yy = VERTEX.y; zz = VERTEX.z; }\nvoid fragment() {\n\tvec3 c = texture(tex, UV).rgb;\n\tfloat s = max(c.r, max(c.g, c.b)) - min(c.r, min(c.g, c.b));\n\tfloat topo = max(step(y_min, yy), step(1.0, yy) * step(zz, .03));\n\tfloat k = topo * (1.0 - smoothstep(.16, .26, s));\n\tALBEDO = mix(c, c * cor, k);\n\tROUGHNESS = .85;\n}\n"
+	var nova := ArrayMesh.new()
+	for s in malha.get_surface_count():
+		nova.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, malha.surface_get_arrays(s))
+		var mat := malha.surface_get_material(s)
+		if mat is StandardMaterial3D and (mat as StandardMaterial3D).albedo_texture != null:
+			var sm := ShaderMaterial.new()
+			sm.shader = sh
+			sm.set_shader_parameter("tex", (mat as StandardMaterial3D).albedo_texture)
+			sm.set_shader_parameter("cor", Vector3(cor.r, cor.g, cor.b))
+			sm.set_shader_parameter("y_min", y_min)
+			mat = sm
+		nova.surface_set_material(nova.get_surface_count() - 1, mat)
+	return nova
