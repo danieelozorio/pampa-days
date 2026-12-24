@@ -157,3 +157,4 @@ Créditos dos modelos: Quaternius Stylized Nature MegaKit e Kenney Nature/Food k
 - No CTG em dia de festa o churrasco sai de graça e o laço paga em dobro (cavalo, rodeio e chula).
 - A 1ª meta do dia vira "participar da festa" quando tem festa (cumpre ao jogar uma vez).
 - Metas pagam até 3× lá pelo dia 120 (metas.fator()); a cada 7 dias redondos tem prêmio extra. 29 cartas do pai; a última de festas pede as 12.
+- Cada festa tem peça central e arranjo próprios (festa_cena.gd: TEMAS e `_central`): faixa de chegada e sacos, pódio, carroça de tomate, pista com cerca, tacho de pinhão, palanque, grelha, pista de dança, balança de peixe, tablado das bandeiras, pinheiro de Natal, mastros de fogos. Fogueiras têm brasa acesa (sem miolo preto). Mata: a festa fica ao norte da trilha, longe das araucárias. Custo medido com `ferramentas/medir_festas.gd` (xvfb): +15 a 23% de chamadas de desenho e +160 a 240 objetos com festa montada; peças pequenas não fazem sombra.

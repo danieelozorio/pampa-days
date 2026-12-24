@@ -10,7 +10,7 @@ var t := 0
 ## id: [dia, lugar, x, z, hora]
 const CASOS := {
 	"saco": [7, "vila", 39, 34.5, 15.0], "natacao": [14, "lagoa", 36.5, 21.6, 15.0], "tomate": [21, "vila", 39, 34.5, 16.0],
-	"cavalo": [35, "ctg", 37, 25.0, 15.0], "pinhao": [42, "mata", 35, 51.0, 15.0], "rodeio": [49, "ctg", 37, 25.0, 15.0],
+	"cavalo": [35, "ctg", 37, 25.0, 15.0], "pinhao": [42, "mata", 36.5, 45.0, 15.0], "rodeio": [49, "ctg", 37, 25.0, 15.0],
 	"churrasco": [63, "ctg", 37, 25.0, 14.0], "fandango": [70, "vila", 39, 34.5, 20.5], "pesca": [77, "lagoa", 36.5, 21.6, 10.0],
 	"chula": [104, "ctg", 37, 25.0, 20.5], "natal": [109, "vila", 39, 34.5, 20.5], "virada": [112, "lagoa", 36.5, 21.6, 22.5]}
 
