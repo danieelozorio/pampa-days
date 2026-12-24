@@ -56,6 +56,7 @@ var barra_energia: ColorRect
 var lbl_energia: Label
 const LARG_ENERGIA := 96.0
 const LARG_FICHA := 540.0
+const RESERVA_BARRA := 96.0   # janelas não cobrem a barra de itens
 const MARGEM := 12.0          # folga entre as janelas do HUD e a borda da tela
 
 func iniciar(j: Node) -> void:
@@ -900,11 +901,11 @@ func _centralizar() -> void:
 	var conteudo := p_corpo.get_combined_minimum_size().y
 	p_rolagem.custom_minimum_size.y = conteudo
 	painel.reset_size()
-	var sobra := (raiz.size.y - 2 * MARGEM) - painel.get_combined_minimum_size().y
+	var sobra := (raiz.size.y - 2 * MARGEM - RESERVA_BARRA) - painel.get_combined_minimum_size().y
 	if sobra < 0:
 		p_rolagem.custom_minimum_size.y = maxf(60, conteudo + sobra)
 	painel.reset_size()
-	painel.position = ((raiz.size - painel.size) / 2).max(Vector2(MARGEM, MARGEM))
+	painel.position = ((raiz.size - Vector2(0, RESERVA_BARRA) - painel.size) / 2).max(Vector2(MARGEM, MARGEM))
 
 func fechar_painel() -> void:
 	painel.visible = false
@@ -1096,8 +1097,8 @@ func _linha_item(id: String, titulo: String, sub: String, botao: String, acao: C
 	if em_grade:
 		t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vb.add_child(t)
-	var d := _lbl(sub, 13)
-	d.add_theme_color_override("font_color", OURO)
+	var d := _lbl(sub, 14)
+	d.add_theme_color_override("font_color", Color("#ffe7a8"))
 	d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	d.custom_minimum_size.x = 180 if em_grade else 300
 	d.add_theme_constant_override("line_spacing", -5)
@@ -1114,9 +1115,11 @@ func abrir_bancada() -> void:
 	_texto("A serra e o martelo do pai ainda servem: aqui a lenha dos tocos vira tábua para os consertos. Machado e picareta de aço, só com o Germano, na ferraria da vila.", 15)
 	var aviso_l := _lbl("", 14)
 	aviso_l.add_theme_color_override("font_color", Color("#ffb08a"))
+	aviso_l.visible = false   # só aparece quando há o que dizer (sem vão vazio)
 	var serrar := func(n: int, info_l: Label):
 		var erro: String = jogo.serrar_tabuas(n)
 		aviso_l.text = erro
+		aviso_l.visible = erro != ""
 		info_l.text = "1 feixe de lenha vira 1 tábua · lenha: %d · tábuas: %d" % [jogo.contar("lenha"), jogo.contar("tabua")]
 	var b1 := _linha_item("tabua", "Serrar tábuas", "1 feixe de lenha vira 1 tábua · lenha: %d · tábuas: %d" % [jogo.contar("lenha"), jogo.contar("tabua")],
 		"Serrar 1", func(l: Label): serrar.call(1, l))
