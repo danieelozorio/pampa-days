@@ -98,6 +98,23 @@ func _process(_dt: float) -> bool:
 		print(m.hud.p_corpo.get_child(0).text)
 		var s2 := Salvar.ler()
 		print("salvo após dormir: dia=", s2.dia, " energia=", s2.energia)
+		# save com "cavalo" inválido: carrega sem erro e vale "ainda não comprou"
+		for lixo in ["lixo", 7, [1, 2], {"meu": "sim"}]:
+			var sujo: Dictionary = Salvar.coletar(m)
+			sujo["cavalo"] = lixo
+			var fa := FileAccess.open(Salvar._arquivo(), FileAccess.WRITE)
+			fa.store_string(JSON.stringify(sujo))
+			fa.close()
+			m.cavalgada.meu = true
+			var lido := Salvar.ler()
+			if lido.is_empty():
+				ok = false
+				print("FALHOU: save com cavalo=", lixo, " foi recusado")
+				continue
+			Salvar.aplicar(m, lido)
+			var bom: bool = not m.cavalgada.meu
+			print("cavalo inválido (", lixo, ") vira não comprado: ", bom)
+			ok = ok and bom
 		Salvar.apagar()
 		quit(0 if ok else 1)
 	return false

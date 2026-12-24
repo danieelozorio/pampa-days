@@ -223,6 +223,9 @@ static func _sanear(d: Dictionary) -> Dictionary:
 		if c is Dictionary and c.get("id") is String and c.get("nome") is String and c.get("cena") is String:
 			caes.append(c)
 	d["caes"] = caes
+	# cavalo: só vale um dicionário com "meu" verdadeiro ou falso (save sem ele = ainda não comprou)
+	var cv = d.get("cavalo", {})
+	d["cavalo"] = {"meu": _bool(cv.get("meu"), false)} if cv is Dictionary else {"meu": false}
 	# lugar (onde o Juca está fora do sítio): nome e três números
 	var lg = d.get("lugar", [])
 	d["lugar"] = lg if (lg is Array and lg.size() >= 4 and lg[0] is String and _lista_de(lg.slice(1, 4), 3)) else []
