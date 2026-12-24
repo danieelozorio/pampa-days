@@ -14,6 +14,7 @@ const TIPO_DE := {"guri": "crianca", "guria": "crianca", "vovo": "idoso", "padre
 	"padeira": "mulher", "enfermeira": "mulher", "medica": "mulher", "farmaceutica": "mulher", "professora": "mulher",
 	"erveira": "mulher", "prenda_azul": "mulher", "prenda_rosa": "mulher", "guia": "mulher"}
 
+const CHAPEU := ["juca", "peao", "patrao", "pecuarista", "pescador", "gaiteiro", "guarda", "delegado", "padre", "ferreiro", "bolicheiro", "assador"]
 const OLHO := Vector3(.05, 1.14, .185)
 const NARIZ := Vector3(0, 1.09, .2)
 const BOCA := Vector3(0, 1.03, .185)
@@ -54,12 +55,26 @@ static func modelar(malha: Mesh, skin: Skin, id: String) -> Mesh:
 		var dist: float = cfg.dist + rng.randf_range(-.003, .003)
 		var nariz: float = j.call(cfg.nariz)
 		var boca: float = j.call(cfg.boca)
+		var tem_chapeu := id in CHAPEU
+		var aba := .85 if id == "juca" else .62
 		for i in v.size():
 			var pw := 0.0
 			for k in nb:
 				if b[i * nb + k] == cabeca:
 					pw += w[i * nb + k]
 			var p := v[i]
+			if tem_chapeu and pw >= .6 and p.y > 1.24:
+				# chapéu: aba mais curta e a frente erguida, para os olhos aparecerem na câmera alta do jogo
+				var kc := smoothstep(1.24, 1.3, p.y)
+				var rr := Vector2(p.x, p.z)
+				if rr.length() > .2:
+					rr = rr.normalized() * (.2 + (rr.length() - .2) * lerpf(1.0, aba, kc))
+					p.x = rr.x
+					p.z = rr.y
+				var pivo := Vector3(0, 1.26, -.08)
+				p = p.lerp(pivo + Basis(Vector3.RIGHT, -.24) * (p - pivo), kc)
+				v[i] = p
+				continue
 			if pw < .6 or p.z < .02 or p.y > 1.3 or p.y < .84:
 				continue
 			var lado := -1.0 if p.x < 0 else 1.0

@@ -52,7 +52,7 @@ static func poncho_malha(base: Color, barra: Color, alto := .42, r_topo := .15, 
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var seg := 40
-	var aneis := 7
+	var aneis := 14
 	var ponto := func(t: float, k: int) -> Vector3:
 		var meia := .1 + .5 * t                              # meia abertura da frente (rad): em V
 		var ang := meia + (TAU - 2.0 * meia) * k / seg      # de um lado da abertura até o outro
@@ -61,14 +61,18 @@ static func poncho_malha(base: Color, barra: Color, alto := .42, r_topo := .15, 
 	for a in aneis:
 		var t0 := float(a) / aneis
 		var t1 := float(a + 1) / aneis
-		var cor := barra if t1 > .88 else base
+		var cor := barra if (t1 > .9 or (t0 >= .5 and t1 <= .6) or (t0 >= .7 and t1 <= .77)) else base      # barra e duas listras
 		st.set_color(cor)
 		for k in seg:
 			var p00: Vector3 = ponto.call(t0, k)
 			var p01: Vector3 = ponto.call(t0, k + 1)
 			var p10: Vector3 = ponto.call(t1, k)
 			var p11: Vector3 = ponto.call(t1, k + 1)
+			var uvs := [Vector2(k, t0), Vector2(k, t1), Vector2(k + 1, t0), Vector2(k + 1, t0), Vector2(k, t1), Vector2(k + 1, t1)]
+			var q := 0
 			for v in [p00, p10, p01, p01, p10, p11]:
+				st.set_uv((uvs[q] as Vector2) * Vector2(.5, 6.0))
+				q += 1
 				st.add_vertex(v)
 	# franjas: tirinhas curtas na barra, uma sim, uma não
 	st.set_color(barra)
@@ -87,6 +91,8 @@ static func _mat_poncho() -> StandardMaterial3D:
 	m.vertex_color_use_as_albedo = true
 	m.roughness = .95
 	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	m.albedo_texture = _trama()
+	m.uv1_scale = Vector3(1, 1, 1)
 	return m
 
 ## Poncho dos moradores que usam (id da pessoa) e óculos de quem precisa.
@@ -130,6 +136,12 @@ static func equipar_juca(raiz: Node) -> void:
 		_prender(esq, "hips", _caixa(.115, .045, .055), aco, o - dir * .23, inclina)             # ponteira
 		_prender(esq, "hips", _caixa(.06, .21, .05), osso, o + dir * .33, inclina)               # cabo
 		_prender(esq, "hips", _caixa(.075, .035, .06), aco, o + dir * .44, inclina)              # pomo
+		_prender(esq, "hips", _caixa(.15, .03, .045), aco, o + dir * .225, inclina)              # guarda-mão
+		for d in [-.1, .0, .1]:
+			_prender(esq, "hips", _caixa(.108, .018, .05), aco, o + dir * d, inclina)         # anéis de prata na bainha
+		for d in [.29, .33, .37]:
+			_prender(esq, "hips", _caixa(.066, .012, .055), couro, o + dir * d, inclina)      # fio enrolado no cabo
+		_prender(esq, "hips", _caixa(.016, .3, .052), _mat(Color(.6, .55, .35), .4, .7), o + Vector3(-cos(.35), sin(.35), 0) * .0 + Vector3(0, 0, .0), inclina)   # friso de latão
 		var cuia := _bola(.085)
 		_prender(esq, "hips", cuia, _mat(Color(.45, .27, .12), .6), Vector3(-.2, .52, .04))
 		_prender(esq, "hips", _caixa(.014, .15, .014), aco, Vector3(-.2, .64, .04))             # bombilha
@@ -141,3 +153,17 @@ static func equipar_juca(raiz: Node) -> void:
 			t.ring_segments = 6
 			var x := .09 if lado == "l" else -.09
 			_prender(esq, "foot." + lado, t, aco, Vector3(x, .075, -.085), Basis(Vector3.RIGHT, PI / 2))
+
+static var _trama_tex: ImageTexture
+## Trama de lã (fios cruzados e xadrez fino) em tons de cinza: multiplica a cor do poncho.
+static func _trama() -> ImageTexture:
+	if _trama_tex == null:
+		var im := Image.create(64, 64, false, Image.FORMAT_RGB8)
+		for y in 64:
+			for x in 64:
+				var fio := .9 if (x + y) % 2 == 0 else 1.0                   # urdidura e trama
+				var xadrez := .82 if ((x / 8) + (y / 8)) % 2 == 0 and (x % 8 < 2 or y % 8 < 2) else 1.0
+				var g := fio * xadrez
+				im.set_pixel(x, y, Color(g, g, g))
+		_trama_tex = ImageTexture.create_from_image(im)
+	return _trama_tex

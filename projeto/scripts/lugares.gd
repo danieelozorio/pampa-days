@@ -13,6 +13,9 @@ extends Node3D
 const X0 := 380.0
 const MODELOS := "res://assets/modelos/lugares/%s.glb"
 const PESSOAS := "res://assets/modelos/pessoas/%s.glb"
+## Largura da barriga de cada pessoa (1 = reto): gordos e magros para as silhuetas não se repetirem.
+const BARRIGA := {"ferreiro": 1.3, "bolicheiro": 1.35, "patrao": 1.22, "assador": 1.3, "padre": 1.2, "pecuarista": 1.15, "padeira": 1.15,
+	"peao": .9, "guarda": .92, "pescador": .95, "vovo": .95, "gaiteiro": 1.05, "delegado": 1.1, "guri": .92}
 ## Corpo de cada pessoa: altura (Juca = 1,3), largura e cabeça, para ninguém ter a mesma silhueta.
 ## [altura, largura, cabeça]
 const CORPO := {"guri": [1.1, .95, 1.3], "guria": [1.1, .95, 1.3], "vovo": [1.3, 1.0, 1.2],
@@ -354,7 +357,7 @@ func pessoa(id: String) -> Node3D:
 			mt.vertex_color_is_srgb = true
 	src.free()
 	var cp: Array = CORPO.get(id, [1.45, 1.0, 1.2])
-	Vida.instalar(o, true, cp[2])
+	Vida.instalar(o, true, cp[2], BARRIGA.get(id, 1.0))
 	Acessorios.vestir(o, id)
 	Acessorios.rosto(o, id)
 	Contorno.tamanho(o, cp[0], cp[1])

@@ -4,6 +4,7 @@ extends SceneTree
 var ids := ["peao", "ferreiro", "pescador", "vovo", "professora", "guria", "padeira", "patrao", "bolicheiro", "assador", "padre", "medica"]
 var n := 0
 var saida := ""
+var anims := ["parado"]
 
 func _pessoa(id: String, modelar := true) -> Node3D:
 	var o := (load("res://cenas/personagens/Jogador.tscn") as PackedScene).instantiate() as Node3D
@@ -24,25 +25,35 @@ func _pessoa(id: String, modelar := true) -> Node3D:
 func _initialize() -> void:
 	var a := OS.get_cmdline_user_args()
 	saida = a[1] if a.size() > 1 else "x"
+	if a.size() > 2:
+		anims = Array(a[2].split(","))
 	if a.size() > 0:
 		ids = Array(a[0].split(","))
 	for i in ids.size():
 		var o := _pessoa(ids[i], not (a.size() > 1 and a[1] == "antes"))
 		root.add_child(o)
 		var cp: Array = (load("res://scripts/lugares.gd") as GDScript).CORPO.get(ids[i], [1.45, 1.0, 1.2])
-		Vida.instalar(o, false, cp[2])
+		Vida.instalar(o, false, cp[2], (load("res://scripts/lugares.gd") as GDScript).BARRIGA.get(ids[i], 1.0))
 		Acessorios.vestir(o, ids[i])
 		Acessorios.rosto(o, ids[i])
 		Contorno.tamanho(o, cp[0], cp[1])
 		Contorno.aplicar(o, 1.1)
 		o.position = Vector3((i - (ids.size() - 1) * .5) * 1.0, 0, 0)
 		o.rotation.y = -PI / 2
-		(o.find_child("AnimationPlayer", true, false) as AnimationPlayer).play("parado")
+		var ap := o.find_child("AnimationPlayer", true, false) as AnimationPlayer
+		var an: String = anims[i % anims.size()]
+		for lp in ["andar", "parado", "trabalhando", "segurando", "acenar", "comemorar", "cavando"]:
+			if ap.has_animation(lp):
+				ap.get_animation(lp).loop_mode = Animation.LOOP_LINEAR
+		ap.play(an)
+		ap.seek(.2 + .13 * i, true)
 	var c := Camera3D.new()
 	root.add_child(c)
 	c.fov = 28
-	var perto := a.size() > 1
-	c.look_at_from_position(Vector3(0, .95, 5.2) if perto else Vector3(0, 1.9, 7.5), Vector3(0, .95 if perto else 1.1, 0.4))
+	var alta := saida.contains("alta")
+	var perto := a.size() > 1 and not alta
+	c.look_at_from_position(Vector3(0, 7.5, 6.5) if alta else (Vector3(0, .95, 5.2) if perto else Vector3(0, 1.9, 7.5)), Vector3(0, 0.6 if alta else (.95 if perto else 1.1), 0.4))
+	c.fov = 32 if alta else 28
 	var l := DirectionalLight3D.new()
 	root.add_child(l)
 	l.rotation_degrees = Vector3(-40, 20, 0)
