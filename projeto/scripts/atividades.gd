@@ -33,7 +33,7 @@ const COLETA := {
 const LOJAS := {
 	"farmacia": {"nome": "Farmácia", "pessoa": "farmaceutica", "fala": "Bom dia, Juca! Tem chá para o cansaço, fortificante para o dia puxado e remédio para os bichos.", "vende": ["cha", "fortificante", "remedio"]},
 	"armazem": {"nome": "Bolicho do Ataliba", "pessoa": "bolicheiro", "fala": "Buenas! Aqui eu pago na hora, 10% a mais que a caixa de remessa.",
-		"vende": ["sem_cenoura", "sem_milho", "sem_abobora", "sem_trigo", "rapadura", "tabua", "prego", "corda", "foice", "vara"], "compra": ["colheita", "produto"], "taxa": 1.1},
+		"vende": ["sem_cenoura", "sem_milho", "sem_abobora", "sem_tomate", "sem_morango", "sem_trigo", "rapadura", "tabua", "prego", "corda", "foice", "vara"], "compra": ["colheita", "produto"], "taxa": 1.1},
 	"padaria": {"nome": "Padaria Pão Nosso", "pessoa": "padeira", "fala": "Saiu agora do forno! Leva um pão para a tua mãe também.", "vende": ["pao", "cuca"]},
 	"pecuaria": {"nome": "Pecuária Campo Bom", "pessoa": "pecuarista", "fala": "Bicho bom é bicho bem tratado. Eu mando entregar no sítio no mesmo dia.", "vende": ["trato", "remedio"], "bichos": true},
 	"peixaria": {"nome": "Peixaria do Seu Lauro", "pessoa": "pescador", "fala": "Peixe eu pago 30% a mais que a caixa. Tainha e dourado, então, nem se fala!", "vende": ["vara"], "compra_ids": ["lambari", "jundia", "traira", "tainha", "dourado"], "taxa": 1.3},
@@ -145,14 +145,26 @@ func _na_mao() -> int:
 
 # ---------------------------------------------------------------- conversar
 func conversar(n: Dictionary) -> void:
+	if jogo.historia.falar(n):
+		return
 	var i := int(_falou.get(n.nome, 0))
 	_falou[n.nome] = i + 1
 	var bts: Array = []
 	var ac: String = n.get("acao", "")
 	if ROTULO.has(ac):
 		bts.append([ROTULO[ac], func(): fazer(ac, n.nome)])
+	var fala: String = n.falas[i % (n.falas as Array).size()]
+	var p: Dictionary = jogo.amizade.pessoa(n.nome)
+	var dica: String = jogo.amizade.dica_de(n.nome)
+	if dica != "":
+		fala += "\n\n" + dica + " (anotado no caderno)"
+	if not p.is_empty():
+		for aviso in jogo.amizade.conversou(n.nome):
+			jogo.hud.aviso(aviso)
+		bts.append(["Dar presente", func(): jogo.paineis.presente(n)])
+		fala += "\n\n" + jogo.paineis.coracoes_texto(p)
 	bts.append(["Até mais", func(): pass])
-	jogo.paineis.conversa(n.id, n.nome, n.falas[i % (n.falas as Array).size()], bts)
+	jogo.paineis.conversa(n.id, n.nome, fala, bts)
 
 ## Fala de uma pessoa com botões (usado pelas atividades).
 func _fala(id: String, nome: String, texto: String, bts: Array = []) -> void:
@@ -173,6 +185,8 @@ func fazer(ac: String, nome := "") -> bool:
 	if ac.begins_with("mina:"):
 		return mina.agir(ac.substr(5))
 	if ac.begins_with("loja:"):
+		if jogo.historia.na_loja(ac.substr(5)):
+			return true
 		jogo.paineis.loja(ac.substr(5))
 		return true
 	match ac:
@@ -274,6 +288,8 @@ func _moer() -> void:
 const CONSULTA := 40
 const VACINA := 120
 func _hospital() -> void:
+	if jogo.historia.tentar("falar", "Dra. Helena"):
+		return
 	var bts: Array = [["Consulta (%d pilas)" % CONSULTA, func():
 		if hoje.has("consulta"):
 			jogo.hud.aviso("Uma consulta por dia chega. Volte amanhã.")
@@ -306,6 +322,8 @@ func _leito() -> void:
 		jogo.hud.aviso("Descansou uma hora. +20 de energia.")], ["Agora não", func(): pass]])
 
 func _delegado() -> void:
+	if jogo.historia.tentar("falar", "Delegado Peixoto"):
+		return
 	const N := "Delegado Peixoto"
 	if caso.is_empty():
 		if hoje.has("caso"):

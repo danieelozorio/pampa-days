@@ -1,0 +1,57 @@
+extends SceneTree
+## Cada cultura em cada fase (colunas: semente, crescendo, pronta, sem fruto; linhas: culturas),
+## numa placa de terra em frente ao Juca, vista pela câmera do jogo. Salva /tmp/capt/folha_<zoom>.png.
+## xvfb-run -a godot --rendering-driver opengl3 --path projeto --script res://ferramentas/captura_plantas.gd
+var m: Node
+var passo := 0
+const CULT := ["cenoura", "milho", "abobora", "tomate", "morango", "trigo"]
+const ZOOMS := [1.0, 1.6]
+
+func _initialize() -> void:
+	TelaInicial.vista = true   # pula o menu inicial
+	Salvar.apagar()
+	m = (load("res://cenas/Main.tscn") as PackedScene).instantiate()
+	root.add_child(m)
+
+func _process(_dt: float) -> bool:
+	passo += 1
+	if passo == 3:
+		m.dia = 10
+		m.aplicar_estacao()
+		m.clock_m = 11.0 * 60.0
+		m.pl.x = 21.0; m.pl.z = 26.0; m.hud.visible = false
+		m.alvo = Vector3(m.pl.x, 0, m.pl.z)
+		var dir_d: Vector3 = m.cam.global_transform.basis.x
+		var dir_c: Vector3 = -m.cam.global_transform.basis.z
+		dir_d.y = 0; dir_c.y = 0
+		dir_d = dir_d.normalized(); dir_c = dir_c.normalized()
+		var centro := Vector3(m.pl.x, 1.5, m.pl.z) + dir_c * 0.2
+		var chao := MeshInstance3D.new()
+		var box := BoxMesh.new()
+		box.size = Vector3(7.0, .06, 9.8)
+		chao.mesh = box
+		var mat := StandardMaterial3D.new()
+		mat.albedo_color = Color("5a3a24")
+		chao.material_override = mat
+		chao.position = centro + Vector3(0, -.02, 0)
+		chao.rotation.y = atan2(dir_d.x, dir_d.z) - PI / 2
+		m.add_child(chao)
+		for z in 6:
+			for e in 4:
+				var c: String = CULT[z]
+				if e == 3 and not Itens.CULTURAS[c].has("rebrota"):
+					continue
+				var n := Node3D.new()
+				n.position = centro + dir_d * (e - 1.5) * 1.5 + dir_c * (z - 2.5) * 1.55
+				n.scale = Vector3.ONE * (m.roca.ESCALA_PE if e < 2 else m.roca.ESCALA_ADULTO)
+				m.add_child(n)
+				m.roca.montar_cultura(n, c, e)
+	for k in ZOOMS.size():
+		if passo == 8 + k * 8:
+			m.set_zoom(ZOOMS[k])
+		if passo == 14 + k * 8:
+			root.get_texture().get_image().save_png("/tmp/capt/folha_%d.png" % k)
+	if passo == 40:
+		Salvar.apagar()
+		quit()
+	return false
