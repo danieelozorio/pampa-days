@@ -5,8 +5,10 @@ extends Node
 ## O resto do jogo só avisa por jogo.guardar (metas.ganhou); o que dá para ler do estado
 ## (carinho, mate, consertos, dia) é conferido a cada meio segundo.
 
+const FESTA_CENA := preload("res://scripts/festa_cena.gd")
 const PEIXES := ["lambari", "jundia", "traira", "tainha", "dourado"]
 const BONUS_REDONDO := 60
+const SEMANA_REDONDA := 250   # a cada 7 dias redondos
 ## Cartas do pai: id, título, o que abre, recompensa em pilas, texto e dica da próxima.
 const MARCOS := [
 	{"id": "colheita", "titulo": "A primeira colheita", "pilas": 40, "dica": "colher qualquer coisa da roça",
@@ -37,9 +39,43 @@ const MARCOS := [
 		"carta": "Se consertaste tudo, já posso descansar sossegado. Tu não só voltaste, guri: tu ficaste. Tua mãe deve estar orgulhosa, e eu também, onde eu estiver."},
 	{"id": "ano", "titulo": "Um ano de Pampa Days", "pilas": 500, "dica": "completar um ano no sítio",
 		"carta": "Se passou um ano, já não és o rapaz que chegou de mala na mão. És o dono da querência. Foi uma honra te deixar isto. Agora vai, que a lida não espera."},
+	{"id": "ctg", "titulo": "Noite no CTG", "pilas": 100, "dica": "ir até o CTG",
+		"carta": "Teu avô me levou ao CTG quando eu tinha a tua idade. Entrei de bombacha emprestada e saí de gaita no ombro. Vai lá, guri, o fogo de chão é a melhor escola."},
+	{"id": "mata", "titulo": "Mata da Cascata", "pilas": 100, "dica": "visitar a Mata da Cascata",
+		"carta": "Na mata tem erva, pinhão e silêncio. Respeita o que é do mato e leva só o que precisa. A Iara sabe mais de erva-mate do que qualquer livro."},
+	{"id": "lagoa", "titulo": "Água grande", "pilas": 100, "dica": "visitar a Lagoa dos Barros",
+		"carta": "A lagoa me ensinou que o horizonte também pode ser plano. Senta no trapiche de tardezinha, quando a tainha sobe. É hora de mate e de prosa."},
+	{"id": "missoes", "titulo": "Pedras antigas", "pilas": 120, "dica": "visitar as Ruínas das Missões",
+		"carta": "Antes de nós, outros trabalharam essa terra e deixaram seus vasos debaixo dela. A gente é só mais um capítulo. Trata o chão com respeito."},
+	{"id": "leite", "titulo": "Leite da manhã", "pilas": 80, "dica": "recolher o primeiro leite",
+		"carta": "Tirar leite cedinho é conversa com a vaca. Fala baixo, aquece a mão e ela te dá o dobro. Sempre foi assim, guri."},
+	{"id": "la", "titulo": "Lã e tesoura", "pilas": 80, "dica": "tosquiar a primeira ovelha",
+		"carta": "O poncho que tua mãe te tricotou tem lã das nossas ovelhas. Cada novelo guarda um verão. Tosquia com calma que a ovelha sente o tremor da mão."},
+	{"id": "dourado", "titulo": "O dourado da lagoa", "pilas": 150, "dica": "pescar um dourado",
+		"carta": "Dourado fisgado é causo pra contar a vida inteira. Se pegaste um, já podes dizer que tens história de pescador. Só não aumenta o tamanho, que o povo da vila confere."},
+	{"id": "casa2", "titulo": "A casa maior", "pilas": 250, "dica": "reformar a casa pela primeira vez",
+		"carta": "Sempre quis alargar aquela cozinha para caber a família toda no inverno. Se a reforma saiu, bota o fogão a lenha para acender. Casa cheia aquece mais."},
+	{"id": "cinco_coracoes", "titulo": "Amizade de verdade", "pilas": 200, "dica": "chegar a 5 corações com um bicho ou cão",
+		"carta": "Cinco corações não se compra com ração. Compra-se com paciência, mate e bom dia dito todo santo dia. Tu mereces esse bichinho."},
+	{"id": "redondos7", "titulo": "Semana redonda", "pilas": 150, "dica": "fazer as 3 metas em 7 dias",
+		"carta": "Quem faz um pouquinho todo dia, no fim do ano fez muito. Eu aprendi isso da pior maneira: deixando para a semana que vem."},
+	{"id": "album25", "titulo": "Álbum cheio", "pilas": 250, "dica": "juntar 25 coisas diferentes no álbum",
+		"carta": "Vinte e cinco coisas diferentes! Quando eu tinha a tua idade eu não sabia que o sítio dava tanta coisa. Tu estás conhecendo a querência por dentro e por fora."},
+	{"id": "primeira_festa", "titulo": "Fita no peito", "pilas": 200, "dica": "ganhar a fita de uma festa",
+		"carta": "A primeira fita da festa eu guardei numa lata de bolacha. Ainda deve estar no armário do quarto. Festa faz parte da lida, guri: quem não festeja esquece por que trabalha."},
+	{"id": "quatro_festas", "titulo": "Ano de festas", "pilas": 500, "dica": "participar das 12 festas do ano",
+		"carta": "De saco, laço, pinhão e gaita: tu fechaste o ano de festas como povo do Pampa. Só falta eu estar aí para brindar contigo. Brinda por mim, filho."},
+	{"id": "dez_mil", "titulo": "Dez mil pilas", "pilas": 400, "dica": "juntar 10 000 pilas",
+		"carta": "Dez mil é muito dinheiro, mas olha o que o sítio te devolveu antes dele: companhia, rotina, o gosto do mate. Gasta com juízo e com um pouco de alegria."},
+	{"id": "dois_anos", "titulo": "Dois anos de querência", "pilas": 800, "dica": "completar dois anos no sítio",
+		"carta": "Dois anos! Tua mãe já te vê como o homem da casa, e eu como o campeiro que eu queria ter sido. Vai em frente, o campo é teu. Do teu pai, com saudade."},
 ]
 
 var jogo: Node
+## As festas do ano (festas.gd, em jogo.atividades): calendário e jogos. Os enfeites ficam em festa_cena.gd.
+var festas: Node:
+	get: return jogo.atividades.festas
+var cena: Node              # enfeites e gente das festas na Vila e no CTG (festa_cena.gd)
 var hoje: Array = []        # metas de hoje: {tipo, item, alvo, prog, pilas, texto, pago}
 var dia_meta := 0
 var ontem: Array = []       # tipo+item das metas de ontem (não repete na manhã seguinte)
@@ -52,6 +88,10 @@ var _legado := false       # save de antes das metas: o que já foi feito abre a
 
 func iniciar(j: Node) -> void:
 	jogo = j
+	cena = FESTA_CENA.new()
+	cena.name = "FestaCena"
+	add_child(cena)
+	cena.iniciar(j)
 	sortear()
 
 func _process(dt: float) -> void:
@@ -113,6 +153,13 @@ func _obras_feitas() -> int:
 		n += int(jogo.obras.niveis[id]) - 1
 	return n
 
+## Meio de jogo paga mais: as metas valem até o triplo lá pelo dia 120.
+func fator() -> float:
+	return 1.0 + minf(2.0, float(jogo.dia) / 60.0)
+
+func _paga(p: int) -> int:
+	return int(round(p * fator() / 5.0)) * 5
+
 func sortear() -> void:
 	dia_meta = jogo.dia
 	var pool := _possiveis()
@@ -121,6 +168,11 @@ func sortear() -> void:
 	hoje.clear()
 	var tipos := {}
 	var guardadas: Array = []   # ficam de reserva se faltar variedade
+	var fh: Dictionary = festas.de_dia(jogo.dia)
+	if not fh.is_empty():
+		hoje.append({"tipo": "festa_dia", "item": fh.id, "alvo": 1, "pilas": 120, "prog": 0, "pago": false, "base": 0,
+			"texto": "Participar da festa: %s (%s)" % [fh.nome, fh.onde]})
+		tipos["festa_dia"] = true
 	while hoje.size() < 3 and not pool.is_empty():
 		var m: Dictionary = pool.pop_at(rng.randi() % pool.size())
 		if tipos.has(m.tipo):
@@ -140,6 +192,8 @@ func sortear() -> void:
 			m["pago"] = false
 			m["base"] = _obras_feitas()
 			hoje.append(m)
+	for m in hoje:
+		m.pilas = _paga(int(m.pilas))
 
 func _amigos() -> int:
 	var n: int = jogo.bichos.lista.size()
@@ -192,9 +246,14 @@ func _avancar(m: Dictionary, p: int) -> void:
 		_aviso("Meta cumprida: %s! +%d pilas" % [m.texto, m.pilas])
 		if hoje.all(func(o): return o.pago):
 			redondos += 1
-			jogo.pilas += BONUS_REDONDO
+			var bonus := _paga(BONUS_REDONDO)
+			jogo.pilas += bonus
+			if redondos % 7 == 0:
+				jogo.pilas += _paga(SEMANA_REDONDA)
+				jogo.get_tree().create_timer(5.6).timeout.connect(func():
+					_aviso("%d dias redondos! Prêmio extra de %d pilas" % [redondos, _paga(SEMANA_REDONDA)]))
 			jogo.get_tree().create_timer(2.8).timeout.connect(func():
-				_aviso("Dia redondo! As 3 metas feitas: +%d pilas" % BONUS_REDONDO))
+				_aviso("Dia redondo! As 3 metas feitas: +%d pilas" % bonus))
 	else:
 		_aviso("%s: %d de %d" % [m.texto, p, m.alvo])
 
@@ -206,6 +265,9 @@ func _conferir() -> void:
 			_avancar(m, maxi(int(m.prog), _carinhos_hoje()))
 		elif m.tipo == "mate":
 			_avancar(m, maxi(int(m.prog), int(jogo.mates)))
+		elif m.tipo == "festa_dia":
+			if festas._tentativas(m.item) > 0:
+				_avancar(m, 1)
 		elif m.tipo == "visita":
 			if jogo.lugares.ativo == m.item:
 				_avancar(m, 1)
@@ -270,6 +332,26 @@ func _cumpriu(id: String) -> bool:
 					return false
 			return true
 		"ano": return jogo.dia >= 113
+		"dois_anos": return jogo.dia >= 225
+		"ctg", "mata", "lagoa", "missoes": return jogo.atividades.visitados.has(id)
+		"leite": return album.has("leite")
+		"la": return album.has("la")
+		"dourado": return album.has("dourado")
+		"casa2": return jogo.obras.nivel("casa") >= 2
+		"cinco_coracoes":
+			for b in jogo.bichos.lista:
+				if int(b.amizade) >= 1000:
+					return true
+			if jogo.caes != null:
+				for c in jogo.caes.caes:
+					if int(c.amizade) >= 1000:
+						return true
+			return false
+		"redondos7": return redondos >= 7
+		"album25": return album.size() >= 25
+		"primeira_festa": return festas.fitas.size() >= 1
+		"quatro_festas": return festas.fitas.size() >= 12
+		"dez_mil": return jogo.pilas >= 10000
 	return false
 
 # ---------------------------------------------------------------- manhã e gancho
@@ -306,6 +388,9 @@ func abrir() -> void:
 	for m in hoje:
 		t.append("%s %s (%d de %d) · %d pilas" % ["✔" if m.pago else "•", m.texto, m.prog, m.alvo, m.pilas])
 	t.append("")
+	var fh: Dictionary = festas.de_dia(jogo.dia)
+	if not fh.is_empty():
+		t.append("Hoje tem festa: %s, %s!" % [fh.nome, fh.onde])
 	t.append("Dias redondos: %d · Álbum: %d de %d coisas · Páginas do pai: %d de %d" % [redondos, album.size(), total_album(), marcos.size(), MARCOS.size()])
 	var dica := proxima_dica()
 	if dica != "":
