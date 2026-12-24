@@ -14,6 +14,8 @@ var _tent := {}        # id -> tentativas feitas hoje
 var _pago := {}        # id -> pilas já pagos hoje (a 2ª tentativa só paga a diferença)
 var g := {}            # o jogo que está rolando
 
+const MUNDO := preload("res://scripts/festa_mundo.gd")
+const COM_3D := ["rodeio", "saco"]   # jogos já montados como cena 3D (festa_mundo.gd)
 const TENTATIVAS := 2
 const TEMPO_PRESENTE := 30.0   # segundos para escolher cada presente
 const TEMPO_ARMADA := 12.0     # segundos para soltar o laço
@@ -206,10 +208,20 @@ func _comecar(f: Dictionary) -> void:
 		g.fase = "jogando"
 		_ini_presentes()
 	else:
+		var tela := Control.new()   # a cena 3D (se tiver) fica embaixo e o desenho leve da interface em cima
+		tela.custom_minimum_size = Vector2(W, H)
+		hud.p_corpo.add_child(tela)
 		var c := Control.new()
 		c.custom_minimum_size = Vector2(W, H)
+		c.size = Vector2(W, H)
 		c.mouse_filter = Control.MOUSE_FILTER_STOP
-		hud.p_corpo.add_child(c)
+		if f.id in COM_3D:
+			var mundo := MUNDO.new()
+			tela.add_child(mundo)
+			g.mundo = mundo
+			g.m3 = {}
+			_montar_3d(f, tela, mundo)
+		tela.add_child(c)
 		c.draw.connect(_desenhar)
 		c.gui_input.connect(_mouse)
 		g.no = c
@@ -268,7 +280,7 @@ func _tecla(k: String) -> void:
 		"alvo":
 			if k == "acao" and float(g.cool) <= 0.0:
 				g.cool = .45
-				g.tom.append({"x": g.px, "y": H - 70.0, "vx": 0.0, "vy": -380.0, "meu": true})
+				g.tom.append({"x": g.px, "y": H - 70.0, "vx": 0.0, "vy": -500.0, "meu": true})
 				jogo._acao("jogar", "")
 		"barra":
 			if k == "acao":
@@ -360,6 +372,8 @@ func _process(dt: float) -> void:
 	_passo(dt)
 	if g.is_empty():
 		return
+	if g.has("mundo"):
+		_atualizar_3d(dt)
 	(g.no as Control).queue_redraw()
 
 ## Quem desiste no meio não ganha prêmio nem comida (a tentativa já foi gasta).
@@ -413,7 +427,7 @@ func _nota() -> float:
 		"corrida":
 			return _nota_corrida()
 		"alvo":
-			return clampf(int(g.acertos) * 10.0 - int(g.levou) * 6.0, 0, 100)
+			return clampf(int(g.acertos) * 10.0 - int(g.levou) * 8.0, 0, 100)
 		"pegar":
 			return clampf(int(g.pts) * 100.0 / 24.0, 0, 100)
 		"barra":
@@ -475,7 +489,7 @@ func _passo_alvo(dt: float) -> void:
 		g.dir = -float(g.dir)
 	g.joga = float(g.joga) - dt
 	if float(g.joga) <= 0.0:
-		g.joga = r.randf_range(1.0, 1.7)
+		g.joga = r.randf_range(.8, 1.3)
 		var v := Vector2(float(g.px) - float(g.ox), H - 60.0 - 130.0) / .95
 		g.tom.append({"x": g.ox, "y": 130.0, "vx": v.x, "vy": v.y, "meu": false})
 	for t in (g.tom as Array).duplicate():
@@ -483,7 +497,7 @@ func _passo_alvo(dt: float) -> void:
 		t.y += float(t.vy) * dt
 		if bool(t.meu) and float(t.y) <= 135.0:
 			g.tom.erase(t)
-			if absf(float(t.x) - float(g.ox)) < 30.0:
+			if absf(float(t.x) - float(g.ox)) < 27.0:
 				g.acertos += 1
 				g.fx.append({"x": g.ox, "y": 50.0, "t": 0.0})
 		elif not bool(t.meu) and float(t.y) >= H - 60.0:
@@ -610,6 +624,8 @@ func _soltar_barra() -> void:
 				ponto = 1.0 - .4 * dist / (float(g.larg) / 2.0)
 			(g.txt as Label).text = ("No ponto!" if g.f.modo == "esquenta" else "Laçou! Armada bonita.") if ponto > 0.0 else ("Cru ou passado..." if g.f.modo == "esquenta" else "Passou raspando...")
 	g.acertos += ponto
+	if g.has("mundo") and g.f.id == "rodeio":
+		_laco_3d(ponto > 0.0)
 	(g.marcas as Array).append(ponto > 0.0)
 	g.estado = "fim"
 	g.fim_rodada = 1.0
@@ -768,6 +784,189 @@ func _fim(nota: float) -> void:
 		t += "\nPrimeira fita da festa guardada no caderno!"
 	hud.perguntar("Resultado", t, [["Beleza!", func(): pass]])
 
+# ---------------------------------------------------------------- cenas 3D (festa_mundo.gd)
+const XA := -2.4    # rodeio: de onde a vaca parte
+const XB := 4.6     # e até onde vai
+const X0 := -5.2    # saco: largada
+const X1 := 4.8     # e chegada (pos 0 a 100)
+const LANES := [2.3, .8, -.7, -2.2]   # z de cada pista: o Juca na da frente
+
+func _montar_3d(f: Dictionary, tela: Control, mundo: Node) -> void:
+	var m3: Dictionary = g.m3
+	if f.id == "rodeio":
+		mundo.montar(jogo, tela, Vector2(W, H), Color("#cfae78"))
+		mundo.camera(Vector3(.2, 3.4, 6.8), Vector3(.2, .85, -.2), 46.0)
+		for x in [-7.5, -4.5, -1.5, 1.5, 4.5, 7.5]:
+			mundo.peca("cerca_rodeio", Vector3(x, 0, -3.6))
+		mundo.peca("arquibancada", Vector3(-3.4, 0, -5.4))
+		mundo.peca("arquibancada", Vector3(3.4, 0, -5.4))
+		mundo.peca("araucaria_a", Vector3(-8.5, 0, -4.8))
+		mundo.peca("araucaria_b", Vector3(9.0, 0, -6.5), 40.0)
+		mundo.peca("bandeirinhas", Vector3(-3.0, 0, -3.3))
+		mundo.peca("bandeirinhas", Vector3(3.0, 0, -3.3))
+		var ju: Node3D = mundo.juca()
+		ju.position = Vector3(-4.2, 0, 1.1)
+		ju.rotation.y = 0.0
+		m3.juca = ju
+		var vaca: Node3D = mundo.bicho("Vaca")
+		vaca.position = Vector3(XA, 0, .9)
+		m3.vaca = vaca
+		m3.zona = mundo.disco(Vector3(0, .02, .9), 1.0, Color(.35, .85, .2, .5))
+		m3.dir = 1.0
+		m3.xant = XA
+	elif f.id == "saco":
+		var est := Calendario.estacao_idx(jogo.dia)
+		mundo.montar(jogo, tela, Vector2(W, H), Color(Calendario.CAMPO[est][1]))
+		mundo.camera(Vector3(-.2, 5.4, 7.2), Vector3(-.2, .4, -.1), 40.0)
+		mundo.caixa(Vector3(X0 - .5, .015, 0), Vector3(.18, .03, 6.2), Color("#fbefd5"))     # largada
+		for z in [1.55, .05, -1.45]:
+			mundo.caixa(Vector3((X0 + X1) / 2, .012, z), Vector3(X1 - X0 + 1.4, .02, .07), Color(1, 1, 1, .9))   # divisórias
+		for z in [-2.75, 2.75]:
+			mundo.caixa(Vector3(X1 + .6, 1.3, z), Vector3(.14, 2.6, .14), Color("#5a3b22"))
+		mundo.caixa(Vector3(X1 + .6, 2.45, 0), Vector3(.12, .5, 5.6), Color("#e8584a"))       # faixa de chegada
+		mundo.caixa(Vector3(X1 + .6, .012, 0), Vector3(.5, .02, 5.4), Color("#fbefd5"))
+		for x in [-7.0, -4.0, -1.0, 2.0, 5.0, 8.0]:
+			mundo.peca("cerca", Vector3(x, 0, -3.7))
+		mundo.peca("arquibancada", Vector3(0, 0, -5.8))
+		mundo.peca("araucaria_a", Vector3(-8.0, 0, -4.6))
+		mundo.peca("araucaria_b", Vector3(8.8, 0, -5.0), 70.0)
+		mundo.peca("bandeirinhas", Vector3(-4.5, 0, -3.2))
+		mundo.peca("bandeirinhas", Vector3(1.5, 0, -3.2))
+		var ids := ["guri", "padeira", "vovo"]
+		var corr: Array = []
+		for i in 4:
+			var o: Node3D = mundo.juca() if i == 0 else mundo.morador(ids[i - 1], String(f.riv[i - 1]))
+			var w := Node3D.new()
+			mundo.raiz.add_child(w)
+			o.get_parent().remove_child(o)
+			w.add_child(o)
+			var saco := MeshInstance3D.new()
+			var cm := CylinderMesh.new()
+			cm.top_radius = .27; cm.bottom_radius = .31; cm.height = .8
+			saco.mesh = cm
+			var mt := StandardMaterial3D.new()
+			mt.albedo_color = Color("#a8814a")
+			mt.roughness = 1.0
+			saco.material_override = mt
+			saco.position = Vector3(0, .4, 0)
+			w.add_child(saco)
+			var faixa := MeshInstance3D.new()
+			var tm := TorusMesh.new()
+			tm.inner_radius = .25; tm.outer_radius = .33
+			faixa.mesh = tm
+			faixa.material_override = mt
+			faixa.position = Vector3(0, .8, 0)
+			w.add_child(faixa)
+			w.position = Vector3(X0, 0, LANES[i])
+			w.rotation.y = 0.0
+			corr.append({"w": w, "o": o, "ant": 0.0})
+		m3.corr = corr
+
+func _atualizar_3d(dt: float) -> void:
+	if g.f.id == "rodeio":
+		_cena_rodeio(dt)
+	elif g.f.id == "saco":
+		_cena_saco(dt)
+
+func _cena_rodeio(dt: float) -> void:
+	var m3: Dictionary = g.m3
+	var vaca: Node3D = m3.vaca
+	var pos: float = _pos_barra()
+	var x := lerpf(XA, XB, pos)
+	var anim_ok: bool = float(g.fim_rodada) <= 0.0 and g.fase == "jogando"
+	if anim_ok:
+		var dx := x - float(m3.xant)
+		if absf(dx) > .001:
+			m3.dir = signf(dx)
+		vaca.position.x = x
+		MUNDO.tocar(vaca, "galope", .6 + float(g.vel) * .9)
+	else:
+		MUNDO.tocar(vaca, "parado" if g.fase != "jogando" or float(g.fim_rodada) > 0.0 else "andar")
+	m3.xant = x
+	vaca.rotation.y = lerp_angle(vaca.rotation.y, (0.0 if float(m3.dir) > 0 else PI), minf(1.0, dt * 10.0))
+	var z: MeshInstance3D = m3.zona
+	var larg: float = float(g.larg) * (XB - XA)
+	z.position.x = lerpf(XA, XB, float(g.alvo))
+	z.scale = Vector3(larg / 2.0, 1.0, larg / 2.0)
+	(z.material_override as StandardMaterial3D).albedo_color.a = .42 + .12 * sin(float(g.t) * 6.0)
+	MUNDO.tocar(m3.juca, "parado")
+
+## O laço sai da mão do Juca e cai na vaca (acerto) ou na frente dela (erro).
+func _laco_3d(acertou: bool) -> void:
+	var m3: Dictionary = g.m3
+	var mundo: Node = g.mundo
+	var vaca: Node3D = m3.vaca
+	MUNDO.uma_vez(m3.juca, "jogar")
+	if m3.has("anel") and is_instance_valid(m3.anel):
+		(m3.anel as Node).queue_free()
+	var anel := MeshInstance3D.new()
+	var tm := TorusMesh.new()
+	tm.inner_radius = .42; tm.outer_radius = .5
+	anel.mesh = tm
+	var mt := StandardMaterial3D.new()
+	mt.albedo_color = Color("#d8b45a")
+	anel.material_override = mt
+	anel.position = Vector3(-3.8, 1.5, 1.1)
+	mundo.raiz.add_child(anel)
+	m3.anel = anel
+	var alvo := Vector3(vaca.position.x, 1.05 if acertou else .06, vaca.position.z)
+	if not acertou:
+		alvo.x -= float(m3.dir) * 1.5
+	var tw := anel.create_tween()
+	tw.tween_property(anel, "position", alvo + Vector3(0, 1.2 if acertou else .5, 0), .45).set_trans(Tween.TRANS_SINE)
+	tw.tween_property(anel, "position", alvo, .2)
+	if acertou:
+		tw.parallel().tween_property(anel, "scale", Vector3(.62, .62, .62), .2)
+
+func _cena_saco(dt: float) -> void:
+	var m3: Dictionary = g.m3
+	var corr: Array = m3.corr
+	for i in 4:
+		var c: Dictionary = corr[i]
+		var pos: float = minf(float(g.pos[i]), 100.0)
+		var w: Node3D = c.w
+		var x := lerpf(X0, X1, pos / 100.0)
+		var anda := pos > float(c.ant) + .001 and pos < 100.0
+		var pulo := 0.0
+		if anda:
+			pulo = absf(sin(float(g.t) * 11.0 + i * 1.7)) * .3
+		c.ant = lerpf(float(c.ant), pos, minf(1.0, dt * 8.0)) if anda else pos
+		if i == 0 and not anda:
+			c.ant = pos
+		w.position = Vector3(x, pulo, LANES[i])
+		MUNDO.tocar(c.o, "pular" if (anda or pos >= 100.0) else "parado", 1.0)
+		if pos >= 100.0:
+			MUNDO.tocar(c.o, "comemorar")
+
+## Interface leve por cima da cena 3D: tempo, pontos e as teclas escritas na tela desde a contagem.
+func _chip(c: Control, pos: Vector2, texto: String, tam := 18, direita := false, cor := Color("#fbefd5")) -> void:
+	var tw: float = hud.fonte_b.get_string_size(texto, HORIZONTAL_ALIGNMENT_LEFT, -1, tam).x
+	var r := Rect2(pos.x - (tw + 24 if direita else 0.0), pos.y, tw + 24, tam + 14)
+	c.draw_style_box(jogo.paineis._fundo(Color(.14, .08, .04, .78), hud.OURO), r)
+	c.draw_string(hud.fonte_b, r.position + Vector2(12, tam + 3), texto, HORIZONTAL_ALIGNMENT_LEFT, -1, tam, cor)
+
+func _tecla_cap(c: Control, centro: Vector2, rotulo: String, ativa: bool, larg := 54.0) -> void:
+	var r := Rect2(centro - Vector2(larg / 2, 20), Vector2(larg, 40))
+	if ativa:
+		r.position.y -= 3.0 + sin(float(g.t) * 12.0) * 2.0
+	c.draw_style_box(jogo.paineis._fundo(hud.OURO if ativa else Color(.2, .12, .07, .9), hud.OURO if ativa else hud.LUZ_MADEIRA), r)
+	c.draw_string(hud.fonte_b, r.position + Vector2(0, 28), rotulo, HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 22, hud.BORDA if ativa else hud.CREME)
+
+func _hud_3d(c: Control) -> void:
+	var seg := maxf(0.0, float(g.t)) if g.fase != "contagem" else 0.0
+	match g.f.id:
+		"rodeio":
+			_chip(c, Vector2(12, 12), "Armada %d de 5" % mini(int(g.rodada) + 1, 5))
+			_chip(c, Vector2(W - 12, 12), "Laços: %d" % int(round(float(g.acertos))), 18, true)
+			_chip(c, Vector2(W / 2 - 170, 56), "Solte o laço com a vaca dentro do verde", 17)
+			_tecla_cap(c, Vector2(W / 2, H - 38), "ESPAÇO", g.fase == "jogando" and float(g.fim_rodada) <= 0.0, 130.0)
+		"saco":
+			_chip(c, Vector2(12, 12), "%dº lugar de 4" % (_lugar_corrida() + 1))
+			_chip(c, Vector2(W - 12, 12), "Tempo %.1f s" % seg, 18, true)
+			_chip(c, Vector2(W / 2 - 160, 56), "Alterne as teclas para pular de saco", 17)
+			_tecla_cap(c, Vector2(W / 2 - 40, H - 38), "←", int(g.esp) == 0 and g.fase == "jogando")
+			_tecla_cap(c, Vector2(W / 2 + 40, H - 38), "→", int(g.esp) == 1 and g.fase == "jogando")
+
 # ---------------------------------------------------------------- desenho
 func _txt(c: Control, p: Vector2, s: String, tam := 16, cor := Color("#fbefd5"), larg := -1.0, al := HORIZONTAL_ALIGNMENT_LEFT) -> void:
 	c.draw_string(hud.fonte_b, p + Vector2(1, 1), s, al, larg, tam, Color(0, 0, 0, .55))
@@ -802,6 +1001,15 @@ func _desenhar() -> void:
 	if g.is_empty() or not is_instance_valid(g.no):
 		return
 	var c: Control = g.no
+	if g.has("mundo"):
+		_hud_3d(c)
+		if g.fase == "contagem":
+			c.draw_circle(Vector2(W / 2, H / 2 - 20), 54, Color(0, 0, 0, .45))
+			_txt(c, Vector2(0, H / 2 + 6), str(3 - int(float(g.t) / .8)) if float(g.t) < 2.4 else "VAI!", 80, hud.OURO, W, HORIZONTAL_ALIGNMENT_CENTER)
+		elif g.fase == "acabou":
+			c.draw_rect(Rect2(0, H / 2 - 64, W, 78), Color(0, 0, 0, .55))
+			_txt(c, Vector2(0, H / 2 - 2), "Fim!", 64, hud.OURO, W, HORIZONTAL_ALIGNMENT_CENTER)
+		return
 	match g.f.jogo:
 		"corrida":
 			_desenho_corrida(c)

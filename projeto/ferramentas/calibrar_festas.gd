@@ -60,7 +60,11 @@ func _partida(f: Dictionary, bot: String) -> float:
 					if f.modo == "natacao" and float(F.g.folego) < (.25 if bom else .05):
 						F._tecla("acao")
 			"alvo":
-				var vai: float = float(F.g.ox) if bom else float(F.g.ox) + r.randf_range(-120, 120)
+				var vai: float = float(F.g.ox) + float(F.g.dir) * 45.0 if bom else float(F.g.ox) + r.randf_range(-120, 120)
+				if bom:
+					for tm in F.g.tom:
+						if not bool(tm.meu) and float(tm.y) > 190.0 and absf(float(tm.x) - float(F.g.px)) < 50.0:
+							vai = float(F.g.px) + (70.0 if float(tm.x) <= float(F.g.px) else -70.0)
 				F.g.px = move_toward(float(F.g.px), clampf(vai, 40, 600), 250.0 * .05)
 				if int(round(s * 20)) % (9 if bom else 14) == 0:
 					F._tecla("acao")
