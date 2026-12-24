@@ -28,6 +28,19 @@ func iniciar(j: Node) -> void:
 	jogo = j
 	_criar("pingo", "Pingo", "Pingo", {"x": 32.6, "z": 7.4})
 
+## O Pingo nos últimos dias do ano 1: anda devagar, sem galope (historia.gd).
+func _velho() -> bool:
+	return jogo.historia.fatos.has("pingo_velho")
+
+## O cão parte (a despedida do Pingo): some do sítio e não volta ao carregar o save.
+func despedir(id: String) -> void:
+	for c in caes:
+		if c.id == id:
+			if c.o != null:
+				c.o.queue_free()
+			caes.erase(c)
+			return
+
 func _material(cena: String) -> StandardMaterial3D:
 	if not _mats.has(cena):
 		var m := StandardMaterial3D.new()
@@ -114,7 +127,7 @@ func _andar(c: Dictionary, dt: float) -> void:
 		var d := Vector2(dx, dz).length()
 		if d > .15:
 			corre = d > 3.0 and c.id != "pingo"
-			var vel := 4.0 if c.id == "pingo" else (5.5 if corre else 2.6)
+			var vel := (2.2 if _velho() else 4.0) if c.id == "pingo" else (5.5 if corre else 2.6)
 			var s := minf(d, vel * dt)
 			# reto para o alvo; se bater em cerca ou parede, tenta de lado (contorna)
 			var base := atan2(dz, dx)
@@ -144,7 +157,7 @@ func _andar(c: Dictionary, dt: float) -> void:
 		return
 	var nome := "parado"
 	if mv:
-		nome = "galope" if corre or c.id == "pingo" else "andar"
+		nome = "galope" if corre or (c.id == "pingo" and not _velho()) else "andar"
 	elif sin(jogo.tm * .3 + c.ph) > .4:
 		nome = "pastar"   # fareja o chão
 	if c.ot > 0:
@@ -287,6 +300,6 @@ func restaurar(lista: Array) -> void:
 	for d in lista:
 		if TEX.has(str(d.get("cena", ""))):
 			_criar(str(d.id), str(d.nome), str(d.cena), d)
-	if caes.is_empty() or caes[0].id != "pingo":
+	if (caes.is_empty() or caes[0].id != "pingo") and not jogo.historia.fatos.has("pingo"):
 		var p := _criar("pingo", "Pingo", "Pingo", {"x": 32.6, "z": 7.4})
 		caes.erase(p); caes.push_front(p)

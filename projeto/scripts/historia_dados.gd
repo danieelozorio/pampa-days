@@ -1,0 +1,132 @@
+class_name HistoriaDados
+## Textos e cenas da história (roteiro em projeto/HISTORIA.md). Só dados: o motor é scripts/historia.gd.
+##
+## CENAS: uma lista de {id, quando, onde, no, ...}.
+##   quando: "chegar" (1ª chegada num lugar: onde = id do lugar), "manha" (depois do resumo da manhã),
+##           "falar" (F numa pessoa: onde = nome dela), "mae" (F na mãe, no sítio), "loja" (F no balcão: onde = id da loja).
+##   dia_min / dia_max: janela de dias (0 = sem limite).
+##   requer: {fato: valor} que precisa estar valendo (true = qualquer valor); nao: fatos que não podem existir.
+##   depois: {cena: dias}: só depois de a cena passar e dos dias contados.
+##   Cada cena passa uma vez e fica em "vistas" (no save).
+## NOS: uma fala {quem (retrato, "" = narração), nome, texto, opcoes: [{t, vai, faz}], vai, faz}.
+##   faz: {fato: {...}, pilas: n, item: [id, n], aviso: "texto", acao: "pingo_parte" | "mae_parte" | ...}.
+
+const CENAS := [
+	# ------------------------------------------------ a mãe, no sítio
+	{"id": "mae_horta", "quando": "mae", "no": "horta1"},
+	{"id": "mae_pingo", "quando": "mae", "no": "pingo1", "depois": {"mae_horta": 2}},
+	{"id": "mae_pai", "quando": "mae", "no": "pai1", "depois": {"mae_pingo": 8}},
+	# ------------------------------------------------ chegar nos lugares
+	{"id": "passeio_lagoa", "quando": "chegar", "onde": "lagoa", "no": "passeio_cena", "requer": {"passeio": "levar"}, "hora": [16, 20]},
+	{"id": "vila_chegada", "quando": "chegar", "onde": "vila", "no": "vila1"},
+	{"id": "ctg_chegada", "quando": "chegar", "onde": "ctg", "no": "ctg1"},
+	{"id": "mata_chegada", "quando": "chegar", "onde": "mata", "no": "mata1"},
+	{"id": "lagoa_chegada", "quando": "chegar", "onde": "lagoa", "no": "lagoa1"},
+	{"id": "missoes_chegada", "quando": "chegar", "onde": "missoes", "no": "missoes1"},
+	# ------------------------------------------------ conversas que mudam com o tempo e as escolhas
+	{"id": "valdomiro_cerca", "quando": "falar", "onde": "Patrão Valdomiro", "no": "cerca1", "dia_min": 30},
+	{"id": "anita_xote", "quando": "falar", "onde": "Anita", "no": "anita1", "depois": {"ctg_chegada": 0}},
+	{"id": "jandira_pinguela", "quando": "falar", "onde": "Jandira", "no": "jandira1", "depois": {"mata_chegada": 0}},
+	{"id": "ligia_caco", "quando": "falar", "onde": "Arqueóloga Lígia", "no": "ligia1", "depois": {"missoes_chegada": 0}},
+	{"id": "marlene_festa", "quando": "falar", "onde": "Professora Marlene", "no": "junina1", "dia_min": 60},
+	{"id": "lauro_rosa", "quando": "falar", "onde": "Seu Lauro Filho", "no": "rosa1", "dia_min": 113, "depois": {"lagoa_chegada": 0}},
+	{"id": "zeca_truco", "quando": "falar", "onde": "Vô Zeca", "no": "truco1", "dia_min": 20},
+	{"id": "onofre_truco", "quando": "falar", "onde": "Vô Onofre", "no": "truco2", "depois": {"zeca_truco": 0}},
+	{"id": "ataliba_perdoou", "quando": "loja", "onde": "armazem", "no": "ataliba_p", "requer": {"divida": "perdoou"}, "depois": {"vila_chegada": 6}},
+	{"id": "ataliba_cobrou", "quando": "loja", "onde": "armazem", "no": "ataliba_c", "requer": {"divida": "cobrou"}, "depois": {"vila_chegada": 6}},
+	{"id": "valdomiro_festa", "quando": "falar", "onde": "Patrão Valdomiro", "no": "valdo_festa", "requer": {"cerca": true}, "depois": {"valdomiro_cerca": 10}},
+	# ------------------------------------------------ o fim do ano 1 e o ano 2
+	{"id": "pingo_cansado", "quando": "manha", "no": "pingo_cansado", "dia_min": 100, "dia_max": 112},
+	{"id": "pingo_adeus", "quando": "manha", "no": "pingo_adeus", "dia_min": 113},
+	{"id": "mae_cansada", "quando": "manha", "no": "mae_cansada", "depois": {"pingo_adeus": 6}},
+	{"id": "mae_adeus", "quando": "manha", "no": "mae_adeus", "depois": {"mae_cansada": 6}, "enquanto": {"passeio": "levar"}, "prazo": 20},
+	{"id": "funeral", "quando": "manha", "no": "funeral", "depois": {"mae_adeus": 1}},
+	{"id": "luto_vila", "quando": "manha", "no": "luto_vila", "depois": {"funeral": 5}},
+]
+
+const MAE_FALAS_ANO1 := [
+	"A couve pegou bonito. Teu pai dizia que ela gosta de conversa, então eu converso.",
+	"Toma um mate comigo, meu filho. A roça espera cinco minutinhos.",
+	"Hoje acordei pensando no teu pai. É que o sol saiu igualzinho àquele dia da ponte.",
+	"Tu tá com a cara cansada. Come alguma coisa antes de voltar pra lida.",
+	"Esse sítio tinha silêncio demais. Agora tem barulho de enxada, e eu gosto.",
+]
+const MAE_FALAS_ANO2 := [
+	"O Pingo foi embora, mas o pastor já aprendeu o jeito dele de deitar na porteira. Cachorro passa o cargo, sabia?",
+	"Tá bonito o sítio. Tu nem sabe o quanto me faz bem olhar pela janela.",
+	"Não te preocupa comigo. Eu só tô cansada de um jeito bom.",
+]
+
+const NOS := {
+	# ---------------------------------------------------------------- a mãe
+	"horta1": {"quem": "", "nome": "Dona Cida", "texto": "Meu filho, a casa tá de pé, mas olha a minha horta... O teu pai plantava couve ali até o último inverno. Eu cuido do que dá, só que as costas já não me obedecem como antes.\n\nTu me ajudas a cuidar dela?",
+		"opcoes": [
+			{"t": "Eu ajudo, mãe", "vai": "horta_sim", "faz": {"fato": {"horta": "ajudou"}}},
+			{"t": "A horta é tua. Eu cuido da roça.", "vai": "horta_nao", "faz": {"fato": {"horta": "sozinha"}}}]},
+	"horta_sim": {"quem": "", "nome": "Dona Cida", "texto": "Então começa por essa fileira, que a terra tá macia. (sorri) Teu pai dizia que couve não é pra quem tem pressa, é pra quem volta no outro dia. Tu puxou a ele.", "faz": {"aviso": "A mãe ficou contente: a horta agora é das duas mãos."}},
+	"horta_nao": {"quem": "", "nome": "Dona Cida", "texto": "Pois que seja assim: cada um com o seu pedaço de chão. Mas se mudar de ideia, a enxada pequena tá encostada ali na parede.", "faz": {"aviso": "A mãe segue sozinha na horta."}},
+	"pingo1": {"quem": "", "nome": "Dona Cida", "texto": "Tu reparou que o Pingo olha pra porteira de tarde? Ele esperou teu pai ali uma semana inteira depois que ele se foi, e só entrou quando eu fui buscar.\n\nEle é velho, Juca. Cuida dele enquanto dá. E aproveita o filhote, que cachorro novo é cachorro que fica."},
+	"pai1": {"quem": "", "nome": "Dona Cida", "texto": "O Olavo me pediu em casamento no meio da ponte que ele mesmo tinha levantado, de botas sujas de barro. Eu disse que sim só pra ele descer de lá antes que a tábua cedesse.\n\n(ri baixinho) Cedeu mesmo, no mês seguinte. Foi quando ele aprendeu a ouvir a minha opinião."},
+	# ---------------------------------------------------------------- chegadas
+	"vila1": {"quem": "bolicheiro", "nome": "Seu Ataliba", "texto": "Buenas! Tu só pode ser o Juca. A cara do Olavo, só que com menos barba. Teu pai passava aqui toda sexta, comprava erva e fiado de conversa.", "vai": "vila2"},
+	"vila2": {"quem": "bolicheiro", "nome": "Seu Ataliba", "texto": "Eu te devo uma coisa, guri. Há uns anos o teu pai me emprestou 400 pilas pro telhado do bolicho e nunca deu tempo de acertar. Anotei no caderno e ele nunca quis olhar.\n\nSe tu quiser, eu pago hoje. Se não, o caderno fica aqui.",
+		"opcoes": [
+			{"t": "Fica com o dinheiro, seu Ataliba", "vai": "vila_perdoou", "faz": {"fato": {"divida": "perdoou"}}},
+			{"t": "Pode acertar, o sítio precisa", "vai": "vila_cobrou", "faz": {"fato": {"divida": "cobrou"}, "pilas": 400}}]},
+	"vila_perdoou": {"quem": "bolicheiro", "nome": "Seu Ataliba", "texto": "(tira o chapéu) O Olavo ia gostar de ver isso. Pode contar comigo pro que precisar, tá me ouvindo? Pro que precisar.", "faz": {"aviso": "O Ataliba virou amigo do Juca."}},
+	"vila_cobrou": {"quem": "bolicheiro", "nome": "Seu Ataliba", "texto": "Justo, justo. Conta aqui: quatrocentos. Teu pai tinha razão: tu és prático. (conta as notas devagar) Foi um prazer.", "faz": {"aviso": "+400 pilas. O Ataliba foi educado, mas ficou mais formal."}},
+	"ctg1": {"quem": "patrao", "nome": "Patrão Valdomiro", "texto": "Buenas! A porteira do CTG está sempre aberta pro filho do Olavo. Aqui ele laçou o primeiro boi e dançou o primeiro xote com a tua mãe.\n\nSábado tem baile. Vem pilchado, que a prenda Anita tá desafiando todo mundo.", "faz": {"aviso": "Baile no CTG todo sábado, das 19h às 2h."}},
+	"mata1": {"quem": "erveira", "nome": "Dona Iara", "texto": "Essa cuia que tu carregas era da tua mãe, eu conheço o desenho. Ela vinha aqui buscar erva quando eu ainda era moça e ficava prosa até o escurecer.\n\nQuem é filho dela é filho da mata também. Pega o que precisar, mas com respeito."},
+	"lagoa1": {"quem": "pescador", "nome": "Seu Lauro Filho", "texto": "O pai disse que tu ias aparecer. Ele e o teu pai pescavam no arroio do teu sítio e inventavam peixe maior do que o que pegavam.\n\nTua vara tá boa? Aqui na lagoa, de tardinha, a tainha entra na ponta do trapiche.", "vai": "lagoa2"},
+	"lagoa2": {"quem": "vovo", "nome": "Vô Onofre", "texto": "Tua mãe gostava do pôr do sol daquele banco. Vinha de carreta com o Olavo e não falava nada, só olhava o céu ficar cor de fogo. Quando tu puderes, traz ela de novo. Faz bem pra quem tem saudade."},
+	"missoes1": {"quem": "guarda", "nome": "Seu Aparício", "texto": "Quarenta anos cuidando destas pedras e só um casal já dormiu aqui dentro com a minha licença: o Olavo e a Cida, depois do casamento. Disseram que era a lua de mel mais barata do Rio Grande.\n\n(sorri) Eu fingi que não vi. Eles fingiram que não sabiam."},
+	# ---------------------------------------------------------------- conversas
+	"cerca1": {"quem": "patrao", "nome": "Patrão Valdomiro", "texto": "Estou numa questão, Juca. O pecuarista da Vila levantou uma cerca dois metros pra dentro da divisa do CTG. Dois metros! Tu que és de fora da briga, o que achas?",
+		"opcoes": [
+			{"t": "A cerca tem que voltar pro lugar", "vai": "cerca_v", "faz": {"fato": {"cerca": "valdomiro"}}},
+			{"t": "Vai falar com ele antes de brigar", "vai": "cerca_c", "faz": {"fato": {"cerca": "conversar"}}},
+			{"t": "Divide a diferença: um metro pra cada", "vai": "cerca_d", "faz": {"fato": {"cerca": "dividir"}}}]},
+	"cerca_v": {"quem": "patrao", "nome": "Patrão Valdomiro", "texto": "É o que eu penso! Vou mandar o Laurindo medir. Tu tens senso de tradição, guri.", "faz": {"aviso": "O Valdomiro agradece o apoio."}},
+	"cerca_c": {"quem": "patrao", "nome": "Patrão Valdomiro", "texto": "Hum. Conversar... É mais difícil que laçar, mas o teu pai dizia a mesma coisa. Vou tentar.", "faz": {"aviso": "O Valdomiro vai tentar conversar."}},
+	"cerca_d": {"quem": "patrao", "nome": "Patrão Valdomiro", "texto": "Metade de cada lado. (ri) Salomão ia gostar. Tá feito: levo a proposta e brindo com o pecuarista no sábado.", "faz": {"aviso": "A disputa da cerca vai acabar em paz."}},
+	"valdo_festa": {"quem": "patrao", "nome": "Patrão Valdomiro", "texto": "Tu me ajudaste com aquela cerca e eu não esqueci. Aqui, uma lembrança do CTG pro dono do sítio.", "faz": {"pilas": 150, "aviso": "O Valdomiro retribuiu: +150 pilas."}},
+	"anita1": {"quem": "prenda_azul", "nome": "Anita", "texto": "Então tu é o Juca! Dizem que tens pé de arado: duas pisadas e já derruba a dama. Aposto que não aguenta um xote inteiro.\n\nSábado, no baile, eu te ensino. E o Laurindo que não se meta, tá com os olhos na Marisa e nem dança.", "faz": {"aviso": "A Anita te desafiou para o baile de sábado."}},
+	"jandira1": {"quem": "guia", "nome": "Jandira", "texto": "Do outro lado da pinguela tem pinhão que ninguém junta. A tia Iara quer que eu fique com a erva pra sempre, mas eu queria ver o mar um dia. Tu já viste o mar, Juca?"},
+	"ligia1": {"quem": "professora", "nome": "Arqueóloga Lígia", "texto": "Cuidado onde pisa! Achei este caco de cerâmica hoje cedo, pintado à mão. A Tainá acha que devia ficar enterrado; eu acho que devia ir pro museu. Tu que és de fora, desempata?"},
+	"junina1": {"quem": "professora", "nome": "Professora Marlene", "texto": "Estamos organizando a festa junina da escola e o Padre Anselmo também quer fazer a dele. Dois arraiais no mesmo domingo! Tu podes ajudar um dos dois, Juca?",
+		"opcoes": [
+			{"t": "Ajudo a escola", "vai": "junina_e", "faz": {"fato": {"junina": "escola"}}},
+			{"t": "Ajudo a igreja", "vai": "junina_i", "faz": {"fato": {"junina": "igreja"}}}]},
+	"junina_e": {"quem": "professora", "nome": "Professora Marlene", "texto": "Obrigada! As crianças vão fazer bandeirinha até de noite. O Padre vai entender, ele sempre entende.", "faz": {"aviso": "A festa da escola vai ter o dobro de barraquinhas."}},
+	"junina_i": {"quem": "professora", "nome": "Professora Marlene", "texto": "Tudo bem, Juca. As crianças vão cantar na igreja, então. O importante é que a festa aconteça.", "faz": {"aviso": "A festa da igreja vai ter o coro das crianças."}},
+	"rosa1": {"quem": "pescador", "nome": "Seu Lauro Filho", "texto": "Tem uma luz no alto do farol que eu vejo todas as noites e nunca disse a ninguém que acendo o barco só pra passar por baixo. Tu achas que a Rosa percebe?",
+		"opcoes": [
+			{"t": "Percebe, e faz tempo. Fala com ela.", "vai": "rosa_s", "faz": {"fato": {"rosa": "ajudou"}}},
+			{"t": "Isso é entre vocês dois", "vai": "rosa_n", "faz": {"fato": {"rosa": "calados"}}}]},
+	"rosa_s": {"quem": "pescador", "nome": "Seu Lauro Filho", "texto": "Tu tens razão, bah. Vou levar uma tainha pra ela. Se der errado, a culpa é tua! (ri, nervoso)", "faz": {"aviso": "O Lauro Filho vai falar com a Rosa."}},
+	"rosa_n": {"quem": "pescador", "nome": "Seu Lauro Filho", "texto": "É... talvez seja melhor assim. A lagoa sabe esperar.", "faz": {"aviso": "O Lauro Filho segue calado."}},
+	"truco1": {"quem": "vovo", "nome": "Vô Zeca", "texto": "Leva este bilhete pro Onofre, na lagoa? Jogo truco por correspondência com aquele velho há trinta anos e ainda tem dois pontos de diferença. Ele roubou, eu sei.", "faz": {"aviso": "Vô Zeca te deu um bilhete para o Vô Onofre."}},
+	"truco2": {"quem": "vovo", "nome": "Vô Onofre", "texto": "(lê o bilhete e ri) O Zeca perdeu de novo e quer anular! Diz pra ele que a lagoa não anula nada. Toma, leva a resposta e uma tainha pra ele ficar mais manso.", "faz": {"item": ["tainha", 1], "aviso": "Vô Onofre mandou uma tainha e a resposta ao Vô Zeca."}},
+	"ataliba_p": {"quem": "bolicheiro", "nome": "Seu Ataliba", "texto": "Juca, guarda isto: duas cucas da padaria, por conta da casa. O telhado do bolicho nunca mais vazou desde que tu perdoaste aquela dívida.", "faz": {"item": ["cuca", 2], "aviso": "O Ataliba mandou duas cucas."}},
+	"ataliba_c": {"quem": "bolicheiro", "nome": "Seu Ataliba", "texto": "Bom dia, Juca. O que vai ser hoje? (vê o caderno, pigarreia) Tudo em dia, tudo em ordem. Como o teu pai gostava.", "faz": {"aviso": "O Ataliba segue educado e distante."}},
+	# ---------------------------------------------------------------- Pingo
+	"pingo_cansado": {"quem": "", "nome": "De manhã", "texto": "O Pingo não correu atrás do Juca hoje. Ficou na varanda, de cabeça entre as patas, e só levantou o olhar quando ele passou.\n\nA mãe sentou do lado dele e fez carinho devagar. \"Já foi muito longe, o velho\", disse baixinho.", "faz": {"fato": {"pingo_velho": true}, "aviso": "O Pingo está cansado. Dê carinho a ele enquanto dá."}},
+	"pingo_adeus": {"quem": "", "nome": "De manhã", "texto": "O Juca acordou e a casa estava quieta demais. Na varanda, o Pingo dormia de lado, no lugar de sempre, onde o sol batia primeiro. A mãe estava ajoelhada ao lado, com a mão no pelo dele.\n\n\"Foi de madrugada\", ela disse. \"Sem dor, meu filho. Esperou o ano fechar pra ir.\"", "vai": "pingo_escolha"},
+	"pingo_escolha": {"quem": "", "nome": "Despedida do Pingo", "texto": "O pastor ainda filhote encostou a cabeça no peito do Juca e não saiu mais de perto. O Juca olhou o velho amigo pela última vez e pensou onde ele ia descansar.",
+		"opcoes": [
+			{"t": "Enterrar sob o umbu", "vai": "pingo_fim", "faz": {"fato": {"pingo": "umbu"}, "acao": "pingo_parte"}},
+			{"t": "Deixar perto da casinha dele", "vai": "pingo_fim", "faz": {"fato": {"pingo": "casinha"}, "acao": "pingo_parte"}}]},
+	"pingo_fim": {"quem": "", "nome": "Despedida do Pingo", "texto": "O sol subiu sem pressa. A mãe trouxe um pedaço de pão e deixou ao lado do lugar.\n\n\"Teu pai ia dizer que bicho bom volta a ser capim\", ela falou. \"E o capim é o que dá leite pra vaca, que dá queijo pra gente.\"\n\nO pastor se deitou ali perto e ficou, olhando a porteira.", "faz": {"aviso": "O Pingo descansa. O pastor agora vigia a porteira."}},
+	# ---------------------------------------------------------------- mãe
+	"mae_cansada": {"quem": "", "nome": "Dona Cida", "texto": "A mãe ficou na cadeira da janela e não foi à horta. \"Hoje as pernas pesam, meu filho. Não é nada, é o outono entrando na gente.\"\n\nO Juca viu na mesa dois chás da Dona Lúcia que ela nem tocou. A Dra. Helena veio de manhã e saiu devagar, com o olhar baixo.\n\n\"Tem uma coisa que eu queria antes de ficar de cama\", disse ela. \"Ver o sol se pôr na lagoa, como com o teu pai.\"",
+		"opcoes": [
+			{"t": "Vou te levar à lagoa, mãe", "vai": "passeio_sim", "faz": {"fato": {"passeio": "levar"}}},
+			{"t": "Fica em casa descansando, eu ajeito o chá", "vai": "passeio_nao", "faz": {"fato": {"passeio": "ficar"}}}]},
+	"passeio_sim": {"quem": "", "nome": "Dona Cida", "texto": "Então vai a qualquer tarde, de carreta ou a pé: tu me pegas na horta, eu me aprumo e a gente vai. (sorri) Leva a cuia, que ainda tem erva.", "faz": {"aviso": "Vá à Lagoa dos Barros no fim da tarde para levar a mãe ver o pôr do sol."}},
+	"passeio_nao": {"quem": "", "nome": "Dona Cida", "texto": "É... talvez seja melhor assim. Eu fico olhando o céu daqui mesmo. Tu me ajeitas o cobertor do avô?", "faz": {"aviso": "A mãe ficou em casa, olhando o céu pela janela."}},
+	"passeio_cena": {"quem": "", "nome": "A lagoa, de tardinha", "texto": "A mãe veio devagar, de braço dado com o Juca, até o banco do Vô Onofre. Sentaram. A lagoa ficou cor de cobre, depois de fogo, depois de lilás.\n\nNão disseram nada. Só no fim, a mãe pegou a mão do filho:\n\n\"O teu pai também dava a mão assim. Obrigada, meu filho. Agora eu posso ir sossegada.\"", "faz": {"fato": {"passeio": "levou"}, "acao": "passeio_fim"}},
+	"mae_adeus": {"quem": "", "nome": "De manhã", "texto": "O Juca acordou com o cheiro de erva-mate e achou que a mãe tinha se levantado antes dele. Foi ver.\n\nEla estava na cadeira da janela, com o rosto virado para o campo. De olhos fechados e a cuia ainda morna na mão. Em paz.\n\nSobre a mesa, uma carta com o nome dele.", "vai": "mae_carta"},
+	"mae_carta": {"quem": "", "nome": "A carta da mãe", "texto": "\"Meu filho: tu voltaste, e isso já era o que eu queria. Cuida do sítio como quem cuida de gente. Planta couve, que ela perdoa. Casa com quem te fizer rir sem motivo e deixa a porta aberta pra quem chegar.\n\nA última carta do teu pai ficou comigo. Ela é pra o dia em que tu tiveres uma família tua. Até lá, vai ver o pôr do sol, de vez em quando. Eu vou estar nele. — Mãe.\"", "faz": {"fato": {"mae_foi": true}, "acao": "mae_parte", "aviso": "A mãe se foi. A última carta do pai ficará guardada até o dia do casamento."}},
+	"funeral": {"quem": "", "nome": "Sob o umbu", "texto": "Veio gente de toda a vila. O Ataliba trouxe o chapéu na mão. O Padre Anselmo disse poucas palavras, as mesmas que tinha dito pro Olavo. A Dra. Helena e a Cléo de mãos dadas. O pastor sentou do lado do Juca e não saiu.\n\nDepois, cada um deixou uma coisa: uma flor do campo, um bilhete, uma lembrança do Olavo.", "faz": {"pilas": 0, "aviso": "A vila se despediu da Dona Cida."}},
+	"luto_vila": {"quem": "", "nome": "Dias depois", "texto": "A vila não deixou o Juca sozinho. A Dona Neusa mandou pão todo dia. A Dona Iara deixou erva-mate na porteira, sem bilhete. O Valdomiro apareceu com um poncho. E o Vô Zeca largou o truco só pra sentar com ele na varanda, calado.\n\nO sítio ficou mais quieto, mas não ficou vazio.", "faz": {"item": ["pao", 3], "aviso": "O luto passa devagar. O sítio e a vila seguram o Juca."}},
+}

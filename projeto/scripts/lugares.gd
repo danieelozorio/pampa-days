@@ -123,6 +123,7 @@ func viajar(para: String, imediato := false) -> void:
 			var c: Array = d.chegada
 			_por_juca(origem.x + c[0], origem.y + c[1], c[2])
 			jogo.atividades.chegou(para)
+			jogo.historia.ao_chegar(para)
 		jogo.salvar_logo(), imediato)
 
 ## De volta ao sítio sem gastar tempo (dormir, desmaio, começar o dia).

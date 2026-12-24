@@ -136,6 +136,8 @@ func _na_mao() -> int:
 
 # ---------------------------------------------------------------- conversar
 func conversar(n: Dictionary) -> void:
+	if jogo.historia.falar(n):
+		return
 	var i := int(_falou.get(n.nome, 0))
 	_falou[n.nome] = i + 1
 	var bts: Array = []
@@ -162,6 +164,8 @@ func _pagar(n: int) -> bool:
 ## Faz a ação de um ponto ou pessoa. Devolve false se o F deve seguir (ex.: vara na água).
 func fazer(ac: String, nome := "") -> bool:
 	if ac.begins_with("loja:"):
+		if jogo.historia.na_loja(ac.substr(5)):
+			return true
 		jogo.paineis.loja(ac.substr(5))
 		return true
 	match ac:

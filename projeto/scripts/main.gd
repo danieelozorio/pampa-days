@@ -85,10 +85,12 @@ var bichos: Node3D    # galinhas, porcos, vacas e ovelhas (bichos.gd)
 var interiores: Node3D   # dentro da casa e das construções (interiores.gd)
 const LUGARES := preload("res://scripts/lugares.gd")
 const METAS := preload("res://scripts/metas.gd")
+const HISTORIA := preload("res://scripts/historia.gd")
 const ATIVIDADES := preload("res://scripts/atividades.gd")
 const PAINEIS := preload("res://scripts/paineis.gd")
 var lugares: Node3D      # Vila, CTG, mata, lagoa e Missões (lugares.gd)
 var atividades: Node     # lojas, encomendas, delegado, laço, baile... (atividades.gd)
+var historia: Node       # escolhas e cenas da história (historia.gd, roteiro em HISTORIA.md)
 var metas: Node          # metas do dia, caderno do pai e álbum (metas.gd, tecla N)
 var paineis: Node        # as janelas dos lugares (paineis.gd)
 var clique: Node      # andar clicando com o mouse, opção do menu Jogo (clique_mov.gd)
@@ -199,6 +201,10 @@ func _ready() -> void:
 	metas.name = "Metas"
 	add_child(metas)
 	metas.iniciar(self)
+	historia = HISTORIA.new()
+	historia.name = "Historia"
+	add_child(historia)
+	historia.iniciar(self)
 	paineis = PAINEIS.new()
 	paineis.name = "Paineis"
 	add_child(paineis)
@@ -1299,7 +1305,7 @@ func _npcs(dt: float, hora: float) -> void:
 		match n.kind:
 			"mae":
 				# de dia na horta, de noite dentro de casa
-				o.visible = hora >= 6.5 and hora < 19
+				o.visible = hora >= 6.5 and hora < 19 and not historia.fatos.has("mae_foi")
 				n.f = PI / 2
 				o.get_node("BracoD").rotation.x = sin(tm * 1.6) * .25 - .6
 			"vendedor":
@@ -1520,6 +1526,11 @@ func usar() -> void:
 		return
 	if interiores.dentro == "" and lugares.ativo != "" and lugares.usar():
 		return
+	if interiores.dentro == "" and lugares.ativo == "":
+		for n in npcs:
+			if n.kind == "mae" and n.o.visible and Vector2(n.x - pl.x, n.z - pl.z).length() < 1.8:
+				historia.falar_mae()
+				return
 	if id == "cuia":
 		tomar_mate()
 		return
@@ -1985,10 +1996,11 @@ func _virar_dia(desmaiou: bool, por_cansaco: bool = false) -> void:
 	var acorda := HORA_ACORDA
 	if desmaiou:
 		# o custo do desmaio: acorda tarde, às 9h, e só com metade da energia
+		var quem := "Os vizinhos acharam ele" if historia.fatos.has("mae_foi") else "A mãe achou ele"
 		if por_cansaco:
-			linhas.append("O Juca trabalhou até cair de cansaço. A mãe achou ele e levou para casa.")
+			linhas.append("O Juca trabalhou até cair de cansaço. %s e levou para casa." % quem)
 		else:
-			linhas.append("O Juca ficou na rua até as 2h e caiu no sono. A mãe ajudou ele a chegar em casa.")
+			linhas.append("O Juca ficou na rua até as 2h e caiu no sono. %s e ajudou a chegar em casa." % quem)
 		linhas.append("Acordou só às 9h, ainda moído: metade da energia.")
 		energia = ENERGIA_MAX * .5
 		acorda = HORA_ACORDA_DESMAIO
@@ -2062,7 +2074,9 @@ func _virar_dia(desmaiou: bool, por_cansaco: bool = false) -> void:
 	dormindo = false
 	salvar()   # o dia novo fica salvo antes do resumo da manhã
 	dormindo = true
-	hud.resumo_manha(linhas, func(): dormindo = false)
+	hud.resumo_manha(linhas, func():
+		dormindo = false
+		historia.depois_do_resumo())
 
 func estacao() -> String:
 	return Calendario.estacao(dia)

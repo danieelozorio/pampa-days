@@ -141,3 +141,9 @@ Créditos dos modelos: Quaternius Stylized Nature MegaKit e Kenney Nature/Food k
 - 11 tipos de meta (colher, mate, lenha, pedra, tábua, carinho, produto, pesca, obra, visita a um lugar, festa do CTG); não repete a de ontem. Álbum com cartões (botão no caderno). 14 cartas do pai (MARCOS) abrem com marcos do jogo (primeira colheita, ponte, galinheiro, 3 corações, Vila, estação, ano...) e pagam pilas uma vez. Álbum: tudo o que já passou por main.guardar.
 - Resumo da manhã mostra o dia de ontem, as metas de hoje e a dica da próxima carta. Salvo dentro de "atividades.metas"; save antigo abre as cartas já merecidas sem pagar de novo.
 - Teste: ferramentas/teste_metas.gd.
+
+## História (2026-12-24)
+- Roteiro em `HISTORIA.md` (três anos, laços, escolhas, despedidas). Motor em `scripts/historia.gd`, textos e cenas em `scripts/historia_dados.gd` (CENAS e NOS; é só editar o texto).
+- Cenas em balão de conversa (retrato + respostas), contadas uma vez: ao chegar num lugar (1ª vez), ao falar com alguém (`falar`), no balcão (`loja`), no F na mãe (`mae`) e depois do resumo da manhã (`manha`). Escolhas (`fatos`) e cenas passadas (`vistas`) ficam no save em "historia"; save antigo abre vazio e as cenas que cabem passam nos dias seguintes. Outras falas leem os fatos (ex.: Ataliba reage a perdoar ou cobrar a dívida).
+- Despedidas: dias 100 a 112 o Pingo anda devagar; no dia 113 ele parte (escolha do lugar, some do sítio e não volta ao carregar); 6 dias depois a mãe cansa (escolha de levá-la ver o pôr do sol na Lagoa); depois ela se despede, a mãe sai da horta, enterro e a vila cuida do Juca.
+- Ganchos: `atividades.conversar` e `fazer("loja:")`, `lugares.viajar`, `main.usar` (F na mãe) e `main._virar_dia`. Teste: `ferramentas/teste_historia.gd`.
