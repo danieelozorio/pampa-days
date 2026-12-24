@@ -215,6 +215,9 @@ func arar(q: Vector2i) -> void:
 		(c[0] as MultiMesh).set_instance_transform(c[1], Transform3D(Basis().scaled(Vector3.ZERO), Vector3(0, -5, 0)))
 	mato.erase(q)
 	_afofar(q)
+	if jogo.irrigacao != null and jogo.irrigacao.cobre(q):
+		molhado[q] = true
+		_pintar_tile(q)
 
 func _afofar(q: Vector2i) -> void:
 	arado[q] = true

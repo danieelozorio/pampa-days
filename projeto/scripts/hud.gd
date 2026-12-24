@@ -643,7 +643,7 @@ func _modelo_icone(n: Node3D, id: String) -> void:
 		# construção do jeito que vai ficar (o campo do sul usa a ponte de enfeite)
 		var oid := id.substr(5)
 		var glb := "res://assets/modelos/sitio/ponte.glb"
-		if oid != "campo":
+		if oid != "campo" and oid != "irrigacao":
 			var nv: int = mini(jogo.obras.nivel(oid) + 1, Itens.AMPLIACOES[oid].size() + 1)
 			glb = "res://assets/modelos/sitio/%s_n%d.glb" % [oid, nv]
 		var ob := (load(glb) as PackedScene).instantiate() as Node3D
@@ -1023,12 +1023,29 @@ func abrir_loja(aba: String = "sementes") -> void:
 				atualizar_info.call())
 			if btc:
 				btc.disabled = bc != ""
+			linha_irrigacao(aviso_l, atualizar_info)
 	grade_atual = null
 	p_corpo.add_child(aviso_l)
 	var hb2 := HBoxContainer.new(); hb2.alignment = BoxContainer.ALIGNMENT_END
 	p_corpo.add_child(hb2)
 	_botao(hb2, "Fechar", "Fechar (Esc)", func(): fechar_painel())
 	_centralizar()
+
+## Irrigação do sítio (aba Obras): próxima etapa, custo e botão de fazer.
+func linha_irrigacao(aviso_l: Label, atualizar_info: Callable) -> void:
+	var ir: Node = jogo.irrigacao
+	var p: Dictionary = ir.proxima()
+	if p.is_empty():
+		_linha_item("obra_irrigacao", "Irrigação", "Pronto: cata-vento e canos regam toda a lavoura.", "", Callable())
+		return
+	var bl: String = ir.bloqueio()
+	var sub := "%s\n%s · %d pilas, %s%s" % [p.texto, p.ganho, int(p.pilas), Itens.lista(p.custo), ("\n" + bl) if bl != "" else ""]
+	var bt := _linha_item("obra_irrigacao", p.nome, sub, "Fazer", func(l: Label):
+		aviso_l.text = ir.fazer()
+		l.text = "Feito."
+		atualizar_info.call())
+	if bt:
+		bt.disabled = bl != ""
 
 ## Bichos à venda (caixa de remessa e pecuária da Vila).
 func linhas_bichos(aviso_l: Label, atualizar_info: Callable) -> void:

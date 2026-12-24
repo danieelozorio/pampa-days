@@ -51,7 +51,7 @@ static func coletar(j: Node) -> Dictionary:
 		"arado": _lista_q(roca.arado), "molhado": _lista_q(roca.molhado), "plantas": plantas,
 		"removidos": removidos, "golpes": golpes,
 		"consertos": j.obras.feitos.keys(),
-		"obras": {"niveis": j.obras.niveis, "campo_sul": j.obras.campo_sul, "potreiro": j.bichos.potreiro_ligado},
+		"obras": {"niveis": j.obras.niveis, "campo_sul": j.obras.campo_sul, "potreiro": j.bichos.potreiro_ligado, "irrigacao": j.irrigacao.coletar()},
 		"bichos": j.bichos.coletar(),
 		"caes": j.caes.coletar(),
 	}
@@ -234,6 +234,7 @@ static func aplicar(j: Node, d: Dictionary) -> void:
 	if bool(ob.get("campo_sul", false)):
 		j.obras.abrir_campo_sul()
 	j.bichos.potreiro_ligado = bool(ob.get("potreiro", true))
+	j.irrigacao.restaurar(ob.get("irrigacao", 0))
 	j.limpeza.restaurar(d.removidos, d.golpes)
 	if d.has("bichos"):
 		j.bichos.restaurar(d.bichos)

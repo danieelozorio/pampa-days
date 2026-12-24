@@ -67,6 +67,7 @@ var quadrado_sel := Vector2i(-1, -1)
 const ROCA := preload("res://scripts/roca.gd")
 const LIMPEZA := preload("res://scripts/limpeza.gd")
 const OBRAS := preload("res://scripts/obras.gd")
+const IRRIGACAO := preload("res://scripts/irrigacao.gd")
 const GRAFICOS := preload("res://scripts/graficos.gd")
 const BICHOS := preload("res://scripts/bichos.gd")
 const CAES := preload("res://scripts/caes.gd")
@@ -79,6 +80,7 @@ const HORA_DESMAIO := 26.0 * 60.0   # 2h da madrugada do dia seguinte
 const VAGAS := 10
 var roca: Node3D
 var limpeza: Node3D   # tocos e pedras da lavoura (limpeza.gd)
+var irrigacao: Node3D   # valas, roda d'água e cata-vento (irrigacao.gd)
 var obras: Node3D     # bancada do pai, ponte e consertos (obras.gd)
 var graficos: Node    # qualidade dos gráficos: alto ou leve (graficos.gd)
 var bichos: Node3D    # galinhas, porcos, vacas e ovelhas (bichos.gd)
@@ -169,6 +171,10 @@ func _ready() -> void:
 	obras.name = "Obras"
 	add_child(obras)
 	obras.iniciar(self)
+	irrigacao = IRRIGACAO.new()
+	irrigacao.name = "Irrigacao"
+	add_child(irrigacao)
+	irrigacao.iniciar(self)
 	bichos = BICHOS.new()
 	bichos.name = "Bichos"
 	add_child(bichos)
@@ -1795,6 +1801,9 @@ func liberar_tudo() -> String:
 	if not obras.campo_sul:
 		obras.abrir_campo_sul()
 		feito.append("campo do sul")
+	if irrigacao.nivel < irrigacao.ETAPAS.size():
+		irrigacao.subir(irrigacao.ETAPAS.size())
+		feito.append("irrigação")
 	for ferr in Itens.MELHORIA:
 		if nivel_ferr(ferr) < 2:
 			niveis[ferr] = 2
@@ -2005,6 +2014,9 @@ func _virar_dia(desmaiou: bool, por_cansaco: bool = false) -> void:
 	linhas.append_array(bichos.nova_manha())
 	linhas.append_array(caes.nova_manha(dia))
 	var r: Dictionary = roca.nova_manha(chuva, virou, forte)
+	var regados: int = irrigacao.regar_manha()
+	if regados > 0 and not chuva:
+		linhas.append("A irrigação regou %d quadrado%s de madrugada." % [regados, "" if regados == 1 else "s"])
 	for cult in r.murchas:
 		var n: int = r.murchas[cult]
 		linhas.append("%d pé%s de %s murch%s com a chegada %s." % [n, "" if n == 1 else "s", Itens.CULTURAS[cult].nome.to_lower(),
