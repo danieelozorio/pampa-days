@@ -27,3 +27,13 @@ e pede licença da Tencent acima de 1 milhão de usuários por mês. Confira os 
 
 ## Fonte
 Baloo 2 — Ek Type, SIL Open Font License 1.1 (projeto/assets/fontes/OFL.txt).
+Rye — Sorkin Type Co, SIL Open Font License 1.1 (projeto/assets/fontes/OFL-Rye.txt); só nos títulos.
+
+## Ícones e logotipo da interface
+Os 14 ícones (`projeto/assets/interface/i_*.png`) e o logotipo (`l_pampa_days.png`) foram gerados no Gemini (Google) a pedido do Daniel, para uso neste jogo pessoal, e recortados com fundo transparente. Couro, costura, rebites e a grega são desenhados em código (`projeto/scripts/estilo_ui.gd`).
+
+## Som e música (projeto/assets/som)
+- Efeitos gravados (passos, enxada, machado, martelo, colher, semear, portas, baús, moedas, botões, painéis, erro, comemorar): Kenney (kenney.nl) — Impact Sounds, Interface Sounds e RPG Audio, CC0. Mapa em `som/importar_kenney.py`.
+- Música da manhã: "Apple Cider", Zane Little Music, CC0 (opengameart.org/content/apple-cider).
+- Bichos (vaca, porco, galinha, galo, ovelha, cachorro): pacote `audio/` de github.com/zenagrams/FarmAnimalsELLGame (repositório com licença CC0-1.0). O autor não diz de onde vieram os sons; o Ozório mandou usar mesmo assim (2026-12-24). Se alguém reclamar, troque esses seis arquivos (`vaca`, `porco`, `galinha_1/2`, `ovelha`, `cachorro`).
+- O resto (músicas da tarde, noite, chuva, casa e das festas, ambientes, murmúrio e fogo das festas, serra, regador, mate, cama, sino) é gerado por código em `som/gerar.py`: obra própria do projeto, dedicada ao domínio público (CC0).

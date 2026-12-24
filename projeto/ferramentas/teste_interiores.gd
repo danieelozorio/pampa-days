@@ -97,6 +97,16 @@ func _process(dt: float) -> bool:
 				_ok(it.dentro == id and m._livre(m.pl.x, m.pl.z), "%s: entra num lugar livre da sala" % id)
 				it.sair(true)
 				_ok(it.dentro == "" and Vector2(m.pl.x, m.pl.z).distance_to(f) < .1, "%s: sai na porta de fora" % id)
+			# porta da casa nos três níveis: livre, dá para chegar andando, entra e sai no mesmo lugar
+			for nv in [1, 2, 3]:
+				m.obras.mostrar_nivel(nv)
+				_ok(m._livre(m.PORTA_CASA.x, m.PORTA_CASA.y + .9), "casa nível %d: o degrau da porta está livre" % nv)
+				_ok(_alcanca(Vector2(26.5, 12.5), Vector2(m.PORTA_CASA.x, m.PORTA_CASA.y + .9)), "casa nível %d: dá para chegar andando na porta" % nv)
+				it.entrar("casa", true)
+				_ok(it.dentro == "casa", "casa nível %d: entra" % nv)
+				it.sair(true)
+				_ok(it.dentro == "" and Vector2(m.pl.x, m.pl.z).distance_to(m.PORTA_CASA) < 3.0, "casa nível %d: sai na porta" % nv)
+			m.obras.mostrar_nivel(3)
 			m.clock_m = 22 * 60.0   # de noite os bichos somem do cercado (estão dormindo)
 		7:
 			# de noite as galinhas dormem no galinheiro

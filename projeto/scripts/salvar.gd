@@ -10,6 +10,11 @@ const CHAVE_BASE := "pampa_days_save"
 const VERSAO := 1
 ## Contador que sobe a cada gravação: decide o save mais novo mesmo com o relógio errado.
 static var _seq := 0
+## Limites de bom senso: o mapa do sítio tem 56 x 76 m; as salas ficam em x 150 e 300, mas o save guarda o Juca sempre do lado de fora.
+const MUNDO_X := 130.0
+const MUNDO_Z := 100.0
+const TETO_ITEM := 9999       ## quantidade máxima de um item (mochila, materiais, caixa)
+const TETO_PILAS := 99999999
 
 static func _sufixo() -> String:
 	return "_teste" if OS.get_cmdline_args().has("--script") else ""
@@ -53,7 +58,8 @@ static func coletar(j: Node) -> Dictionary:
 		"consertos": j.obras.feitos.keys(),
 		"obras": {"niveis": j.obras.niveis, "campo_sul": j.obras.campo_sul, "potreiro": j.bichos.potreiro_ligado},
 		"bichos": j.bichos.coletar(),
-		"caes": j.caes.coletar(),
+		"cavalo": j.cavalgada.coletar(),
+		"caes": j.caes.coletar(), "amizade": j.amizade.coletar(),
 		"decoracao": j.decoracao.coletar(),
 	}
 
@@ -84,6 +90,15 @@ static func gravar(j: Node) -> bool:
 		var r = JavaScriptBridge.eval(js % [_chave(), _chave_copia(), _chave(), JSON.stringify(txt)])
 		ok = ok or (r != null and int(r) == 1)
 	return ok
+
+static func _bool(v, padrao: bool) -> bool:
+	return v if typeof(v) == TYPE_BOOL else padrao
+
+static func _no_mundo(x, z) -> bool:
+	return float(x) >= -5.0 and float(x) <= MUNDO_X and float(z) >= -5.0 and float(z) <= MUNDO_Z
+
+static func _quadrado_ok(x, z) -> bool:
+	return float(x) >= 0.0 and float(x) < MUNDO_X and float(z) >= 0.0 and float(z) < MUNDO_Z
 
 static func _num(v) -> bool:
 	return typeof(v) == TYPE_INT or typeof(v) == TYPE_FLOAT
@@ -133,13 +148,6 @@ static func _conteudo_ok(d: Dictionary) -> bool:
 			return false
 	if not (d.get("golpes") is Dictionary):
 		return false
-	for k in ["obras", "atividades", "bichos"]:
-		if d.has(k) and not (d[k] is Dictionary):
-			return false
-	if d.has("caes") and not (d.caes is Array):
-		return false
-	if d.has("lugar") and not (d.lugar is Array):
-		return false
 	return true
 
 ## Lê um texto de save; devolve {} se estiver corrompido, vazio, de versão futura ou com tipos errados.
@@ -152,7 +160,86 @@ static func _valido(txt: String) -> Dictionary:
 	var v = d.get("versao", 0)
 	if not _num(v) or int(v) < 1 or int(v) > VERSAO:
 		return {}
-	return d if _conteudo_ok(d) else {}
+	return _sanear(d) if _conteudo_ok(d) else {}
+
+## Deixa o save sempre aplicável: o que falta recebe valor padrão e o que está torto (bicho, cão,
+## item que não existe mais, campo de tipo errado) é descartado, em vez de quebrar o jogo pela metade.
+static func _sanear(d: Dictionary) -> Dictionary:
+	d["chuva"] = _bool(d.get("chuva"), false)
+	d["choveu_ontem"] = _bool(d.get("choveu_ontem"), false)
+	d["geada"] = float(d.geada) if _num(d.get("geada")) else 0.0
+	d["energia"] = float(d.energia) if _num(d.get("energia")) else 100.0
+	d["mates"] = int(d.mates) if _num(d.get("mates")) else 0
+	# mochila: some o item que não existe mais
+	var mochila: Array = []
+	for v in d.mochila:
+		if v != null and Itens.ITENS.has(str(v.id)) and int(v.n) > 0:
+			mochila.append({"id": str(v.id), "n": mini(int(v.n), TETO_ITEM)})
+		else:
+			mochila.append(null)
+	d["mochila"] = mochila
+	# posição absurda (fora do mundo): o Juca volta para a porteira leste e o resto do save fica
+	if not (_no_mundo(d.jogador[0], d.jogador[1]) and absf(float(d.jogador[2])) < 1000.0):
+		d["jogador"] = [53.0, 14.5, PI]
+	d["pilas"] = clampi(int(d.pilas), 0, TETO_PILAS)
+	for k in ["materiais", "caixa"]:
+		var lim := {}
+		for id in d[k]:
+			lim[str(id)] = clampi(int(d[k][id]), 0, TETO_ITEM)
+		d[k] = lim
+	# lavoura: só quadrados que existem no mundo
+	for k in ["arado", "molhado"]:
+		d[k] = d[k].filter(func(a): return _quadrado_ok(a[0], a[1]))
+	d["plantas"] = d.plantas.filter(func(a): return _quadrado_ok(a[0], a[1]) and int(a[3]) >= 0 and int(a[4]) >= 0)
+	# obras
+	var ob: Dictionary = d.get("obras", {}) if d.get("obras") is Dictionary else {}
+	var nv: Dictionary = ob.get("niveis", {}) if ob.get("niveis") is Dictionary else {}
+	var nv_ok := {}
+	for id in nv:
+		if _num(nv[id]):
+			nv_ok[str(id)] = int(nv[id])
+	d["obras"] = {"niveis": nv_ok, "campo_sul": _bool(ob.get("campo_sul"), false), "potreiro": _bool(ob.get("potreiro"), true)}
+	# bichos
+	var bi: Dictionary = d.get("bichos", {}) if d.get("bichos") is Dictionary else {}
+	var lista: Array = []
+	var lb = bi.get("lista", [])
+	for x in (lb if lb is Array else []):
+		if x is Dictionary and x.get("tipo") is String and x.get("nome") is String and Itens.BICHOS.has(x.tipo):
+			lista.append(x)
+	var cochos := {}
+	var cc = bi.get("cochos", {})
+	for k in (cc if cc is Dictionary else {}):
+		if _num(cc[k]):
+			cochos[k] = cc[k]
+	var caixas := {}
+	var cx = bi.get("caixas", {})
+	for k in (cx if cx is Dictionary else {}):
+		if cx[k] is Array:
+			caixas[k] = cx[k]
+	d["bichos"] = {"lista": lista, "cochos": cochos, "caixas": caixas}
+	# cães
+	var caes: Array = []
+	var lc = d.get("caes", [])
+	for c in (lc if lc is Array else []):
+		if c is Dictionary and c.get("id") is String and c.get("nome") is String and c.get("cena") is String:
+			caes.append(c)
+	d["caes"] = caes
+	# lugar (onde o Juca está fora do sítio): nome e três números
+	var lg = d.get("lugar", [])
+	d["lugar"] = lg if (lg is Array and lg.size() >= 4 and lg[0] is String and _lista_de(lg.slice(1, 4), 3)) else []
+	# atividades: cada campo com o tipo que o restaurar() espera
+	var at: Dictionary = d.get("atividades", {}) if d.get("atividades") is Dictionary else {}
+	for k in ["visitados", "colhidos", "encomendas"]:
+		if not (at.get(k, []) is Array):
+			at.erase(k)
+	for k in ["hoje", "caso", "reliquias"]:
+		if not (at.get(k, {}) is Dictionary):
+			at.erase(k)
+	for k in ["dia_encomendas", "casos", "vacina_ate"]:
+		if at.has(k) and not _num(at[k]):
+			at.erase(k)
+	d["atividades"] = at
+	return d
 
 ## Ordem de "mais novo": primeiro o contador, depois a hora (ignorando hora do futuro, de relógio errado).
 static func _posto(d: Dictionary) -> Array:
@@ -238,8 +325,11 @@ static func aplicar(j: Node, d: Dictionary) -> void:
 	j.limpeza.restaurar(d.removidos, d.golpes)
 	if d.has("bichos"):
 		j.bichos.restaurar(d.bichos)
+	if d.has("cavalo"):
+		j.cavalgada.restaurar(d.cavalo)
 	if d.has("caes"):
 		j.caes.restaurar(d.caes)
+	j.amizade.restaurar(d.get("amizade", {}) if d.get("amizade") is Dictionary else {})
 	j.atividades.restaurar(d.get("atividades", {}))
 	j.decoracao.restaurar(d.get("decoracao", {}))
 	var roca: Node = j.roca

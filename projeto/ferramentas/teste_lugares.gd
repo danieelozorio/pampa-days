@@ -65,9 +65,29 @@ func _process(_dt: float) -> bool:
 		_missoes_e_mata()
 	elif t == 7:
 		_salvar_e_dormir()
+		_posicao_absurda_nos_lugares()
 		print("FALHAS: %d" % falhas)
 		quit(1 if falhas > 0 else 0)
 	return false
+
+## A troca de mapa tem que ser fácil: espaço na frente do abrigo, F dos lados e no fim da estrada.
+func _parada(id: String) -> void:
+	var o: Vector2 = L.origem
+	var pontos: Array = L.d.coisas.filter(func(q): return q.acao == "viajar")
+	_ok(pontos.size() == 2, "%s: dá para viajar na parada e no fim da estrada" % id)
+	var q: Dictionary = pontos[0]
+	var abrigo := Vector2(q.x, q.z - .7)
+	var livre := true
+	for dx in [-1.0, 0.0, 1.0]:
+		for dz in [1.0, 2.0, 3.0, 4.0]:
+			livre = livre and m._livre(o.x + abrigo.x + dx, o.y + abrigo.y + dz)
+	_ok(livre, "%s: 4 m livres na frente da parada" % id)
+	for v in [abrigo + Vector2(0, 1.5), abrigo + Vector2(-2.2, 0), abrigo + Vector2(0, -1.6), Vector2(pontos[1].x, pontos[1].z)]:
+		m.pl.x = o.x + v.x; m.pl.z = o.y + v.y
+		_ok(m._livre(m.pl.x, m.pl.z), "%s: ponto de viajar %s livre" % [id, v])
+		m.usar()
+		_ok(m.hud.painel_aberto, "%s: F em %s abre a estrada" % [id, v])
+		m.hud.fechar_painel()
 
 func _estrada() -> void:
 	m.pl.x = 54.2; m.pl.z = 14.5; m.pl.f = 0.0
@@ -90,6 +110,7 @@ func _todos_os_lugares() -> void:
 		_ir(id)
 		var c: Array = L.d.chegada
 		_ok(m._livre(L.origem.x + c[0], L.origem.y + c[1]), "%s: chegada livre" % id)
+		_parada(id)
 		var pontos: Array = []
 		for p in L.d.portas:
 			pontos.append([p.id, p.x, p.z, 1.2])
@@ -278,6 +299,18 @@ func _missoes_e_mata() -> void:
 	var est: int = A.colhidos.size()
 	A.nova_manha()
 	_ok(est > 0 and A.colhidos.is_empty(), "a mata rebrota no outro dia")
+
+## Save com posição absurda dentro de um lugar: o Juca chega pela entrada daquele lugar, em cada um dos cinco.
+func _posicao_absurda_nos_lugares() -> void:
+	for id in ["vila", "ctg", "mata", "lagoa", "missoes"]:
+		for ruim in [[99999.0, 5.0, 0.0], [5.0, -300.0, 0.0], [5.0, 5.0, 1e9]]:
+			L.retomar([id, ruim[0], ruim[1], ruim[2]])
+			var c: Array = L.d.chegada
+			_ok(L.ativo == id and absf(m.pl.x - (L.origem.x + c[0])) < .01 and absf(m.pl.z - (L.origem.y + c[1])) < .01,
+				"%s: posição absurda %s vai para a entrada" % [id, str(ruim)])
+		L.retomar([id, 10.0, 10.0, 0.5])
+		_ok(absf(m.pl.x - (L.origem.x + 10.0)) < .01, id + ": posição boa continua onde estava")
+	L.voltar_para_casa()
 
 func _salvar_e_dormir() -> void:
 	m.hud.fechar_painel()

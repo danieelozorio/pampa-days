@@ -21,7 +21,7 @@ func _initialize() -> void:
 	root.add_child(l)
 	l.rotation_degrees = Vector3(-40, 30, 0)
 	ap = o.find_child("AnimationPlayer", true, false)
-	for a in ["andar", "correr", "parado"]:
+	for a in ["andar", "correr", "parado", "golpe"]:
 		ap.get_animation(a).loop_mode = Animation.LOOP_LINEAR
 	o.rotation.y = 0.0
 
@@ -32,7 +32,7 @@ func _process(_dt: float) -> bool:
 		if (n - 1) % 40 == 0:
 			ap.play(ANIMS[k])
 		var passo := (n - 1) % 40
-		if passo in [10, 15, 20, 25, 30]:
+		if passo in [6, 14, 22, 30, 38]:
 			quadros.append(root.get_texture().get_image())
 	else:
 		var w: int = quadros[0].get_width() / 2

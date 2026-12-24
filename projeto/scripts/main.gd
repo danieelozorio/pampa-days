@@ -31,6 +31,8 @@ var colisao := PackedByteArray()
 var rng := RandomNumberGenerator.new()
 var tm := 0.0
 var zoom_u := 1.0
+var zoom_conversa := 1.0   # 1 normal; sobe a 1,55 durante conversa e loja
+var foco := 0.0
 var clock_m := 8.0 * 60.0
 var dia := 1
 var alvo := Vector3.ZERO
@@ -50,6 +52,7 @@ var mov := JucaMov.new()   # embalo, freada, virada e ritmo das pernas (juca_mov
 # NPCs, animais e bichos soltos
 var npcs: Array = []
 var animais: Array = []
+var amizade: Amizade   # presentes e amizade com os moradores (amizade.gd)
 var caes: Node   # Pingo e o pastor alemão (scripts/caes.gd)
 var fumacas: Array = []
 var folhas: Array = []
@@ -70,6 +73,7 @@ const OBRAS := preload("res://scripts/obras.gd")
 const DECORACAO := preload("res://scripts/decoracao.gd")
 const GRAFICOS := preload("res://scripts/graficos.gd")
 const BICHOS := preload("res://scripts/bichos.gd")
+const CAVALGADA := preload("res://scripts/cavalgada.gd")
 const CAES := preload("res://scripts/caes.gd")
 const BORBOLETAS := preload("res://scripts/borboletas.gd")
 const INTERIORES := preload("res://scripts/interiores.gd")
@@ -84,12 +88,15 @@ var decoracao: Node3D   # peças de enfeite da casa e do pátio (decoracao.gd)
 var obras: Node3D     # bancada do pai, ponte e consertos (obras.gd)
 var graficos: Node    # qualidade dos gráficos: alto ou leve (graficos.gd)
 var bichos: Node3D    # galinhas, porcos, vacas e ovelhas (bichos.gd)
+var cavalgada: Node   # o cavalo do Juca: comprar, montar e descer (cavalgada.gd)
 var interiores: Node3D   # dentro da casa e das construções (interiores.gd)
 const LUGARES := preload("res://scripts/lugares.gd")
+const METAS := preload("res://scripts/metas.gd")
 const ATIVIDADES := preload("res://scripts/atividades.gd")
 const PAINEIS := preload("res://scripts/paineis.gd")
 var lugares: Node3D      # Vila, CTG, mata, lagoa e Missões (lugares.gd)
 var atividades: Node     # lojas, encomendas, delegado, laço, baile... (atividades.gd)
+var metas: Node          # metas do dia, caderno do pai e álbum (metas.gd, tecla N)
 var paineis: Node        # as janelas dos lugares (paineis.gd)
 var clique: Node      # andar clicando com o mouse, opção do menu Jogo (clique_mov.gd)
 const CLIQUE := preload("res://scripts/clique_mov.gd")
@@ -175,6 +182,11 @@ func _ready() -> void:
 	bichos.name = "Bichos"
 	add_child(bichos)
 	bichos.iniciar(self)
+	amizade = Amizade.new()
+	cavalgada = CAVALGADA.new()
+	cavalgada.name = "Cavalgada"
+	add_child(cavalgada)
+	cavalgada.iniciar(self)
 	caes = CAES.new()
 	caes.name = "Caes"
 	add_child(caes)
@@ -199,6 +211,11 @@ func _ready() -> void:
 	lugares.name = "Lugares"
 	add_child(lugares)
 	lugares.iniciar(self)
+	_visual_novo_mae()
+	metas = METAS.new()
+	metas.name = "Metas"
+	add_child(metas)
+	metas.iniciar(self)
 	paineis = PAINEIS.new()
 	paineis.name = "Paineis"
 	add_child(paineis)
@@ -230,6 +247,7 @@ func _ready() -> void:
 	_ajustar_camera()
 	hud.iniciar(self)
 	lugares.retomar(salvo.get("lugar", []))
+	atividades.mina.retomar()
 	_hora_salva = int(clock_m / 60.0)
 	_ligar_salvar_web()
 	if not salvo.is_empty():
@@ -238,7 +256,7 @@ func _ready() -> void:
 
 # ---------------------------------------------------------------- salvar
 func salvar() -> bool:
-	if dormindo:
+	if dormindo or hud.tela_inicial_aberta:   # na tela inicial nada é gravado
 		return false
 	var ok := Salvar.gravar(self)
 	if ok:
@@ -398,7 +416,7 @@ func _oferecer_comer(id: String) -> void:
 func _registrar_teclas() -> void:
 	var mapa_teclas := {
 		"cima": [KEY_W, KEY_UP], "baixo": [KEY_S, KEY_DOWN], "esquerda": [KEY_A, KEY_LEFT], "direita": [KEY_D, KEY_RIGHT],
-		"correr": [KEY_SHIFT], "ver_area": [KEY_E, KEY_SPACE, KEY_ENTER], "mapa": [KEY_M], "hora": [KEY_H], "calendario": [KEY_C],
+		"correr": [KEY_SHIFT], "ver_area": [KEY_E, KEY_SPACE, KEY_ENTER], "mapa": [KEY_M], "hora": [KEY_H], "calendario": [KEY_C], "caderno": [KEY_N],
 		"fechar": [KEY_ESCAPE], "usar": [KEY_F], "proximo": [KEY_Q, KEY_TAB], "aproximar": [KEY_EQUAL, KEY_PLUS, KEY_KP_ADD], "afastar": [KEY_MINUS, KEY_KP_SUBTRACT]}
 	for acao in mapa_teclas:
 		if not InputMap.has_action(acao):
@@ -436,6 +454,8 @@ func _unhandled_input(ev: InputEvent) -> void:
 		hud.alternar_mapa()
 	elif ev.is_action_pressed("calendario"):
 		hud.abrir_calendario()
+	elif ev.is_action_pressed("caderno"):
+		metas.abrir()
 	elif ev.is_action_pressed("hora"):
 		avancar_hora()
 	elif ev.is_action_pressed("usar"):
@@ -472,10 +492,10 @@ func _ajustar_camera() -> void:
 	var s := get_viewport().get_visible_rect().size
 	if s.x / s.y < 1.2:
 		cam.keep_aspect = Camera3D.KEEP_HEIGHT
-		cam.size = 16.0 / zoom_u
+		cam.size = 16.0 / (zoom_u * zoom_conversa)
 	else:
 		cam.keep_aspect = Camera3D.KEEP_WIDTH
-		cam.size = 26.0 / zoom_u
+		cam.size = 26.0 / (zoom_u * zoom_conversa)
 	# a sombra cobre só o que a câmera vê: de um pouco antes do chão mais próximo
 	# (topo das árvores e casas) até o chão mais distante
 	var prof := _meia_altura() / tan(PITCH)
@@ -755,7 +775,10 @@ func registrar_predio(n: Node) -> void:
 	p.mats.clear()
 	for mi in n.find_children("*", "MeshInstance3D", true, false):
 		for i in (mi as MeshInstance3D).mesh.get_surface_count():
-			var nm: StandardMaterial3D = (mi as MeshInstance3D).mesh.surface_get_material(i).duplicate()
+			var base: Material = (mi as MeshInstance3D).mesh.surface_get_material(i)
+			if n.has_meta("estilo_vila"):   # celeiro no kit da Vila: materiais do lugares.gd
+				base = lugares.material(String(base.resource_name))
+			var nm: Material = base.duplicate()
 			(mi as MeshInstance3D).set_surface_override_material(i, nm)
 			p.mats.append(nm)
 			if nm.get_meta("janela", false):
@@ -792,7 +815,8 @@ func _cena(nome: String) -> Node3D:
 	var o := (load("res://cenas/personagens/%s.tscn" % nome) as PackedScene).instantiate() as Node3D
 	VidaBicho.instalar(o, nome)
 	if nome != "Jogador" and not o.find_children("*", "Skeleton3D", true, false).is_empty():
-		Contorno.aplicar(o, 1.0)
+		Contorno.aplicar(o, 0.5, Color(0.22, 0.15, 0.11))
+	GRAFICOS.sombra_contato(o, {"Pintinho": 0.3, "Pingo": 0.35, "Galinha": 0.4, "Pato": 0.4, "Vaca": 1.0, "Cavalo": 1.0, "Porco": 0.7, "Ovelha": 0.6, "Mimosa": 1.0}.get(nome, 0.55), 0.55)
 	return o
 
 func _criar_personagens() -> void:
@@ -801,8 +825,9 @@ func _criar_personagens() -> void:
 	Vida.juca = jogador
 	Vida.instalar(jogador, false, 1.12)
 	Acessorios.equipar_juca(jogador)
+	Rostos.aplicar(jogador.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D, "juca")
 	Contorno.tamanho(jogador, 1.3)      # o protagonista aparece mais (a câmera é alta)
-	Contorno.aplicar(jogador, 1.3)
+	Contorno.aplicar(jogador, 0.6, Color(0.22, 0.15, 0.11))
 	for n in mapa.npcs:
 		var o := _cena(CENAS_NPC[n.kind])
 		add_child(o)
@@ -954,6 +979,7 @@ func _mover(dt: float) -> void:
 	elif not mov.movendo():
 		pl.f = mov.angulo_mira()   # parado, vira para o quadrado marcado
 	var quer_correr := Input.is_action_pressed("correr") or jl > 90
+	mov.montaria = cavalgada.fator(quer_correr) if cavalgada.montado else 1.0
 	var d := mov.passo(dir, quer_correr, energia <= 10.0, dt)   # cansado arrasta os pés
 	var nx: float = pl.x + d.x
 	var nz: float = pl.z + d.y
@@ -995,7 +1021,7 @@ func corpos() -> Array:
 	var r: Array = []
 	for a in animais:
 		var o: Node3D = a.o
-		if o.is_visible_in_tree() and CORPO.has(a.type):
+		if o.is_visible_in_tree() and CORPO.has(a.type) and not a.get("montado", false):
 			r.append([a.type, o.scale.x, o.rotation.y, a.x, a.z, a])
 	if caes != null:
 		for c in caes.caes:
@@ -1071,7 +1097,7 @@ func _luz_do_dia(h: float) -> void:
 	luz_casa.visible = n > 0
 	var env := amb.environment
 	env.background_color = Color("#3f571a").lerp(Color("#141c2e"), n * .8)
-	env.fog_light_color = Color("#cfe6ff").lerp(Color("#1B2A4A"), n)
+	env.fog_light_color = (ceu.sky_horizon_color if ceu != null else Color("#cfe6ff")).lerp(Color("#cfe6ff"), 0.25 * (1.0 - n)).lerp(Color("#1B2A4A"), n * 0.5)
 
 # ---------------------------------------------------------------- laço
 func _process(delta: float) -> void:
@@ -1094,8 +1120,10 @@ func _process(delta: float) -> void:
 		mov.parar()
 		pl.mv = false
 	_luz_do_dia(fmod(clock_m / 60.0, 24.0))
+	Som.atualizar(dt, hora, Calendario.estacao_idx(dia), chuva, interiores.dentro != "", pl.mv and not parado, correndo, _tipos_bichos(), _agua_perto(), _musica_festa())
 	jogador.position = Vector3(pl.x, deck_y(pl.x, pl.z), pl.z)
 	mov.corpo(jogador, pl.f, energia <= 10.0, dt)
+	cavalgada.atualizar(dt)
 	if acao_t > 0:
 		acao_t -= dt
 		if acao_meio >= 0 and acao_t <= acao_meio:
@@ -1135,8 +1163,19 @@ func _process(delta: float) -> void:
 		chuva_fx.position = Vector3(alvo.x, 9.0, alvo.z + 2.0)
 	hud.atualizar(zona_em(pl.x, pl.z))
 	# câmera e sol seguem o jogador
-	alvo.x += (pl.x - alvo.x) * minf(1, dt * 6)
-	alvo.z += (pl.z - alvo.z) * minf(1, dt * 6)
+	# conversa e loja: a câmera chega perto (zoom e ponto entre o Juca e a pessoa) para o rosto aparecer; solta no fim
+	var foco_alvo := 1.0 if (hud.painel_aberto and hud.painel_com_pessoa) else 0.0
+	if absf(foco_alvo - foco) > .002:
+		foco = move_toward(foco, foco_alvo, dt * 1.6)
+		zoom_conversa = 1.0 + .55 * smoothstep(0.0, 1.0, foco)
+		_ajustar_camera()
+	var seguir := Vector2(pl.x, pl.z)
+	if foco > 0.0:
+		var p := _pessoa_perto()
+		if p != Vector2.INF:
+			seguir = seguir.lerp(p, .5 * smoothstep(0.0, 1.0, foco))
+	alvo.x += (seguir.x - alvo.x) * minf(1, dt * 6)
+	alvo.z += (seguir.y - alvo.z) * minf(1, dt * 6)
 	var hw := _meia_largura()
 	var hd := _meia_altura() / sin(PITCH)
 	if interiores.dentro != "":
@@ -1162,6 +1201,10 @@ func _animar_jogador(mv: bool, corre: bool) -> void:
 		_preparar_ferramentas()
 	if acao_t > 0:
 		return
+	if cavalgada.montado:
+		if anim_jogador.current_animation != "sentado_cadeira":
+			anim_jogador.play("sentado_cadeira", .2)
+		return
 	mov.animar(anim_jogador, minf(.05, get_process_delta_time()))
 
 func _andar(o: Node3D, mv: bool, sp: float = 10.0) -> void:
@@ -1173,6 +1216,8 @@ func _andar(o: Node3D, mv: bool, sp: float = 10.0) -> void:
 
 func _animais(dt: float) -> void:
 	for a in animais:
+		if a.get("montado", false):
+			continue   # o Juca está montado: cavalgada.gd leva o cavalo
 		var moving := false
 		var b: Array = a.b
 		if a.w > 0:
@@ -1205,7 +1250,7 @@ func _animais(dt: float) -> void:
 					a.x = nx; a.z = nz
 					moving = true
 		var o: Node3D = a.o
-		o.position = Vector3(a.x, altura_chao(a.x, a.z), a.z)
+		o.position = Vector3(a.x, deck_y(a.x, a.z) if a.type == "cavalo" else altura_chao(a.x, a.z), a.z)
 		o.rotation.y += _ang(a.face - o.rotation.y) * minf(1, dt * 6)
 		for i in a.pernas.size():
 			a.pernas[i].rotation.z = sin(tm * 10 + i * PI) * .4 if moving else 0.0
@@ -1284,8 +1329,10 @@ func _passo(n: Dictionary, tx: float, tz: float, dt: float, sp: float) -> bool:
 	n.f = atan2(-dz, dx)
 	var nx: float = n.x + dx / d * s
 	var nz: float = n.z + dz / d * s
-	if not esbarra_no_juca("pessoa", 1.0, 0.0, n.x, n.z, nx, nz):   # o Juca no caminho: espera
+	if not esbarra_no_juca("pessoa", 1.0, 0.0, n.x, n.z, nx, nz):
 		n.x = nx; n.z = nz
+	else:   # o Juca no caminho: espera virada para ele e segue quando ele sai
+		n.f = atan2(-(pl.z - n.z), pl.x - n.x)
 	return false
 
 func _npcs(dt: float, hora: float) -> void:
@@ -1296,10 +1343,17 @@ func _npcs(dt: float, hora: float) -> void:
 		var o: Node3D = n.o
 		match n.kind:
 			"mae":
-				# de dia na horta, de noite dentro de casa
+				# de dia passeia pela horta e para para cuidar das plantas; de noite dentro de casa
 				o.visible = hora >= 6.5 and hora < 19
-				n.f = PI / 2
-				o.get_node("BracoD").rotation.x = sin(tm * 1.6) * .25 - .6
+				if n.t > 0:
+					n.t -= dt
+				else:
+					var s: Vector2 = MAE_PARADAS[n.i]
+					mv = true
+					if _passo(n, s.x, s.y, dt, .9):
+						n.t = rng.randf_range(5, 9)
+						n.i = (n.i + 1) % MAE_PARADAS.size()
+						n.f = PI / 2
 			"vendedor":
 				o.visible = trabalho
 				n.f = PI + sin(tm * .5) * .5
@@ -1339,7 +1393,10 @@ func _npcs(dt: float, hora: float) -> void:
 				var q := Quaternion(Vector3.UP, dir.normalized())
 				linha.transform = Transform3D(Basis(q) * Basis.from_scale(Vector3(.012, dir.length(), .012)), (topo + boia.position) / 2)
 				linha.visible = o.visible
-		_andar(o, mv)
+		if n.kind == "mae":
+			_anim_mae(o, mv, n.t > 0)
+		else:
+			_andar(o, mv)
 		o.position = Vector3(n.x, .2 if n.kind == "pescador" else deck_y(n.x, n.z), n.z)
 		o.rotation.y = n.f
 
@@ -1356,6 +1413,9 @@ func _transparencia_predios() -> void:
 		if f != b.fade:
 			b.fade = f
 			for m in b.mats:
+				if m is ShaderMaterial:   # telha: some aos pontinhos (sem passar para o modo transparente)
+					m.set_shader_parameter("fade", f)
+					continue
 				m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA if f < 1 else BaseMaterial3D.TRANSPARENCY_DISABLED
 				m.albedo_color.a = f
 
@@ -1404,8 +1464,31 @@ func _atualizar_cursor() -> void:
 	cursor.visible = acao_t <= 0
 	cursor.position = Vector3(q.x + .5, .07, q.y + .5)
 	cursor.scale = Vector3.ONE * (1.0 + sin(tm * 5) * .03)
+	_rotulo_planta(q)
 	var it = mochila[sel]
 	_tamanho_cursor(3 if it != null and Itens.ITENS[it.id].tipo == "semente" and not limpeza.tem(q) else 1)
+
+## Letreirinho sobre o pé que o Juca está mirando: quantos dias regados faltam.
+var _rotulo: Label3D
+func _rotulo_planta(q: Vector2i) -> void:
+	if _rotulo == null:
+		_rotulo = Label3D.new()
+		_rotulo.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		_rotulo.no_depth_test = true
+		_rotulo.pixel_size = .011
+		_rotulo.font_size = 34
+		_rotulo.outline_size = 10
+		_rotulo.outline_modulate = Color("3b2416")
+		add_child(_rotulo)
+	var p = roca.plantas.get(q)
+	if p == null or p.estagio == 2 or acao_t > 0:
+		_rotulo.visible = false
+		return
+	var c: Dictionary = Itens.CULTURAS[p.cultura]
+	var falta: int = (int(c.rebrota) if p.estagio == 3 else int(c.dias)) - int(p.dias)
+	_rotulo.text = "%s: %s em %d dia%s" % [c.nome, "dá de novo" if p.estagio == 3 else "pronto", falta, "" if falta == 1 else "s"]
+	_rotulo.position = Vector3(q.x + .5, 1.7, q.y + .5)
+	_rotulo.visible = true
 
 ## O contorno cobre 1 quadrado (ferramentas) ou 3 × 3 (saco de semente).
 func _tamanho_cursor(n: int) -> void:
@@ -1504,7 +1587,42 @@ func _acao(anim: String, ferramenta: String, efeito: Callable = Callable(), dura
 	mov.parar()
 	anim_jogador.speed_scale = 1.0
 	anim_jogador.play(anim, 0.15)
+	Som.acao(anim, acao_meio if acao_meio >= 0 else acao_t * .4)
 	return true
+
+## Música da festa de hoje ("festa_churrasco", "festa_rodeio"...) ou "" fora de festa. Vem de metas.cena.musica();
+## sem essa função (antes das festas entrarem no jogo) devolve "" e nada muda.
+func _musica_festa() -> String:
+	var cena = metas.get("cena") if metas != null else null
+	if cena != null and cena.has_method("musica"):
+		var m = cena.musica()
+		if m is String and Som.tema_festa(m) != "":
+			return m
+	return ""
+
+## 0 a 1: quão perto o Juca está de água corrente (arroio no sítio; cascata e lagoa nos lugares).
+func _agua_perto() -> float:
+	if interiores.dentro != "":
+		return 0.0
+	if lugares.ativo != "":
+		return lugares.agua_perto(pl.x, pl.z)
+	var rio: Array = mapa.river
+	var p := Vector2(pl.x, pl.z)
+	var dmin := 1e9
+	for i in range(rio.size() - 1):
+		var a := Vector2(rio[i][0], rio[i][1])
+		var ab := Vector2(rio[i + 1][0], rio[i + 1][1]) - a
+		var t := clampf((p - a).dot(ab) / ab.length_squared(), 0, 1)
+		dmin = minf(dmin, p.distance_to(a + ab * t))
+	return clampf(1.0 - (dmin - 2.0) / 10.0, 0.0, 1.0)
+
+## Tipos de bicho que o jogador tem (para o som da roça).
+func _tipos_bichos() -> Array:
+	var r: Array = []
+	for b in bichos.lista:
+		if b.tipo in Som.BICHOS and not r.has(b.tipo):
+			r.append(b.tipo)
+	return r
 
 ## Tecla F (ou botão Usar): faz o que cabe no lugar, com o item escolhido na barra.
 func usar() -> void:
@@ -1528,6 +1646,7 @@ func usar() -> void:
 			caixa[id] = caixa.get(id, 0) + n
 			mochila[sel] = null
 			hud.atualizar_barra()
+			Som.tocar("bau_abre", -4.0)
 			_acao("interagir", "")
 			hud.aviso("Pôs %s na caixa. Amanhã cedo chegam %d pilas." % [Itens.plural(id, n), n * int(Itens.ITENS[id].venda)])
 		else:
@@ -1556,6 +1675,9 @@ func usar() -> void:
 			balde_agua = Itens.BALDE_MAX
 			hud.atualizar_barra()
 			hud.aviso("Balde cheio: dá para regar %d quadrados." % Itens.BALDE_MAX))
+		return
+	# cavalo: F montado desce (e entra na porta, se houver); F perto do cavalo seu monta
+	if cavalgada.usar():
 		return
 	# bichos: produto pronto ou carinho (o cocho fica dentro da construção)
 	var fx := cos(float(pl.f)) * .45
@@ -1691,11 +1813,15 @@ func _estado_planta(q: Vector2i) -> String:
 	var p: Dictionary = roca.plantas[q]
 	var c: Dictionary = Itens.CULTURAS[p.cultura]
 	var falta: int = int(c.dias) - int(p.dias)
+	if p.estagio == 3:
+		falta = int(c.rebrota) - int(p.dias)
 	var agua := "Já foi regada hoje." if roca.esta_molhado(q) else "Precisa de água hoje."
 	var prox := (Calendario.estacao_idx(dia) + 1) % 4
 	if not Calendario.cultura_serve(p.cultura, prox):
 		var r := Calendario.dias_restantes(dia)
 		agua += " Murcha %s (%s)." % [Calendario.com("no", Calendario.proxima(dia)), "amanhã" if r == 1 else "em %d dias" % r]
+	if p.estagio == 3:
+		return "%s: o pé já deu fruto e vai dar de novo. Faltam %d dia%s regado%s. %s" % [c.nome, falta, "" if falta == 1 else "s", "" if falta == 1 else "s", agua]
 	return "%s: falta%s %d dia%s regado%s. %s" % [c.nome, "" if falta == 1 else "m", falta, "" if falta == 1 else "s", "" if falta == 1 else "s", agua]
 
 func _perto_da_agua() -> bool:
@@ -1781,7 +1907,10 @@ func melhorar_ferramenta(ferr: String) -> String:
 	var erro: String = obras.melhorar(ferr)
 	if erro == "":
 		_acao("martelar", "Martelo")
-		hud.aviso("Machado de aço pronto! Agora corta tocos grandes e toras." if ferr == "machado" else "Picareta de aço pronta! Agora quebra pedregulhos.")
+		if nivel_ferr(ferr) >= 3:
+			hud.aviso("Picareta reforçada pronta! Dá para descer ao fundo da terra.")
+		else:
+			hud.aviso("Machado de aço pronto! Agora corta tocos grandes e toras." if ferr == "machado" else "Picareta de aço pronta! Agora quebra pedregulhos.")
 	return erro
 
 ## Opção do menu Jogo: libera de graça tudo o que o jogo já tem (para testar e mostrar):
@@ -1805,11 +1934,17 @@ func liberar_tudo() -> String:
 		if nivel_ferr(ferr) < 2:
 			niveis[ferr] = 2
 			feito.append(Itens.NIVEIS[ferr][1].to_lower() if Itens.NIVEIS.has(ferr) else ferr)
+	if nivel_ferr("picareta") < 3:
+		niveis["picareta"] = 3
+		feito.append("picareta reforçada")
 	var novos := 0
 	for tipo in Itens.BICHOS_LOJA:
 		while bichos.quantos(tipo) < bichos.cota(tipo):
 			bichos._criar(tipo, bichos._nome_livre(tipo), {})
 			novos += 1
+	if not cavalgada.meu:
+		cavalgada.meu = true
+		feito.append("cavalo")
 	if caes.pastor().is_empty():
 		caes._criar("pastor", "", "PastorFilhote", {})
 		feito.append("filhote de pastor")
@@ -1892,7 +2027,14 @@ func cabe(id: String) -> bool:
 			return true
 	return false
 
+## Guarda na mochila (ou nos materiais). Só conta para as metas e o álbum se coube.
 func guardar(id: String, n: int) -> bool:
+	var coube := _guardar_item(id, n)
+	if coube and metas != null:
+		metas.ganhou(id, n)
+	return coube
+
+func _guardar_item(id: String, n: int) -> bool:
 	if _material(id):
 		materiais[id] = int(materiais.get(id, 0)) + n
 		if hud.has_method("atualizar_materiais"):
@@ -1930,6 +2072,7 @@ func comprar(id: String) -> String:
 		return "A mochila está cheia."
 	pilas -= preco
 	guardar(id, int(Itens.ITENS[id].get("lote", 1)))
+	Som.tocar("moeda")
 	return ""
 
 func na_caixa() -> int:
@@ -1970,6 +2113,7 @@ func dormir(desmaiou: bool, por_cansaco: bool = false) -> void:
 	dormindo = true
 	pl.mv = false
 	mov.parar()
+	Som.tocar("cama")
 	hud.escurecer(func(): _virar_dia(desmaiou, por_cansaco))
 
 func _virar_dia(desmaiou: bool, por_cansaco: bool = false) -> void:
@@ -1999,7 +2143,9 @@ func _virar_dia(desmaiou: bool, por_cansaco: bool = false) -> void:
 		linhas.append("Caixa de remessa: %s vendidos por %d pilas." % [", ".join(itens), total])
 		pilas += total
 		caixa.clear()
+		Som.tocar("moeda", -2.0)
 	dia += 1
+	Som.tocar("sino_dia", -6.0)
 	var est := Calendario.estacao_idx(dia)
 	var virou := est if Calendario.dia_estacao(dia) == 1 else -1
 	var tempo := Calendario.sortear_tempo(dia, sorteio.randf()) if dia > 2 else "sol"
@@ -2010,7 +2156,9 @@ func _virar_dia(desmaiou: bool, por_cansaco: bool = false) -> void:
 	if virou >= 0:
 		linhas.append(_chegou_estacao(virou))
 	linhas.append_array(bichos.nova_manha())
+	cavalgada.nova_manha()
 	linhas.append_array(caes.nova_manha(dia))
+	linhas.append_array(amizade.nova_manha(dia))
 	var r: Dictionary = roca.nova_manha(chuva, virou, forte)
 	for cult in r.murchas:
 		var n: int = r.murchas[cult]
@@ -2036,6 +2184,8 @@ func _virar_dia(desmaiou: bool, por_cansaco: bool = false) -> void:
 	if aviso_fim != "":
 		linhas.append(aviso_fim)
 	atividades.nova_manha()
+	linhas.append_array(metas.nova_manha())
+	linhas.append_array(atividades.festas.linhas_manha())
 	if lugares.ativo != "":
 		# caiu no sono longe de casa: alguém da estrada traz o Juca de volta
 		interiores.sair(true)
@@ -2162,3 +2312,31 @@ func _criar_chuva() -> void:
 	chuva_fx.mesh = q
 	chuva_fx.emitting = false
 	add_child(chuva_fx)
+
+## Posição (x, z) da pessoa mais perto do Juca, até 5 m (sítio ou lugar de fora); Vector2.INF se não houver.
+func _pessoa_perto() -> Vector2:
+	var melhor := Vector2.INF
+	var dmin := 25.0
+	var lista: Array = lugares.gente if lugares.ativo != "" else npcs
+	for g in lista:
+		var d: float = (g.x - pl.x) * (g.x - pl.x) + (g.z - pl.z) * (g.z - pl.z)
+		if d < dmin:
+			dmin = d
+			melhor = Vector2(g.x, g.z)
+	return melhor
+
+## Dona Cida (a Mãe) passeia pela horta: lugares onde ela para e cuida das plantas.
+const MAE_PARADAS := [Vector2(21.4, 13.75), Vector2(23.2, 14.6), Vector2(22.4, 16.2), Vector2(20.2, 15.2)]
+func _anim_mae(o: Node3D, andando: bool, parada: bool) -> void:
+	var an := o.find_child("AnimationPlayer", true, false) as AnimationPlayer
+	var nome := "andar" if andando else ("cavando" if parada and int(tm / 3.0) % 2 == 0 else "parado")
+	if an != null and an.current_animation != nome:
+		an.play(nome, .25)
+
+## A Mãe (Dona Cida) usa o mesmo corpo, rosto e esqueleto dos moradores da Vila (o modelo quadradão antigo saiu).
+func _visual_novo_mae() -> void:
+	for n in npcs:
+		if n.kind == "mae":
+			(n.o as Node3D).queue_free()
+			n.o = lugares.pessoa("erveira", "Dona Cida")
+			add_child(n.o)
