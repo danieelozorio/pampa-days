@@ -338,7 +338,7 @@ func _tocar(g: Dictionary, nome: String) -> void:
 		return
 	g.atual = nome
 	g.anim.play(nome, .25)
-	if nome != "andar":
+	if nome != "andar" and g.anim.current_animation != "":
 		g.anim.seek(randf() * g.anim.current_animation_length, true)   # cada um no seu tempo
 
 ## Pessoa com o esqueleto e as animações do Juca e a malha própria (blender/scripts/lugares/pessoas.py).
