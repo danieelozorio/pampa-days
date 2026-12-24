@@ -240,6 +240,7 @@ func porta_fora(id: String) -> Vector3:
 func entrar(id: String, imediato := false) -> void:
 	if dentro != "" or not (SALAS.has(id) or SalasLugares.SALAS.has(id) or id == "mina"):
 		return
+	Som.tocar("porta_abre", -3.0)
 	_trocar(func():
 		if id == "mina":
 			jogo.atividades.mina.andar = 1   # a mina nasce de novo a cada entrada (andar e dia)
@@ -267,6 +268,7 @@ func entrar(id: String, imediato := false) -> void:
 func sair(imediato := false) -> void:
 	if dentro == "":
 		return
+	Som.tocar("porta_fecha", -3.0)
 	_trocar(func():
 		var p := porta_fora(dentro)
 		if dentro == "mina":

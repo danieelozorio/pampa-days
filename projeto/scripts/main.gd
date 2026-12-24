@@ -1097,6 +1097,7 @@ func _process(delta: float) -> void:
 		mov.parar()
 		pl.mv = false
 	_luz_do_dia(fmod(clock_m / 60.0, 24.0))
+	Som.atualizar(dt, hora, Calendario.estacao_idx(dia), chuva, interiores.dentro != "", pl.mv and not parado, correndo, _tipos_bichos(), _agua_perto(), _musica_festa())
 	jogador.position = Vector3(pl.x, deck_y(pl.x, pl.z), pl.z)
 	mov.corpo(jogador, pl.f, energia <= 10.0, dt)
 	if acao_t > 0:
@@ -1507,7 +1508,42 @@ func _acao(anim: String, ferramenta: String, efeito: Callable = Callable(), dura
 	mov.parar()
 	anim_jogador.speed_scale = 1.0
 	anim_jogador.play(anim, 0.15)
+	Som.acao(anim, acao_meio if acao_meio >= 0 else acao_t * .4)
 	return true
+
+## Música da festa de hoje ("festa_churrasco", "festa_rodeio"...) ou "" fora de festa. Vem de metas.cena.musica();
+## sem essa função (antes das festas entrarem no jogo) devolve "" e nada muda.
+func _musica_festa() -> String:
+	var cena = metas.get("cena") if metas != null else null
+	if cena != null and cena.has_method("musica"):
+		var m = cena.musica()
+		if m is String and Som.tema_festa(m) != "":
+			return m
+	return ""
+
+## 0 a 1: quão perto o Juca está de água corrente (arroio no sítio; cascata e lagoa nos lugares).
+func _agua_perto() -> float:
+	if interiores.dentro != "":
+		return 0.0
+	if lugares.ativo != "":
+		return lugares.agua_perto(pl.x, pl.z)
+	var rio: Array = mapa.river
+	var p := Vector2(pl.x, pl.z)
+	var dmin := 1e9
+	for i in range(rio.size() - 1):
+		var a := Vector2(rio[i][0], rio[i][1])
+		var ab := Vector2(rio[i + 1][0], rio[i + 1][1]) - a
+		var t := clampf((p - a).dot(ab) / ab.length_squared(), 0, 1)
+		dmin = minf(dmin, p.distance_to(a + ab * t))
+	return clampf(1.0 - (dmin - 2.0) / 10.0, 0.0, 1.0)
+
+## Tipos de bicho que o jogador tem (para o som da roça).
+func _tipos_bichos() -> Array:
+	var r: Array = []
+	for b in bichos.lista:
+		if b.tipo in Som.BICHOS and not r.has(b.tipo):
+			r.append(b.tipo)
+	return r
 
 ## Tecla F (ou botão Usar): faz o que cabe no lugar, com o item escolhido na barra.
 func usar() -> void:
@@ -1531,6 +1567,7 @@ func usar() -> void:
 			caixa[id] = caixa.get(id, 0) + n
 			mochila[sel] = null
 			hud.atualizar_barra()
+			Som.tocar("bau_abre", -4.0)
 			_acao("interagir", "")
 			hud.aviso("Pôs %s na caixa. Amanhã cedo chegam %d pilas." % [Itens.plural(id, n), n * int(Itens.ITENS[id].venda)])
 		else:
@@ -1939,6 +1976,7 @@ func comprar(id: String) -> String:
 		return "A mochila está cheia."
 	pilas -= preco
 	guardar(id, int(Itens.ITENS[id].get("lote", 1)))
+	Som.tocar("moeda")
 	return ""
 
 func na_caixa() -> int:
@@ -1979,6 +2017,7 @@ func dormir(desmaiou: bool, por_cansaco: bool = false) -> void:
 	dormindo = true
 	pl.mv = false
 	mov.parar()
+	Som.tocar("cama")
 	hud.escurecer(func(): _virar_dia(desmaiou, por_cansaco))
 
 func _virar_dia(desmaiou: bool, por_cansaco: bool = false) -> void:
@@ -2008,7 +2047,9 @@ func _virar_dia(desmaiou: bool, por_cansaco: bool = false) -> void:
 		linhas.append("Caixa de remessa: %s vendidos por %d pilas." % [", ".join(itens), total])
 		pilas += total
 		caixa.clear()
+		Som.tocar("moeda", -2.0)
 	dia += 1
+	Som.tocar("sino_dia", -6.0)
 	var est := Calendario.estacao_idx(dia)
 	var virou := est if Calendario.dia_estacao(dia) == 1 else -1
 	var tempo := Calendario.sortear_tempo(dia, sorteio.randf()) if dia > 2 else "sol"
