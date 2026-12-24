@@ -33,8 +33,17 @@ func _process(_dt: float) -> bool:
 			m.interiores.entrar("mina", true)
 		26:
 			_foto("andar1")
-			M.ir_para(3, true, true)
+			M.ir_para(2, true, true)
 		38:
+			_foto("andar2")
+			M.ir_para(3, true, true)
+		50:
 			_foto("andar3")
+			M.ir_para(4, true, true)
+		62:
+			_foto("andar4")
+			M.ir_para(5, true, true)
+		74:
+			_foto("andar5")
 			quit()
 	return false

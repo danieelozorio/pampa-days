@@ -114,7 +114,7 @@ Teste: `ferramentas/teste_clique.gd`; captura com clique de verdade: `ferramenta
 - Mata da Cascata: pinhão, marcela e erva-mate rebrotam todo dia; a Dona Iara paga 40% a mais por eles e renova a erva da cuia (25 pilas); banho de cascata (20 de energia); pesca no poço.
 - Lagoa dos Barros: conchas, farol, peixaria (30% a mais pelos peixes) e a ponta do trapiche, onde saem tainha e dourado.
 - Ruínas das Missões: cinco relíquias escondidas; o museu paga 60 pilas por cada uma e 400 pelas cinco.
-- Mina do Pampa (scripts/mina.gd, teste_mina.gd): a boca fica ao lado das Ruínas das Missões, no canto sudeste. Cada andar é uma
+- Mina do Pampa (scripts/mina.gd, teste_mina.gd): a boca (barranco, túnel escorado, caminho de terra) fica ao lado das Ruínas das Missões, no canto sudeste. Pedras são malhas sem musgo geradas no código (Mina.malha_rocha); cada andar tem a sua cor. Cada andar é uma
   sala sorteada de novo a cada dia (pedra, veio de argila, veio de cobre; mais cobre quanto mais fundo). Quebra com a picareta
   (2 a 3 golpes, 3 energia por descida), escada de mão para descer e subir, sempre com caminho livre até a escada e a saída.
   O andar 5 tem o elevador (abre o atalho entrada-andar 5). Por enquanto vai até o andar 5 (plano: 20, de 5 em 5: Pedreira,

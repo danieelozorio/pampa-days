@@ -432,6 +432,7 @@ func _montar(id: String) -> void:
 	if id == "missoes":   # a boca da mina, ao lado das ruínas (mina.gd)
 		dd.portas.append({"id": "mina", "x": Mina.PORTA_FORA.x, "z": Mina.PORTA_FORA.y})
 		Mina.limpar_plantas(dd.plantas)
+		Mina.limpar_bichos(dd.bichos)
 	var no := Node3D.new()
 	no.name = "Lugar_" + id
 	var o: Vector2 = INFO[id].origem
