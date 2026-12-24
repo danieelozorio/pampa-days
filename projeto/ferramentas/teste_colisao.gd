@@ -99,6 +99,7 @@ func _process(dt: float) -> bool:
 			var n: Dictionary = m.npcs[0]
 			alvo = n
 			m.clock_m = 10 * 60.0
+			n.t = 999.0   # parada na horta durante a checagem: ela passeia e, se andasse para cima do Juca, o teste se perderia
 			_comecar(n.x, n.z)
 		8:
 			_ok(m.pl.x < alvo.x - .4, "Juca não atravessa a mãe (x %.2f, mãe em %.2f)" % [m.pl.x, alvo.x])
