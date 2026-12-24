@@ -41,6 +41,8 @@ func _vestir(c: Dictionary) -> void:
 		c.o.queue_free()
 	var o: Node3D = jogo._cena(c.cena)
 	for mi in o.find_children("*", "MeshInstance3D", true, false):
+		if mi.name == "SombraContato":
+			continue
 		(mi as MeshInstance3D).material_override = _material(c.cena)
 	jogo.add_child(o)
 	c.o = o

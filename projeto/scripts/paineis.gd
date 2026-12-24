@@ -65,10 +65,11 @@ func retrato(id: String) -> Texture2D:
 	an.play("parado")
 	an.advance(.2)
 	var alto: float = (o.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D).mesh.get_aabb().end.y
-	var c := Vector3(0, minf(alto, 1.75) - .42, 0)
+	var esc: float = (o.get_node("Juca") as Node3D).scale.y      # pessoas têm alturas diferentes
+	var c := Vector3(0, minf(alto, 1.75) * esc - .42 * esc, 0)
 	var cam := Camera3D.new()
 	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
-	cam.size = .98
+	cam.size = .98 * esc
 	vp.add_child(cam)
 	cam.look_at_from_position(c + Vector3(1.0, .12, .42).normalized() * 6.0, c)
 	var sol := DirectionalLight3D.new()
@@ -94,6 +95,7 @@ func _foto(id: String) -> Texture2D:
 ## Balão de conversa embaixo da tela: retrato, fala e botões [[texto, ação], ...].
 func conversa(id: String, nome: String, fala: String, botoes: Array) -> void:
 	hud._limpar_painel(nome)
+	hud.painel_com_pessoa = true
 	var hb := HBoxContainer.new()
 	hb.add_theme_constant_override("separation", 14)
 	hud.p_corpo.add_child(hb)
@@ -121,6 +123,7 @@ func _embaixo() -> void:
 func loja(id: String, aba := "") -> void:
 	var L: Dictionary = jogo.atividades.LOJAS[id]
 	hud._limpar_painel(L.nome)
+	hud.painel_com_pessoa = true
 	var abas: Array = [["comprar", "Comprar"]]
 	if L.has("compra") or L.has("compra_ids"):
 		abas.append(["vender", "Vender"])
@@ -149,10 +152,7 @@ func loja(id: String, aba := "") -> void:
 		for x in abas:
 			var b: Button = hud._botao(ha, x[1], x[1], func(): loja(id, x[0]))
 			if x[0] == aba:
-				var st: StyleBoxFlat = (b.get_theme_stylebox("normal") as StyleBoxFlat).duplicate()
-				st.bg_color = hud.LUZ_MADEIRA
-				st.border_color = hud.OURO
-				b.add_theme_stylebox_override("normal", st)
+				b.add_theme_stylebox_override("normal", EstiloUi.caixa("ouro", 8, 2))
 	var aviso_l := _aviso()
 	var info := func(): saldo.text = "Você tem %d pilas." % jogo.pilas
 	info.call()
@@ -198,7 +198,7 @@ func _linhas_venda(id: String, aviso_l: Label, info: Callable) -> void:
 			sub.text = texto.call()
 			info.call()
 		var b: Button = hud._linha_item(it, Itens.nome(it), texto.call(), "Vender 1", func(s: Label): vende.call(1, s))
-		var sub_l: Label = (b.get_parent().get_child(1) as VBoxContainer).get_child(1)
+		var sub_l: Label = b.get_meta("sub")
 		hud._botao(b.get_parent(), "Tudo", "Vender tudo", func(): vende.call(9999, sub_l))
 
 # ---------------------------------------------------------------- ferreiro
@@ -301,6 +301,11 @@ func _cartao(id: String, aqui: bool, minutos: int) -> Control:
 		var novo: Label = hud._lbl("Novo", 13, true)
 		novo.add_theme_color_override("font_color", hud.OURO)
 		tit.add_child(novo)
+	var fh: Dictionary = jogo.atividades.festas.de_dia(jogo.dia)
+	if not fh.is_empty() and fh.lugar == id:
+		var fe: Label = hud._lbl("Festa hoje: %s" % fh.nome, 13, true)
+		fe.add_theme_color_override("font_color", hud.OURO)
+		v2.add_child(fe)
 	var d: Label = hud._lbl(info.texto, 13)
 	d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	d.custom_minimum_size.x = LARG_CARTAO - 24
