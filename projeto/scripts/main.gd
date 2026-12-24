@@ -52,6 +52,7 @@ var mov := JucaMov.new()   # embalo, freada, virada e ritmo das pernas (juca_mov
 # NPCs, animais e bichos soltos
 var npcs: Array = []
 var animais: Array = []
+var amizade: Amizade   # presentes e amizade com os moradores (amizade.gd)
 var caes: Node   # Pingo e o pastor alemão (scripts/caes.gd)
 var fumacas: Array = []
 var folhas: Array = []
@@ -69,6 +70,7 @@ var quadrado_sel := Vector2i(-1, -1)
 const ROCA := preload("res://scripts/roca.gd")
 const LIMPEZA := preload("res://scripts/limpeza.gd")
 const OBRAS := preload("res://scripts/obras.gd")
+const DECORACAO := preload("res://scripts/decoracao.gd")
 const GRAFICOS := preload("res://scripts/graficos.gd")
 const BICHOS := preload("res://scripts/bichos.gd")
 const CAVALGADA := preload("res://scripts/cavalgada.gd")
@@ -82,6 +84,7 @@ const HORA_DESMAIO := 26.0 * 60.0   # 2h da madrugada do dia seguinte
 const VAGAS := 10
 var roca: Node3D
 var limpeza: Node3D   # tocos e pedras da lavoura (limpeza.gd)
+var decoracao: Node3D   # peças de enfeite da casa e do pátio (decoracao.gd)
 var obras: Node3D     # bancada do pai, ponte e consertos (obras.gd)
 var graficos: Node    # qualidade dos gráficos: alto ou leve (graficos.gd)
 var bichos: Node3D    # galinhas, porcos, vacas e ovelhas (bichos.gd)
@@ -179,6 +182,7 @@ func _ready() -> void:
 	bichos.name = "Bichos"
 	add_child(bichos)
 	bichos.iniciar(self)
+	amizade = Amizade.new()
 	cavalgada = CAVALGADA.new()
 	cavalgada.name = "Cavalgada"
 	add_child(cavalgada)
@@ -191,6 +195,10 @@ func _ready() -> void:
 	interiores.name = "Interiores"
 	add_child(interiores)
 	interiores.iniciar(self)
+	decoracao = DECORACAO.new()
+	decoracao.name = "Decoracao"
+	add_child(decoracao)
+	decoracao.iniciar(self)
 	graficos = GRAFICOS.new()
 	graficos.name = "Graficos"
 	add_child(graficos)
@@ -1456,8 +1464,31 @@ func _atualizar_cursor() -> void:
 	cursor.visible = acao_t <= 0
 	cursor.position = Vector3(q.x + .5, .07, q.y + .5)
 	cursor.scale = Vector3.ONE * (1.0 + sin(tm * 5) * .03)
+	_rotulo_planta(q)
 	var it = mochila[sel]
 	_tamanho_cursor(3 if it != null and Itens.ITENS[it.id].tipo == "semente" and not limpeza.tem(q) else 1)
+
+## Letreirinho sobre o pé que o Juca está mirando: quantos dias regados faltam.
+var _rotulo: Label3D
+func _rotulo_planta(q: Vector2i) -> void:
+	if _rotulo == null:
+		_rotulo = Label3D.new()
+		_rotulo.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		_rotulo.no_depth_test = true
+		_rotulo.pixel_size = .011
+		_rotulo.font_size = 34
+		_rotulo.outline_size = 10
+		_rotulo.outline_modulate = Color("3b2416")
+		add_child(_rotulo)
+	var p = roca.plantas.get(q)
+	if p == null or p.estagio == 2 or acao_t > 0:
+		_rotulo.visible = false
+		return
+	var c: Dictionary = Itens.CULTURAS[p.cultura]
+	var falta: int = (int(c.rebrota) if p.estagio == 3 else int(c.dias)) - int(p.dias)
+	_rotulo.text = "%s: %s em %d dia%s" % [c.nome, "dá de novo" if p.estagio == 3 else "pronto", falta, "" if falta == 1 else "s"]
+	_rotulo.position = Vector3(q.x + .5, 1.7, q.y + .5)
+	_rotulo.visible = true
 
 ## O contorno cobre 1 quadrado (ferramentas) ou 3 × 3 (saco de semente).
 func _tamanho_cursor(n: int) -> void:
@@ -1782,11 +1813,15 @@ func _estado_planta(q: Vector2i) -> String:
 	var p: Dictionary = roca.plantas[q]
 	var c: Dictionary = Itens.CULTURAS[p.cultura]
 	var falta: int = int(c.dias) - int(p.dias)
+	if p.estagio == 3:
+		falta = int(c.rebrota) - int(p.dias)
 	var agua := "Já foi regada hoje." if roca.esta_molhado(q) else "Precisa de água hoje."
 	var prox := (Calendario.estacao_idx(dia) + 1) % 4
 	if not Calendario.cultura_serve(p.cultura, prox):
 		var r := Calendario.dias_restantes(dia)
 		agua += " Murcha %s (%s)." % [Calendario.com("no", Calendario.proxima(dia)), "amanhã" if r == 1 else "em %d dias" % r]
+	if p.estagio == 3:
+		return "%s: o pé já deu fruto e vai dar de novo. Faltam %d dia%s regado%s. %s" % [c.nome, falta, "" if falta == 1 else "s", "" if falta == 1 else "s", agua]
 	return "%s: falta%s %d dia%s regado%s. %s" % [c.nome, "" if falta == 1 else "m", falta, "" if falta == 1 else "s", "" if falta == 1 else "s", agua]
 
 func _perto_da_agua() -> bool:
@@ -1872,7 +1907,10 @@ func melhorar_ferramenta(ferr: String) -> String:
 	var erro: String = obras.melhorar(ferr)
 	if erro == "":
 		_acao("martelar", "Martelo")
-		hud.aviso("Machado de aço pronto! Agora corta tocos grandes e toras." if ferr == "machado" else "Picareta de aço pronta! Agora quebra pedregulhos.")
+		if nivel_ferr(ferr) >= 3:
+			hud.aviso("Picareta reforçada pronta! Dá para descer ao fundo da terra.")
+		else:
+			hud.aviso("Machado de aço pronto! Agora corta tocos grandes e toras." if ferr == "machado" else "Picareta de aço pronta! Agora quebra pedregulhos.")
 	return erro
 
 ## Opção do menu Jogo: libera de graça tudo o que o jogo já tem (para testar e mostrar):
@@ -1896,6 +1934,9 @@ func liberar_tudo() -> String:
 		if nivel_ferr(ferr) < 2:
 			niveis[ferr] = 2
 			feito.append(Itens.NIVEIS[ferr][1].to_lower() if Itens.NIVEIS.has(ferr) else ferr)
+	if nivel_ferr("picareta") < 3:
+		niveis["picareta"] = 3
+		feito.append("picareta reforçada")
 	var novos := 0
 	for tipo in Itens.BICHOS_LOJA:
 		while bichos.quantos(tipo) < bichos.cota(tipo):
@@ -1919,6 +1960,7 @@ func liberar_tudo() -> String:
 		if dar(it):
 			feito.append(Itens.nome(it).to_lower())
 	feito.append_array(atividades.liberar())
+	decoracao.dar_amostra()
 	energia = ENERGIA_MAX
 	hud.atualizar_barra()
 	salvar()
@@ -2116,6 +2158,7 @@ func _virar_dia(desmaiou: bool, por_cansaco: bool = false) -> void:
 	linhas.append_array(bichos.nova_manha())
 	cavalgada.nova_manha()
 	linhas.append_array(caes.nova_manha(dia))
+	linhas.append_array(amizade.nova_manha(dia))
 	var r: Dictionary = roca.nova_manha(chuva, virou, forte)
 	for cult in r.murchas:
 		var n: int = r.murchas[cult]

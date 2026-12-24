@@ -25,11 +25,17 @@ const ITENS := {
 		"dica": "Planta 3 × 3 em terra afofada. Colhe em 6 dias. Primavera e verão"},
 	"sem_abobora": {"nome": "Semente de abóbora", "tipo": "semente", "cultura": "abobora", "preco": 180,
 		"dica": "Planta 3 × 3 em terra afofada. Colhe em 9 dias. Verão e outono"},
+	"sem_tomate": {"nome": "Semente de tomate", "tipo": "semente", "cultura": "tomate", "preco": 120,
+		"dica": "Planta 3 × 3 em terra afofada. Colhe em 5 dias e dá de novo a cada 3. Verão e outono. A geada forte queima"},
+	"sem_morango": {"nome": "Semente de morango", "tipo": "semente", "cultura": "morango", "preco": 140,
+		"dica": "Planta 3 × 3 em terra afofada. Colhe em 5 dias e dá de novo a cada 2. Primavera e outono. A geada forte queima"},
 	"sem_trigo": {"nome": "Semente de trigo", "tipo": "semente", "cultura": "trigo", "preco": 70,
 		"dica": "Planta 3 × 3 em terra afofada. Colhe em 5 dias. Outono e inverno"},
 	"cenoura": {"nome": "Cenoura", "um": "1 cenoura", "varios": "%d cenouras", "tipo": "colheita", "venda": 18, "energia": 12, "dica": "Vende na caixa de remessa, ou coma (F) para recuperar energia"},
 	"milho": {"nome": "Milho", "um": "1 espiga de milho", "varios": "%d espigas de milho", "tipo": "colheita", "venda": 30, "energia": 20, "dica": "Vende na caixa de remessa, ou coma (F) para recuperar energia"},
 	"abobora": {"nome": "Abóbora", "um": "1 abóbora", "varios": "%d abóboras", "tipo": "colheita", "venda": 75, "energia": 45, "dica": "Vende na caixa de remessa, ou coma (F) para recuperar energia"},
+	"tomate": {"nome": "Tomate", "um": "1 tomate", "varios": "%d tomates", "tipo": "colheita", "venda": 35, "energia": 15, "dica": "Vende na caixa de remessa, ou coma (F) para recuperar energia"},
+	"morango": {"nome": "Morango", "um": "1 morango", "varios": "%d morangos", "tipo": "colheita", "venda": 24, "energia": 10, "dica": "Vende na caixa de remessa, ou coma (F) para recuperar energia"},
 	"trigo": {"nome": "Trigo", "um": "1 feixe de trigo", "varios": "%d feixes de trigo", "tipo": "colheita", "venda": 26, "dica": "Vende na caixa de remessa. Não dá para comer cru"},
 	"trato": {"nome": "Trato", "um": "1 porção de trato", "varios": "%d porções de trato", "tipo": "material", "preco": 40, "lote": 10,
 		"dica": "Ração dos bichos. Vai para o depósito de trato, ao lado do galinheiro. Pacote de 10"},
@@ -92,12 +98,16 @@ const BICHOS_LOJA := ["galinha", "porco", "ovelha", "vaca"]
 const CAPACIDADE := {"galinheiro": [5, 10], "chiqueiro": [5, 10], "celeiro": [10, 20], "estabulo": [1, 3]}
 
 ## dias: dias regados até ficar pronta. item: o que a colheita rende.
+## rebrota: se existir, o pé fica de pé sem fruta depois da colheita e dá outra em tantos dias regados;
+## sem rebrota, o pé some de uma vez na colheita.
 ## estacoes: em que estações pega (0 verão, 1 outono, 2 inverno, 3 primavera; ver Calendario).
 ## Na virada da estação, o que não serve mais para a estação nova murcha.
 const CULTURAS := {
 	"cenoura": {"nome": "Cenoura", "dias": 4, "item": "cenoura", "estacoes": [0, 1, 2, 3]},
-	"milho": {"nome": "Milho", "dias": 6, "item": "milho", "estacoes": [3, 0]},
-	"abobora": {"nome": "Abóbora", "dias": 9, "item": "abobora", "estacoes": [0, 1]},
+	"milho": {"nome": "Milho", "dias": 6, "item": "milho", "estacoes": [3, 0], "rebrota": 3},
+	"abobora": {"nome": "Abóbora", "dias": 9, "item": "abobora", "estacoes": [0, 1], "rebrota": 4},
+	"tomate": {"nome": "Tomate", "dias": 5, "item": "tomate", "estacoes": [0, 1], "rebrota": 3},
+	"morango": {"nome": "Morango", "dias": 5, "item": "morango", "estacoes": [3, 1], "rebrota": 2},
 	"trigo": {"nome": "Trigo", "dias": 5, "item": "trigo", "estacoes": [1, 2]},
 }
 
@@ -113,7 +123,7 @@ const MATE := {"energia": 15, "por_dia": 4}
 const PEIXES := [["lambari", .45], ["jundia", .22], ["traira", .08]]
 const PESCA_TARDE := 1.3   # das 16h às 19h as chances sobem 30%
 
-const SEMENTES_LOJA := ["sem_cenoura", "sem_milho", "sem_abobora", "sem_trigo"]
+const SEMENTES_LOJA := ["sem_cenoura", "sem_milho", "sem_abobora", "sem_tomate", "sem_morango", "sem_trigo"]
 const MATERIAIS_LOJA := ["tabua", "prego", "corda"]
 ## Ferramentas que se compram uma vez (aba Materiais).
 const FERRAMENTAS_LOJA := ["foice", "vara"]
@@ -121,11 +131,13 @@ const FERRAMENTAS_LOJA := ["foice", "vara"]
 ## Ferramentas que sobem de nível no ferreiro (a ferraria da Vila: paineis.ferreiro).
 ## Nível 2 quebra as toras grandes e os pedregulhos. Até lá eles ficam na fazenda,
 ## poucos e fora das trilhas, para não trancar o jogador.
-const NIVEIS := {"machado": ["Machado", "Machado de aço"], "picareta": ["Picareta", "Picareta de aço"]}
+const NIVEIS := {"machado": ["Machado", "Machado de aço"], "picareta": ["Picareta", "Picareta de aço", "Picareta reforçada"]}
 const MELHORIA := {
 	"machado": {"pilas": 250, "itens": {"pedra": 10, "lenha": 5}},
 	"picareta": {"pilas": 250, "itens": {"lenha": 10, "pedra": 5}},
 }
+## Nível 3 (só picareta): abre os andares 16 a 20 da mina.
+const MELHORIA_3 := {"picareta": {"pilas": 600, "itens": {"ferro": 10, "carvao": 10, "prata": 4}}}
 
 ## Tocos e pedras da lavoura. nivel 2 só sai com a ferramenta de aço.
 ## golpes: quantos golpes com a ferramenta do mesmo nível (a de aço tira 1 golpe).

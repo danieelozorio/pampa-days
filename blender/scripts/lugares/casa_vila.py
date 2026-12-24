@@ -12,7 +12,7 @@ from vila import rodar
 from fazenda_vila import buraco, mato
 
 TEL = ('telha', 'telha2', 'telha3', 'telha', 'telha')
-TEL_VELHA = ('#9a6246', '#8a5640', '#7a4c36', '#9a6246', '#8a5640')
+TEL_VELHA = ('#c07a55', '#b06e4c', '#a4623f', '#c88660', '#b06e4c')
 
 
 def deitada(m, w, d, h, cy, cores, z0=0, passo=.3):
