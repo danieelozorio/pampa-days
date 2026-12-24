@@ -289,6 +289,7 @@ func _parar_juca() -> void:
 	if dentro != "":
 		jogo.alvo = alvo_camera(jogo.alvo)
 	jogo.sol.subterraneo = dentro == "mina"
+	jogo.atividades.mina.luz_do_juca(dentro == "mina")
 	jogo.sol.abafado = dentro != ""   # com teto: o sol clareia a sala mas não faz sombra
 	jogo.chuva_fx.visible = dentro == ""
 	jogo.borboletas.visible = dentro == "" and jogo.lugares.ativo == ""
@@ -489,6 +490,8 @@ func hit(x: float, z: float) -> bool:
 func alvo_camera(_a: Vector3) -> Vector3:
 	var s: Dictionary = sala()
 	var o := origem()
+	if dentro == "mina":   # a sala fica mais para baixo e para a direita: o Juca não some atrás do painel do canto
+		return Vector3(o.x + s.w / 2.0 - 1.6, 0, o.y + s.d / 2.0 - 1.1)
 	return Vector3(o.x + s.w / 2.0, 0, o.y + s.d / 2.0 - .2)
 
 func _coisa_perto(x: float, z: float) -> Array:

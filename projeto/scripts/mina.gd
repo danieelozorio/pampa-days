@@ -38,6 +38,7 @@ var quebradas := {}       # "andar:i" -> true (hoje)
 var golpes := {}          # "andar:i" -> golpes dados (hoje)
 var pos_salva: Array = []  # [x, z, ângulo] dentro da sala, do jogo salvo
 var _cache := {}
+var _luz_juca: OmniLight3D
 
 # ---------------------------------------------------------------- estado
 func nova_manha() -> void:
@@ -153,7 +154,7 @@ func _gerar(a: int) -> Dictionary:
 		coisas.append(["Elevador", ELEVADOR.x, ELEVADOR.y, 1.5, "Sobe direto à entrada. Já fica aberto para as próximas descidas.", "Subir à entrada (F)"])
 		acoes["Elevador"] = "mina:elevador"
 	return {"nome": "Mina do Pampa, andar %d" % a, "lugar": "missoes", "w": W, "d": D,
-		"porta": PORTA if a == 1 else [0.0, 0.0], "zoom": 1.12, "solido": solido,
+		"porta": PORTA if a == 1 else [0.0, 0.0], "zoom": .86, "solido": solido,
 		"gente": [], "coisas": coisas, "acoes": acoes, "rochas": rochas, "andar": a,
 		"descricao": "%s, andar %d. Escuro, fresco e cheio de pedra." % [FAIXAS[a - 1], a],
 		"no_jogo": "Quebrar pedra, argila e cobre com a picareta"}
@@ -266,6 +267,19 @@ func _encolher(i: int, f: float) -> void:
 	if no != null:
 		no.scale = Vector3(1.0, maxf(.35, f), 1.0)
 
+## Luz fraca que o Juca leva na mina; apaga fora dela.
+func luz_do_juca(ligada: bool) -> void:
+	if _luz_juca == null:
+		_luz_juca = OmniLight3D.new()
+		_luz_juca.light_color = Color("#ffcf9a")
+		_luz_juca.omni_range = 5.0
+		_luz_juca.omni_attenuation = 1.2
+		_luz_juca.light_energy = 1.1
+		_luz_juca.position = Vector3(0, 1.5, .4)
+		_luz_juca.shadow_enabled = false
+		jogo.jogador.add_child(_luz_juca)
+	_luz_juca.visible = ligada
+
 ## Troca de andar atrás da cortina. descendo: aparece na chegada; subindo: ao lado do buraco.
 func ir_para(n: int, descendo: bool, imediato := false) -> void:
 	var it: Node = jogo.interiores
@@ -302,7 +316,45 @@ static func _material_pedra() -> StandardMaterial3D:
 	if _mat_pedra == null:
 		_mat_pedra = StandardMaterial3D.new()
 		_mat_pedra.vertex_color_use_as_albedo = true
-		_mat_pedra.roughness = .95
+		_mat_pedra.roughness = .9
+		# rocha pintada: variação de cor, rachaduras escuras e relevo, em coordenadas do mundo (sem emenda)
+		var base := FastNoiseLite.new()
+		base.seed = 3
+		base.frequency = .035
+		base.fractal_octaves = 4
+		var rach := FastNoiseLite.new()
+		rach.seed = 9
+		rach.noise_type = FastNoiseLite.TYPE_CELLULAR
+		rach.cellular_return_type = FastNoiseLite.RETURN_DISTANCE2_SUB
+		rach.frequency = .03
+		var ib := base.get_seamless_image(128, 128)
+		var ir := rach.get_seamless_image(128, 128)
+		var img := Image.create(128, 128, true, Image.FORMAT_RGB8)
+		var alt := Image.create(128, 128, false, Image.FORMAT_L8)
+		for y in 128:
+			for x in 128:
+				var v := .78 + .32 * (ib.get_pixel(x, y).r - .5)
+				var e := ir.get_pixel(x, y).r   # perto de 0 nas quinas das células
+				var linha := smoothstep(.0, .16, e)
+				v *= lerpf(.55, 1.0, linha)
+				if e > .5:
+					v *= 1.0
+				img.set_pixel(x, y, Color(v, v * .98, v * .95))
+				alt.set_pixel(x, y, Color(linha * .8 + ib.get_pixel(x, y).r * .2, 0, 0))
+		img.generate_mipmaps()
+		_mat_pedra.albedo_texture = ImageTexture.create_from_image(img)
+		alt.bump_map_to_normal_map(5.0)
+		alt.generate_mipmaps()
+		_mat_pedra.normal_enabled = true
+		_mat_pedra.normal_texture = ImageTexture.create_from_image(alt)
+		_mat_pedra.normal_scale = .9
+		_mat_pedra.uv1_triplanar = true
+		_mat_pedra.uv1_world_triplanar = true
+		_mat_pedra.uv1_scale = Vector3.ONE * .45
+		_mat_pedra.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+		_mat_pedra.rim_enabled = true   # quinas mais claras
+		_mat_pedra.rim = .55
+		_mat_pedra.rim_tint = .5
 	return _mat_pedra
 
 ## Rocha de formas planas (sem musgo nem folha): cúpula irregular, sorteada pela semente.
@@ -503,7 +555,7 @@ static func _lampiao_parede(it: Node, s: Node3D, p: Vector3, pal: Dictionary) ->
 	luz.position = p
 	luz.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	s.add_child(luz)
-	it._luz(s, p + Vector3(0, -.1, .8), pal.luz, 7.0, 9.0, 9.0)
+	it._luz(s, p + Vector3(0, -.1, .8), pal.luz, 7.5, 60.0, 60.0)
 
 static func _lampiao_chao(it: Node, s: Node3D, p: Vector2, pal: Dictionary) -> void:
 	it._cilindro(s, p.x, 0, p.y, .05, .55, "#2a231f", .035)
@@ -516,7 +568,7 @@ static func _lampiao_chao(it: Node, s: Node3D, p: Vector2, pal: Dictionary) -> v
 	luz.position = Vector3(p.x, .7, p.y)
 	luz.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	s.add_child(luz)
-	it._luz(s, Vector3(p.x, .75, p.y), pal.luz, 6.0, 11.0, 11.0)
+	it._luz(s, Vector3(p.x, .75, p.y), pal.luz, 7.0, 80.0, 80.0)
 
 static func _escada_de_mao(it: Node, s: Node3D, p: Vector2) -> void:
 	for dx in [-.28, .28]:
@@ -526,7 +578,7 @@ static func _escada_de_mao(it: Node, s: Node3D, p: Vector2) -> void:
 	var c := MeshInstance3D.new()
 	var cm := CylinderMesh.new()
 	cm.top_radius = .6; cm.bottom_radius = .6; cm.height = .02
-	cm.material = _vidro("#e8d9b0", .9)
+	cm.material = _vidro("#b8a47c", .35)
 	c.mesh = cm
 	c.position = Vector3(p.x, 2.62, .75)
 	c.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

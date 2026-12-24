@@ -45,5 +45,12 @@ func _process(_dt: float) -> bool:
 			M.ir_para(5, true, true)
 		74:
 			_foto("andar5")
+			M.ir_para(3, true, true)
+		80:
+			var o: Vector2 = m.interiores.origem("mina")
+			m.pl.x = o.x + 1.8; m.pl.z = o.y + .9
+			m.alvo = m.interiores.alvo_camera(m.alvo)
+		92:
+			_foto("canto")
 			quit()
 	return false
