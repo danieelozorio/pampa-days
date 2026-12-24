@@ -75,6 +75,16 @@ const COLETA_GLB := {"pinhao": "pinhao", "marcela": "marcela", "reliquia": "reli
 
 var jogo: Node
 var ativo := ""            # "" = no sítio
+var _aguas_mundo := {}     # id do lugar -> retângulos de água no mundo (para o som)
+
+## 0 a 1: quão perto de água corrente o Juca está neste lugar (1 = na beira ou a menos de 2 m).
+func agua_perto(x: float, z: float) -> float:
+	var dmin := 1e9
+	for r in _aguas_mundo.get(ativo, []):
+		var dx := maxf(maxf(r[0] - x, x - r[2]), 0.0)
+		var dz := maxf(maxf(r[1] - z, z - r[3]), 0.0)
+		dmin = minf(dmin, sqrt(dx * dx + dz * dz))
+	return clampf(1.0 - (dmin - 2.0) / 10.0, 0.0, 1.0)
 var d := {}                # dados do lugar ativo (JSON)
 var origem := Vector2.ZERO
 var W := 0
@@ -384,6 +394,15 @@ func material(nome: String) -> Material:
 		sm.set_meta("janela", false)
 		_mats[nome] = sm
 		return sm
+	if nome == "telha":
+		var st := ShaderMaterial.new()
+		st.resource_name = nome
+		st.shader = load("res://assets/shaders/telha.gdshader")
+		st.set_shader_parameter("albedo_tex", load("res://assets/texturas/lugares/telha.png"))
+		st.set_shader_parameter("normal_tex", load("res://assets/texturas/lugares/telha_n.png"))
+		st.set_meta("janela", false)
+		_mats[nome] = st
+		return st
 	var m := StandardMaterial3D.new()
 	m.resource_name = nome
 	m.vertex_color_use_as_albedo = true
@@ -434,6 +453,14 @@ func _montar(id: String) -> void:
 	var o: Vector2 = INFO[id].origem
 	no.position = Vector3(o.x, 0, o.y)
 	add_child(no)
+	# retângulos de água no mundo (x0, z0, x1, z1), para o som da água chegar perto deles
+	var rets: Array = []
+	for a in dd.get("aguas", []):
+		if a is Dictionary and a.has("ret"):
+			rets.append([o.x + a.ret[0], o.y + a.ret[1], o.x + a.ret[2], o.y + a.ret[3]])
+	if dd.has("queda"):
+		rets.append([o.x + dd.queda[0] - dd.queda[2] / 2.0, o.y + dd.queda[1] - 1.0, o.x + dd.queda[0] + dd.queda[2] / 2.0, o.y + dd.queda[1] + 3.0])
+	_aguas_mundo[id] = rets
 	var p := {"d": dd, "no": no, "gente": [], "coletas": [], "bichos": [], "fogos": [], "lampadas": [], "marcos": []}
 	var c: PackedByteArray = (dd.colisao as String).to_ascii_buffer()
 	for i in c.size():
@@ -498,6 +525,11 @@ func _montar_chao(id: String, no: Node3D, dd: Dictionary) -> void:
 	m.set_shader_parameter("origem", origem)
 	if dd.has("praca"):
 		m.set_shader_parameter("praca", Vector4(dd.praca[0], dd.praca[1], dd.praca[2], dd.praca[3]))
+	for q in dd.get("estruturas", []):
+		if q is Dictionary and q.get("tipo", "") == "chafariz":
+			m.set_shader_parameter("fonte", Vector2(q.x, q.z))
+	if id == "vila":
+		m.set_shader_parameter("fonte", Vector2(39.0, 34.4))   # chafariz da praça
 	m.set_shader_parameter("areia", float(dd.get("areia", 0.0)))
 	m.set_shader_parameter("vermelha", float(dd.get("terra_vermelha", 0.0)))
 	m.set_shader_parameter("mata", float(dd.get("tom_mata", 0.0)))
@@ -719,6 +751,8 @@ func _montar_plantas(no: Node3D, dd: Dictionary) -> void:
 		for i in range(0, l.size(), 4):
 			var y := altura(origem.x + l[i], origem.y + l[i + 1])
 			_copia(dados, l[i], y, l[i + 1], l[i + 2], l[i + 3])
+		if nome.begins_with("arv") or nome.begins_with("ara") or nome.begins_with("pin") or nome == "umbu":
+			_sombras_chao(no, l, 1.7)
 		if PLANTAS_GLB.has(nome):
 			_instancias(no, _malha_glb(PLANTAS_GLB[nome]), null, dados, nome != "junco")
 			continue
@@ -862,3 +896,31 @@ func retomar(l: Array) -> void:
 		var c: Array = d.chegada
 		x = c[0]; z = c[1]; f = c[2]
 	_por_juca(origem.x + x, origem.y + z, f)
+
+## Sombra de contato das árvores: um MultiMesh de manchas macias no chão (uma chamada de desenho por tipo).
+## l: lista [x, z, ângulo, escala, ...]; raio em metros para escala 1.
+func _sombras_chao(no: Node3D, l: Array, raio: float) -> void:
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	var pm := PlaneMesh.new()
+	pm.size = Vector2(2.0, 2.0)
+	pm.material = Graficos_sombra_material()
+	mm.mesh = pm
+	mm.instance_count = l.size() / 4
+	for i in range(0, l.size(), 4):
+		var e: float = float(l[i + 3]) * raio
+		var y := altura(origem.x + l[i], origem.y + l[i + 1]) + 0.04
+		mm.set_instance_transform(i / 4, Transform3D(Basis.from_scale(Vector3(e, 1.0, e)), Vector3(l[i], y, l[i + 1])))
+	var mi := MultiMeshInstance3D.new()
+	mi.multimesh = mm
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.custom_aabb = AABB(Vector3(-200, -5, -200), Vector3(400, 20, 400))
+	no.add_child(mi)
+
+func Graficos_sombra_material() -> Material:
+	var gr := preload("res://scripts/graficos.gd")
+	if gr._mat_sombra == null:
+		var tmp := Node3D.new()
+		gr.sombra_contato(tmp, 0.1)   # cria o material compartilhado
+		tmp.free()
+	return gr._mat_sombra

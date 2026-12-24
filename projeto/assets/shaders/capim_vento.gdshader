@@ -12,6 +12,8 @@ uniform vec2 direcao = vec2(0.8, 0.35);
 uniform vec3 tinta : source_color = vec3(1.0);
 // geada: as pontas do capim ficam brancas de cristal (0 a 1)
 uniform float geada = 0.0;
+// posição do Juca (x, z, raio): o capim se deita para longe dele ao ser pisado
+uniform vec3 pe = vec3(0.0, 0.0, -1.0);
 varying float altura;
 
 void vertex() {
@@ -22,6 +24,10 @@ void vertex() {
 	float onda = sin(TIME * velocidade + fase) * 0.7 + sin(TIME * velocidade * 2.3 + fase * 1.7) * 0.3;
 	vec3 d = (inverse(mat3(MODEL_MATRIX)) * vec3(direcao.x, 0.0, direcao.y));
 	VERTEX += d * onda * forca * h * h * 4.0;
+	vec2 fora = w.xz - pe.xy;
+	float perto = smoothstep(pe.z, 0.0, length(fora)) * step(0.0, pe.z);
+	vec3 empurra = inverse(mat3(MODEL_MATRIX)) * vec3(normalize(fora + vec2(0.001)).x, -0.35, normalize(fora + vec2(0.001)).y);
+	VERTEX += empurra * perto * h * 0.9;
 }
 
 void fragment() {
