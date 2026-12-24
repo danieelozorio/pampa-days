@@ -86,6 +86,9 @@ void fragment() {
 	vec3 cor = mix(grama_fechada * 0.92, grama, smoothstep(0.0, 0.55, manchas));
 	cor = mix(cor, grama_quente, smoothstep(0.6, 1.0, manchas) * 0.85);
 	cor *= 0.9 + 0.16 * n_fino;
+	// faixas grandes de tom (mais seco e dourado x mais viçoso), e sombras de copa em manchas
+	cor *= mix(vec3(0.84, 0.92, 0.72), vec3(1.14, 1.08, 0.88), smoothstep(0.28, 0.72, n_grande));
+	cor *= 1.0 - 0.18 * smoothstep(0.55, 0.85, n_medio) * (1.0 - smoothstep(0.35, 0.7, n_fino));
 	cor *= 0.96 + 0.08 * step(0.72, n_grao);
 	// folhas: claras em pé, sombra entre elas; umas amareladas, outras azuladas
 	// mata: folhas secas e sombra entre as árvores
