@@ -23,6 +23,7 @@ func _process(_dt: float) -> bool:
 	match passo:
 		90: _salvar("sitio")
 		100: m.lugares.viajar("vila", true)
+		160: m.pl.x = 400.0 + 17.6 + 1.5; m.pl.z = 20.6 + 2.5
 		220: _salvar("vila")
 		230: m.lugares.viajar("ctg", true)
 		350: _salvar("ctg")

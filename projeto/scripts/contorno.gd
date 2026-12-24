@@ -15,8 +15,8 @@ static func aplicar(raiz: Node, pixels: float, cor := Color(.16, .09, .05)) -> v
 		(m as MeshInstance3D).material_overlay = mt
 
 ## Muda o tamanho do corpo (o nó "Juca" da cena Jogador, ou a própria raiz nos bichos).
-static func tamanho(raiz: Node3D, fator: float) -> void:
+static func tamanho(raiz: Node3D, fator: float, largura := 1.0) -> void:
 	var c := raiz.get_node_or_null("Juca") as Node3D
 	if c == null:
 		c = raiz
-	c.scale = Vector3.ONE * fator
+	c.scale = Vector3(fator * largura, fator, fator * largura)

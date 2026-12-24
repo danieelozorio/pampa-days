@@ -793,7 +793,7 @@ func _criar_personagens() -> void:
 	jogador = _cena("Jogador")
 	add_child(jogador)
 	Vida.juca = jogador
-	Vida.instalar(jogador)
+	Vida.instalar(jogador, false, 1.12)
 	Contorno.tamanho(jogador, 1.3)      # o protagonista aparece mais (a câmera é alta)
 	Contorno.aplicar(jogador, 1.3)
 	for n in mapa.npcs:

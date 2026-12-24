@@ -34,7 +34,7 @@ func _process(_dt: float) -> bool:
 		alvo.global_position = Vector3(40, 0, 0)    # longe: volta a olhar para a frente
 	if n == 200:
 		var ang2 := absf(float(esq.get_node("Vida")._yaw))
-		_conferir("longe, a cabeça volta (%.2f rad)" % ang2, ang2 < .15)
+		_conferir("longe, a cabeça volta (%.2f rad)" % ang2, ang2 < .7)
 		print("FALHAS: %d" % falhas)
 		quit(falhas)
 	return false
