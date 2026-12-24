@@ -427,6 +427,22 @@ func _devolver() -> void:
 	_abrigados.clear()
 
 # ---------------------------------------------------------------- dentro da sala
+## Clique na porta de dentro (ou na parede da porta): {p: onde o Juca para, raio}. Vazio se o
+## clique foi em outro lugar. Quem joga só com o mouse ou no celular sai por aqui.
+func porta_do_clique(p: Vector2) -> Dictionary:
+	if dentro == "":
+		return {}
+	var s: Dictionary = sala()
+	var l := _local(p.x, p.y)
+	for c in s.coisas:
+		if c[0] != "Porta":
+			continue
+		var pc := Vector2(c[1], c[2])
+		var no_vao: bool = l.y > float(s.d) - .7 and l.x > float(s.porta[0]) - .6 and l.x < float(s.porta[1]) + .6
+		if l.distance_to(pc) < 1.6 or no_vao:
+			return {"p": origem() + pc, "raio": maxf(.5, float(c[3]) * .8)}
+	return {}
+
 func _local(x: float, z: float) -> Vector2:
 	return Vector2(x, z) - origem()
 
