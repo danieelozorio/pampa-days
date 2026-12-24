@@ -2,19 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://ba0bui0k21u2w"
-path="res://.godot/imported/celeiro_n2_celeiro_n2.jpg-6166a0486c8c2410706a954918684142.ctex"
+uid="uid://cy1ou32m78x0s"
+path="res://.godot/imported/i_chuva.png-d22dc914a0a4625187436b652e77c73a.ctex"
 metadata={
 "vram_texture": false
-}
-generator_parameters={
-"md5": "f60907a626590b9cfea0a17946546529"
 }
 
 [deps]
 
-source_file="res://assets/modelos/sitio/celeiro_n2_celeiro_n2.jpg"
-dest_files=["res://.godot/imported/celeiro_n2_celeiro_n2.jpg-6166a0486c8c2410706a954918684142.ctex"]
+source_file="res://assets/interface/i_chuva.png"
+dest_files=["res://.godot/imported/i_chuva.png-d22dc914a0a4625187436b652e77c73a.ctex"]
 
 [params]
 
@@ -27,7 +24,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=true
+mipmaps/generate=false
 mipmaps/limit=-1
 mipmaps/preserve_alpha_test_coverage=false
 mipmaps/alpha_test_threshold=0.5

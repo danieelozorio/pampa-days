@@ -2,32 +2,29 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bh5lpmov85cgr"
-path="res://.godot/imported/casa_n3_Image_0.jpg-033043df73a617c00bd9036ff367ed89.ctex"
+uid="uid://dop1eck4hoek2"
+path="res://.godot/imported/i_calendario.png-b822652f61e19751de58444c7cea82fc.ctex"
 metadata={
 "vram_texture": false
-}
-generator_parameters={
-"md5": "d22d1dfda2ee0ed5a8cfa40e6dc06edb"
 }
 
 [deps]
 
-source_file="res://assets/modelos/sitio/casa_n3_Image_0.jpg"
-dest_files=["res://.godot/imported/casa_n3_Image_0.jpg-033043df73a617c00bd9036ff367ed89.ctex"]
+source_file="res://assets/interface/i_calendario.png"
+dest_files=["res://.godot/imported/i_calendario.png-b822652f61e19751de58444c7cea82fc.ctex"]
 
 [params]
 
-compress/mode=1
+compress/mode=0
 compress/high_quality=false
 compress/high_quality_mode=0
-compress/lossy_quality=0.9
+compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=true
+mipmaps/generate=false
 mipmaps/limit=-1
 mipmaps/preserve_alpha_test_coverage=false
 mipmaps/alpha_test_threshold=0.5
