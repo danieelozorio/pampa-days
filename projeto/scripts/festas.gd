@@ -632,6 +632,10 @@ func _pergunta_presente() -> void:
 	var r := jogo.sorteio as RandomNumberGenerator
 	var p: Dictionary = PRESENTES[g.ordem[g.rodada]]
 	hud._limpar_painel(g.f.nome)
+	var cena := Control.new()
+	cena.custom_minimum_size = Vector2(W, 190)
+	hud.p_corpo.add_child(cena)
+	cena.draw.connect(func(): _desenho_natal(cena))
 	hud._texto("Amigo secreto %d de 3. Tirei %s.\n%s\nO que eu dou de presente?" % [int(g.rodada) + 1, p.quem, p.pista], 16)
 	var opc: Array = [[p.certo, true], [p.erro[0], false], [p.erro[1], false]]
 	for i in range(2, 0, -1):
@@ -651,6 +655,55 @@ func _pergunta_presente() -> void:
 			else:
 				_pergunta_presente())
 	jogo.paineis._embaixo()
+
+## A sala da ceia: janela com neve, árvore com luzes, mesa posta e o vizinho tirado no amigo secreto.
+func _desenho_natal(c: Control) -> void:
+	if g.is_empty() or not g.has("ordem"):
+		return
+	c.draw_rect(Rect2(0, 0, W, 190), Color("#3a2416"))
+	c.draw_rect(Rect2(0, 0, W, 120), Color("#7a4a2c"))
+	for k in 16:
+		c.draw_rect(Rect2(k * 40, 0, 2, 120), Color(0, 0, 0, .15))
+	c.draw_rect(Rect2(220, 14, 150, 86), Color("#2e1c10"))
+	c.draw_rect(Rect2(226, 20, 138, 74), Color("#16224a"))
+	for k in 18:
+		c.draw_circle(Vector2(232 + fmod(k * 37.0, 126), 26 + fmod(k * 23.0, 62)), 1.8, Color(1, 1, 1, .85))
+	c.draw_line(Vector2(295, 20), Vector2(295, 94), Color("#2e1c10"), 3)
+	# árvore de Natal
+	for k in 3:
+		var y := 40.0 + k * 34.0
+		c.draw_colored_polygon(PackedVector2Array([Vector2(70 - 44 + k * 8, y + 50), Vector2(70 + 44 - k * 8, y + 50), Vector2(70, y - 8)]), Color("#2d6a35").lightened(k * .06))
+	c.draw_rect(Rect2(64, 150, 12, 16), Color("#5a3b22"))
+	c.draw_colored_polygon(PackedVector2Array([Vector2(70, 2), Vector2(76, 16), Vector2(64, 16)]), Color("#ffd36b"))
+	var luzes := [Vector2(70, 36), Vector2(52, 66), Vector2(88, 70), Vector2(40, 102), Vector2(70, 98), Vector2(100, 104), Vector2(58, 130), Vector2(84, 132)]
+	for i in luzes.size():
+		c.draw_circle(luzes[i], 4.5, [Color("#e8584a"), Color("#ffd36b"), Color("#5bc0de")][i % 3])
+	# presentes debaixo da árvore: um a cada acerto
+	for i in int(g.acertos):
+		var b := Vector2(112 + i * 30, 158)
+		c.draw_rect(Rect2(b, Vector2(24, 20)), [Color("#c9473a"), Color("#4f8fc9"), Color("#e8b73a")][i % 3])
+		c.draw_rect(Rect2(b + Vector2(10, 0), Vector2(4, 20)), Color("#fbefd5"))
+	# mesa posta
+	c.draw_rect(Rect2(170, 128, 450, 12), Color("#fbefd5"))
+	c.draw_rect(Rect2(176, 140, 438, 44), Color("#8a5a32"))
+	for x in [200.0, 300.0, 400.0, 500.0, 580.0]:
+		c.draw_circle(Vector2(x, 126), 11, Color("#fbefd5"))
+		c.draw_arc(Vector2(x, 126), 11, 0, TAU, 16, Color("#bba98c"), 2)
+	c.draw_circle(Vector2(350, 118), 18, Color("#b5683a"))   # o peru
+	c.draw_circle(Vector2(350, 108), 7, Color("#d9a066"))
+	c.draw_rect(Rect2(440, 104, 30, 22), Color("#e8c26a"))   # panetone
+	c.draw_rect(Rect2(438, 124, 34, 4), Color("#fbefd5"))
+	c.draw_rect(Rect2(540, 98, 8, 28), Color("#c9473a"))      # vela
+	c.draw_circle(Vector2(544, 94), 5, Color("#ffd36b"))
+	# o vizinho tirado
+	var quem: String = PRESENTES[g.ordem[g.rodada]].quem
+	var pos := Vector2(560, 92)
+	c.draw_circle(pos + Vector2(0, -26), 14, Color("#e0b27e"))
+	c.draw_rect(Rect2(pos + Vector2(-14, -12), Vector2(28, 36)), [Color("#7a2c24"), Color("#2a5d8a"), Color("#4f9a5a")][int(g.rodada) % 3])
+	c.draw_rect(Rect2(pos + Vector2(-17, -43), Vector2(34, 8)), Color("#c9473a"))   # gorro de Natal
+	c.draw_circle(pos + Vector2(17, -40), 4, Color("#fbefd5"))
+	_txt(c, Vector2(430, 38), quem, 18, hud.OURO, 190, HORIZONTAL_ALIGNMENT_RIGHT)
+	_txt(c, Vector2(176, 180), "Amigo secreto %d de 3" % (int(g.rodada) + 1), 15)
 
 func _nota_presentes() -> float:
 	return clampf(float(g.acertos) / 3.0 * 100.0, 0, 100)
