@@ -922,6 +922,13 @@ func _saco(n: Node3D, cor: Color, cor_boca: Color) -> void:
 func _produto(n: Node3D, id: String) -> void:
 	var esf := SphereMesh.new(); esf.radius = .5; esf.height = 1.0
 	match id:
+		"ferro", "carvao", "quartzo", "prata", "ametista", "ouro", "opala", "fossil":
+			var cs: Array = {"ferro": ["#5a3b32", "#9aa6b8"], "carvao": ["#1c1b20", "#4a4c5a"], "quartzo": ["#8a8580", "#f2f0ea"], "prata": ["#454851", "#e2e6ee"],
+				"ametista": ["#4a4252", "#a45be8"], "ouro": ["#3d352c", "#ffc21a"], "opala": ["#6a6672", "#9ff0e0"], "fossil": ["#6f6658", "#e0d6bf"]}[id]
+			_peca(n, esf, Color(cs[0]), Vector3(0, .2, 0), Vector3(.85, .42, .66))
+			for k in 3:
+				var cr := BoxMesh.new(); cr.size = Vector3(.16, .42, .16)
+				_peca(n, cr, Color(cs[1]), Vector3(-.2 + k * .2, .42, .02 * k), Vector3.ONE, Vector3(.1 * k, k, -.3 + .3 * k))
 		"argila":
 			_peca(n, esf, Color("#b46f4c"), Vector3(0, .22, 0), Vector3(.85, .46, .7))
 			_peca(n, esf, Color("#c9825c"), Vector3(.14, .38, .04), Vector3(.4, .22, .36))
@@ -1045,9 +1052,11 @@ func _fruto(n: Node3D, id: String) -> void:
 			c.scale = Vector3.ONE * 1.2
 			n.add_child(c)
 			jogo.roca.montar_cultura(c, "trigo", 2)
-		"milho", "abobora":
+		"milho", "abobora", "tomate", "morango":
 			var mi := MeshInstance3D.new()
-			mi.mesh = load("res://assets/malhas/malha_%s.res" % ("corn" if id == "milho" else "pumpkin"))
+			mi.mesh = load("res://assets/malhas/malha_%s.res" % {"milho": "corn", "abobora": "pumpkin", "tomate": "tomato", "morango": "strawberry"}[id])
+			if id == "tomate" or id == "morango":
+				mi.scale = Vector3.ONE * 2.2
 			mi.material_override = load("res://assets/materiais/mat_bancafeira_apple.tres")
 			n.add_child(mi)
 
