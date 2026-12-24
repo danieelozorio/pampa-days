@@ -53,12 +53,35 @@ def sal(nome, x, estereo=False):
 
 # ---------- instrumentos ----------
 def nota_violao(f, d=1.6, vel=1.0):
-    t = t_(d); y = np.zeros_like(t)
-    for h in range(1, 9):
-        y += (1 / h ** 1.15) * np.sin(2 * np.pi * f * h * (1 + 0.0002 * h * h) * t + h) * np.exp(-t * (2.2 + 1.6 * h))
-    y *= env(len(t), 0.004, 0.05)
-    y += 0.05 * filtro(ruido(d), 1500, 6000) * np.exp(-t * 60)
-    return y * vel
+    """Corda dedilhada (Karplus-Strong): a mesma conta de uma corda de violão de verdade,
+    feita bloco a bloco (cada volta do atraso usa a anterior), e depois afinada por reamostragem."""
+    N = max(8, int(round(SR / f))); n = int(d * SR)
+    y = np.zeros(n + 2 * N + 2)
+    exc = filtro(rng.standard_normal(N), None, 2500 + 3500 * vel)   # a palheta
+    exc -= exc.mean(); y[2:2 + N] = exc * 0.7 / (np.abs(exc).max() + 1e-9)
+    g = 0.996 - 0.02 * (f / 880)   # agudos morrem mais depressa
+    for k in range(1, (n + N) // N + 1):
+        i = 2 + k * N
+        if i + N > len(y): break
+        y[i:i + N] = g * 0.5 * (y[i - N:i] + y[i - N - 1:i - 1])
+    y = y[2:2 + n + N]
+    f0 = SR / N                                      # a altura que o atraso inteiro deu
+    idx = np.arange(int(len(y) * f0 / f)) * (f / f0)  # reamostra para a altura certa
+    y = np.interp(idx, np.arange(len(y)), y)
+    y = pad(y, n)
+    y = filtro(y, 70, 6500)
+    return y * env(len(y), 0.002, 0.08) * vel
+
+def nota_gaita(f, d, vel=1.0):
+    """Acordeão de oito baixos, bem de longe: palheta com vibrato, entra e sai macio."""
+    t = t_(d); vib = 1 + 0.004 * np.sin(2 * np.pi * 5.1 * t) * np.minimum(1, t / 0.35)
+    y = np.zeros_like(t)
+    for det in (-0.004, 0.004):
+        ph = 2 * np.pi * np.cumsum(f * (1 + det) * vib) / SR
+        for h in range(1, 14):
+            y += np.sin(h * ph + h) / h ** 1.25 * (1.0 if h % 2 else 0.7)
+    y += 0.03 * filtro(ruido(d), 800, 3000)
+    return filtro(y, 120, 3800) * vel * env(len(t), 0.07, 0.3) * 0.35
 
 def nota_pad(f, d, vel=1.0):
     t = t_(d); y = np.zeros_like(t)
@@ -74,52 +97,69 @@ def nota_sino(f, d=2.5, vel=1.0):
 
 MID = lambda m: 440 * 2 ** ((m - 69) / 12)
 
-def musica(nome, raiz, modo, bpm, prog, dens, brilho, pad_vol, sino, seed, compassos=16):
-    """prog: graus de acorde por 2 compassos. Violão em arpejo de milonga (3+3+2 colcheias)."""
+def fecha_laco(x):
+    """Corta nos cruzamentos por zero (subindo) para que o último quadro emende no primeiro sem estalo."""
+    s = np.signbit(x)
+    cruz = np.where(s[:-1] & ~s[1:])[0] + 1
+    if len(cruz) < 2: return x
+    i0 = cruz[0]; i1 = cruz[-1]
+    return x[i0:i1]
+
+def musica(nome, raiz, modo, bpm, prog, dens, brilho, pad_vol, voz, seed, compassos=16):
+    """Violão de milonga (baixo 3+3+2 e arpejo), pad de fundo e, na segunda metade, uma melodia
+    que caminha por graus conjuntos na pentatônica (voz: 'gaita', 'sino' ou 'violao')."""
     r = np.random.default_rng(seed)
     escala = {"M": [0, 2, 4, 5, 7, 9, 11], "m": [0, 2, 3, 5, 7, 8, 10]}[modo]
     pent = {"M": [0, 2, 4, 7, 9], "m": [0, 3, 5, 7, 10]}[modo]
+    pent2 = [p + 12 * o for o in (0, 1, 2) for p in pent]
     beat = 60 / bpm; colch = beat / 2
     dur = compassos * 4 * beat
     out = np.zeros(int((dur + 6) * SR))
     def poe(x, tempo, ganho):
         i = max(0, int(tempo * SR))
         if i < len(out): out[i:i + len(x)] += x[: len(out) - i] * ganho
+    pos = 4   # posição da melodia na pentatônica
     for c in range(compassos):
         grau = prog[(c // 2) % len(prog)]
         base = raiz + escala[grau % 7]
-        tri = [base, base + (3 if modo == "m" and grau in (0, 3, 4) or (modo == "M" and grau in (1, 2, 5)) else 4), base + 7]
-        if grau == 6 or (modo == "m" and grau == 1): tri[1] = base + 3; tri[2] = base + 6
+        terca = 3 if (modo == "m" and grau in (0, 3, 4)) or (modo == "M" and grau in (1, 2, 5)) else 4
+        tri = [base, base + terca, base + 7]
+        if grau == 6 or (modo == "m" and grau == 1): tri = [base, base + 3, base + 6]
         t0 = c * 4 * beat
         if c % 2 == 0:
-            for m in tri:
-                poe(nota_pad(MID(m + 12), 8 * beat + 1, 1), t0, pad_vol * 0.35)
-        # baixo
-        poe(nota_violao(MID(tri[0] - 12), 2.2, 1.1), t0, 0.5)
-        poe(nota_violao(MID(tri[2] - 12), 1.6, 1.0), t0 + 2 * beat, 0.34)
-        # arpejo
-        for k in range(8):
-            if r.random() > dens and k not in (0, 3, 6): continue
-            m = tri[(k * 2 + k // 3) % 3] + 12 * (1 if k % 3 else 0)
-            poe(nota_violao(MID(m + 12), 1.4, 0.6 + 0.4 * brilho), t0 + k * colch + r.normal(0, 0.006), 0.2)
-        # melodia esparsa na pentatônica
-        if c % 4 in (1, 3) and r.random() < 0.9:
-            for j in range(r.integers(1, 3)):
-                m = raiz + 24 + pent[r.integers(0, 5)] + (12 if r.random() < 0.3 else 0)
-                tn = t0 + (r.integers(0, 6) * colch) + j * beat
-                poe(nota_sino(MID(m), 2.6) if sino else nota_violao(MID(m), 2.0, 1.3), tn, 0.16)
-    out = reverb(out, 1.6, 0.32, seed)
+            for m in tri: poe(nota_pad(MID(m + 12), 8 * beat + 1, 1), t0, pad_vol * 0.28)
+        # baixo da milonga: 0, 3 e 6 colcheias (3+3+2)
+        for k, m, v in ((0, tri[0] - 12, 1.0), (3, tri[2] - 12, 0.75), (6, tri[0] - 5 if r.random() < .5 else tri[1] - 12, 0.8)):
+            poe(nota_violao(MID(m), 1.6, v), t0 + k * colch + r.normal(0, 0.005), 0.42)
+        # arpejo nos tempos que sobram
+        for k in (1, 2, 4, 5, 7):
+            if r.random() > dens: continue
+            m = tri[(k + c) % 3] + 12 + (12 if k in (2, 5) else 0)
+            poe(nota_violao(MID(m), 1.2, 0.55 + 0.35 * brilho), t0 + k * colch + r.normal(0, 0.007), 0.2)
+        # melodia: só na segunda metade, uma frase por compasso, passos curtos
+        if c >= compassos // 2 and voz != "nenhuma" and c % 4 != 3:
+            ritmo = [[0, 4], [0, 3, 6], [0, 2, 4, 6], [0, 6]][r.integers(0, 4)] if c % 4 else [[0], [0, 4]][r.integers(0, 2)]
+            for j, k in enumerate(ritmo):
+                pos = int(np.clip(pos + r.choice([-2, -1, -1, 0, 1, 1, 2]), 2, len(pent2) - 2))
+                if k == 0:   # no primeiro tempo, pousa num som do acorde
+                    cand = [i for i in range(max(2, pos - 2), min(len(pent2) - 1, pos + 3)) if (pent2[i] % 12) in [(m - raiz) % 12 for m in tri]]
+                    if cand: pos = min(cand, key=lambda i: abs(i - pos))
+                m = raiz + 24 + pent2[pos] - 12
+                dn = (ritmo[j + 1] - k if j + 1 < len(ritmo) else 8 - k) * colch
+                if voz == "gaita": poe(nota_gaita(MID(m), min(dn, 2.2) + 0.25), t0 + k * colch, 0.17)
+                elif voz == "sino": poe(nota_sino(MID(m + 12), 2.6), t0 + k * colch, 0.15)
+                else: poe(nota_violao(MID(m + 12), 1.6, 1.0), t0 + k * colch, 0.22)
+    out = reverb(out, 1.5, 0.3, seed)
     n = int(dur * SR)
     final = out[:n].copy(); cauda = out[n:n + int(6 * SR)]
     final[: len(cauda)] += cauda   # a cauda volta ao começo: o laço não corta
-    final *= np.minimum(1, np.minimum(np.arange(n) / (0.02 * SR), 1))
-    return norm(final, 0.55)
+    return norm(fecha_laco(final), 0.55)
 
 # ---------- ambientes (laços) ----------
 def laco(x, fade=1.0):
     n = int(fade * SR); y = x.copy()
     y[:n] = x[:n] * np.linspace(0, 1, n) + x[-n:] * np.linspace(1, 0, n)
-    return y[:-n]
+    return fecha_laco(y[:-n])
 
 def amb_vento():
     x = filtro(ruido(14), 120, 900); t = t_(14)
@@ -145,7 +185,7 @@ def amb_passaros():
             d = rng.uniform(0.06, 0.14); t = t_(d)
             f = f0 * (1 + rng.uniform(-0.2, 0.3) * t / d)
             s = np.sin(2 * np.pi * np.cumsum(f) / SR) * env(len(t), 0.01, 0.04)
-            j = i + int(k * 0.17 * SR); y[j:j + len(s)] += s * 0.4
+            j = i + int(k * 0.17 * SR); j = min(j, len(y) - 2); s = s[: len(y) - j]; y[j:j + len(s)] += s * 0.4
     y += filtro(ruido(16), 200, 700) * 0.04
     return norm(laco(y), 0.5)
 def amb_agua():
@@ -281,8 +321,8 @@ if __name__ == "__main__":
     for n, f in (("amb_vento", amb_vento), ("amb_chuva", amb_chuva), ("amb_grilos", amb_grilos), ("amb_passaros", amb_passaros), ("amb_agua", amb_agua)): sal(n, f())
     # ---- músicas (violão de milonga + pad suave) ----
     # musica_manha: trocada pelo "Apple Cider" gravado (CC0), ver som/LEIAME.md; a sintetizada fica de reserva
-    if not os.path.exists(os.path.join(PASTA, "musica_manha.ogg")): sal("musica_manha", musica("manha", 55, "M", 92, [0, 3, 4, 0], 0.85, 1.0, 0.6, True, 11))   # sol maior, claro
-    sal("musica_tarde", musica("tarde", 50, "M", 84, [0, 4, 5, 3], 0.8, 0.8, 0.8, False, 22))   # ré maior, morno
-    sal("musica_noite", musica("noite", 57, "m", 66, [0, 5, 3, 4], 0.55, 0.4, 1.2, True, 33))   # lá menor, calma
-    sal("musica_chuva", musica("chuva", 52, "m", 62, [0, 3, 5, 4], 0.5, 0.35, 1.3, True, 44))   # mi menor, recolhida
-    sal("musica_casa", musica("casa", 48, "M", 76, [0, 5, 3, 4], 0.7, 0.6, 1.0, True, 55))      # dó maior, aconchego
+    if not os.path.exists(os.path.join(PASTA, "musica_manha.ogg")): sal("musica_manha", musica("manha", 55, "M", 92, [0, 3, 4, 0], 0.85, 1.0, 0.6, "gaita", 11))   # sol maior, claro
+    sal("musica_tarde", musica("tarde", 50, "M", 84, [0, 4, 5, 3], 0.8, 0.8, 0.8, "gaita", 22))   # ré maior, morno
+    sal("musica_noite", musica("noite", 57, "m", 66, [0, 5, 3, 4], 0.55, 0.4, 1.2, "sino", 33))   # lá menor, calma
+    sal("musica_chuva", musica("chuva", 52, "m", 62, [0, 3, 5, 4], 0.5, 0.35, 1.3, "sino", 44))   # mi menor, recolhida
+    sal("musica_casa", musica("casa", 48, "M", 76, [0, 5, 3, 4], 0.7, 0.6, 1.0, "violao", 55))      # dó maior, aconchego

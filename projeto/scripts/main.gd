@@ -1096,7 +1096,7 @@ func _process(delta: float) -> void:
 		mov.parar()
 		pl.mv = false
 	_luz_do_dia(fmod(clock_m / 60.0, 24.0))
-	Som.atualizar(dt, hora, Calendario.estacao_idx(dia), chuva, interiores.dentro != "", pl.mv and not parado, correndo, _tipos_bichos())
+	Som.atualizar(dt, hora, Calendario.estacao_idx(dia), chuva, interiores.dentro != "", pl.mv and not parado, correndo, _tipos_bichos(), _agua_perto())
 	jogador.position = Vector3(pl.x, deck_y(pl.x, pl.z), pl.z)
 	mov.corpo(jogador, pl.f, energia <= 10.0, dt)
 	if acao_t > 0:
@@ -1509,6 +1509,22 @@ func _acao(anim: String, ferramenta: String, efeito: Callable = Callable(), dura
 	anim_jogador.play(anim, 0.15)
 	Som.acao(anim, acao_meio if acao_meio >= 0 else acao_t * .4)
 	return true
+
+## 0 a 1: quão perto o Juca está de água corrente (arroio no sítio; cascata e lagoa nos lugares).
+func _agua_perto() -> float:
+	if interiores.dentro != "":
+		return 0.0
+	if lugares.ativo != "":
+		return lugares.agua_perto(pl.x, pl.z)
+	var rio: Array = mapa.river
+	var p := Vector2(pl.x, pl.z)
+	var dmin := 1e9
+	for i in range(rio.size() - 1):
+		var a := Vector2(rio[i][0], rio[i][1])
+		var ab := Vector2(rio[i + 1][0], rio[i + 1][1]) - a
+		var t := clampf((p - a).dot(ab) / ab.length_squared(), 0, 1)
+		dmin = minf(dmin, p.distance_to(a + ab * t))
+	return clampf(1.0 - (dmin - 2.0) / 10.0, 0.0, 1.0)
 
 ## Tipos de bicho que o jogador tem (para o som da roça).
 func _tipos_bichos() -> Array:

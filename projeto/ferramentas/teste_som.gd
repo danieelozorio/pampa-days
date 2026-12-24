@@ -47,6 +47,20 @@ func _process(_dt: float) -> bool:
 	Som.atualizar(0.1, 14.0, 1, false, true, false, false, [])
 	_ok(Som._musica_atual == "musica_casa", "dentro de casa toca a da casa")
 	_ok(m._tipos_bichos() is Array, "o jogo informa os tipos de bicho")
+	var a: float = m._agua_perto()
+	_ok(a >= 0.0 and a <= 1.0, "proximidade da água entre 0 e 1 (%.2f)" % a)
+	m.pl.x = 26.5; m.pl.z = m.mapa.river[0][1]
+	var rio: Array = m.mapa.river
+	var melhor := 1e9
+	for p in rio:
+		melhor = minf(melhor, Vector2(p[0], p[1]).distance_to(Vector2(rio[0][0], rio[0][1])))
+	m.pl.x = rio[0][0]; m.pl.z = rio[0][1]
+	_ok(m._agua_perto() > 0.99, "em cima do arroio a água soa no máximo")
+	m.pl.x = 0.0; m.pl.z = 0.0
+	Som.atualizar(0.5, 10.0, 0, false, false, false, false, [], 1.0)
+	_ok(Som._amb_alvo["agua"] > 0.5, "perto da água o ambiente da água sobe")
+	Som.atualizar(0.5, 10.0, 0, false, false, false, false, [], 0.0)
+	_ok(Som._amb_alvo["agua"] == 0.0, "longe da água ele some")
 	Som.definir_volumes(0.7, 0.8)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://som.cfg"))
 	print("FALHAS: %d" % falhas)

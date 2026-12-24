@@ -2,7 +2,8 @@ extends Node
 ## Som do jogo (autoload "Som"): música ambiente que troca com a hora, a estação e o lugar,
 ## ambientes (vento, chuva, grilos, pássaros), efeitos das ferramentas, portas, baús, passos
 ## e bichos, com volume separado para música e efeitos, salvo em user://som.cfg.
-## Os arquivos são gerados por som/gerar.py (obra própria, sem direitos de terceiros).
+## Os arquivos estão em assets/som: efeitos e música da manhã gravados (CC0) e o resto
+## sintetizado por som/gerar.py; a lista e as fontes estão em som/LEIAME.md e CREDITOS.md.
 ## No navegador o áudio só destrava no primeiro clique/tecla; o Godot cuida disso sozinho.
 
 const PASTA := "res://assets/som/"
@@ -112,7 +113,7 @@ func tocar(nome: String, db_extra := 0.0, variacao := 0.06) -> void:
 	for p in _vozes:
 		if not p.playing:
 			p.stream = s
-			p.volume_db = db_extra
+			p.volume_db = db_extra + rng.randf_range(-2.0, 1.0)   # nunca soa igual duas vezes
 			p.pitch_scale = 1.0 + rng.randf_range(-variacao, variacao)
 			p.play()
 			return
@@ -128,7 +129,7 @@ func acao(anim: String, atraso: float) -> void:
 		get_tree().create_timer(atraso).timeout.connect(func(): tocar(nome))
 
 ## Chamado todo quadro pelo jogo (main._process).
-func atualizar(dt: float, hora: float, estacao: int, chuva: bool, dentro: bool, andando: bool, correndo: bool, tipos_bichos: Array) -> void:
+func atualizar(dt: float, hora: float, estacao: int, chuva: bool, dentro: bool, andando: bool, correndo: bool, tipos_bichos: Array, agua := 0.0) -> void:
 	# passos
 	if andando and dt > 0.0:
 		_passo_t -= dt
@@ -151,7 +152,7 @@ func atualizar(dt: float, hora: float, estacao: int, chuva: bool, dentro: bool, 
 	_amb_alvo["chuva"] = (0.8 if chuva else 0.0) * f
 	_amb_alvo["grilos"] = (0.35 if (noite and not chuva and estacao != 3) else 0.0) * f
 	_amb_alvo["passaros"] = (0.4 if (not noite and not chuva and estacao != 3) else 0.0) * f
-	_amb_alvo["agua"] = 0.0
+	_amb_alvo["agua"] = 0.8 * agua * f   # arroio, cascata e lagoa: cresce ao chegar perto
 	for n in _amb:
 		var p: AudioStreamPlayer = _amb[n]
 		var alvo: float = _amb_alvo[n]
@@ -166,7 +167,7 @@ func atualizar(dt: float, hora: float, estacao: int, chuva: bool, dentro: bool, 
 		_bicho_t -= dt
 		if _bicho_t <= 0.0:
 			_bicho_t = rng.randf_range(14.0, 34.0)
-			tocar(tipos_bichos[rng.randi() % tipos_bichos.size()], -10.0, 0.08)
+			tocar(tipos_bichos[rng.randi() % tipos_bichos.size()], -10.0, 0.12)
 
 func _trocar_musica(faixa: String, dt: float) -> void:
 	if faixa != _musica_atual:
