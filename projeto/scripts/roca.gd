@@ -389,7 +389,7 @@ func _montar_planta(q: Vector2i) -> void:
 		p.no.queue_free()
 	var n := Node3D.new()
 	n.position = Vector3(q.x + .5, .04, q.y + .5)
-	n.rotation.y = float(hash(q) % 628) / 100.0
+	n.rotation.y = 0.0 if p.cultura == "uva" else float(hash(q) % 628) / 100.0   # parreira sempre de leste a oeste
 	n.scale = Vector3.ONE * (ESCALA_PE if p.estagio < 2 else ESCALA_ADULTO)
 	add_child(n)
 	p.no = n
@@ -406,6 +406,10 @@ const FOLHAS := {
 	"abobora": ["#25602a", "#4f9a3c"],   # folha larga, verde-escuro
 	"tomate": ["#2a6a45", "#5fae6a"],    # verde-azulado, recortado
 	"morango": ["#3a9a3a", "#9cd75e"],   # trevo redondo, verde vivo
+	"batata_doce": ["#4a3a6a", "#86c85a"],   # folha redonda, pé roxeado
+	"uva": ["#3f7a2a", "#9acb4a"],       # folha de videira, verde-limão
+	"erva_mate": ["#1f5a30", "#4c9a50"], # verde bem escuro e grosso
+	"erva_mate_novo": ["#6fa83a", "#c2e86a"],   # brotos novos
 }
 var _folhas := {}
 
@@ -535,6 +539,52 @@ func montar_cultura(n: Node3D, cultura: String, estagio: int, rebrotando := fals
 				for k in 3:
 					var ang := k * 2.1
 					_flor(n, Vector3(cos(ang) * .24, .12, sin(ang) * .24), Color("#fff6e0"), .06)
+		"batata_doce":
+			# ramas roxas rastejando com folhas redondas; pronta, as batatas roxas aparecem na terra
+			var qr := 2 if estagio == 0 else (3 if estagio == 1 else 5)
+			for k in qr:
+				var ang := k * 6.283 / qr + .3
+				var comp := .2 if estagio == 0 else (.4 if estagio == 1 else .55)
+				_cil(n, Vector3(cos(ang) * comp / 2, .03, sin(ang) * comp / 2), .014, comp, "#7a3f8f", Vector3(0, -ang, PI / 2))
+				_peca(n, "clover_1", f, Vector3(cos(ang) * comp, 0, sin(ang) * comp), .3 * t + .06, ang)
+			if estagio == 2:
+				for k in 3:
+					var ang := k * 2.1 + .5
+					_flor(n, Vector3(cos(ang) * .16, .05, sin(ang) * .16), Color("#8d3a8f"), .22)
+		"uva":
+			# parreira: dois mourões com arame; a videira sobe pelo arame e os cachos pendem
+			var alt := .6 if estagio == 1 else 1.0
+			if estagio >= 1:
+				for s in [-1, 1]:
+					_cil(n, Vector3(s * .42, alt / 2, 0), .035, alt, "#6a4a2a")
+				for h in ([.5] if estagio == 1 else [.45, .9]):
+					_cil(n, Vector3(0, h, 0), .008, .84, "#cfcfcf", Vector3(0, 0, PI / 2))
+			_cil(n, Vector3(0, .17 if estagio else .06, 0), .028, .34 if estagio else .12, "#5a4028")   # tronco
+			var folhas := 2 if estagio == 0 else (4 if estagio == 1 else 7)
+			for k in folhas:
+				var x := (k - (folhas - 1) / 2.0) * (.7 / maxf(folhas - 1, 1)) if estagio else 0.0
+				_peca(n, "plant_1_big", f, Vector3(x, .3 if estagio == 0 else (.38 + (k % 2) * .3) * (alt if estagio else 1.0), .03 * (k % 3 - 1)), .06 if estagio == 0 else .17, k * 1.3)
+			if estagio == 2:
+				for k in 5:
+					_fruta(n, "grapes", Vector3((k - 2) * .17, .72 if k % 2 == 0 else .55, .1), 1.15, k * .8, Color(.55, .38, .75))
+			elif estagio == 3 and rebrotando:
+				for k in 3:
+					_fruta(n, "grapes", Vector3((k - 1) * .25, .6, .1), .6, k * .8, Color(.5, .75, .35))
+		"erva_mate":
+			# arbusto de folha grossa e escura; pronto, ganha brotos novos verde-claros no topo
+			var k := .12 if estagio == 0 else (.3 if estagio == 1 else .5)
+			if estagio == 3:
+				k = .26
+			_peca(n, "natureza_arbusto1", f, Vector3.ZERO, k, 0.4)
+			if estagio == 2:
+				_peca(n, "natureza_arbusto2", _folha("erva_mate_novo"), Vector3(0, .3, 0), .2, 1.0)
+			elif estagio == 3:
+				# poda: cotocos de galho cortado e, perto de rebrotar, brotinhos claros
+				for j in 4:
+					var ang := j * 1.57 + .4
+					_cil(n, Vector3(cos(ang) * .1, .3, sin(ang) * .1), .02, .1, "#9a7a4a")
+				if rebrotando:
+					_peca(n, "natureza_arbusto2", _folha("erva_mate_novo"), Vector3(0, .28, 0), .1, 1.0)
 
 func _montar_trigo(n: Node3D, estagio: int) -> void:
 	if estagio == 0:

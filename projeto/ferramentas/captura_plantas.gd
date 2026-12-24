@@ -4,10 +4,12 @@ extends SceneTree
 ## xvfb-run -a godot --rendering-driver opengl3 --path projeto --script res://ferramentas/captura_plantas.gd
 var m: Node
 var passo := 0
-const CULT := ["cenoura", "milho", "abobora", "tomate", "morango", "trigo"]
+var CULT: Array = ["cenoura", "milho", "abobora", "tomate", "morango", "trigo"]
 const ZOOMS := [1.0, 1.6]
 
 func _initialize() -> void:
+	if OS.get_environment("CULTURAS") != "":
+		CULT = Array(OS.get_environment("CULTURAS").split(","))   # ex.: CULTURAS=batata_doce,uva,erva_mate
 	TelaInicial.vista = true   # pula o menu inicial
 	Salvar.apagar()
 	m = (load("res://cenas/Main.tscn") as PackedScene).instantiate()
@@ -28,7 +30,7 @@ func _process(_dt: float) -> bool:
 		var centro := Vector3(m.pl.x, 1.5, m.pl.z) + dir_c * 0.2
 		var chao := MeshInstance3D.new()
 		var box := BoxMesh.new()
-		box.size = Vector3(7.0, .06, 9.8)
+		box.size = Vector3(7.0, .06, CULT.size() * 1.6 + .4)
 		chao.mesh = box
 		var mat := StandardMaterial3D.new()
 		mat.albedo_color = Color("5a3a24")
@@ -36,13 +38,13 @@ func _process(_dt: float) -> bool:
 		chao.position = centro + Vector3(0, -.02, 0)
 		chao.rotation.y = atan2(dir_d.x, dir_d.z) - PI / 2
 		m.add_child(chao)
-		for z in 6:
+		for z in CULT.size():
 			for e in 4:
 				var c: String = CULT[z]
 				if e == 3 and not Itens.CULTURAS[c].has("rebrota"):
 					continue
 				var n := Node3D.new()
-				n.position = centro + dir_d * (e - 1.5) * 1.5 + dir_c * (z - 2.5) * 1.55
+				n.position = centro + dir_d * (e - 1.5) * 1.5 + dir_c * (z - (CULT.size() - 1) / 2.0) * 1.55
 				n.scale = Vector3.ONE * (m.roca.ESCALA_PE if e < 2 else m.roca.ESCALA_ADULTO)
 				m.add_child(n)
 				m.roca.montar_cultura(n, c, e)
