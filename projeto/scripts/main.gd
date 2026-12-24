@@ -1460,7 +1460,7 @@ func _rotulo_planta(q: Vector2i) -> void:
 		_rotulo = Label3D.new()
 		_rotulo.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 		_rotulo.no_depth_test = true
-		_rotulo.pixel_size = .006
+		_rotulo.pixel_size = .011
 		_rotulo.font_size = 34
 		_rotulo.outline_size = 10
 		_rotulo.outline_modulate = Color("3b2416")
@@ -1472,7 +1472,7 @@ func _rotulo_planta(q: Vector2i) -> void:
 	var c: Dictionary = Itens.CULTURAS[p.cultura]
 	var falta: int = (int(c.rebrota) if p.estagio == 3 else int(c.dias)) - int(p.dias)
 	_rotulo.text = "%s: %s em %d dia%s" % [c.nome, "dá de novo" if p.estagio == 3 else "pronto", falta, "" if falta == 1 else "s"]
-	_rotulo.position = Vector3(q.x + .5, 1.5, q.y + .5)
+	_rotulo.position = Vector3(q.x + .5, 1.7, q.y + .5)
 	_rotulo.visible = true
 
 ## O contorno cobre 1 quadrado (ferramentas) ou 3 × 3 (saco de semente).

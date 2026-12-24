@@ -178,11 +178,18 @@ func _indexar_mato() -> void:
 		for i in mm.instance_count:
 			var p := mm.get_instance_transform(i).origin
 			var q := Vector2i(int(floor(p.x)), int(floor(p.z)))
-			if jogo.lavoura_em(q.x + .5, q.y + .5).is_empty():
+			if not _perto_de_lavoura(q):
 				continue
 			if not mato.has(q):
 				mato[q] = []
 			mato[q].append([mm, i])
+
+func _perto_de_lavoura(q: Vector2i) -> bool:
+	for dx in [-1, 0, 1]:
+		for dz in [-1, 0, 1]:
+			if not jogo.lavoura_em(q.x + dx + .5, q.y + dz + .5).is_empty():
+				return true
+	return false
 
 # ---------------------------------------------------------------- consultas
 func tem_planta(q: Vector2i) -> bool:
@@ -210,10 +217,24 @@ func erro_arar(q: Vector2i) -> String:
 	return ""
 
 # ---------------------------------------------------------------- ações
+var _aparado := {}   # quadrados vizinhos de canteiro cujo capim já foi rebaixado
+
 func arar(q: Vector2i) -> void:
 	for c in mato.get(q, []):
 		(c[0] as MultiMesh).set_instance_transform(c[1], Transform3D(Basis().scaled(Vector3.ZERO), Vector3(0, -5, 0)))
 	mato.erase(q)
+	# o capim alto da borda do canteiro fica baixinho, para a roça não sumir no mato
+	for dx in [-1, 0, 1]:
+		for dz in [-1, 0, 1]:
+			var v := q + Vector2i(dx, dz)
+			if (dx == 0 and dz == 0) or arado.has(v) or _aparado.has(v):
+				continue
+			_aparado[v] = true
+			for c in mato.get(v, []):
+				var mm := c[0] as MultiMesh
+				var tr := mm.get_instance_transform(c[1])
+				tr.basis = tr.basis.scaled(Vector3(1, .3, 1))
+				mm.set_instance_transform(c[1], tr)
 	_afofar(q)
 
 func _afofar(q: Vector2i) -> void:
@@ -375,7 +396,7 @@ func _montar_planta(q: Vector2i) -> void:
 	montar_cultura(n, p.cultura, p.estagio, p.estagio == 3 and p.dias >= int(Itens.CULTURAS[p.cultura].rebrota) - 1)
 
 ## Os pés ficam um terço maiores que o modelo base, para lerem bem na câmera do jogo.
-const ESCALA_PE := 1.15
+const ESCALA_PE := 1.5
 
 ## Cores das folhas de cada cultura: [base, ponta]. Cada uma tem tom e forma próprios já no broto.
 const FOLHAS := {
@@ -401,6 +422,23 @@ func _folha(cultura: String, escuro := false) -> ShaderMaterial:
 		_folhas[chave] = m
 	return _folhas[chave]
 
+func _cil(pai: Node3D, pos: Vector3, raio: float, alt: float, cor: String, rot := Vector3.ZERO) -> void:
+	var mi := MeshInstance3D.new()
+	var cm := CylinderMesh.new()
+	cm.top_radius = raio
+	cm.bottom_radius = raio
+	cm.height = alt
+	cm.radial_segments = 8
+	cm.rings = 1
+	mi.mesh = cm
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(cor)
+	mat.roughness = 1.0
+	mi.material_override = mat
+	mi.position = pos
+	mi.rotation = rot
+	pai.add_child(mi)
+
 func _flor(pai: Node3D, pos: Vector3, cor: Color, esc: float) -> void:
 	var mi := MeshInstance3D.new()
 	mi.mesh = load(M % "esfera_baixa")
@@ -422,17 +460,19 @@ func montar_cultura(n: Node3D, cultura: String, estagio: int, rebrotando := fals
 		_peca(n, "crop_carrot", _folha("cenoura"), Vector3(0, .05, 0), .8)
 		return
 	var f := _folha(cultura, estagio == 3)
+	if estagio == 0:
+		_cil(n, Vector3(0, .02, 0), .2, .07, "#2c1a10")   # montinho de terra escura sobre a semente
 	# tamanho do pé: semente (broto minúsculo), crescendo, adulto
-	var t := .3 if estagio == 0 else (.75 if estagio == 1 else 1.0)
+	var t := .5 if estagio == 0 else (.75 if estagio == 1 else 1.0)
 	match cultura:
 		"cenoura":
 			for k in 3:
-				_peca(n, "crop_carrot", f, Vector3(cos(k * 2.1) * .1, 0, sin(k * 2.1) * .1), (.55 if estagio else .35) * (1.0 - k * .12), k * 2.1)
+				_peca(n, "crop_carrot", f, Vector3(cos(k * 2.1) * .1, 0, sin(k * 2.1) * .1), (.6 if estagio else .5) * (1.0 - k * .12), k * 2.1)
 		"milho":
 			var qt := 1 if estagio == 0 else 2
 			for k in qt:
 				var pos := Vector3(-.17, 0, -.1) if k == 0 else Vector3(.17, 0, .12)
-				_peca(n, "crops_cornstaged", f, pos, .32 if estagio == 0 else (.7 if estagio == 1 else 1.2), k * 2.5)
+				_peca(n, "crops_cornstaged", f, pos, .45 if estagio == 0 else (.7 if estagio == 1 else 1.2), k * 2.5)
 				if estagio == 2:
 					_comida(n, "corn", pos + Vector3(0, .62, 0), 1.2, k * 2.5 + .6, .5)
 					_comida(n, "corn", pos + Vector3(0, .9, 0), 1.05, k * 2.5 + 3.7, .5)
@@ -444,13 +484,26 @@ func montar_cultura(n: Node3D, cultura: String, estagio: int, rebrotando := fals
 			for k in 3:
 				var ang := k * 2.1 + .4
 				_peca(n, "plant_1_big", f, Vector3(cos(ang) * .18 * t, 0, sin(ang) * .18 * t), .3 * t + .05, ang)
+			if estagio >= 2:
+				# ramas compridas rastejando pelo chão, com folhas ao longo
+				for k in 4:
+					var ang := k * 1.57 + .8
+					var comp := .55 if estagio == 2 else .75
+					_cil(n, Vector3(cos(ang) * comp / 2, .03, sin(ang) * comp / 2), .018, comp, "#3f6b2a", Vector3(0, -ang, PI / 2))
+					_peca(n, "plant_1_big", f, Vector3(cos(ang) * comp, 0, sin(ang) * comp), .1, ang)
 			if estagio == 2:
 				_fruta(n, "pumpkin", Vector3(.05, 0, -.05), 2.0, float(hash(n.position) % 628) / 100.0, Color(1.0, .5, .22))
 			elif estagio == 3 and rebrotando:
 				_flor(n, Vector3(.05, .3, -.05), Color("#ffc21a"), .1)
 				_fruta(n, "pumpkin", Vector3(.12, 0, .1), .7, 1.0, Color(.5, .7, .3))
 		"tomate":
-			_peca(n, "crops_cornstaged", f, Vector3.ZERO, .15 if estagio == 0 else (.45 if estagio == 1 else .8), .7)
+			_peca(n, "crops_cornstaged", f, Vector3.ZERO, .2 if estagio == 0 else (.45 if estagio == 1 else .8), .7)
+			if estagio >= 1:
+				# estaca de madeira com amarrilho: o tomate se reconhece de longe, com ou sem fruto
+				var alt := .55 if estagio == 1 else 1.05
+				_cil(n, Vector3(.12, alt / 2, .1), .018, alt, "#8a5a2e")
+				for h in ([.3] if estagio == 1 else [.35, .62, .88]):
+					_cil(n, Vector3(.12, h, .1), .045, .04, "#efe2b0")
 			if estagio >= 1:
 				for k in 4:
 					var ang := k * 1.57 + .5
@@ -467,6 +520,8 @@ func montar_cultura(n: Node3D, cultura: String, estagio: int, rebrotando := fals
 				if rebrotando:
 					_fruta(n, "tomato", Vector3(.15, .3, .1), 1.2, 0.0, Color(.55, .8, .35))
 		"morango":
+			if estagio >= 1:
+				_cil(n, Vector3(0, .015, 0), .28, .03, "#bf9640")   # palhinha em volta
 			var qt := 1 if estagio == 0 else 4
 			for k in qt:
 				var ang := k * 1.57

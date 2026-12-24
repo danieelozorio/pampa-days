@@ -8,6 +8,7 @@ const CULT := ["cenoura", "milho", "abobora", "tomate", "morango", "trigo"]
 const ZOOMS := [1.0, 1.6]
 
 func _initialize() -> void:
+	TelaInicial.vista = true   # pula o menu inicial
 	Salvar.apagar()
 	m = (load("res://cenas/Main.tscn") as PackedScene).instantiate()
 	root.add_child(m)

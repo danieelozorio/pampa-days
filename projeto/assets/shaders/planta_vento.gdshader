@@ -6,7 +6,7 @@ render_mode cull_disabled, diffuse_lambert;
 uniform vec3 base : source_color = vec3(0.16, 0.36, 0.12);
 uniform vec3 ponta : source_color = vec3(0.45, 0.72, 0.22);
 uniform float altura_ref = 0.5;
-uniform float forca = 0.05;
+uniform float forca = 0.1;
 uniform float velocidade = 1.7;
 varying float h;
 varying float tom;
