@@ -62,7 +62,16 @@ func _process(_d: float) -> bool:
 		m.hud.fechar_painel()
 	if n == 35:
 		_ok(m.hud.botoes_topo.visible and m.hud.caixa_b.visible, "ao fechar, botões de cima e barra voltam")
-	if n == 36:
+	if n == 37:
+		# ajuda de teclas e metas: compactas no jogo
+		m.hud.metas_linhas.visible = false
+		_ok(not m.hud.metas_linhas.visible, "as metas começam recolhidas")
+		m.hud.metas_alternar()
+		_ok(m.hud.metas_linhas.visible, "clicar no título abre as metas")
+		m.hud._tempo_jogo = m.hud.TEMPO_DICA + 1.0
+		m.hud.atualizar([])
+		_ok(not m.hud.dica.visible, "a ajuda de teclas some depois dos primeiros minutos")
+	if n == 38:
 		print("FALHAS: ", falhas)
 		quit(1 if falhas > 0 else 0)
 	return false
