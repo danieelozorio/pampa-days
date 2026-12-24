@@ -20,6 +20,7 @@ const GESTOS_PARADO := ["parado_olhar", "parado_pe", "parado_alongar"]
 const ESPERA_GESTO := Vector2(6.0, 11.0)   # segundos parado até o próximo gesto
 const MOVENDO := 0.15      # abaixo disso conta como parado
 
+var montaria := 1.0        # sobre o cavalo: multiplica a velocidade (cavalgada.gd)
 var v := Vector2.ZERO      # velocidade no chão (x, z)
 var giro := 0.0            # velocidade de virada do corpo (rad/s), para a inclinação
 var lado := 0.0            # inclinação de lado (rad)
@@ -45,6 +46,7 @@ func passo(dir: Vector2, quer_correr: bool, cansado: bool, dt: float) -> Vector2
 	var vmax := VEL_CORRER if quer_correr else VEL_ANDAR
 	if cansado:
 		vmax *= CANSADO
+	vmax *= montaria
 	var alvo := dir * vmax
 	var taxa := ACEL if alvo.length() > 0.01 else FREIO
 	# virando para trás freia antes de embalar de novo
