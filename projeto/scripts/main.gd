@@ -70,6 +70,7 @@ var quadrado_sel := Vector2i(-1, -1)
 const ROCA := preload("res://scripts/roca.gd")
 const LIMPEZA := preload("res://scripts/limpeza.gd")
 const OBRAS := preload("res://scripts/obras.gd")
+const DECORACAO := preload("res://scripts/decoracao.gd")
 const GRAFICOS := preload("res://scripts/graficos.gd")
 const BICHOS := preload("res://scripts/bichos.gd")
 const CAVALGADA := preload("res://scripts/cavalgada.gd")
@@ -83,6 +84,7 @@ const HORA_DESMAIO := 26.0 * 60.0   # 2h da madrugada do dia seguinte
 const VAGAS := 10
 var roca: Node3D
 var limpeza: Node3D   # tocos e pedras da lavoura (limpeza.gd)
+var decoracao: Node3D   # peças de enfeite da casa e do pátio (decoracao.gd)
 var obras: Node3D     # bancada do pai, ponte e consertos (obras.gd)
 var graficos: Node    # qualidade dos gráficos: alto ou leve (graficos.gd)
 var bichos: Node3D    # galinhas, porcos, vacas e ovelhas (bichos.gd)
@@ -193,6 +195,10 @@ func _ready() -> void:
 	interiores.name = "Interiores"
 	add_child(interiores)
 	interiores.iniciar(self)
+	decoracao = DECORACAO.new()
+	decoracao.name = "Decoracao"
+	add_child(decoracao)
+	decoracao.iniciar(self)
 	graficos = GRAFICOS.new()
 	graficos.name = "Graficos"
 	add_child(graficos)
@@ -1954,6 +1960,7 @@ func liberar_tudo() -> String:
 		if dar(it):
 			feito.append(Itens.nome(it).to_lower())
 	feito.append_array(atividades.liberar())
+	decoracao.dar_amostra()
 	energia = ENERGIA_MAX
 	hud.atualizar_barra()
 	salvar()
