@@ -34,7 +34,7 @@ func _initialize() -> void:
 	var inc := bom.duplicate(true); inc.erase("plantas"); inc["seq"] = 9
 	_escrever(A, inc); _esperar(Salvar.ler().get("seq", 0) == 5, "save incompleto aceito")
 	# tipos errados (mais novos) não podem vencer o save bom
-	for k in ["mochila", "materiais", "jogador", "plantas", "arado", "golpes", "dia", "obras"]:
+	for k in ["mochila", "materiais", "jogador", "plantas", "arado", "golpes", "dia"]:
 		var ruim := bom.duplicate(true); ruim["seq"] = 9
 		ruim[k] = "lixo" if k != "jogador" else []
 		_escrever(A, ruim)
@@ -48,6 +48,22 @@ func _initialize() -> void:
 	var depois := bom.duplicate(true); depois["seq"] = 6; depois["dia"] = 4
 	_escrever(A, depois)
 	_esperar(Salvar.ler().get("dia", 0) == 4, "seq maior deveria vencer")
+	# campos fundos tortos: o save é aceito, mas saneado (nada de erro ao aplicar)
+	var torto := bom.duplicate(true); torto["seq"] = 12
+	torto["mochila"] = [{"id": "item_que_nao_existe", "n": 1}, {"id": "pa", "n": 1}]
+	torto["obras"] = {"niveis": "x", "campo_sul": 5}
+	torto["bichos"] = {"lista": [5, {"tipo": "dragao", "nome": "x"}, {"tipo": "galinha", "nome": 7}], "cochos": 3}
+	torto["caes"] = [3, {"id": "pingo"}]
+	torto["lugar"] = ["vila", {}, 1, 2]
+	torto["atividades"] = {"visitados": 4, "hoje": [], "casos": "a"}
+	_escrever(A, torto)
+	var t := Salvar.ler()
+	_esperar(t.get("seq", 0) == 12, "save com campos fundos tortos deveria ser aceito saneado")
+	_esperar(t.get("chuva", null) == false, "chuva padrão ausente")
+	_esperar(t.mochila[0] == null and t.mochila[1].id == "pa", "item inexistente deveria sumir da mochila")
+	_esperar(t.obras.niveis.is_empty() and t.obras.campo_sul == false, "obras tortas não saneadas")
+	_esperar(t.bichos.lista.is_empty() and t.caes.is_empty() and t.lugar.is_empty(), "bichos/cães/lugar tortos não saneados")
+	_esperar(not t.atividades.has("visitados") and not t.atividades.has("hoje") and not t.atividades.has("casos"), "atividades tortas não saneadas")
 	# a cópia só recebe save inteiro: com o principal corrompido, a cópia boa fica
 	_escrever(A, "lixo"); _escrever(Salvar._copia(), bom)
 	var j := Node.new()  # não dá para coletar sem o jogo; simula a regra da cópia
