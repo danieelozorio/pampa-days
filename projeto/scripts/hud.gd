@@ -1261,6 +1261,17 @@ func linhas_bichos(aviso_l: Label, atualizar_info: Callable) -> void:
 			atualizar_info.call(), int(bi.preco))
 		bt.set_meta("bloq", jogo.bichos.pode_comprar(tipo).begins_with("Conserte"))
 		bt.disabled = bt.get_meta("bloq")
+	# o cavalo (cavalgada.gd): um só, para montar
+	var cav = jogo.cavalgada
+	var sub_c := func() -> String:
+		var e: String = cav.pode_comprar()
+		return "Para montar: anda mais rápido (F perto dele)" + ("\n" + e if e != "" and not e.begins_with("Faltam") else "")
+	var bt_c := _linha_item("bicho_cavalo", "Cavalo", sub_c.call(), "Comprar", func(l: Label):
+		aviso_l.text = cav.comprar()
+		l.text = sub_c.call()
+		atualizar_info.call(), int(cav.PRECO))
+	bt_c.set_meta("bloq", cav.meu or not jogo.obras.feitos.has("estabulo"))
+	bt_c.disabled = bt_c.get_meta("bloq")
 
 ## Linha de material vendido em lote (tábua, prego, corda, trato).
 func _linha_lote(id: String, aviso_l: Label, atualizar_info: Callable) -> void:

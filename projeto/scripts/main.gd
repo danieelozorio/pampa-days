@@ -71,6 +71,7 @@ const LIMPEZA := preload("res://scripts/limpeza.gd")
 const OBRAS := preload("res://scripts/obras.gd")
 const GRAFICOS := preload("res://scripts/graficos.gd")
 const BICHOS := preload("res://scripts/bichos.gd")
+const CAVALGADA := preload("res://scripts/cavalgada.gd")
 const CAES := preload("res://scripts/caes.gd")
 const BORBOLETAS := preload("res://scripts/borboletas.gd")
 const INTERIORES := preload("res://scripts/interiores.gd")
@@ -84,6 +85,7 @@ var limpeza: Node3D   # tocos e pedras da lavoura (limpeza.gd)
 var obras: Node3D     # bancada do pai, ponte e consertos (obras.gd)
 var graficos: Node    # qualidade dos gráficos: alto ou leve (graficos.gd)
 var bichos: Node3D    # galinhas, porcos, vacas e ovelhas (bichos.gd)
+var cavalgada: Node   # o cavalo do Juca: comprar, montar e descer (cavalgada.gd)
 var interiores: Node3D   # dentro da casa e das construções (interiores.gd)
 const LUGARES := preload("res://scripts/lugares.gd")
 const METAS := preload("res://scripts/metas.gd")
@@ -177,6 +179,10 @@ func _ready() -> void:
 	bichos.name = "Bichos"
 	add_child(bichos)
 	bichos.iniciar(self)
+	cavalgada = CAVALGADA.new()
+	cavalgada.name = "Cavalgada"
+	add_child(cavalgada)
+	cavalgada.iniciar(self)
 	caes = CAES.new()
 	caes.name = "Caes"
 	add_child(caes)
@@ -961,6 +967,7 @@ func _mover(dt: float) -> void:
 	elif not mov.movendo():
 		pl.f = mov.angulo_mira()   # parado, vira para o quadrado marcado
 	var quer_correr := Input.is_action_pressed("correr") or jl > 90
+	mov.montaria = cavalgada.fator(quer_correr) if cavalgada.montado else 1.0
 	var d := mov.passo(dir, quer_correr, energia <= 10.0, dt)   # cansado arrasta os pés
 	var nx: float = pl.x + d.x
 	var nz: float = pl.z + d.y
@@ -1002,7 +1009,7 @@ func corpos() -> Array:
 	var r: Array = []
 	for a in animais:
 		var o: Node3D = a.o
-		if o.is_visible_in_tree() and CORPO.has(a.type):
+		if o.is_visible_in_tree() and CORPO.has(a.type) and not a.get("montado", false):
 			r.append([a.type, o.scale.x, o.rotation.y, a.x, a.z, a])
 	if caes != null:
 		for c in caes.caes:
@@ -1104,6 +1111,7 @@ func _process(delta: float) -> void:
 	Som.atualizar(dt, hora, Calendario.estacao_idx(dia), chuva, interiores.dentro != "", pl.mv and not parado, correndo, _tipos_bichos(), _agua_perto(), _musica_festa())
 	jogador.position = Vector3(pl.x, deck_y(pl.x, pl.z), pl.z)
 	mov.corpo(jogador, pl.f, energia <= 10.0, dt)
+	cavalgada.atualizar(dt)
 	if acao_t > 0:
 		acao_t -= dt
 		if acao_meio >= 0 and acao_t <= acao_meio:
@@ -1181,6 +1189,10 @@ func _animar_jogador(mv: bool, corre: bool) -> void:
 		_preparar_ferramentas()
 	if acao_t > 0:
 		return
+	if cavalgada.montado:
+		if anim_jogador.current_animation != "sentado_cadeira":
+			anim_jogador.play("sentado_cadeira", .2)
+		return
 	mov.animar(anim_jogador, minf(.05, get_process_delta_time()))
 
 func _andar(o: Node3D, mv: bool, sp: float = 10.0) -> void:
@@ -1192,6 +1204,8 @@ func _andar(o: Node3D, mv: bool, sp: float = 10.0) -> void:
 
 func _animais(dt: float) -> void:
 	for a in animais:
+		if a.get("montado", false):
+			continue   # o Juca está montado: cavalgada.gd leva o cavalo
 		var moving := false
 		var b: Array = a.b
 		if a.w > 0:
@@ -1224,7 +1238,7 @@ func _animais(dt: float) -> void:
 					a.x = nx; a.z = nz
 					moving = true
 		var o: Node3D = a.o
-		o.position = Vector3(a.x, altura_chao(a.x, a.z), a.z)
+		o.position = Vector3(a.x, deck_y(a.x, a.z) if a.type == "cavalo" else altura_chao(a.x, a.z), a.z)
 		o.rotation.y += _ang(a.face - o.rotation.y) * minf(1, dt * 6)
 		for i in a.pernas.size():
 			a.pernas[i].rotation.z = sin(tm * 10 + i * PI) * .4 if moving else 0.0
@@ -1622,6 +1636,9 @@ func usar() -> void:
 			hud.atualizar_barra()
 			hud.aviso("Balde cheio: dá para regar %d quadrados." % Itens.BALDE_MAX))
 		return
+	# cavalo: F montado desce (e entra na porta, se houver); F perto do cavalo seu monta
+	if cavalgada.usar():
+		return
 	# bichos: produto pronto ou carinho (o cocho fica dentro da construção)
 	var fx := cos(float(pl.f)) * .45
 	var fz := -sin(float(pl.f)) * .45
@@ -1875,6 +1892,9 @@ func liberar_tudo() -> String:
 		while bichos.quantos(tipo) < bichos.cota(tipo):
 			bichos._criar(tipo, bichos._nome_livre(tipo), {})
 			novos += 1
+	if not cavalgada.meu:
+		cavalgada.meu = true
+		feito.append("cavalo")
 	if caes.pastor().is_empty():
 		caes._criar("pastor", "", "PastorFilhote", {})
 		feito.append("filhote de pastor")
@@ -2085,6 +2105,7 @@ func _virar_dia(desmaiou: bool, por_cansaco: bool = false) -> void:
 	if virou >= 0:
 		linhas.append(_chegou_estacao(virou))
 	linhas.append_array(bichos.nova_manha())
+	cavalgada.nova_manha()
 	linhas.append_array(caes.nova_manha(dia))
 	var r: Dictionary = roca.nova_manha(chuva, virou, forte)
 	for cult in r.murchas:
