@@ -180,7 +180,7 @@ func presente(n: Dictionary) -> void:
 	hud._botao(_linha_botoes(), "Fechar", "Fechar (Esc)", func(): hud.fechar_painel())
 	hud._centralizar()
 
-## Caderno: lista dos moradores com amizade.
+## Caderno: grade de cartões dos moradores (retrato, nome e corações); clicar abre a página da pessoa.
 func moradores() -> void:
 	var A: Amizade = jogo.amizade
 	hud._limpar_painel("Moradores")
@@ -188,21 +188,49 @@ func moradores() -> void:
 	for grupo in [["Para conquistar", true], ["Amigos", false]]:
 		hud._texto(grupo[0], 16)
 		var g := GridContainer.new()
-		g.columns = 2
+		g.columns = 4
 		g.add_theme_constant_override("h_separation", 10)
-		g.add_theme_constant_override("v_separation", 6)
+		g.add_theme_constant_override("v_separation", 10)
 		hud.p_corpo.add_child(g)
 		for p in A.cfg.pessoas:
 			if p.candidata != grupo[1] or not p.get("existe", true):
 				continue
-			var pp: Dictionary = p
-			var b := Button.new()
-			b.text = "%s  %s" % [pp.nome, coracoes_texto(pp)]
-			b.custom_minimum_size = Vector2(250, 34)
-			b.pressed.connect(func(): pagina(pp))
-			g.add_child(b)
+			g.add_child(_cartao_morador(p))
 	hud._botao(_linha_botoes(), "Voltar", "Voltar", func(): jogo.metas.abrir())
 	hud._centralizar()
+
+func _cartao_morador(p: Dictionary) -> Control:
+	var c := PanelContainer.new()
+	c.add_theme_stylebox_override("panel", EstiloUi.caixa("escuro", 8, 8))
+	c.custom_minimum_size = Vector2(112, 0)
+	c.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	c.gui_input.connect(func(ev: InputEvent):
+		if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT:
+			pagina(p))
+	c.mouse_entered.connect(func(): c.add_theme_stylebox_override("panel", EstiloUi.caixa("ouro", 8, 8)))
+	c.mouse_exited.connect(func(): c.add_theme_stylebox_override("panel", EstiloUi.caixa("escuro", 8, 8)))
+	var vb := VBoxContainer.new()
+	vb.alignment = BoxContainer.ALIGNMENT_CENTER
+	vb.add_theme_constant_override("separation", 4)
+	vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	c.add_child(vb)
+	var hb := CenterContainer.new()
+	hb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vb.add_child(hb)
+	_moldura(hb, p.retrato, 72)
+	var n: Label = hud._lbl(p.nome, 13, true)
+	n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	n.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	n.custom_minimum_size.x = 100
+	vb.add_child(n)
+	var h: Label = hud._lbl(coracoes_texto(p), 11 if p.candidata else 13)
+	h.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	h.add_theme_color_override("font_color", Color("#ff8a9a"))
+	vb.add_child(h)
+	for f in vb.get_children():
+		if f is Label:
+			f.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return c
 
 ## Página de uma pessoa: o que se sabe e o que ainda é "?".
 func pagina(p: Dictionary) -> void:
