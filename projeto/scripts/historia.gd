@@ -10,6 +10,9 @@ var jogo: Node
 var fatos := {}     # escolhas e marcos: id -> true ou texto (ex.: "divida" -> "perdoou")
 var vistas := {}    # id da cena -> dia em que passou
 var _ocupado := false
+## Retrato da Dona Cida nas falas dela. Vira "mae" quando o paineis.retrato aceitar esse id
+## (branch claude/personagens-dona-cida-igual); até lá a fala dela sai sem retrato.
+const RETRATO_MAE := ""
 
 func iniciar(j: Node) -> void:
 	jogo = j
@@ -142,10 +145,11 @@ func _mostrar(id: String) -> void:
 	else:
 		var vai: String = n.get("vai", "")
 		bts.append(["Continuar" if vai != "" else "Fechar", func(): _ir(vai)])
-	if str(n.quem) == "":
+	var quem := RETRATO_MAE if str(n.nome) == "Dona Cida" else str(n.quem)
+	if quem == "":
 		jogo.hud.perguntar(str(n.nome), str(n.texto), bts)
 	else:
-		jogo.paineis.conversa(str(n.quem), str(n.nome), str(n.texto), bts)
+		jogo.paineis.conversa(quem, str(n.nome), str(n.texto), bts)
 
 func _opcao(o: Dictionary) -> Callable:
 	return func():
