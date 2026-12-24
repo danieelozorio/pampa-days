@@ -75,6 +75,8 @@ func _capim(leve: bool) -> void:
 	for n in veg.get_children():
 		if n is InstanciasFixas:
 			(n as InstanciasFixas).rarear(leve)
+	if jogo.lugares != null:
+		jogo.lugares.rarear(leve)
 
 ## Escolha do jogador (menu Jogo): fica salva e desliga a medição automática.
 func escolher(m: String) -> void:

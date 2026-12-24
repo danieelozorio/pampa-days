@@ -213,3 +213,11 @@ O `casa_kit` do sitio.py ficou como `casa_kit*.glb`, fora do jogo.
 - `casa_hunyuan.py`, `casa_hunyuan_n2n3.py` e `celeiro_hunyuan.py` já chamam a prancha antes de exportar.
 - `scripts/recolorir_prancha.py -- <casa|celeiro> <entrada.glb> <saida.glb>`: para um .glb já pronto (foi usado na casa do
   nível 1, cujo bruto é do Daniel). Rodar uma vez só: de novo, puxa as cores outra vez.
+
+## Vila, CTG, mata, lagoa e Missões (2026-12-23)
+Tudo modelado por script em scripts/lugares (sem modelo de IA). Uso: `python3 scripts/lugares/<script>.py -- <saida> [nomes] [--previa imagem.png]`.
+- kit_lugares.py: as ferramentas de modelar (telhado de telha, janela, porta, placa, pedra) e o exportador. A cor vai no vértice e o material leva só o nome da textura (reboco, madeira, telha, pedra, metal, palha, janela); lugares.gd troca pelo material do jogo.
+- texturas.py: texturas cinza que se repetem e o relevo delas (projeto/assets/texturas/lugares).
+- vila.py: prédios e peças da Vila. outros.py: CTG, lagoa, mata, Missões e a placa da estrada. Saída em projeto/assets/modelos/lugares.
+- moveis.py: móveis das lojas (projeto/assets/modelos/lugares/moveis).
+- pessoas.py: os 23 moradores, com o corpo, o esqueleto e os pesos do Juca e roupa, cabelo e chapéu próprios (projeto/assets/modelos/pessoas). As animações são as do Juca: lugares.pessoa() troca só a malha.

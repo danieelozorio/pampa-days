@@ -36,3 +36,8 @@ patch_main.py foi a troca feita uma vez no main.gd e no hud.gd (já aplicada).
 - Açude: malha em elipse montada pelo construir_sitio.gd com assets/materiais/mat_agua_acude.tres (feito à mão; copiar o material pelo código grava os uniforms vazios). Congela junto com o arroio.
 - Teste: ferramentas/teste_obras.gd; capturas: ferramentas/captura_ampliacao.gd (em capturas/ampliacao/).
 - Cerca do potreiro tirada (2026-12-14): gerar.py ainda sorteia as peças e marca a colisão dela durante o sorteio (SEM_CERCA), para os tocos e pedras do sul não mudarem, e só solta essas células antes de gravar.
+
+## Lugares fora do sítio: lugares.py (2026-12-23)
+`python3 sitio/lugares.py [vila ctg mata lagoa missoes] [--previa pasta]` desenha a Vila, o CTG, a mata, a lagoa e as Missões:
+ruas, relevo, água, colisão, prédios, plantas, moradores e pontos de F. Grava projeto/dados/lugar_<id>.json e a máscara do chão
+(R trilha, G calçamento, B terra batida ou areia, A água). É determinístico e avisa se algum ponto ficar sem caminho.

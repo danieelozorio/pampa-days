@@ -1,0 +1,379 @@
+# Moradores da vila, do CTG e dos outros lugares, feitos a partir do próprio Juca:
+# a roupa, a pele e o cabelo são repintados na textura (separados por cor e por posição
+# no corpo) e cada um ganha peças próprias (cabelo, barba, vestido de prenda, avental, boina...).
+# Todos usam o esqueleto do Juca: no jogo tocam as mesmas animações (scripts/lugares.gd).
+# uso: python3 pessoas.py -- <pasta_saida> [nome ...] [--previa pasta]
+import bpy, bmesh, sys, os, math, random
+import numpy as np
+from PIL import Image, ImageFilter
+from scipy import ndimage
+import matplotlib.colors as mc
+from mathutils import Vector, Matrix
+
+AQUI = os.path.dirname(os.path.abspath(__file__))
+RAIZ = os.path.abspath(os.path.join(AQUI, '..', '..', '..'))
+ARQ = os.path.join(RAIZ, 'blender', 'modelos', 'juca.blend')
+TEX = os.path.join(RAIZ, 'blender', 'modelos', 'juca_cor.png')
+args = sys.argv[sys.argv.index('--') + 1:]
+PREVIA = None
+if '--previa' in args:
+    i = args.index('--previa'); PREVIA = args[i + 1]; del args[i:i + 2]
+SAIDA = args[0]; SO = args[1:]
+TAM = 512
+
+def hexa(c): return np.array(mc.to_rgb(c))
+
+# ------------------------------------------------------------ classes da textura
+def posicoes(me):
+    """Posição 3D de cada pixel da textura (pelo UV)."""
+    N = 1024
+    me.calc_loop_triangles()
+    v = np.array([p.co[:] for p in me.vertices]); uv = np.array([p.uv[:] for p in me.uv_layers.active.data])
+    tl = np.array([t.loops[:] for t in me.loop_triangles]); tv = np.array([t.vertices[:] for t in me.loop_triangles])
+    P = np.full((N, N, 3), np.nan)
+    U = uv[tl] * N; U[..., 1] = N - U[..., 1]
+    for t in range(len(tl)):
+        a, b, c = U[t]
+        x0, y0 = np.floor(U[t].min(0)).astype(int) - 1; x1, y1 = np.ceil(U[t].max(0)).astype(int) + 1
+        xs, ys = np.meshgrid(np.arange(max(x0, 0), min(x1, N - 1) + 1), np.arange(max(y0, 0), min(y1, N - 1) + 1))
+        den = (b[1] - c[1]) * (a[0] - c[0]) + (c[0] - b[0]) * (a[1] - c[1])
+        if xs.size == 0 or abs(den) < 1e-9: continue
+        px, py = xs + .5, ys + .5
+        w0 = ((b[1] - c[1]) * (px - c[0]) + (c[0] - b[0]) * (py - c[1])) / den
+        w1 = ((c[1] - a[1]) * (px - c[0]) + (a[0] - c[0]) * (py - c[1])) / den
+        w2 = 1 - w0 - w1
+        m = (w0 > -.08) & (w1 > -.08) & (w2 > -.08); q = v[tv[t]]
+        P[ys[m], xs[m]] = w0[m][:, None] * q[0] + w1[m][:, None] * q[1] + w2[m][:, None] * q[2]
+    i = ndimage.distance_transform_edt(np.isnan(P[..., 0]), return_distances=False, return_indices=True)
+    return P[i[0], i[1]]
+
+PELE, CAMISA, LENCO, CALCA, BOTA, CINTO, CABELO, CHAPEU, TIRA, OLHO = range(1, 11)
+def plano_chapeu(y): return 1.215 - .27 * y
+
+def classes(P, T):
+    x, y, z = P[..., 0], P[..., 1], P[..., 2]
+    H = mc.rgb_to_hsv(T); h, s, v = H[..., 0] * 360, H[..., 1], H[..., 2]
+    C = np.zeros(T.shape[:2], int)
+    C[(h > 8) & (h < 32) & (v > .72) & (s > .25) & (s < .62)] = PELE
+    C[(h > 26) & (h < 62) & (s < .36) & (v > .55) & (z > .45) & (z < .95)] = CAMISA
+    C[((h < 9) | (h > 335)) & (s > .45) & (v < .8) & (z > .6) & (z < 1.0)] = LENCO
+    bota = (z < .33) & (h < 33) & (s > .5)
+    C[(C == 0) & bota] = BOTA
+    C[(C == 0) & (z < .53)] = CALCA
+    C[(C == 0) & (z < .66) & (h > 36) & (s < .56)] = CALCA
+    C[(C == 0) & (z < .75)] = CINTO
+    C[(C == 0) & (z < .93) & (np.abs(x) > .16)] = CAMISA
+    C[C == 0] = CABELO
+    C[(z > plano_chapeu(y)) & (z > 1.05)] = CHAPEU
+    # olhos ficam como estão; a tira do chapéu no rosto vira pele em quem não usa o chapéu
+    olho = (y < -.08) & (np.abs(x) > .03) & (np.abs(x) < .155) & (z > 1.075) & (z < 1.178)
+    C[olho & (C != PELE)] = OLHO
+    C[(C == CABELO) & (y < .03) & (z < 1.10) & (np.abs(x) < .2)] = TIRA
+    # tira os pontinhos soltos (menos no rosto)
+    fil = np.zeros((11,) + C.shape)
+    for k in range(1, 11): fil[k] = ndimage.uniform_filter((C == k).astype(float), 9)
+    M = fil.argmax(0); rosto = z > .9
+    return np.where(rosto, C, M)
+
+def pintar(T, C, cores):
+    """Troca a cor média de cada classe pela nova, guardando a sombra pintada."""
+    R = T.copy()
+    lum = T @ np.array([.3, .59, .11])
+    for k, cor in cores.items():
+        m = C == k
+        if cor is None or not m.any(): continue
+        base = np.median(lum[m]); f = np.clip(lum[m] / base, .45, 1.45) ** .9
+        R[m] = np.clip(hexa(cor)[None] * f[:, None], 0, 1)
+    return R
+
+# ------------------------------------------------------------ peças soltas
+class Pecas:
+    """Junta as peças de uma pessoa: malha com cor de vértice e pesos por osso."""
+    def __init__(s): s.v = []; s.f = []; s.c = []; s.w = []
+    def soma(s, vs, fs, cor, pesos, var=0.0):
+        n = len(s.v); cor = hexa(cor) if isinstance(cor, str) else cor
+        s.v += [tuple(p) for p in vs]; s.f += [[i + n for i in f] for f in fs]
+        for i, p in enumerate(vs):
+            c = cor[i] if isinstance(cor, list) else cor
+            s.c.append(tuple(np.clip(c, 0, 1))); s.w.append(pesos(p) if callable(pesos) else pesos)
+    def bola(s, c, r, cor, osso='head', seg=14, an=9, corta=None, onda=0, rot=None, freq=9, seed=0):
+        bm = bmesh.new(); bmesh.ops.create_uvsphere(bm, u_segments=seg, v_segments=an, radius=1)
+        if rot is not None: R = Matrix.Rotation(rot[1], 3, rot[0])
+        vs = []; cs = []
+        base = hexa(cor)
+        for v in bm.verts:
+            p = v.co.copy(); a = math.atan2(p.y, p.x)
+            k = 1 + onda * (math.sin(a * freq + 3 * p.z + seed) * .6 + math.sin(a * freq * 2.3 + 1.7) * .4) * (1 - abs(p.z) ** 3)
+            q = Vector((p.x * r[0] * k, p.y * r[1] * k, p.z * r[2]))
+            if rot is not None: q = R @ q
+            vs.append(Vector(c) + q); cs.append(base * (1 + (k - 1) * 4) * (.88 + .12 * p.z + .06))
+        fs = [[v.index for v in f.verts] for f in bm.faces]
+        if corta: fs = [f for f in fs if not corta(sum((vs[i] for i in f), Vector()) / len(f))]
+        bm.free()
+        s.soma(vs, fs, cs, {osso: 1.0} if isinstance(osso, str) else osso)
+    def loft(s, aneis, cor, pesos, lados=28, fecha=False, bainha=None, babados=None, dentro=True):
+        """aneis: [(z, rx, ry, y0, onda)] de cima para baixo."""
+        vs = []; cs = []; base = hexa(cor)
+        for k, (z, rx, ry, y0, onda) in enumerate(aneis):
+            for i in range(lados):
+                a = i / lados * math.tau
+                o = 1 + onda * math.sin(a * 9)
+                vs.append((math.cos(a) * rx * o, y0 + math.sin(a) * ry * o, z))
+                c = base * (1.0 + onda * 1.6 * math.sin(a * 9)) * (.92 + .1 * (1 - k / len(aneis)))
+                if babados and k in babados: c = hexa(babados[k])
+                cs.append(c)
+        fs = []
+        for k in range(len(aneis) - 1):
+            for i in range(lados):
+                j = (i + 1) % lados
+                fs.append([k * lados + i, (k + 1) * lados + i, (k + 1) * lados + j, k * lados + j])
+        s.soma(vs, fs, cs, pesos)
+        if dentro: s.soma([(x * .97, y * .97, z) for x, y, z in vs], [f[::-1] for f in fs], [c * .6 for c in cs], pesos)
+
+def pesos_saia(p):
+    z = p[2]; t = min(1, max(0, (.6 - z) / .45)); lado = min(1, max(0, .5 + p[0] / .22))
+    return {'hips': 1 - .55 * t, 'upperleg.l': .55 * t * lado, 'upperleg.r': .55 * t * (1 - lado)}
+
+def saia(p, cor, z1=.09, r=.31, bab=None, r0=.135):
+    zs = [.655 - (.655 - z1) * k / 8 for k in range(9)]
+    an = []
+    for z in zs:
+        t = (.655 - z) / (.655 - z1); rr = r0 + (r - r0) * t ** .75
+        an.append((z, rr, rr * .92, .0, .015 + .05 * t))
+    p.loft(an, cor, pesos_saia, lados=36, babados=bab)
+
+def babado(p, cor, z, r, h=.05):
+    p.loft([(z + h, r, r * .92, 0, .03), (z + h * .4, r + .022, r * .92 + .022, 0, .09), (z, r + .03, r * .92 + .03, 0, .10)], cor, pesos_saia, lados=36)
+
+def touca_cabelo(p, cor, vol=1.0, onda=.03):
+    p.bola((0, .022, 1.195), (.212 * vol, .222 * vol, .205 * vol), cor, seg=30, an=16, onda=onda,
+           corta=lambda c: c.z < plano_chapeu(c.y) - .035 or (c.y < -.12 and c.z < 1.235))
+
+def franja(p, cor):
+    for x, z, a in [(-.11, 1.262, .5), (-.04, 1.285, .25), (.04, 1.285, -.25), (.11, 1.262, -.5)]:
+        p.bola((x, -.158 + abs(x) * .35, z), (.062, .035, .04), cor, rot=('Y', a))
+
+def coque(p, cor, z=1.33, y=.1, r=.075): p.bola((0, y, z), (r, r, r * .9), cor, onda=.05, freq=5)
+
+def tranca(p, cor, lado, laco):
+    for k in range(6):
+        r = .042 - k * .003
+        p.bola((lado * (.165 + .012 * k), .05 - .02 * k, 1.04 - k * .055), (r, r, r * 1.05), cor, osso={'head': 1 - k * .1, 'chest': k * .1}, seg=8, an=6)
+    p.bola((lado * .235, -.06, .74), (.035, .02, .025), laco, osso={'head': .4, 'chest': .6}, seg=8, an=6)
+    p.bola((lado * .165, .02, 1.085), (.04, .03, .03), laco, seg=8, an=6)
+
+def longo(p, cor):
+    p.bola((0, .115, 1.02), (.185, .095, .2), cor, onda=.06, freq=7, osso={'head': .8, 'chest': .2}, seg=20, an=12)
+
+def bigode(p, cor, g=1.0):
+    for l in (-1, 1):
+        p.bola((l * .038 * g, -.166, 1.062), (.045 * g, .02, .016 * g), cor, rot=('Y', l * .32), seg=10, an=6)
+
+def barba(p, cor, comp=1.0):
+    p.bola((0, -.045, 1.015), (.166, .137, .085 * comp), cor, onda=.04, freq=8, seg=22, an=12,
+           corta=lambda c: c.y > .03 or c.z > 1.045 + abs(c.x) * .35)
+
+def oculos(p):
+    for l in (-1, 1):
+        n = 14; vs = []; fs = []
+        for i in range(n):
+            a = i / n * math.tau
+            for r in (.05, .058): vs.append((l * .088 + math.cos(a) * r, -.19 + .02 * abs(math.cos(a)) + (.018 if l * math.cos(a) > .5 else 0), 1.125 + math.sin(a) * r))
+        for i in range(n):
+            j = (i + 1) % n; q = [i * 2, j * 2, j * 2 + 1, i * 2 + 1]; fs += [q, q[::-1]]
+        p.soma(vs, fs, '#3a2a22', {'head': 1})
+    p.bola((0, -.188, 1.13), (.032, .005, .005), '#3a2a22', seg=6, an=4)
+
+def boina(p, cor):
+    p.bola((.012, .03, 1.315), (.26, .265, .062), cor, seg=26, an=10, rot=('X', -.12))
+    p.bola((0, .02, 1.268), (.212, .215, .045), cor, seg=26, an=8, rot=('X', -.2))
+    p.bola((.012, .03, 1.378), (.014, .014, .02), cor, seg=6, an=4)
+
+def quepe(p, cor, emblema):
+    p.bola((0, .01, 1.335), (.25, .25, .07), cor, seg=26, an=10, rot=('X', .1))
+    p.loft([(1.33, .212, .215, .01, 0), (1.25, .208, .212, .01, 0)], '#20252f', {'head': 1}, dentro=False)
+    vs = []; fs = []; n = 12
+    for i in range(n + 1):
+        a = -math.pi * (.18 + .64 * i / n)
+        for r, dz in ((.205, 1.26), (.285, 1.225)): vs.append((math.cos(a) * r, .01 + math.sin(a) * r, dz))
+    for i in range(n): q = [i * 2, i * 2 + 1, i * 2 + 3, i * 2 + 2]; fs += [q, q[::-1]]
+    p.soma(vs, fs, '#15181f', {'head': 1})
+    p.bola((0, -.238, 1.325), (.028, .012, .032), emblema, seg=8, an=6)
+
+def enfermeira(p):
+    p.loft([(1.39, .15, .13, .02, 0), (1.31, .185, .185, .0, 0)], '#f6f3ea', {'head': 1}, dentro=False)
+    p.bola((0, .02, 1.39), (.15, .13, .012), '#f6f3ea', seg=20, an=6)
+    for d in ((.03, .009), (.009, .03)): p.bola((0, -.158, 1.355), (d[0], .008, d[1]), '#d0342c', seg=8, an=6)
+
+def touca_chef(p):
+    p.loft([(1.37, .215, .215, .02, 0), (1.235, .222, .226, .012, 0)], '#f4efe2', {'head': 1}, dentro=False)
+    p.bola((0, .02, 1.40), (.24, .24, .09), '#f8f4ea', seg=24, an=12, onda=.05, freq=7)
+
+def flor(p, cor):
+    for k in range(5):
+        a = k / 5 * math.tau
+        p.bola((.17 + math.cos(a) * .0, -.07 + math.sin(a) * .026, 1.265 + math.cos(a) * .026), (.014, .02, .02), cor, seg=6, an=5)
+    p.bola((.18, -.07, 1.265), (.014, .013, .013), '#f2c14e', seg=6, an=5)
+
+# ------------------------------------------------------------ gente
+GENTE = {
+ # vila
+ 'farmaceutica': dict(pele='#f0bf9a', cam='#f2f2ea', lenco='#5fa58c', calca='#5b6b70', bota='#5b4334', cab='#cfc9c0', p=lambda p: (touca_cabelo(p, '#cfc9c0'), franja(p, '#cfc9c0'), coque(p, '#c4beb4'), oculos(p), jaleco(p, '#f4f4ee')), solto=1),
+ 'bolicheiro': dict(pele='#e8ae86', cam='#c9b27c', lenco='#7a2a22', calca='#4a4238', bota='#3d2a1e', cab='#54402f', barriga=.05, avental='#7c3b2c', p=lambda p: (boina(p, '#33302c'), bigode(p, '#4a3728', 1.25)), solto=1),
+ 'padeira': dict(pele='#f3c4a4', cam='#e9b8a8', lenco='#f4efe2', calca='#8a6a58', bota='#5e4030', cab='#b5652f', barriga=.0, saia_r=.25, avental='#f4efe2', p=lambda p: (touca_cabelo(p, '#b5652f'), longo(p, '#a85c2a'), franja(p, '#b5652f'), touca_chef(p), saia(p, '#c98672', .17, .25)), solto=1),
+ 'ferreiro': dict(pele='#8d5a3b', cam='#8f8a80', lenco='#3a3a3c', calca='#3f3b36', bota='#2c221c', cab='#2a211c', barriga=.02, avental='#6b4327', p=lambda p: (touca_cabelo(p, '#2a211c', .97, .015), barba(p, '#2a211c', 1.15), bigode(p, '#2a211c')), solto=1),
+ 'pecuarista': dict(pele='#d99b72', cam='#5f7f9e', lenco='#f0ead9', calca='#5a4a38', bota='#4a2f1f', cab='#8a8178', chap='#c9a86a', barriga=.04, p=lambda p: (bigode(p, '#a39a90', 1.3),)),
+ 'medica': dict(pele='#a86f4c', cam='#f2f2ea', lenco='#4f93a8', calca='#3f5f70', bota='#2f3438', cab='#2b1d18', p=lambda p: (touca_cabelo(p, '#2b1d18'), longo(p, '#2b1d18'), franja(p, '#2b1d18'), jaleco(p, '#f6f6f1')), solto=1),
+ 'enfermeira': dict(pele='#f2c3a0', cam='#dfeeee', lenco='#dfeeee', calca='#dfeeee', bota='#f0f0ea', cab='#d9a84e', p=lambda p: (touca_cabelo(p, '#d9a84e'), franja(p, '#d9a84e'), coque(p, '#cf9d45', 1.18, .23, .07), enfermeira(p), saia(p, '#dfeeee', .2, .24)), solto=1),
+ 'delegado': dict(pele='#e0a57c', cam='#5d7391', lenco='#22304a', calca='#2b3a54', bota='#1e1e22', cab='#2c2420', barriga=.03, p=lambda p: (quepe(p, '#2b3a54', '#e2b23c'), bigode(p, '#2c2420', 1.1), p.bola((.085, -.145, .8), (.022, .012, .026), '#e2b23c', osso='chest', seg=8, an=6)), solto=1),
+ 'guarda': dict(pele='#94603f', cam='#6f86a3', lenco='#22304a', calca='#2b3a54', bota='#1e1e22', cab='#1f1815', p=lambda p: (quepe(p, '#2b3a54', '#e2b23c'), coque(p, '#1f1815', 1.13, .24, .065), p.bola((.085, -.14, .8), (.022, .012, .026), '#e2b23c', osso='chest', seg=8, an=6)), solto=1),
+ 'professora': dict(pele='#e6b088', cam='#d9c46a', lenco='#a8436a', calca='#6a4a6a', bota='#6a3a34', cab='#5a3322', p=lambda p: (touca_cabelo(p, '#5a3322'), longo(p, '#5a3322'), franja(p, '#5a3322'), oculos(p), saia(p, '#7d5580', .15, .25)), solto=1),
+ 'padre': dict(pele='#edbb95', cam='#2d2b2e', lenco='#efece4', calca='#2d2b2e', bota='#1f1c1b', cab='#a8a29a', p=lambda p: (touca_cabelo(p, '#a8a29a', .96, .015), saia(p, '#2d2b2e', .08, .2)), solto=1),
+ 'guri': dict(pele='#e8b48c', cam='#d2573f', lenco='#d2573f', calca='#4f6f94', bota='#7a4a2c', cab='#c78a3c', p=lambda p: (touca_cabelo(p, '#c78a3c', 1.0, .07), franja(p, '#c78a3c')), solto=1),
+ 'guria': dict(pele='#9a6644', cam='#f0d27a', lenco='#f0d27a', calca='#c96a7e', bota='#a8485c', cab='#2a1c16', p=lambda p: (touca_cabelo(p, '#2a1c16'), franja(p, '#2a1c16'), p.bola((-.2, .06, 1.2), (.075, .075, .09), '#2a1c16', onda=.06), p.bola((.2, .06, 1.2), (.075, .075, .09), '#2a1c16', onda=.06), saia(p, '#c96a7e', .24, .24)), solto=1),
+ 'vovo': dict(pele='#e9b792', cam='#8a9a78', lenco='#c9b58f', calca='#6b5d4c', bota='#4a3426', cab='#e2ded6', p=lambda p: (boina(p, '#6b5a44'), barba(p, '#e2ded6', 1.1), bigode(p, '#e8e5de', 1.2)), solto=1),
+ # CTG
+ 'patrao': dict(pele='#d99a72', cam='#f2ead6', lenco='#b8241f', calca='#33383f', bota='#2a1c14', cab='#9a948c', chap='#2b2622', barriga=.045, p=lambda p: (barba(p, '#a8a29a', .95), bigode(p, '#a8a29a', 1.2))),
+ 'prenda_azul': dict(pele='#f1c09c', cam='#4f82b8', lenco='#f4efe2', calca='#4f82b8', bota='#f0ead9', cab='#6a3d22', p=lambda p: (touca_cabelo(p, '#6a3d22'), franja(p, '#6a3d22'), tranca(p, '#6a3d22', 1, '#f4efe2'), tranca(p, '#6a3d22', -1, '#f4efe2'), flor(p, '#f4efe2'), vestido(p, '#4f82b8', '#f4efe2')), solto=1),
+ 'prenda_rosa': dict(pele='#8f5b3d', cam='#c9486a', lenco='#f6dbe0', calca='#c9486a', bota='#f0ead9', cab='#221713', p=lambda p: (touca_cabelo(p, '#221713'), franja(p, '#221713'), longo(p, '#221713'), flor(p, '#f2c14e'), vestido(p, '#c9486a', '#f6dbe0')), solto=1),
+ 'peao': dict(pele='#c98a60', cam='#7fa0b8', lenco='#f0ead9', calca='#3f4a3a', bota='#4a2a1a', cab='#2a1f1a', chap='#4a3a2c', p=lambda p: ()),
+ 'gaiteiro': dict(pele='#eab38a', cam='#f0e6cf', lenco='#2f7a4a', calca='#5a2f26', bota='#2f1f16', cab='#7a4a26', p=lambda p: (boina(p, '#7a2520'), barba(p, '#7a4a26', 1.0), bigode(p, '#7a4a26', 1.1)), solto=1),
+ 'assador': dict(pele='#d8976a', cam='#b8452f', lenco='#2b2622', calca='#4a4238', bota='#3a261a', cab='#3a2a20', chap='#6b4a30', barriga=.055, avental='#efe6d0', p=lambda p: (bigode(p, '#3a2a20', 1.3),)),
+ # outros lugares
+ 'pescador': dict(pele='#cf8f66', cam='#e0a83c', lenco='#3f6f8a', calca='#3f5a6a', bota='#e0a83c', cab='#d8d4cc', p=lambda p: (boina(p, '#2f4a63'), barba(p, '#d8d4cc', 1.2), bigode(p, '#d8d4cc')), solto=1),
+ 'erveira': dict(pele='#b87c54', cam='#8a5a8c', lenco='#e2b23c', calca='#5a6a3a', bota='#6a4028', cab='#8f8a84', p=lambda p: (touca_cabelo(p, '#8f8a84'), franja(p, '#8f8a84'), tranca(p, '#8f8a84', 1, '#e2b23c'), tranca(p, '#8f8a84', -1, '#e2b23c'), saia(p, '#6a7a42', .13, .26)), solto=1),
+ 'guia': dict(pele='#a8693f', cam='#c98a4a', lenco='#4a6a3a', calca='#7a6a4a', bota='#5a3a24', cab='#1c1411', p=lambda p: (touca_cabelo(p, '#1c1411', 1.0, .015), franja(p, '#1c1411'), longo(p, '#1c1411')), solto=1),
+}
+
+def vestido(p, cor, renda):
+    """Vestido de prenda: saia rodada até o tornozelo, com três babados e renda."""
+    saia(p, cor, .07, .36)
+    babado(p, renda, .30, .285, .045); babado(p, renda, .19, .325, .045); babado(p, renda, .055, .36, .05)
+    p.loft([(.675, .128, .115, 0, 0), (.635, .142, .128, 0, 0)], renda, {'hips': .5, 'spine': .5}, dentro=False)
+
+def jaleco(p, cor):
+    p.loft([(.7, .16, .15, .0, 0), (.6, .175, .162, .0, .01), (.45, .185, .165, 0, .015), (.33, .2, .175, 0, .02)], cor, pesos_saia, lados=30)
+
+def avental(p, cor, me, saia_r=0):
+    """Pano liso na frente do corpo, do peito ao joelho, um dedo para fora da roupa."""
+    from mathutils.bvhtree import BVHTree
+    bvh = BVHTree.FromPolygons([v.co for v in me.vertices], [f.vertices[:] for f in me.polygons])
+    nx, nz = 13, 18; Y = np.zeros((nz, nx)); X = np.zeros((nz, nx)); Z = np.zeros((nz, nx))
+    for j in range(nz):
+        z = .8 - (.8 - .3) * j / (nz - 1); meia = .085 if z > .68 else (.085 + .05 * min(1, (.68 - z) / .05))
+        for i in range(nx):
+            x = meia * (i / (nx - 1) * 2 - 1); h = bvh.ray_cast(Vector((x, -1, max(z, .4))), Vector((0, 1, 0)))
+            X[j, i], Z[j, i] = x, z; Y[j, i] = min(h[0].y if h[0] else 0, -.02)
+    Y = ndimage.minimum_filter(Y, 3); Y = ndimage.gaussian_filter(Y, 1.3) - .016
+    if saia_r: Y = np.where(Z < .655, np.minimum(Y, -np.sqrt(np.maximum((.135 + (saia_r - .135) * np.clip((.655 - Z) / .485, 0, 1) ** .75) ** 2 - X ** 2, 0)) - .012), Y)
+    vs = [(X[j, i], Y[j, i], Z[j, i]) for j in range(nz) for i in range(nx)]
+    base = hexa(cor); cs = [base * ((.8 if j in (0, nz - 1) or i in (0, nx - 1) else 1.0) * (.9 + .12 * (1 - j / nz))) for j in range(nz) for i in range(nx)]
+    fs = [[j * nx + i, (j + 1) * nx + i, (j + 1) * nx + i + 1, j * nx + i + 1] for j in range(nz - 1) for i in range(nx - 1)]
+    def pes(q):
+        z = q[2]
+        if z > .66: return {'chest': min(1, (z - .66) / .1), 'spine': 1 - min(1, (z - .66) / .1)}
+        return pesos_saia(q)
+    p.soma(vs, fs, cs, pes); p.soma([(a, b + .006, c) for a, b, c in vs], [f[::-1] for f in fs], [c * .7 for c in cs], pes)
+    p.loft([(.665, .152, .14, 0, 0), (.64, .155, .143, 0, 0)], '#%02x%02x%02x' % tuple(int(c * 200) for c in base), {'hips': .5, 'spine': .5}, dentro=False)
+
+def montar(nome, d, base, P, T, C):
+    ob = base.copy(); ob.data = base.data.copy(); ob.name = 'Pessoa'; bpy.context.collection.objects.link(ob)
+    me = ob.data
+    b = d.get('barriga', 0)
+    if b:
+        for v in me.vertices:
+            x, y, z = v.co
+            if abs(x) < .2 and .5 < z < .86:
+                k = math.exp(-((z - .67) / .085) ** 2) * max(0, 1 - (abs(x) / .2) ** 2)
+                v.co.y -= b * k * (1.0 if y < 0 else -.35); v.co.x += math.copysign(b * .5 * k, x) if abs(x) > .04 else 0
+    if d.get('solto'):
+        bm = bmesh.new(); bm.from_mesh(me)
+        fora = [f for f in bm.faces if (lambda c: c.z > plano_chapeu(c.y) + .012 and c.z > 1.05)(f.calc_center_median())]
+        bmesh.ops.delete(bm, geom=fora, context='FACES'); bm.to_mesh(me); bm.free()
+    m = ob.modifiers.new('leve', 'DECIMATE'); m.ratio = .4
+    bpy.context.view_layer.objects.active = ob
+    with bpy.context.temp_override(object=ob, active_object=ob): 
+        while ob.modifiers.find('leve') > 0: bpy.ops.object.modifier_move_up(modifier='leve')
+        bpy.ops.object.modifier_apply(modifier='leve')
+    # textura
+    cab = d['cab']
+    cores = {PELE: d['pele'], CAMISA: d['cam'], LENCO: d['lenco'], CALCA: d['calca'], BOTA: d['bota'], CABELO: cab, CHAPEU: d.get('chap', cab)}
+    if d.get('solto'): cores[TIRA] = d['pele']; 
+    R = pintar(T, C, cores)
+    if d.get('solto'):   # tira apagada: pele lisa
+        m_ = C == TIRA; R[m_] = hexa(d['pele'])
+    im = Image.fromarray((R * 255).astype(np.uint8)).resize((TAM, TAM), Image.LANCZOS)
+    os.makedirs('/tmp/pessoas_tex', exist_ok=True); arq = f'/tmp/pessoas_tex/{nome}.jpg'; im.save(arq, quality=88)
+    mat = bpy.data.materials.new('pele_' + nome); mat.use_nodes = True
+    tx = mat.node_tree.nodes.new('ShaderNodeTexImage'); tx.image = bpy.data.images.load(arq)
+    bs = mat.node_tree.nodes['Principled BSDF']; mat.node_tree.links.new(tx.outputs[0], bs.inputs['Base Color']); bs.inputs['Roughness'].default_value = .85
+    me.materials.clear(); me.materials.append(mat)
+    ext = bpy.data.materials.get('peca') or bpy.data.materials.new('peca'); ext.use_nodes = True
+    if not ext.node_tree.nodes.get('vc'):
+        vc = ext.node_tree.nodes.new('ShaderNodeVertexColor'); vc.name = 'vc'; vc.layer_name = 'Col'
+        ga = ext.node_tree.nodes.new('ShaderNodeGamma'); ga.inputs[1].default_value = 2.2
+        eb = ext.node_tree.nodes['Principled BSDF']; eb.inputs['Roughness'].default_value = .85
+        ext.node_tree.links.new(vc.outputs[0], ga.inputs[0]); ext.node_tree.links.new(ga.outputs[0], eb.inputs['Base Color'])
+    me.materials.append(ext)
+    col = me.color_attributes.new('Col', 'FLOAT_COLOR', 'CORNER')
+    for c in col.data: c.color = (1, 1, 1, 1)
+    # peças
+    p = Pecas(); d['p'](p)
+    if d.get('avental'): avental(p, d['avental'], me, d.get('saia_r', 0))
+    if p.v:
+        mp = bpy.data.meshes.new('pecas'); mp.from_pydata(p.v, [], p.f); mp.update()
+        for f in mp.polygons: f.use_smooth = True; f.material_index = 0
+        cp = mp.color_attributes.new('Col', 'FLOAT_COLOR', 'CORNER'); mp.uv_layers.new(name=me.uv_layers.active.name)
+        for l in mp.loops: cp.data[l.index].color = (*p.c[l.vertex_index], 1)
+        mp.materials.append(ext)
+        op = bpy.data.objects.new('pecas', mp); bpy.context.collection.objects.link(op)
+        for g in ob.vertex_groups: op.vertex_groups.new(name=g.name)
+        for i, w in enumerate(p.w):
+            for o_, k in w.items(): op.vertex_groups[o_].add([i], k, 'REPLACE')
+        bpy.ops.object.select_all(action='DESELECT'); op.select_set(True); ob.select_set(True); bpy.context.view_layer.objects.active = ob
+        bpy.ops.object.join()
+    ob.data.validate()
+    for x in list(me.attributes):
+        if x.name == 'av': me.attributes.remove(x)
+    return ob
+
+def main():
+    bpy.ops.wm.open_mainfile(filepath=ARQ)
+    base = bpy.data.objects['Juca']; arm = bpy.data.objects['Esqueleto']
+    T = np.asarray(Image.open(TEX).convert('RGB')).astype(float) / 255
+    P = posicoes(base.data); C = classes(P, T)
+    os.makedirs(SAIDA, exist_ok=True)
+    arm.animation_data_clear(); arm.data.pose_position = 'REST'
+    feitos = []
+    for nome, d in GENTE.items():
+        if SO and nome not in SO: continue
+        ob = montar(nome, d, base, P, T, C)
+        bpy.ops.object.select_all(action='DESELECT'); ob.select_set(True); arm.select_set(True); bpy.context.view_layer.objects.active = arm
+        bpy.ops.export_scene.gltf(filepath=f'{SAIDA}/{nome}.glb', export_format='GLB', use_selection=True, export_animations=False,
+                                  export_vertex_color='ACTIVE', export_image_format='JPEG', export_jpeg_quality=88, export_yup=True)
+        print('PESSOA', nome, len(ob.data.vertices), os.path.getsize(f'{SAIDA}/{nome}.glb') // 1024, 'KB', flush=True)
+        ob.hide_render = True; feitos.append(ob)
+    if PREVIA:
+        previa(feitos, arm, base)
+
+def previa(obs, arm, base):
+    sc = bpy.context.scene; base.hide_render = True
+    for o in list(bpy.data.objects):
+        if o.type in ('LIGHT', 'CAMERA'): bpy.data.objects.remove(o)
+    n = len(obs); cols = 8
+    for i, o in enumerate(obs):
+        o.hide_render = False
+        for m in list(o.modifiers): o.modifiers.remove(m)
+        o.parent = None
+        # abaixa os braços só na prévia
+        o.location = ((i % cols) * 1.25, (i // cols) * -.0, -(i // cols) * 1.75)
+    sc.render.engine = 'CYCLES'; sc.cycles.samples = 14; sc.cycles.use_denoising = True
+    w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True; w.node_tree.nodes['Background'].inputs[0].default_value = (.75, .85, .95, 1); w.node_tree.nodes['Background'].inputs[1].default_value = .8
+    s = bpy.data.objects.new('s', bpy.data.lights.new('s', 'SUN')); sc.collection.objects.link(s); s.data.energy = 3; s.rotation_euler = (.8, -.3, -.4)
+    c = bpy.data.objects.new('c', bpy.data.cameras.new('c')); sc.collection.objects.link(c); sc.camera = c; c.data.type = 'ORTHO'
+    lin = (n - 1) // cols + 1; c.data.ortho_scale = max(cols * 1.25, lin * 1.75)
+    c.location = ((cols - 1) * .625, -8, .75 - (lin - 1) * .875 + .6); c.rotation_euler = (math.radians(86), 0, 0)
+    sc.view_settings.view_transform = 'Standard'; sc.render.resolution_x = 1800; sc.render.resolution_y = int(1800 * lin * 1.75 / (cols * 1.25))
+    sc.render.filepath = f'{PREVIA}/pessoas.png'; sc.render.film_transparent = False; bpy.ops.render.render(write_still=True)
+
+main()
