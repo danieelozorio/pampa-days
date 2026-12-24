@@ -46,6 +46,7 @@ var p_titulo: Label
 var p_corpo: VBoxContainer
 var p_rolagem: ScrollContainer
 var painel_aberto := false
+var grade_atual: GridContainer = null   # loja: cartões em 2 colunas
 var cortina: ColorRect
 var icones := {}
 var kit_ferr: Node3D
@@ -212,10 +213,11 @@ func _estilo(pad: int = 5) -> StyleBoxFlat:
 	s.bg_color = MADEIRA
 	s.border_color = BORDA
 	s.set_border_width_all(2)
-	s.set_corner_radius_all(10)
-	s.shadow_color = Color(0, 0, 0, .35)
-	s.shadow_size = 1
-	s.shadow_offset = Vector2(0, 3)
+	s.border_width_top = 3   # quina de cima mais grossa: dá volume de tábua
+	s.set_corner_radius_all(12)
+	s.shadow_color = Color(0, 0, 0, .38)
+	s.shadow_size = 7
+	s.shadow_offset = Vector2(0, 4)
 	s.content_margin_left = pad + 9; s.content_margin_right = pad + 9
 	s.content_margin_top = pad; s.content_margin_bottom = pad
 	return s
@@ -509,7 +511,10 @@ func _estilo_vaga(escolhida: bool) -> StyleBoxFlat:
 	s.bg_color = LUZ_MADEIRA if escolhida else Color("#3a2416")
 	s.border_color = OURO if escolhida else BORDA
 	s.set_border_width_all(3 if escolhida else 2)
-	s.set_corner_radius_all(8)
+	s.set_corner_radius_all(10)
+	if escolhida:   # brilho dourado em volta da vaga escolhida
+		s.shadow_color = Color(OURO, .45)
+		s.shadow_size = 6
 	return s
 
 func atualizar_barra() -> void:
@@ -520,6 +525,11 @@ func atualizar_barra() -> void:
 		var v: Dictionary = vagas[i]
 		var it = jogo.mochila[i]
 		v.painel.add_theme_stylebox_override("panel", _estilo_vaga(i == jogo.sel))
+		v.painel.pivot_offset = v.painel.custom_minimum_size / 2
+		var alvo := Vector2.ONE * (1.1 if i == jogo.sel else 1.0)
+		if v.painel.scale != alvo:   # a vaga escolhida "salta" um pouquinho
+			var tv := create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+			tv.tween_property(v.painel, "scale", alvo, .14)
 		v.icone.texture = icone(it.id) if it != null else null
 		v.qtd.text = str(it.n) if it != null and it.n > 1 else ""
 		if it != null and Itens.NIVEIS.has(it.id) and jogo.nivel_ferr(it.id) >= 2:
@@ -563,10 +573,15 @@ func aviso(t: String) -> void:
 	lbl_aviso.text = t
 	if tw_aviso:
 		tw_aviso.kill()
-	placa_aviso.modulate.a = 1
-	tw_aviso = create_tween()
-	tw_aviso.tween_interval(3.2)
-	tw_aviso.tween_property(placa_aviso, "modulate:a", 0.0, .5)
+	placa_aviso.modulate.a = 0
+	placa_aviso.pivot_offset = placa_aviso.size / 2
+	placa_aviso.scale = Vector2(.92, .92)
+	tw_aviso = create_tween()   # entra crescendo e some devagar
+	tw_aviso.set_parallel(true)
+	tw_aviso.tween_property(placa_aviso, "modulate:a", 1.0, .12)
+	tw_aviso.tween_property(placa_aviso, "scale", Vector2.ONE, .18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw_aviso.chain().tween_interval(3.0)
+	tw_aviso.chain().tween_property(placa_aviso, "modulate:a", 0.0, .5)
 
 # ---------------------------------------------------------------- ícones (renderizados uma vez)
 func icone(id: String) -> Texture2D:
@@ -863,6 +878,9 @@ func _limpar_painel(titulo: String) -> void:
 		p_corpo.remove_child(c)
 		c.queue_free()
 	p_titulo.text = titulo
+	if not painel.visible:   # janela abre com um fade curto
+		painel.modulate.a = 0
+		create_tween().tween_property(painel, "modulate:a", 1.0, .15)
 	painel.visible = true
 	painel_aberto = true
 	fechar_ficha()
@@ -954,6 +972,11 @@ func abrir_loja(aba: String = "sementes") -> void:
 			t += " Na caixa para vender amanhã: %d pilas." % jogo.na_caixa()
 		info.text = t + "\nPara vender, escolha a colheita ou o produto na barra e aperte F aqui. O que você pede abaixo chega na hora."
 	atualizar_info.call()
+	grade_atual = GridContainer.new()
+	grade_atual.columns = 2
+	grade_atual.add_theme_constant_override("h_separation", 8)
+	grade_atual.add_theme_constant_override("v_separation", 8)
+	p_corpo.add_child(grade_atual)
 	match aba:
 		"sementes":
 			for id in Itens.SEMENTES_LOJA:
@@ -1000,6 +1023,7 @@ func abrir_loja(aba: String = "sementes") -> void:
 				atualizar_info.call())
 			if btc:
 				btc.disabled = bc != ""
+	grade_atual = null
 	p_corpo.add_child(aviso_l)
 	var hb2 := HBoxContainer.new(); hb2.alignment = BoxContainer.ALIGNMENT_END
 	p_corpo.add_child(hb2)
@@ -1037,25 +1061,52 @@ func _linha_lote(id: String, aviso_l: Label, atualizar_info: Callable) -> void:
 ## Linha de painel: ícone, título, texto miúdo (dourado) e um botão.
 ## acao recebe o rótulo do texto miúdo, para atualizar. Devolve o botão.
 func _linha_item(id: String, titulo: String, sub: String, botao: String, acao: Callable) -> Button:
-	var hb := HBoxContainer.new(); hb.add_theme_constant_override("separation", 10)
-	p_corpo.add_child(hb)
+	var em_grade := grade_atual != null
+	var cartao := PanelContainer.new()
+	var st := StyleBoxFlat.new()
+	st.bg_color = Color("#3a2416")
+	st.border_color = BORDA
+	st.set_border_width_all(2)
+	st.set_corner_radius_all(10)
+	st.content_margin_left = 8; st.content_margin_right = 8
+	st.content_margin_top = 8; st.content_margin_bottom = 8
+	cartao.add_theme_stylebox_override("panel", st)
+	if em_grade:
+		cartao.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		grade_atual.add_child(cartao)
+	else:
+		p_corpo.add_child(cartao)
+	var raiz_c: BoxContainer = VBoxContainer.new() if em_grade else HBoxContainer.new()
+	raiz_c.add_theme_constant_override("separation", 6 if em_grade else 10)
+	cartao.add_child(raiz_c)
 	var ic := TextureRect.new()
 	ic.texture = icone(id)
-	ic.custom_minimum_size = Vector2(48, 48)
+	ic.custom_minimum_size = Vector2(64, 64) if em_grade else Vector2(48, 48)
 	ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	hb.add_child(ic)
+	if em_grade:
+		ic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	raiz_c.add_child(ic)
 	var vb := VBoxContainer.new(); vb.add_theme_constant_override("separation", -4); vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	hb.add_child(vb)
-	vb.add_child(_lbl(titulo, 16, true))
+	vb.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	raiz_c.add_child(vb)
+	var t := _lbl(titulo, 16, true)
+	t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	t.custom_minimum_size.x = 180 if em_grade else 300
+	if em_grade:
+		t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	vb.add_child(t)
 	var d := _lbl(sub, 13)
 	d.add_theme_color_override("font_color", OURO)
 	d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	d.custom_minimum_size.x = 300
+	d.custom_minimum_size.x = 180 if em_grade else 300
+	d.add_theme_constant_override("line_spacing", -5)
+	if em_grade:
+		d.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vb.add_child(d)
 	if botao == "":
 		return null
-	return _botao(hb, botao, botao, func(): acao.call(d))
+	return _botao(raiz_c, botao, botao, func(): acao.call(d))
 
 # ---------------------------------------------------------------- bancada do pai
 func abrir_bancada() -> void:
