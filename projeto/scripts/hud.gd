@@ -212,10 +212,11 @@ func _estilo(pad: int = 5) -> StyleBoxFlat:
 	s.bg_color = MADEIRA
 	s.border_color = BORDA
 	s.set_border_width_all(2)
-	s.set_corner_radius_all(10)
-	s.shadow_color = Color(0, 0, 0, .35)
-	s.shadow_size = 1
-	s.shadow_offset = Vector2(0, 3)
+	s.border_width_top = 3   # quina de cima mais grossa: dá volume de tábua
+	s.set_corner_radius_all(12)
+	s.shadow_color = Color(0, 0, 0, .38)
+	s.shadow_size = 7
+	s.shadow_offset = Vector2(0, 4)
 	s.content_margin_left = pad + 9; s.content_margin_right = pad + 9
 	s.content_margin_top = pad; s.content_margin_bottom = pad
 	return s
@@ -509,7 +510,10 @@ func _estilo_vaga(escolhida: bool) -> StyleBoxFlat:
 	s.bg_color = LUZ_MADEIRA if escolhida else Color("#3a2416")
 	s.border_color = OURO if escolhida else BORDA
 	s.set_border_width_all(3 if escolhida else 2)
-	s.set_corner_radius_all(8)
+	s.set_corner_radius_all(10)
+	if escolhida:   # brilho dourado em volta da vaga escolhida
+		s.shadow_color = Color(OURO, .45)
+		s.shadow_size = 6
 	return s
 
 func atualizar_barra() -> void:
@@ -520,6 +524,11 @@ func atualizar_barra() -> void:
 		var v: Dictionary = vagas[i]
 		var it = jogo.mochila[i]
 		v.painel.add_theme_stylebox_override("panel", _estilo_vaga(i == jogo.sel))
+		v.painel.pivot_offset = v.painel.custom_minimum_size / 2
+		var alvo := Vector2.ONE * (1.1 if i == jogo.sel else 1.0)
+		if v.painel.scale != alvo:   # a vaga escolhida "salta" um pouquinho
+			var tv := create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+			tv.tween_property(v.painel, "scale", alvo, .14)
 		v.icone.texture = icone(it.id) if it != null else null
 		v.qtd.text = str(it.n) if it != null and it.n > 1 else ""
 		if it != null and Itens.NIVEIS.has(it.id) and jogo.nivel_ferr(it.id) >= 2:
@@ -563,10 +572,15 @@ func aviso(t: String) -> void:
 	lbl_aviso.text = t
 	if tw_aviso:
 		tw_aviso.kill()
-	placa_aviso.modulate.a = 1
-	tw_aviso = create_tween()
-	tw_aviso.tween_interval(3.2)
-	tw_aviso.tween_property(placa_aviso, "modulate:a", 0.0, .5)
+	placa_aviso.modulate.a = 0
+	placa_aviso.pivot_offset = placa_aviso.size / 2
+	placa_aviso.scale = Vector2(.92, .92)
+	tw_aviso = create_tween()   # entra crescendo e some devagar
+	tw_aviso.set_parallel(true)
+	tw_aviso.tween_property(placa_aviso, "modulate:a", 1.0, .12)
+	tw_aviso.tween_property(placa_aviso, "scale", Vector2.ONE, .18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw_aviso.chain().tween_interval(3.0)
+	tw_aviso.chain().tween_property(placa_aviso, "modulate:a", 0.0, .5)
 
 # ---------------------------------------------------------------- ícones (renderizados uma vez)
 func icone(id: String) -> Texture2D:
@@ -863,6 +877,9 @@ func _limpar_painel(titulo: String) -> void:
 		p_corpo.remove_child(c)
 		c.queue_free()
 	p_titulo.text = titulo
+	if not painel.visible:   # janela abre com um fade curto
+		painel.modulate.a = 0
+		create_tween().tween_property(painel, "modulate:a", 1.0, .15)
 	painel.visible = true
 	painel_aberto = true
 	fechar_ficha()
