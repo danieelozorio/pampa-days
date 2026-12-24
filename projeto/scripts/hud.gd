@@ -16,6 +16,11 @@ var toque := false
 
 var fonte: FontVariation
 var fonte_b: FontVariation
+var fonte_t: Font   # Rye: letra rústica de cartaz, só para títulos
+var dica_rolar: Label
+var ico_clima: TextureRect
+var marcador_metas: PanelContainer
+var metas_linhas: VBoxContainer
 var relogio: Label
 var placa_zona: PanelContainer
 var lbl_zona: Label
@@ -65,6 +70,7 @@ func iniciar(j: Node) -> void:
 	var base: FontFile = load("res://assets/fontes/Baloo2.ttf")
 	fonte = FontVariation.new(); fonte.base_font = base; fonte.variation_opentype = {"wght": 500}
 	fonte_b = FontVariation.new(); fonte_b.base_font = base; fonte_b.variation_opentype = {"wght": 700}
+	fonte_t = load("res://assets/fontes/Rye-Regular.ttf")
 	raiz = Control.new()
 	raiz.set_anchors_preset(Control.PRESET_FULL_RECT)
 	raiz.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -82,15 +88,26 @@ func iniciar(j: Node) -> void:
 	var topo := _placa(coluna)
 	topo.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	var vb := VBoxContainer.new(); vb.add_theme_constant_override("separation", -6); topo.add_child(vb)
-	vb.add_child(_lbl("Pampa Days", 20, true))
+	var logo := TextureRect.new()
+	logo.texture = load(ICO + "l_pampa_days.png")
+	logo.custom_minimum_size = Vector2(176, 88)
+	logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	logo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	logo.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vb.add_child(logo)
+	var hr := HBoxContainer.new(); hr.add_theme_constant_override("separation", 6); vb.add_child(hr)
+	ico_clima = _ico("i_verao", 24)
+	hr.add_child(ico_clima)
 	relogio = _lbl("Seg, Verão, dia 1 · 08:00", 14)
-	vb.add_child(relogio)
-	lbl_pilas = _lbl("200 pilas", 15, true)
+	hr.add_child(relogio)
+	var hp := HBoxContainer.new(); hp.add_theme_constant_override("separation", 6); vb.add_child(hp)
+	hp.add_child(_ico("i_pila", 24))
+	lbl_pilas = _lbl("200 pilas", 16, true)
 	lbl_pilas.add_theme_color_override("font_color", OURO)
-	vb.add_child(lbl_pilas)
+	hp.add_child(lbl_pilas)
 	# energia: barra verde que amarela e avermelha quando o Juca cansa
 	var he := HBoxContainer.new(); he.add_theme_constant_override("separation", 6); vb.add_child(he)
-	he.add_child(_lbl("Energia", 13))
+	he.add_child(_ico("i_energia", 22))
 	var fundo := ColorRect.new()
 	fundo.color = BORDA
 	fundo.custom_minimum_size = Vector2(LARG_ENERGIA + 4, 12)
@@ -112,7 +129,7 @@ func iniciar(j: Node) -> void:
 	placa_zona.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP, Control.PRESET_MODE_MINSIZE, 12)
 	placa_zona.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	var hz := HBoxContainer.new(); hz.add_theme_constant_override("separation", 8); placa_zona.add_child(hz)
-	lbl_zona = _lbl("", 18, true); hz.add_child(lbl_zona)
+	lbl_zona = _lbl_t("", 16); hz.add_child(lbl_zona)
 	lbl_dica_zona = _lbl("toque em Ver" if toque else "aperte E", 14); lbl_dica_zona.add_theme_color_override("font_color", OURO); hz.add_child(lbl_dica_zona)
 	placa_zona.modulate.a = 0
 	# botões
@@ -122,25 +139,32 @@ func iniciar(j: Node) -> void:
 	bts.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, 12)
 	bts.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	raiz.add_child(bts)
-	_botao(bts, "Jogo", "Salvar ou começar de novo", func(): abrir_menu_jogo())
-	_botao(bts, "Calendário", "Calendário e estações (C)", func(): abrir_calendario())
-	_botao(bts, "+3h", "Avançar 3 horas (H)", func(): jogo.avancar_hora())
-	_botao(bts, "Mapa", "Mapa (M)", func(): alternar_mapa())
-	_botao(bts, "−", "Afastar (-)", func(): jogo.set_zoom(jogo.zoom_u / 1.2))
-	_botao(bts, "+", "Aproximar (+)", func(): jogo.set_zoom(jogo.zoom_u * 1.2))
+	_botao_ico(bts, "i_jogo", "Jogo", "Salvar ou começar de novo", func(): abrir_menu_jogo())
+	_botao_ico(bts, "i_calendario", "Calendário", "Calendário e estações (C)", func(): abrir_calendario())
+	_botao_ico(bts, "i_hora", "+3h", "Avançar 3 horas (H)", func(): jogo.avancar_hora())
+	_botao_ico(bts, "i_mapa", "Mapa", "Mapa (M)", func(): alternar_mapa())
+	_botao_ico(bts, "i_zoom_menos", "", "Afastar (-)", func(): jogo.set_zoom(jogo.zoom_u / 1.2))
+	_botao_ico(bts, "i_zoom_mais", "", "Aproximar (+)", func(): jogo.set_zoom(jogo.zoom_u * 1.2))
 	# dica de teclas
 	dica = _placa(coluna)
 	dica.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	var dl := _lbl("Andar: clique ou WASD · Clique direito ou F: usar · Correr: Shift\nItem: 1 a 0 ou Q · Ver área: E · Mapa: M · Calendário: C · Hora: H", 13)
+	var dl := _lbl("Andar: clique ou WASD · Usar: F ou clique direito\nCorrer: Shift · Item: 1 a 0 ou Q · Ver área: E\nMapa: M · Calendário: C · Hora: H", 13)
 	dica.add_child(dl)
 	dica.visible = not toque
+	# metas do dia: marcador pequeno e fixo, ligado aos dados quando as metas entrarem
+	marcador_metas = _placa(coluna, 3)
+	marcador_metas.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	var mv := VBoxContainer.new(); mv.add_theme_constant_override("separation", -4); marcador_metas.add_child(mv)
+	mv.add_child(_lbl_t("Metas do dia", 13))
+	metas_linhas = VBoxContainer.new(); metas_linhas.add_theme_constant_override("separation", -4); mv.add_child(metas_linhas)
+	marcador_metas.visible = false
 	# ficha da área
 	ficha = _placa(raiz, 12)
 	# a posição sai de _encaixar_ficha(): acima da barra, sem cobrir o resto do HUD
 	ficha.custom_minimum_size.x = LARG_FICHA
 	var fv := VBoxContainer.new(); fv.add_theme_constant_override("separation", 2); ficha.add_child(fv)
 	var fh := HBoxContainer.new(); fv.add_child(fh)
-	f_titulo = _lbl("", 24, true); f_titulo.size_flags_horizontal = Control.SIZE_EXPAND_FILL; fh.add_child(f_titulo)
+	f_titulo = _lbl_t("", 22); f_titulo.size_flags_horizontal = Control.SIZE_EXPAND_FILL; fh.add_child(f_titulo)
 	var bx := _botao(fh, "×", "Fechar", func(): fechar_ficha())
 	bx.custom_minimum_size = Vector2(36, 36)
 	f_rolagem = ScrollContainer.new()
@@ -190,12 +214,23 @@ func iniciar(j: Node) -> void:
 	painel = _placa(raiz, 14)
 	painel.mouse_filter = Control.MOUSE_FILTER_STOP
 	painel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
-	painel.custom_minimum_size.x = 460
+	painel.custom_minimum_size.x = 500
 	var pv := VBoxContainer.new(); pv.add_theme_constant_override("separation", 8); painel.add_child(pv)
-	p_titulo = _lbl("", 24, true); pv.add_child(p_titulo)
+	var faixa := PanelContainer.new()
+	faixa.add_theme_stylebox_override("panel", EstiloUi.caixa("vermelho", 12, 0))
+	faixa.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pv.add_child(faixa)
+	p_titulo = _lbl_t("", 22); faixa.add_child(p_titulo)
+	pv.add_child(EstiloUi.fita_grega())
 	p_rolagem = ScrollContainer.new()
 	p_rolagem.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	pv.add_child(p_rolagem)
+	dica_rolar = _lbl("· · ·  role para ver mais  · · ·", 14, true)
+	dica_rolar.add_theme_color_override("font_color", OURO)
+	dica_rolar.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	dica_rolar.visible = false
+	pv.add_child(dica_rolar)
+	p_rolagem.get_v_scroll_bar().value_changed.connect(func(_v): _ver_dica_rolar())
 	p_corpo = VBoxContainer.new(); p_corpo.add_theme_constant_override("separation", 8)
 	p_corpo.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	p_rolagem.add_child(p_corpo)
@@ -209,19 +244,8 @@ func iniciar(j: Node) -> void:
 	atualizar_barra()
 	atualizar_materiais()
 
-func _estilo(pad: int = 5) -> StyleBoxFlat:
-	var s := StyleBoxFlat.new()
-	s.bg_color = MADEIRA
-	s.border_color = BORDA
-	s.set_border_width_all(2)
-	s.border_width_top = 3   # quina de cima mais grossa: dá volume de tábua
-	s.set_corner_radius_all(12)
-	s.shadow_color = Color(0, 0, 0, .38)
-	s.shadow_size = 7
-	s.shadow_offset = Vector2(0, 4)
-	s.content_margin_left = pad + 9; s.content_margin_right = pad + 9
-	s.content_margin_top = pad; s.content_margin_bottom = pad
-	return s
+func _estilo(pad: int = 5) -> StyleBox:
+	return EstiloUi.caixa("couro", pad + 6, pad + 4)
 
 func _placa(pai: Control, pad: int = 5) -> PanelContainer:
 	var p := PanelContainer.new()
@@ -238,6 +262,32 @@ func _lbl(t: String, tam: int, negrito: bool = false) -> Label:
 	l.add_theme_color_override("font_color", CREME)
 	return l
 
+const ICO := "res://assets/interface/"
+
+func _ico(nome: String, lado: float) -> TextureRect:
+	var t := TextureRect.new()
+	t.texture = load(ICO + nome + ".png")
+	t.custom_minimum_size = Vector2(lado, lado)
+	t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	t.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	t.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	return t
+
+## Botão da barra de cima: ícone pintado (e texto curto, se tiver).
+func _botao_ico(pai: Control, nome: String, t: String, dica_txt: String, acao: Callable) -> Button:
+	var b := _botao(pai, t, dica_txt, acao)
+	b.icon = load(ICO + nome + ".png")
+	b.add_theme_constant_override("icon_max_width", 30)
+	b.custom_minimum_size = Vector2(54, 54)
+	b.add_theme_constant_override("h_separation", 6)
+	return b
+
+func _lbl_t(t: String, tam: int) -> Label:
+	var l := _lbl(t, tam, true)
+	l.add_theme_font_override("font", fonte_t)
+	return l
+
 func _botao(pai: Control, t: String, dica_txt: String, acao: Callable) -> Button:
 	var b := Button.new()
 	b.text = t
@@ -248,12 +298,14 @@ func _botao(pai: Control, t: String, dica_txt: String, acao: Callable) -> Button
 	b.add_theme_font_size_override("font_size", 16)
 	for c in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
 		b.add_theme_color_override(c, CREME)
-	var n := _estilo(0); n.content_margin_left = 12; n.content_margin_right = 12
-	var h: StyleBoxFlat = n.duplicate(); h.bg_color = LUZ_MADEIRA
-	var p: StyleBoxFlat = n.duplicate(); p.bg_color = BORDA
-	b.add_theme_stylebox_override("normal", n)
-	b.add_theme_stylebox_override("hover", h)
-	b.add_theme_stylebox_override("pressed", p)
+	b.add_theme_stylebox_override("normal", EstiloUi.caixa("claro", 14, 2))
+	b.add_theme_stylebox_override("hover", EstiloUi.caixa("ouro", 14, 2))
+	b.add_theme_stylebox_override("pressed", EstiloUi.caixa("escuro", 14, 2))
+	b.add_theme_stylebox_override("disabled", EstiloUi.caixa("apagado", 14, 2))
+	b.add_theme_stylebox_override("focus", EstiloUi.caixa("ouro", 14, 2))
+	b.add_theme_color_override("font_disabled_color", Color(CREME, .45))
+	if painel_aberto:   # nas janelas, Tab e Enter percorrem os botões
+		b.focus_mode = Control.FOCUS_ALL
 	b.pressed.connect(acao)
 	pai.add_child(b)
 	return b
@@ -265,6 +317,10 @@ func atualizar(zona: Array) -> void:
 	var d: int = jogo.dia
 	relogio.text = "%s, %s · %02d:%02d%s" % [Calendario.semana_curta(d), Calendario.titulo(d), hh, mm, " · chuva" if jogo.chuva else (" · geada" if jogo.geada_agora > 0.05 else "")]
 	relogio.add_theme_color_override("font_color", Color("#ffb08a") if cm >= 24 * 60 else CREME)
+	var ic_nome: String = "i_chuva" if jogo.chuva else ("i_geada" if jogo.geada_agora > 0.05 else ["i_verao", "i_outono", "i_inverno", "i_primavera"][Calendario.estacao_idx(d)])
+	if ico_clima.get_meta("nome", "") != ic_nome:
+		ico_clima.set_meta("nome", ic_nome)
+		ico_clima.texture = load(ICO + ic_nome + ".png")
 	lbl_pilas.text = "%d pilas" % jogo.pilas
 	var e: float = clampf(jogo.energia / jogo.ENERGIA_MAX, 0, 1)
 	barra_energia.size.x = LARG_ENERGIA * e
@@ -482,7 +538,7 @@ func _criar_barra() -> void:
 		hb.add_child(pv)
 		var ic := TextureRect.new()
 		ic.set_anchors_preset(Control.PRESET_FULL_RECT)
-		ic.offset_left = 3; ic.offset_top = 3; ic.offset_right = -3; ic.offset_bottom = -3
+		ic.offset_left = 9; ic.offset_top = 8; ic.offset_right = -9; ic.offset_bottom = -9
 		ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -507,16 +563,8 @@ func _criar_barra() -> void:
 		pv.add_child(ag)
 		vagas.append({"painel": pv, "icone": ic, "qtd": qt, "agua": ag})
 
-func _estilo_vaga(escolhida: bool) -> StyleBoxFlat:
-	var s := StyleBoxFlat.new()
-	s.bg_color = LUZ_MADEIRA if escolhida else Color("#3a2416")
-	s.border_color = OURO if escolhida else BORDA
-	s.set_border_width_all(3 if escolhida else 2)
-	s.set_corner_radius_all(10)
-	if escolhida:   # brilho dourado em volta da vaga escolhida
-		s.shadow_color = Color(OURO, .45)
-		s.shadow_size = 6
-	return s
+func _estilo_vaga(escolhida: bool) -> StyleBox:
+	return EstiloUi.caixa("ouro" if escolhida else "escuro", 0, 0)
 
 func atualizar_barra() -> void:
 	if vagas.is_empty():
@@ -569,6 +617,17 @@ func atualizar_materiais() -> void:
 		ic.tooltip_text = Itens.nome(id)
 		paiol.add_child(ic)
 		paiol.add_child(_lbl(str(n), 14, true))
+
+## Marcador das metas do dia. linhas: [[texto, feita]]; vazio esconde o marcador.
+func definir_metas(linhas: Array) -> void:
+	for c in metas_linhas.get_children():
+		metas_linhas.remove_child(c)
+		c.queue_free()
+	for l in linhas:
+		var t := _lbl(("✔ " if l[1] else "• ") + l[0], 14)
+		t.add_theme_color_override("font_color", Color("#9fd68a") if l[1] else CREME)
+		metas_linhas.add_child(t)
+	marcador_metas.visible = not linhas.is_empty()
 
 func aviso(t: String) -> void:
 	lbl_aviso.text = t
@@ -906,6 +965,31 @@ func _centralizar() -> void:
 		p_rolagem.custom_minimum_size.y = maxf(60, conteudo + sobra)
 	painel.reset_size()
 	painel.position = ((raiz.size - Vector2(0, RESERVA_BARRA) - painel.size) / 2).max(Vector2(MARGEM, MARGEM))
+	await get_tree().process_frame
+	_ver_dica_rolar()
+	_focar_primeiro(painel)
+
+## "role para ver mais" aparece quando o corpo da janela tem o que rolar abaixo.
+func _ver_dica_rolar() -> void:
+	var sb := p_rolagem.get_v_scroll_bar()
+	dica_rolar.visible = painel_aberto and sb.max_value > sb.page + 2 and sb.value < sb.max_value - sb.page - 2
+
+## Teclado: o primeiro botão da janela já nasce com foco (Tab muda, Enter aperta).
+func _focar_primeiro(raiz_busca: Node) -> void:
+	var botoes: Array = []
+	_botoes_de(raiz_busca, botoes)
+	for b in botoes:   # a aba atual da loja, se houver
+		if b.has_meta("foco"):
+			b.grab_focus()
+			return
+	if not botoes.is_empty():
+		botoes[0].grab_focus()
+
+func _botoes_de(no: Node, saida: Array) -> void:
+	if no is Button and (no as Button).focus_mode == Control.FOCUS_ALL and not (no as Button).disabled:
+		saida.append(no)
+	for f in no.get_children():
+		_botoes_de(f, saida)
 
 func fechar_painel() -> void:
 	painel.visible = false
@@ -958,10 +1042,8 @@ func abrir_loja(aba: String = "sementes") -> void:
 	for x in [["sementes", "Sementes"], ["materiais", "Materiais"], ["bichos", "Bichos"], ["obras", "Obras"]]:
 		var bt := _botao(abas, x[1], x[1], func(): abrir_loja(x[0]))
 		if x[0] == aba:
-			var st: StyleBoxFlat = (bt.get_theme_stylebox("normal") as StyleBoxFlat).duplicate()
-			st.bg_color = LUZ_MADEIRA
-			st.border_color = OURO
-			bt.add_theme_stylebox_override("normal", st)
+			bt.add_theme_stylebox_override("normal", EstiloUi.caixa("vermelho", 14, 2))
+			bt.set_meta("foco", true)
 	var info := _texto("")
 	var aviso_l := _lbl("", 14)
 	aviso_l.add_theme_color_override("font_color", Color("#ffb08a"))
@@ -970,8 +1052,8 @@ func abrir_loja(aba: String = "sementes") -> void:
 	var atualizar_info := func():
 		var t := "Você tem %d pilas." % jogo.pilas
 		if jogo.na_caixa() > 0:
-			t += " Na caixa para vender amanhã: %d pilas." % jogo.na_caixa()
-		info.text = t + "\nPara vender, escolha a colheita ou o produto na barra e aperte F aqui. O que você pede abaixo chega na hora."
+			t += "  Na caixa para vender amanhã: %d pilas." % jogo.na_caixa()
+		info.text = t + "\nPara vender, escolha o produto na barra e aperte F aqui.\nO que você compra abaixo chega na hora."
 	atualizar_info.call()
 	grade_atual = GridContainer.new()
 	grade_atual.columns = 2
@@ -1006,12 +1088,15 @@ func abrir_loja(aba: String = "sementes") -> void:
 				var p: Dictionary = jogo.obras.proxima(id)
 				var nome_o: String = Itens.NOMES_OBRA[id]
 				if p.is_empty():
-					_linha_item("obra_" + id, nome_o, "Pronto: já está do tamanho máximo.", "", Callable())
+					var bm := _linha_item("obra_" + id, nome_o, "Pronto: já está do tamanho máximo.", "Tamanho máximo", func(_l: Label): pass)
+					bm.disabled = true
 					continue
 				var bl: String = jogo.obras.bloqueio(id)
 				var sub_o := "%s · %d pilas, %s\n%s" % [p.ganho, int(p.pilas), Itens.lista(p.custo),
 					("Conserte o %s primeiro." % nome_o.to_lower()) if bl != "" else "Vá até %s e aperte F." % ("a casa" if id == "casa" else "o " + nome_o.to_lower())]
-				_linha_item("obra_" + id, p.nome, sub_o, "", Callable())
+				var bo := _linha_item("obra_" + id, p.nome, sub_o, "Conserte antes" if bl != "" else "Pedir na obra", func(_l: Label):
+					aviso_l.text = "Vá até %s e aperte F." % ("a casa" if id == "casa" else "o " + nome_o.to_lower()))
+				bo.disabled = bl != ""
 			# o campo do vizinho, ao sul: compra aqui mesmo
 			var cs: Dictionary = Itens.CAMPO_SUL
 			var bc: String = jogo.obras.bloqueio_campo()
@@ -1064,14 +1149,7 @@ func _linha_lote(id: String, aviso_l: Label, atualizar_info: Callable) -> void:
 func _linha_item(id: String, titulo: String, sub: String, botao: String, acao: Callable) -> Button:
 	var em_grade := grade_atual != null
 	var cartao := PanelContainer.new()
-	var st := StyleBoxFlat.new()
-	st.bg_color = Color("#3a2416")
-	st.border_color = BORDA
-	st.set_border_width_all(2)
-	st.set_corner_radius_all(10)
-	st.content_margin_left = 8; st.content_margin_right = 8
-	st.content_margin_top = 8; st.content_margin_bottom = 8
-	cartao.add_theme_stylebox_override("panel", st)
+	cartao.add_theme_stylebox_override("panel", EstiloUi.caixa("escuro", 10, 6))
 	if em_grade:
 		cartao.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		grade_atual.add_child(cartao)
@@ -1097,7 +1175,7 @@ func _linha_item(id: String, titulo: String, sub: String, botao: String, acao: C
 	if em_grade:
 		t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vb.add_child(t)
-	var d := _lbl(sub, 14)
+	var d := _lbl(sub, 15)
 	d.add_theme_color_override("font_color", Color("#ffe7a8"))
 	d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	d.custom_minimum_size.x = 180 if em_grade else 300
@@ -1197,11 +1275,7 @@ func abrir_calendario() -> void:
 	p_corpo.add_child(hb_est)
 	for i in 4:
 		var pl := PanelContainer.new()
-		var st := _estilo(4)
-		st.bg_color = Color("#" + Calendario.CAMPO[i][1]).darkened(.35) if i == est else Color("#3a2416")
-		st.border_color = OURO if i == est else BORDA
-		st.set_border_width_all(3 if i == est else 2)
-		pl.add_theme_stylebox_override("panel", st)
+		pl.add_theme_stylebox_override("panel", EstiloUi.caixa("ouro" if i == est else "escuro", 8, 3))
 		pl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var l := _lbl(Calendario.ESTACOES[i], 15, i == est)
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
