@@ -88,6 +88,8 @@ func pastor() -> Dictionary:
 
 # ---------------------------------------------------------------- andar
 func atualizar(dt: float) -> void:
+	if jogo.cena.ativa:
+		return   # numa cena o cão fica onde a cena pôs
 	for c in caes:
 		_andar(c, dt)
 

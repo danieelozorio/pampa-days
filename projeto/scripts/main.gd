@@ -90,10 +90,12 @@ var interiores: Node3D   # dentro da casa e das construções (interiores.gd)
 const LUGARES := preload("res://scripts/lugares.gd")
 const METAS := preload("res://scripts/metas.gd")
 const HISTORIA := preload("res://scripts/historia.gd")
+const CENA := preload("res://scripts/cena.gd")
 const ATIVIDADES := preload("res://scripts/atividades.gd")
 const PAINEIS := preload("res://scripts/paineis.gd")
 var lugares: Node3D      # Vila, CTG, mata, lagoa e Missões (lugares.gd)
 var atividades: Node     # lojas, encomendas, delegado, laço, baile... (atividades.gd)
+var cena: Node           # base de cena: gente, câmera, vinheta, música e falas (cena.gd)
 var historia: Node       # escolhas e cenas da história (historia.gd, roteiro em HISTORIA.md)
 var metas: Node          # metas do dia, caderno do pai e álbum (metas.gd, tecla N)
 var paineis: Node        # as janelas dos lugares (paineis.gd)
@@ -214,6 +216,10 @@ func _ready() -> void:
 	historia.name = "Historia"
 	add_child(historia)
 	historia.iniciar(self)
+	cena = CENA.new()
+	cena.name = "Cena"
+	add_child(cena)
+	cena.iniciar(self)
 	paineis = PAINEIS.new()
 	paineis.name = "Paineis"
 	add_child(paineis)
@@ -1159,12 +1165,19 @@ func _process(delta: float) -> void:
 	# câmera e sol seguem o jogador
 	# conversa e loja: a câmera chega perto (zoom e ponto entre o Juca e a pessoa) para o rosto aparecer; solta no fim
 	var foco_alvo := 1.0 if (hud.painel_aberto and hud.painel_com_pessoa) else 0.0
-	if absf(foco_alvo - foco) > .002:
+	if cena.ativa:
+		# numa cena a câmera é da cena (cena.gd): ponto e zoom próprios
+		if absf(zoom_conversa - cena.zoom) > .001:
+			zoom_conversa = cena.zoom
+			_ajustar_camera()
+	elif absf(foco_alvo - foco) > .002:
 		foco = move_toward(foco, foco_alvo, dt * 1.6)
 		zoom_conversa = 1.0 + .55 * smoothstep(0.0, 1.0, foco)
 		_ajustar_camera()
 	var seguir := Vector2(pl.x, pl.z)
-	if foco > 0.0:
+	if cena.ativa:
+		seguir = cena.foco
+	elif foco > 0.0:
 		var p := _pessoa_perto()
 		if p != Vector2.INF:
 			seguir = seguir.lerp(p, .5 * smoothstep(0.0, 1.0, foco))
@@ -1336,8 +1349,10 @@ func _npcs(dt: float, hora: float) -> void:
 		match n.kind:
 			"mae":
 				# de dia passeia pela horta e para para cuidar das plantas; de noite dentro de casa
-				o.visible = hora >= 6.5 and hora < 19 and not historia.fatos.has("mae_foi")
-				if n.t > 0:
+				o.visible = (hora >= 6.5 and hora < 19 and not historia.fatos.has("mae_foi")) or cena.ativa
+				if cena.ativa:
+					pass   # numa cena a mãe fica onde a cena pôs
+				elif n.t > 0:
 					n.t -= dt
 				else:
 					var s: Vector2 = MAE_PARADAS[n.i]

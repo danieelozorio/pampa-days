@@ -17,7 +17,7 @@ const CENAS := [
 	{"id": "mae_pingo", "quando": "mae", "no": "pingo1", "depois": {"mae_horta": 2}},
 	{"id": "mae_pai", "quando": "mae", "no": "pai1", "depois": {"mae_pingo": 8}},
 	# ------------------------------------------------ chegar nos lugares
-	{"id": "passeio_lagoa", "quando": "chegar", "onde": "lagoa", "no": "passeio_cena", "requer": {"passeio": "levar"}, "hora": [16, 20]},
+	{"id": "passeio_lagoa", "quando": "chegar", "onde": "lagoa", "enc": "passeio_cena", "requer": {"passeio": "levar"}, "hora": [16, 20]},
 	{"id": "vila_chegada", "quando": "chegar", "onde": "vila", "no": "vila1"},
 	{"id": "ctg_chegada", "quando": "chegar", "onde": "ctg", "no": "ctg1"},
 	{"id": "mata_chegada", "quando": "chegar", "onde": "mata", "no": "mata1"},
@@ -40,10 +40,10 @@ const CENAS := [
 	{"id": "isadora_chega", "quando": "falar", "onde": "Delegado Peixoto", "no": "isadora1", "dia_min": 113},
 	# ------------------------------------------------ o fim do ano 1 e o ano 2
 	{"id": "pingo_cansado", "quando": "manha", "no": "pingo_cansado", "dia_min": 100, "dia_max": 112},
-	{"id": "pingo_adeus", "quando": "manha", "no": "pingo_adeus", "dia_min": 113},
+	{"id": "pingo_adeus", "quando": "manha", "enc": "pingo_adeus", "dia_min": 113},
 	{"id": "pingo_vila", "quando": "manha", "no": "pingo_vila", "depois": {"pingo_adeus": 10}},
 	{"id": "mae_cansada", "quando": "manha", "no": "mae_cansada", "depois": {"pingo_adeus": 28}},
-	{"id": "mae_adeus", "quando": "manha", "no": "mae_adeus", "depois": {"mae_cansada": 8}, "enquanto": {"passeio": "levar"}, "prazo": 20},
+	{"id": "mae_adeus", "quando": "manha", "enc": "mae_adeus", "depois": {"mae_cansada": 8}, "enquanto": {"passeio": "levar"}, "prazo": 20},
 	{"id": "funeral", "quando": "manha", "no": "funeral", "depois": {"mae_adeus": 1}},
 	{"id": "luto_vila", "quando": "manha", "no": "luto_vila", "depois": {"funeral": 5}},
 ]
@@ -119,12 +119,6 @@ const NOS := {
 	"isadora1": {"quem": "prenda_azul", "nome": "Cabo Isadora", "texto": "Cabo Isadora, de plantão. O Moacir se aposentou e eu fiquei com a ronda. Vim de fora, mas já ouvi falar do filho do Olavo que faz a vila sorrir. (cruza os braços, séria) Cuidado, que eu prendo por excesso de simpatia.\n\n(quase sorri) Brincadeira. Passa na delegacia quando quiser. Aqui ninguém foge de um bom mate."},
 	"pingo_vila": {"quem": "", "nome": "Dias depois", "texto": "A Dona Neusa mandou um pão com um bilhete: \"pro Pingo, que era meu freguês de farelo\". O Ataliba mandou erva e o Padre Anselmo passou na porteira só pra dizer que cachorro bom vai pro mesmo céu do dono.\n\nA mãe leu os bilhetes em voz alta, um por um, e riu, e chorou, e riu de novo.", "faz": {"item": ["pao", 2], "aviso": "A vila lembrou do Pingo."}},
 	"pingo_cansado": {"quem": "", "nome": "De manhã", "texto": "O Pingo não correu atrás do Juca hoje. Ficou na varanda, de cabeça entre as patas, e só levantou o olhar quando ele passou.\n\nA mãe sentou do lado dele e fez carinho devagar. \"Já foi muito longe, o velho\", disse baixinho.", "faz": {"fato": {"pingo_velho": true}, "aviso": "O Pingo está cansado. Dê carinho a ele enquanto dá."}},
-	"pingo_adeus": {"quem": "", "nome": "De manhã", "texto": "O Juca acordou e a casa estava quieta demais. Na varanda, o Pingo dormia de lado, no lugar de sempre, onde o sol batia primeiro. A mãe estava ajoelhada ao lado, com a mão no pelo dele.\n\n\"Foi de madrugada\", ela disse. \"Sem dor, meu filho. Esperou o ano fechar pra ir.\"", "vai": "pingo_escolha"},
-	"pingo_escolha": {"quem": "", "nome": "Despedida do Pingo", "texto": "O pastor ainda filhote encostou a cabeça no peito do Juca e não saiu mais de perto. O Juca olhou o velho amigo pela última vez e pensou onde ele ia descansar.",
-		"opcoes": [
-			{"t": "Enterrar sob o umbu", "vai": "pingo_fim", "faz": {"fato": {"pingo": "umbu"}, "acao": "pingo_parte"}},
-			{"t": "Deixar perto da casinha dele", "vai": "pingo_fim", "faz": {"fato": {"pingo": "casinha"}, "acao": "pingo_parte"}}]},
-	"pingo_fim": {"quem": "", "nome": "Despedida do Pingo", "texto": "O sol subiu sem pressa. A mãe trouxe um pedaço de pão e deixou ao lado do lugar.\n\n\"Teu pai ia dizer que bicho bom volta a ser capim\", ela falou. \"E o capim é o que dá leite pra vaca, que dá queijo pra gente.\"\n\nO pastor se deitou ali perto e ficou, olhando a porteira.", "faz": {"aviso": "O Pingo descansa. O pastor agora vigia a porteira."}},
 	# ---------------------------------------------------------------- mãe
 	"mae_cansada": {"quem": "", "nome": "Dona Cida", "texto": "A mãe ficou na cadeira da janela e não foi à horta. \"Hoje as pernas pesam, meu filho. Não é nada, é o outono entrando na gente.\"\n\nO Juca viu na mesa dois chás da Dona Lúcia que ela nem tocou. A Dra. Helena veio de manhã e saiu devagar, com o olhar baixo.\n\n\"Tem uma coisa que eu queria antes de ficar de cama\", disse ela. \"Ver o sol se pôr na lagoa, como com o teu pai.\"",
 		"opcoes": [
@@ -132,9 +126,73 @@ const NOS := {
 			{"t": "Fica em casa descansando, eu ajeito o chá", "vai": "passeio_nao", "faz": {"fato": {"passeio": "ficar"}}}]},
 	"passeio_sim": {"quem": "", "nome": "Dona Cida", "texto": "Então vai a qualquer tarde, de carreta ou a pé: tu me pegas na horta, eu me aprumo e a gente vai. (sorri) Leva a cuia, que ainda tem erva.", "faz": {"aviso": "Vá à Lagoa dos Barros no fim da tarde para levar a mãe ver o pôr do sol."}},
 	"passeio_nao": {"quem": "", "nome": "Dona Cida", "texto": "É... talvez seja melhor assim. Eu fico olhando o céu daqui mesmo. Tu me ajeitas o cobertor do avô?", "faz": {"aviso": "A mãe ficou em casa, olhando o céu pela janela."}},
-	"passeio_cena": {"quem": "", "nome": "A lagoa, de tardinha", "texto": "A mãe veio devagar, de braço dado com o Juca, até o banco do Vô Onofre. Sentaram. A lagoa ficou cor de cobre, depois de fogo, depois de lilás.\n\nNão disseram nada. Só no fim, a mãe pegou a mão do filho:\n\n\"O teu pai também dava a mão assim. Obrigada, meu filho. Agora eu posso ir sossegada.\"", "faz": {"fato": {"passeio": "levou"}, "acao": "passeio_fim"}},
-	"mae_adeus": {"quem": "", "nome": "De manhã", "texto": "O Juca acordou com o cheiro de erva-mate e achou que a mãe tinha se levantado antes dele. Foi ver.\n\nEla estava na cadeira da janela, com o rosto virado para o campo. De olhos fechados e a cuia ainda morna na mão. Em paz.\n\nSobre a mesa, uma carta com o nome dele.", "vai": "mae_carta"},
-	"mae_carta": {"quem": "", "nome": "A carta da mãe", "texto": "\"Meu filho: tu voltaste, e isso já era o que eu queria. Cuida do sítio como quem cuida de gente. Planta couve, que ela perdoa. Casa com quem te fizer rir sem motivo e deixa a porta aberta pra quem chegar.\n\nA última carta do teu pai ficou comigo. Ela é pra o dia em que tu tiveres uma família tua. Até lá, vai ver o pôr do sol, de vez em quando. Eu vou estar nele. — Mãe.\"", "faz": {"fato": {"mae_foi": true}, "acao": "mae_parte", "aviso": "A mãe se foi. A última carta do pai ficará guardada até o dia do casamento."}},
 	"funeral": {"quem": "", "nome": "Sob o umbu", "texto": "Veio gente de toda a vila. O Ataliba trouxe o chapéu na mão. O Padre Anselmo disse poucas palavras, as mesmas que tinha dito pro Olavo. A Dra. Helena e a Cléo de mãos dadas. O pastor sentou do lado do Juca e não saiu.\n\nDepois, cada um deixou uma coisa: uma flor do campo, um bilhete, uma lembrança do Olavo.", "faz": {"pilas": 0, "aviso": "A vila se despediu da Dona Cida."}},
 	"luto_vila": {"quem": "", "nome": "Dias depois", "texto": "A vila não deixou o Juca sozinho. A Dona Neusa mandou pão todo dia. A Dona Iara deixou erva-mate na porteira, sem bilhete. O Valdomiro apareceu com um poncho. E o Vô Zeca largou o truco só pra sentar com ele na varanda, calado.\n\nO sítio ficou mais quieto, mas não ficou vazio.", "faz": {"item": ["pao", 3], "aviso": "O luto passa devagar. O sítio e a vila seguram o Juca."}},
+}
+
+# ---------------------------------------------------------------- cenas encenadas (base: scripts/cena.gd)
+const ABERTURA := [{"t": "preto", "a": 1.0, "s": 0.0}, {"t": "sitio"}, {"t": "vinheta", "a": 1.0, "s": 0.0}, {"t": "musica", "faixa": "musica_casa"}]
+const PINGO_FIM := [
+	{"t": "preto", "a": 1.0, "s": 1.6},
+	{"t": "faz", "f": {"acao": "pingo_parte"}},
+	{"t": "espera", "s": 1.2},
+	{"t": "preto", "a": 0.0, "s": 1.6},
+	{"t": "fala", "nome": "Dona Cida", "quem": "mae", "texto": "O teu pai dizia que bicho bom volta a ser capim. E o capim dá leite pra vaca, que dá queijo pra gente."},
+	{"t": "fala", "nome": "Dona Cida", "quem": "mae", "texto": "Cuida do pastor, meu filho. Cachorro passa o cargo, sabia? Ele já aprendeu o jeito do Pingo de deitar na porteira."},
+	{"t": "fala", "nome": "", "texto": "Na terra mexida, alguém deixou uma cruzinha de madeira e flores do campo. O Pingo ia gostar do lugar: pega sol de manhã."},
+	{"t": "faz", "f": {"aviso": "O Pingo descansa. O pastor agora vigia a porteira."}},
+]
+const ENC := {
+	"pingo_adeus": ABERTURA + [
+		{"t": "por", "quem": "pingo", "x": 28.4, "z": 11.4, "f": 3.14, "pose": "deitado"},
+		{"t": "por", "quem": "mae", "x": 27.3, "z": 11.7, "f": 0.0},
+		{"t": "por", "quem": "juca", "x": 29.7, "z": 12.4, "f": 3.6},
+		{"t": "camera", "foco": Vector2(28.3, 11.2), "zoom": 1.2, "s": 0.0},
+		{"t": "preto", "a": 0.0, "s": 2.2},
+		{"t": "camera", "foco": Vector2(28.3, 11.2), "zoom": 2.6, "s": 9.0, "espera": false},
+		{"t": "fala", "nome": "", "texto": "A casa estava quieta demais quando o Juca acordou."},
+		{"t": "fala", "nome": "", "texto": "Na varanda, o Pingo dormia de lado, no lugar de sempre, onde o sol bate primeiro."},
+		{"t": "fala", "nome": "Dona Cida", "quem": "mae", "texto": "Foi de madrugada, meu filho. Sem dor nenhuma."},
+		{"t": "fala", "nome": "Dona Cida", "quem": "mae", "texto": "Ele esperou o ano fechar. Cachorro bom escolhe a hora de ir."},
+		{"t": "fala", "nome": "", "texto": "O pastor, ainda filhote, encostou a cabeça na perna do Juca e não saiu mais de perto."},
+		{"t": "escolha", "nome": "Despedida do Pingo", "texto": "Onde o Pingo vai descansar?", "opcoes": [
+			{"t": "Sob o umbu, na sombra grande", "passos": [{"t": "faz", "f": {"fato": {"pingo": "umbu"}}}] + PINGO_FIM},
+			{"t": "Perto da casinha dele", "passos": [{"t": "faz", "f": {"fato": {"pingo": "casinha"}}}] + PINGO_FIM}]},
+	],
+	"passeio_cena": [
+		{"t": "preto", "a": 1.0, "s": 1.0}, {"t": "vinheta", "a": 0.8, "s": 0.0}, {"t": "musica", "faixa": "musica_tarde"},
+		{"t": "hora", "h": 18.6},
+		{"t": "por", "quem": "lagoa_mae", "x": 860.8, "z": 25.1, "f": -1.57, "pose": "sentada"},
+		{"t": "por", "quem": "juca", "x": 859.7, "z": 25.2, "f": -1.57},
+		{"t": "camera", "foco": Vector2(860.3, 25.6), "zoom": 2.2, "s": 0.0},
+		{"t": "preto", "a": 0.0, "s": 2.0},
+		{"t": "fala", "nome": "", "texto": "A mãe veio devagar, de braço dado com o Juca, até o banco do Vô Onofre. Sentaram."},
+		{"t": "hora", "h": 19.1},
+		{"t": "fala", "nome": "", "texto": "A lagoa ficou cor de cobre, depois de fogo, depois de lilás. Elas não disseram nada."},
+		{"t": "camera", "foco": Vector2(860.3, 25.4), "zoom": 2.9, "s": 6.0, "espera": false},
+		{"t": "fala", "nome": "Dona Cida", "quem": "mae", "texto": "O teu pai também dava a mão assim, sem falar."},
+		{"t": "fala", "nome": "Dona Cida", "quem": "mae", "texto": "Obrigada, meu filho. Agora eu posso ir sossegada."},
+		{"t": "faz", "f": {"fato": {"passeio": "levou"}, "acao": "passeio_fim"}},
+		{"t": "preto", "a": 1.0, "s": 1.6},
+	],
+	"mae_adeus": ABERTURA + [
+		{"t": "banco", "x": 21.4, "z": 12.3},
+		{"t": "por", "quem": "mae", "x": 21.4, "z": 12.3, "f": 1.57, "pose": "sentada"},
+		{"t": "por", "quem": "juca", "x": 22.9, "z": 12.9, "f": 3.14},
+		{"t": "camera", "foco": Vector2(21.8, 12.4), "zoom": 1.2, "s": 0.0},
+		{"t": "preto", "a": 0.0, "s": 2.4},
+		{"t": "camera", "foco": Vector2(21.6, 12.3), "zoom": 2.7, "s": 10.0, "espera": false},
+		{"t": "fala", "nome": "", "texto": "O Juca acordou com cheiro de erva-mate e achou que a mãe tinha ido para a horta antes do sol, como sempre."},
+		{"t": "fala", "nome": "", "texto": "Ela estava sentada entre as couves, com o rosto virado para o campo, a cuia ainda morna na mão."},
+		{"t": "fala", "nome": "", "texto": "Em paz. Tinha um jeito de sorriso, como quem vê o pôr do sol."},
+		{"t": "preto", "a": 1.0, "s": 2.0},
+		{"t": "faz", "f": {"fato": {"mae_foi": true}, "acao": "memorial"}},
+		{"t": "espera", "s": 1.5},
+		{"t": "preto", "a": 0.0, "s": 2.0},
+		{"t": "camera", "foco": "juca", "zoom": 2.2, "s": 1.0},
+		{"t": "fala", "nome": "Carta da mãe", "texto": "\"Meu filho: tu voltaste, e isso já era o que eu queria. Cuida do sítio como quem cuida de gente. Planta couve, que ela perdoa.\""},
+		{"t": "fala", "nome": "Carta da mãe", "texto": "\"Casa com quem te fizer rir sem motivo e deixa a porta aberta pra quem chegar. Vai ver o pôr do sol de vez em quando. Eu vou estar nele. — Mãe.\""},
+		{"t": "fala", "nome": "", "texto": "A última carta do pai ficou guardada com ela. O Juca só vai abrir no dia em que tiver uma família sua."},
+		{"t": "faz", "f": {"aviso": "A mãe se foi. A última carta do pai fica guardada até o casamento."}},
+	],
 }
