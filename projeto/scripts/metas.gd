@@ -356,7 +356,7 @@ func abrir_album() -> void:
 	hud._limpar_painel("Álbum do sítio (%d de %d)" % [album.size(), total_album()])
 	hud._texto("Cada coisa nova que passa pelas tuas mãos ganha um cartão. Nada some daqui.", 15)
 	var g := GridContainer.new()
-	g.columns = 5
+	g.columns = clampi(int((hud.raiz.size.x - 90.0) / 108.0), 3, 5)   # 5 colunas em tela larga, menos no celular em pé
 	g.add_theme_constant_override("h_separation", 8)
 	g.add_theme_constant_override("v_separation", 8)
 	hud.p_corpo.add_child(g)

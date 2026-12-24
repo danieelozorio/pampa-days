@@ -38,7 +38,7 @@ func iniciar(h: Node) -> void:
 	logo.texture = load("res://assets/interface/l_pampa_days.png")
 	var alt: float = hud.raiz.size.y
 	baixa = alt < 560.0   # celular deitado ou janela pequena: tudo menor
-	logo.custom_minimum_size = Vector2(520, 260) * clampf(alt * 0.34 / 260.0, 0.34, 1.0)
+	logo.custom_minimum_size = Vector2(520, 260) * minf(clampf(alt * 0.34 / 260.0, 0.34, 1.0), (hud.raiz.size.x - 48.0) / 520.0)
 	logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	logo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	logo.mouse_filter = Control.MOUSE_FILTER_IGNORE

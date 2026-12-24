@@ -38,6 +38,7 @@ var f_titulo: Label
 var f_texto: Label
 var f_jogo: Label
 var f_rolagem: ScrollContainer   # texto da ficha (rola se a tela for baixa)
+var btn_x: Button                 # × no cabeçalho da janela: fecha mesmo com o corpo rolado
 var grega: Control                # fita fina sob o título da janela (some em tela baixa)
 var coluna: VBoxContainer       # relógio, paiol e dica de teclas (canto de cima)
 var botoes_topo: HBoxContainer
@@ -73,6 +74,7 @@ const LARG_FICHA := 540.0
 const DIAS_DICA := 3   # depois disso a ajuda de teclas fica no menu Jogo
 const RESERVA_TOPO := 72.0    # janelas também não cobrem os botões de cima
 const RESERVA_BARRA := 96.0   # mínimo: janelas não cobrem a barra de itens
+const LARG_MIN := 540.0       # largura lógica mínima: em tela mais estreita o HUD inteiro encolhe
 const MARGEM := 12.0          # folga entre as janelas do HUD e a borda da tela
 
 func iniciar(j: Node) -> void:
@@ -83,9 +85,10 @@ func iniciar(j: Node) -> void:
 	fonte_b = FontVariation.new(); fonte_b.base_font = base; fonte_b.variation_opentype = {"wght": 700}
 	fonte_t = load("res://assets/fontes/Rye-Regular.ttf") if EstiloUi.t().rye else fonte_b
 	raiz = Control.new()
-	raiz.set_anchors_preset(Control.PRESET_FULL_RECT)
 	raiz.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(raiz)
+	raiz.size = get_viewport().get_visible_rect().size   # a escala e o tamanho certo saem de _ajustar_escala()
+	get_viewport().size_changed.connect(_ajustar_escala)
 	var tema := Theme.new()
 	tema.default_font = fonte
 	tema.default_font_size = 16
@@ -201,6 +204,7 @@ func iniciar(j: Node) -> void:
 	btn_usar.position.y -= 84
 	btn_usar.visible = toque
 	_criar_barra()
+	_ajustar_escala()
 	# mapa
 	tela_mapa = ColorRect.new()
 	(tela_mapa as ColorRect).color = Color(18 / 255.0, 26 / 255.0, 10 / 255.0, .86)
@@ -234,6 +238,10 @@ func iniciar(j: Node) -> void:
 	ilustra = IlustraUi.new()
 	cab.add_child(ilustra)
 	p_titulo = _lbl_t("", 22); cab.add_child(p_titulo)
+	p_titulo.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	btn_x = _botao(cab, "×", "Fechar (Esc)", func(): fechar_painel())
+	btn_x.custom_minimum_size = Vector2(38, 38)
+	btn_x.focus_mode = Control.FOCUS_NONE
 	p_titulo.add_theme_color_override("font_color", EstiloUi.cor("titulo"))
 	grega = EstiloUi.fita_grega()
 	pv.add_child(grega)
@@ -729,6 +737,9 @@ func aviso(t: String) -> void:
 	if tela_inicial_aberta:   # atrás do menu inicial não: fica guardado até entrar no jogo
 		aviso_pendente = t
 		return
+	lbl_aviso.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	var larg_t := fonte.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x + 4.0
+	lbl_aviso.custom_minimum_size.x = minf(larg_t, raiz.size.x - 60.0)
 	lbl_aviso.text = t
 	if tw_aviso:
 		tw_aviso.kill()
@@ -1056,7 +1067,38 @@ func _texto(t: String, tam: int = 16) -> Label:
 
 ## Tela baixa (celular deitado): a janela usa quase a altura toda, escondendo a barra e os botões de cima.
 func _compacto() -> bool:
-	return raiz.size.y < 640
+	return raiz.size.y < 640 or raiz.size.x < 700
+
+## Tela estreita (celular em pé): o HUD todo encolhe para caber em LARG_MIN de largura lógica,
+## e os botões de cima perdem o texto para caberem numa linha só.
+func _ajustar_escala() -> void:
+	if raiz == null:
+		return
+	var tela := get_viewport().get_visible_rect().size
+	var esc := minf(1.0, tela.x / LARG_MIN)
+	scale = Vector2(esc, esc)
+	raiz.position = Vector2.ZERO
+	raiz.size = tela / esc
+	var estreito := raiz.size.x < 700.0
+	for b in botoes_topo.get_children():
+		if not b.has_meta("texto"):
+			b.set_meta("texto", b.text)
+		b.text = "" if estreito else b.get_meta("texto")
+	coluna.position.y = 12.0 + (62.0 if estreito else 0.0)   # embaixo dos botões, não por cima
+	_ajustar_vagas()
+	_encaixar_topo()
+	if painel_aberto:
+		_centralizar()
+
+func _ajustar_vagas() -> void:
+	if vagas.is_empty():
+		return
+	var tam := clampf(floorf((raiz.size.x - 56.0) / vagas.size()) - 4.0, 36.0, 50.0 if toque else 56.0)
+	for v in vagas:
+		v.painel.custom_minimum_size = Vector2(tam, tam)
+		v.painel.size = Vector2(tam, tam)
+		v.agua.position = Vector2(6, tam - 8)
+		v.agua.size = Vector2(tam - 12, 4)
 
 func _res_topo() -> float:
 	return MARGEM if _compacto() else RESERVA_TOPO
@@ -1070,16 +1112,19 @@ func _centralizar() -> void:
 		caixa_b.visible = not _compacto()
 		coluna.visible = not _compacto()   # a janela usa a largura toda do meio
 		grega.visible = not _compacto()
+	painel.custom_minimum_size.x = minf(560.0, raiz.size.x - 2 * MARGEM)
 	# o corpo rola quando não cabe na tela (janela baixa, loja cheia)
 	p_rolagem.custom_minimum_size.y = 0
+	dica_rolar.visible = false
+	degrade_rolar.visible = false
 	painel.reset_size()
 	await get_tree().process_frame
 	var conteudo := p_corpo.get_combined_minimum_size().y
 	p_rolagem.custom_minimum_size.y = conteudo
 	painel.reset_size()
 	var sobra := (raiz.size.y - _res_topo() - MARGEM - _res_baixo()) - painel.get_combined_minimum_size().y
-	if sobra < 0:
-		p_rolagem.custom_minimum_size.y = maxf(60, conteudo + sobra)
+	if sobra < 0:   # vai rolar: já guarda o lugar da dica "role para ver mais"
+		p_rolagem.custom_minimum_size.y = maxf(60, conteudo + sobra - dica_rolar.get_combined_minimum_size().y - 8.0)
 	painel.reset_size()
 	var area := Vector2(raiz.size.x, raiz.size.y - _res_topo() - _res_baixo())
 	painel.position = Vector2((raiz.size.x - painel.size.x) / 2, _res_topo() + (area.y - painel.size.y) / 2).max(Vector2(MARGEM, _res_topo()))
@@ -1128,7 +1173,7 @@ func fechar_painel() -> void:
 func perguntar(titulo: String, texto: String, botoes: Array) -> void:
 	_limpar_painel(titulo)
 	_texto(texto)
-	var hb := HBoxContainer.new(); hb.add_theme_constant_override("separation", 10); hb.alignment = BoxContainer.ALIGNMENT_END
+	var hb := HFlowContainer.new(); hb.add_theme_constant_override("h_separation", 10); hb.add_theme_constant_override("v_separation", 6); hb.alignment = FlowContainer.ALIGNMENT_END
 	p_corpo.add_child(hb)
 	for b in botoes:
 		var acao: Callable = b[1]
@@ -1158,7 +1203,7 @@ func pedir_nome(titulo: String, texto: String, ok: Callable) -> void:
 		fechar_painel()
 		ok.call(nome)
 	campo.text_submitted.connect(func(_t): confirmar.call())
-	var hb := HBoxContainer.new(); hb.add_theme_constant_override("separation", 10); hb.alignment = BoxContainer.ALIGNMENT_END
+	var hb := HFlowContainer.new(); hb.add_theme_constant_override("h_separation", 10); hb.add_theme_constant_override("v_separation", 6); hb.alignment = FlowContainer.ALIGNMENT_END
 	p_corpo.add_child(hb)
 	_botao(hb, "Pronto", "Dar esse nome", confirmar)
 	_botao(hb, "Depois", "Escolher o nome depois (Esc)", func(): fechar_painel())
@@ -1385,7 +1430,7 @@ func abrir_conserto(cid: String) -> void:
 		_linha_item(id, "%s: %d de %d" % [Itens.nome(id), mini(tem, precisa), precisa], ("Pronto. " if tem >= precisa else "") + onde, "", Callable())
 	if cid == "ponte":
 		_texto("Com a ponte, a lavoura de lá abre: mais 52 sacos de semente.", 14)
-	var hb2 := HBoxContainer.new(); hb2.add_theme_constant_override("separation", 10); hb2.alignment = BoxContainer.ALIGNMENT_END
+	var hb2 := HFlowContainer.new(); hb2.add_theme_constant_override("h_separation", 10); hb2.add_theme_constant_override("v_separation", 6); hb2.alignment = FlowContainer.ALIGNMENT_END
 	p_corpo.add_child(hb2)
 	if falta == "":
 		_botao(hb2, "Consertar", "Gasta o material e conserta", func():
@@ -1414,7 +1459,7 @@ func abrir_obra(id: String) -> void:
 			"prego": "Compre na caixa de remessa.", "corda": "Compre na caixa de remessa.",
 			"pedra": "Quebre as pedras da lavoura com a picareta."}.get(mid, "")
 		_linha_item(mid, "%s: %d de %d" % [Itens.nome(mid), mini(tem, precisa), precisa], ("Pronto. " if tem >= precisa else "") + onde, "", Callable())
-	var hb2 := HBoxContainer.new(); hb2.add_theme_constant_override("separation", 10); hb2.alignment = BoxContainer.ALIGNMENT_END
+	var hb2 := HFlowContainer.new(); hb2.add_theme_constant_override("h_separation", 10); hb2.add_theme_constant_override("v_separation", 6); hb2.alignment = FlowContainer.ALIGNMENT_END
 	p_corpo.add_child(hb2)
 	if falta == "":
 		_botao(hb2, "Fazer a obra", "Gasta as pilas e o material e faz a obra", func():
@@ -1529,7 +1574,7 @@ func abrir_menu_jogo() -> void:
 	aviso_l.add_theme_color_override("font_color", OURO)
 	p_corpo.add_child(aviso_l)
 	var teclas := _texto("Teclas: andar com clique ou WASD · usar com F ou clique direito · correr com Shift · item com 1 a 0 ou Q · ver área com E · mapa com M · calendário com C · hora com H · metas com N.", 14)
-	var hb := HBoxContainer.new(); hb.add_theme_constant_override("separation", 10); hb.alignment = BoxContainer.ALIGNMENT_END
+	var hb := HFlowContainer.new(); hb.add_theme_constant_override("h_separation", 10); hb.add_theme_constant_override("v_separation", 6); hb.alignment = FlowContainer.ALIGNMENT_END
 	p_corpo.add_child(hb)
 	_botao(hb, "Salvar agora", "Salvar agora", func():
 		aviso_l.text = "Salvo." if jogo.salvar() else "Não deu para salvar neste navegador."
@@ -1543,14 +1588,14 @@ func abrir_menu_jogo() -> void:
 	_botao(hb, "Fechar", "Fechar (Esc)", func(): fechar_painel())
 	# ver as construções reformadas, sem reformar (só a aparência)
 	var tn := _texto("Ver as construções: mostra a casa e as outras construções em cada nível de reforma, sem gastar nada e sem mudar o jogo salvo.")
-	var hn := HBoxContainer.new(); hn.add_theme_constant_override("separation", 10); hn.alignment = BoxContainer.ALIGNMENT_END
+	var hn := HFlowContainer.new(); hn.add_theme_constant_override("h_separation", 10); hn.add_theme_constant_override("v_separation", 6); hn.alignment = FlowContainer.ALIGNMENT_END
 	p_corpo.add_child(hn)
 	for nv in [[1, "Nível 1"], [2, "Nível 2"], [3, "Nível 3"], [0, "Como estão"]]:
 		_botao(hn, nv[1], "Ver as construções no nível %d" % nv[0] if nv[0] > 0 else "Voltar às construções do seu jogo", func():
 			aviso_l.text = jogo.obras.mostrar_nivel(nv[0]))
 	# cachorros: seguem o Juca ou ficam em casa (também dá com F no cão, depois do carinho)
 	var tc := _texto("Cachorros: %s." % ("vão atrás do Juca" if jogo.caes.seguem() else "ficam em casa"))
-	var hc := HBoxContainer.new(); hc.add_theme_constant_override("separation", 10); hc.alignment = BoxContainer.ALIGNMENT_END
+	var hc := HFlowContainer.new(); hc.add_theme_constant_override("h_separation", 10); hc.add_theme_constant_override("v_separation", 6); hc.alignment = FlowContainer.ALIGNMENT_END
 	p_corpo.add_child(hc)
 	for op in [[true, "Seguir o Juca"], [false, "Ficar em casa"]]:
 		_botao(hc, op[1], "Os cachorros seguem o Juca" if op[0] else "Os cachorros param de seguir e ficam perto da casinha", func():
@@ -1558,7 +1603,7 @@ func abrir_menu_jogo() -> void:
 			tc.text = "Cachorros: %s." % ("vão atrás do Juca" if op[0] else "ficam em casa"))
 	# controle: andar clicando com o mouse (clique_mov.gd) ou arrastar como joystick
 	var tm := _texto("Mouse: %s." % ("clicar para andar (segure para seguir o cursor; clique direito usa o que está na mão)" if jogo.clique.ligado else "arrastar na tela funciona como joystick"))
-	var hm := HBoxContainer.new(); hm.add_theme_constant_override("separation", 10); hm.alignment = BoxContainer.ALIGNMENT_END
+	var hm := HFlowContainer.new(); hm.add_theme_constant_override("h_separation", 10); hm.add_theme_constant_override("v_separation", 6); hm.alignment = FlowContainer.ALIGNMENT_END
 	p_corpo.add_child(hm)
 	for op in [[false, "Arrastar (joystick)"], [true, "Clicar para andar"]]:
 		_botao(hm, op[1], "Andar arrastando o mouse como joystick" if not op[0] else "Clicar no chão para o Juca andar até lá, desviando do que estiver no caminho", func():
@@ -1575,7 +1620,7 @@ func abrir_menu_jogo() -> void:
 	if jogo.graficos:
 		var gl := _texto("Gráficos: %s. O modo leve tira o serrilhado mais caro, desenha a cena um pouco menor, simplifica a sombra e põe metade do capim: use se o jogo travar." % jogo.graficos.modo)
 		p_corpo.move_child(gl, 1)
-		var hg := HBoxContainer.new(); hg.add_theme_constant_override("separation", 10); hg.alignment = BoxContainer.ALIGNMENT_END
+		var hg := HFlowContainer.new(); hg.add_theme_constant_override("h_separation", 10); hg.add_theme_constant_override("v_separation", 6); hg.alignment = FlowContainer.ALIGNMENT_END
 		p_corpo.add_child(hg)
 		p_corpo.move_child(hg, 2)
 		for m in [["alto", "Gráficos altos"], ["leve", "Gráficos leves"]]:
