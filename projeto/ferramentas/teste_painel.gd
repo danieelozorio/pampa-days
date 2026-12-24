@@ -35,10 +35,10 @@ func _process(_d: float) -> bool:
 	if n == 8:
 		_ok(m.hud.painel_aberto, "a loja abre")
 		_ok(_foco() == "Sementes", "o foco começa na aba atual (%s)" % _foco())
-		for i in 4:
+		for i in 5:
 			_tecla(KEY_TAB)
 	if n == 14:
-		_ok(_foco() == "Comprar", "depois de 4 Tabs o foco está no primeiro Comprar (%s)" % _foco())
+		_ok(_foco() == "Comprar", "depois de 5 Tabs (uma por aba mais um) o foco está no primeiro Comprar (%s)" % _foco())
 		_tecla(KEY_ENTER)
 	if n == 20:
 		_ok(m.pilas < pilas0, "Enter compra (pilas %d -> %d)" % [pilas0, m.pilas])
