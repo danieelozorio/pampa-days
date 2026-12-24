@@ -69,7 +69,8 @@ func _process_modification() -> void:
 	var fase_anim := 0.0
 	if _ap != null:
 		nome = _ap.current_animation
-		if _ap.current_animation_length > 0.0:
+		# sem animação tocando, ler comprimento e posição dá o erro "no current animation"
+		if nome != "" and _ap.current_animation_length > 0.0:
 			fase_anim = _ap.current_animation_position / _ap.current_animation_length
 	var k := minf(1.0, dt * 8.0)
 	_w_andar = lerpf(_w_andar, 1.0 if nome.begins_with("andar") or nome.begins_with("Walking") else 0.0, k)

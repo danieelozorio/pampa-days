@@ -254,6 +254,7 @@ func _botao(pai: Control, t: String, dica_txt: String, acao: Callable) -> Button
 	b.add_theme_stylebox_override("normal", n)
 	b.add_theme_stylebox_override("hover", h)
 	b.add_theme_stylebox_override("pressed", p)
+	b.pressed.connect(func(): Som.tocar("clique", -6.0, 0.03))
 	b.pressed.connect(acao)
 	pai.add_child(b)
 	return b
@@ -881,6 +882,7 @@ func _limpar_painel(titulo: String) -> void:
 		c.queue_free()
 	p_titulo.text = titulo
 	if not painel.visible:   # janela abre com um fade curto
+		Som.tocar("painel_abre", -6.0)
 		painel.modulate.a = 0
 		create_tween().tween_property(painel, "modulate:a", 1.0, .15)
 	painel.visible = true
@@ -909,6 +911,8 @@ func _centralizar() -> void:
 	painel.position = ((raiz.size - painel.size) / 2).max(Vector2(MARGEM, MARGEM))
 
 func fechar_painel() -> void:
+	if painel.visible:
+		Som.tocar("painel_fecha", -6.0)
 	painel.visible = false
 	painel_aberto = false
 	painel_com_pessoa = false
@@ -1048,6 +1052,16 @@ func linhas_bichos(aviso_l: Label, atualizar_info: Callable) -> void:
 			l.text = sub.call()
 			atualizar_info.call())
 		bt.disabled = jogo.bichos.pode_comprar(tipo).begins_with("Conserte")
+	# o cavalo (cavalgada.gd): um só, para montar
+	var cav = jogo.cavalgada
+	var sub_c := func() -> String:
+		var e: String = cav.pode_comprar()
+		return "%d pilas · para montar: anda mais rápido (F perto dele)" % cav.PRECO + ("\n" + e if e != "" and not e.begins_with("Faltam") else "")
+	var bt_c := _linha_item("bicho_cavalo", "Cavalo", sub_c.call(), "Comprar", func(l: Label):
+		aviso_l.text = cav.comprar()
+		l.text = sub_c.call()
+		atualizar_info.call())
+	bt_c.disabled = cav.meu or not jogo.obras.feitos.has("estabulo")
 
 ## Linha de material vendido em lote (tábua, prego, corda, trato).
 func _linha_lote(id: String, aviso_l: Label, atualizar_info: Callable) -> void:
@@ -1270,6 +1284,21 @@ func _hm(h: float) -> String:
 	return "%dh%02d" % [m / 60, m % 60]
 
 # ---------------------------------------------------------------- jogo salvo
+## Barra de volume (música ou efeitos) do menu Jogo; fica salva em user://som.cfg.
+func _controle_som(titulo: String, musica: bool) -> void:
+	var h := HBoxContainer.new(); h.add_theme_constant_override("separation", 10)
+	p_corpo.add_child(h)
+	var l := _lbl(titulo, 16); l.custom_minimum_size = Vector2(80, 0); h.add_child(l)
+	var sl := HSlider.new(); sl.min_value = 0; sl.max_value = 1; sl.step = 0.05
+	sl.value = Som.vol_musica if musica else Som.vol_efeitos
+	sl.size_flags_horizontal = Control.SIZE_EXPAND_FILL; sl.custom_minimum_size = Vector2(200, 30)
+	sl.focus_mode = Control.FOCUS_NONE
+	h.add_child(sl)
+	sl.value_changed.connect(func(v: float):
+		Som.definir_volumes(v if musica else Som.vol_musica, Som.vol_efeitos if musica else v)
+		if not musica:
+			Som.tocar("moeda", -6.0))
+
 func abrir_menu_jogo() -> void:
 	_limpar_painel("Jogo")
 	var info := _texto("")
@@ -1277,6 +1306,8 @@ func abrir_menu_jogo() -> void:
 		info.text = "O jogo salva sozinho a cada hora do jogo, quando o Juca dorme e quando você fecha a página. Salvo por último: %s." % (
 			jogo.ultimo_salvo if jogo.ultimo_salvo != "" else "ainda não")
 	atualizar_info.call()
+	_controle_som("Música", true)
+	_controle_som("Sons", false)
 	var aviso_l := _lbl("", 14)
 	aviso_l.add_theme_color_override("font_color", OURO)
 	p_corpo.add_child(aviso_l)

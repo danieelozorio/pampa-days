@@ -62,7 +62,7 @@ clique esquerdo no chão leva o Juca até lá pelo caminho mais curto, contornan
 e a água; segurando o botão ele segue o cursor. Clique esquerdo num bicho, num cão, numa porta, na
 caixa de remessa ou no depósito de trato: anda até lá e faz o mesmo que o F. Clique direito em
 qualquer lugar: anda até lá e usa o que está na mão (num quadrado da lavoura, para do lado dele,
-virado para ele). Shift corre, o teclado continua valendo e cancela o clique. O caminho é um A* numa
+Dentro das salas, clicar na porta (ou no vão da parede) leva o Juca até ela e ele sai sozinho (só até 0,8 m da porta, e bicho, móvel e item têm prioridade) (`interiores.porta_do_clique`, `teste_porta_clique.gd`). virado para ele). Shift corre, o teclado continua valendo e cancela o clique. O caminho é um A* numa
 grade de meio metro com a mesma colisão do teclado (`scripts/clique_mov.gd`); lá fora a grade do mapa
 é preenchida aos poucos e refeita quando a colisão muda. Marca amarela no chão onde clicou.
 Teste: `ferramentas/teste_clique.gd`; captura com clique de verdade: `ferramentas/captura_clique.gd`.
@@ -131,6 +131,9 @@ Créditos dos modelos: Quaternius Stylized Nature MegaKit e Kenney Nature/Food k
 - scripts/vida.gd (SkeletonModifier3D, roda depois das animações, em espaço do esqueleto): respiração no peito e nas costas e cabeça que acompanha quem está perto. Entra no esqueleto do Juca (main._criar_personagens) e de todas as pessoas da Vila e do CTG (lugares.pessoa), que usam o mesmo esqueleto. As pessoas viram a cabeça para o Juca a até 5 m (limite de 57°, não torce o pescoço se ele está atrás); o Juca só respira.
 - Teste: projeto/ferramentas/teste_vida.gd. Captura: ferramentas/captura_vida.gd (saída em capturas/vida/).
 
+## Cavalo para montar (2026-12-24)
+- scripts/cavalgada.gd: com o estábulo consertado, o cavalo se compra na caixa de remessa (aba Bichos) ou na pecuária da Vila por 2500 pilas. F perto do cavalo monta, F montado desce. Montado, o Juca anda 1,5x mais rápido no passo e 1,4x na corrida (JucaMov.montaria; passos largos "trote_m" e "galope_m" feitos das pernas do galope, velocidade da animação presa à do chão; quadril na sela seguindo o sobe e desce) pelos mesmos caminhos livres (cerca, água e portas valem igual); funciona na estrada e na Vila. Na porta de uma construção o Juca desce sozinho. O cavalo deixado na rua volta ao piquete na manhã seguinte. Guarda "cavalo": {meu} no save (save antigo abre sem ele); Liberar tudo dá o cavalo. Teste: ferramentas/teste_cavalo.gd.
+
 ## Contorno, tamanho e vida dos bichos (2026-12-24)
 - scripts/contorno.gd + assets/shaders/contorno.gdshader: contorno escuro (casco invertido em material_overlay, largura em pixels da tela) no Juca (1,3 px), nas pessoas (1,1) e nos bichos (1,0); Contorno.tamanho muda o tamanho do corpo. O Juca ficou 1,3x maior; as pessoas têm altura própria (lugares.ALTURA: crianças menores, patrão e peão maiores).
 - scripts/vida_bicho.gd: nos bichos respira, o rabo balança (cães abanam mais, ainda mais com o Juca perto) e a cabeça acompanha o Juca a até 5 m. Entra por main._cena em todo esqueleto com osso "corpo".
@@ -142,6 +145,13 @@ Créditos dos modelos: Quaternius Stylized Nature MegaKit e Kenney Nature/Food k
 - Rodada 6 (nota 8,4 no PR 87): rostos visíveis na câmera alta: chapéus com a aba 38% mais curta e a frente erguida (Rostos, lista CHAPEU) e a cabeça um pouco erguida (Vida.inclinar_cabeca). Ponchos com trama de lã e listras. Corpos diferentes: barriga por pessoa (lugares.BARRIGA, osso spine alargado e o peito compensa). Facão com anéis de prata, guarda-mão e fio no cabo. Capturas: ferramentas/captura_roupas.gd -- ids nome_alta anims.
 - Rodada 7 (nota 8,8): sobrancelhas mais grossas, olhos 12% maiores e barba mais cheia (Rostos.BARBADOS) para o rosto ler no zoom normal; óculos mais grossos; manchas brancas chapadas das texturas das pessoas viraram creme de lã com trama (ferramentas/texturas_gente.gd, roda uma vez e regrava os .jpg); facão com bainha de couro marrom-avermelhado; os dois guardas ficam diferentes (lugares.VARIANTES: o Seu Aparício é mais alto, magro, de roupa mais quente e bigode grisalho; pessoa(id, nome)).
 - Câmera de conversa (main._process, hud.painel_com_pessoa): em conversa e loja a câmera chega perto (zoom 1,55x, foco no ponto entre o Juca e a pessoa mais perto, `_pessoa_perto`) e volta ao normal ao fechar. É câmera ortogonal: só muda o tamanho e o ponto seguido, então não atravessa parede e os limites do mapa e das salas continuam valendo. Captura: ferramentas/captura_conversa.gd. O retrato da conversa acompanha a altura de cada pessoa (paineis.retrato). Remendos escuros dentro do pano claro das texturas saíram (ferramentas/texturas_remendos.gd).
+
+## Som e música (2026-12-24)
+- `scripts/som.gd` (autoload `Som`): músicas ambientes em laço (manhã, tarde, noite, chuva, dentro de casa) que trocam com fade de 3 s conforme hora, chuva e lugar; ambientes (vento, chuva, grilos, pássaros); efeitos das ações (enxada, machado, martelo, serra, regar, colher, pescar), passos por chão, portas, caixa de remessa, moedas, botões, bichos e sino da manhã. Efeitos repetidos têm variantes (`nome_1`, `nome_2`...) para não cansar.
+- Volume de Música e de Sons no menu Jogo, salvo em `user://som.cfg` (separado do save do jogo). Barramentos: Musica, Efeitos, Ambiente.
+- Os efeitos são gravados CC0 da Kenney, a música da manhã é gravada CC0 e o resto sai de `som/gerar.py`; veja `som/LEIAME.md`. Total ~3 MB.
+- No navegador o som só começa depois do primeiro clique ou tecla.
+- Teste: `godot --headless --path projeto --script res://ferramentas/teste_som.gd`. Para tocar algo novo: `Som.tocar("nome")`.
 
 ## Metas, caderno do pai e álbum (2026-12-24)
 - scripts/metas.gd (tecla N): 3 metas por dia (colher, mate, lenha/pedra, carinho, pescar; sorteadas pelo dia, só as que o jogador já pode fazer), pagam pilas e, com as 3, "dia redondo" (+60). Meta que passou só deixa de valer: nada se perde por ficar fora.

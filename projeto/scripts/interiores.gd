@@ -236,6 +236,8 @@ func porta_fora(id: String) -> Vector3:
 func entrar(id: String, imediato := false) -> void:
 	if dentro != "" or not (SALAS.has(id) or SalasLugares.SALAS.has(id)):
 		return
+	jogo.cavalgada.apear()   # de cavalo não se entra: desce na porta
+	Som.tocar("porta_abre", -3.0)
 	_trocar(func():
 		if not _salas.has(id):
 			_criar_sala(id)   # as salas dos lugares só são montadas na primeira visita
@@ -257,6 +259,7 @@ func entrar(id: String, imediato := false) -> void:
 func sair(imediato := false) -> void:
 	if dentro == "":
 		return
+	Som.tocar("porta_fecha", -3.0)
 	_trocar(func():
 		var p := porta_fora(dentro)
 		_devolver()
@@ -427,6 +430,30 @@ func _devolver() -> void:
 	_abrigados.clear()
 
 # ---------------------------------------------------------------- dentro da sala
+const RAIO_PORTA := .8   # m em volta da porta em que o clique vira "ir até a porta e sair"
+## Clique na porta de dentro (ou na parede da porta): {p: onde o Juca para, raio}. Vazio se o
+## clique foi em outro lugar. Quem joga só com o mouse ou no celular sai por aqui.
+func porta_do_clique(p: Vector2) -> Dictionary:
+	if dentro == "":
+		return {}
+	var s: Dictionary = sala()
+	var l := _local(p.x, p.y)
+	# móvel, item ou caixa de trato sob o clique têm prioridade sobre a porta
+	var perto := _coisa_perto(p.x, p.y)
+	if not perto.is_empty() and perto[0] != "Porta":
+		return {}
+	if _caixa_perto(l) >= 0:
+		return {}
+	for c in s.coisas:
+		if c[0] != "Porta":
+			continue
+		var pc := Vector2(c[1], c[2])
+		# só o miolo da porta (até 0,8 m) ou o vão dela na parede, sem tomar o chão da sala
+		var no_vao: bool = l.y > float(s.d) - .25 and l.x > float(s.porta[0]) - .2 and l.x < float(s.porta[1]) + .2
+		if l.distance_to(pc) < RAIO_PORTA or no_vao:
+			return {"p": origem() + pc, "raio": maxf(.5, float(c[3]) * .8)}
+	return {}
+
 func _local(x: float, z: float) -> Vector2:
 	return Vector2(x, z) - origem()
 
