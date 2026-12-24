@@ -301,6 +301,11 @@ func _cartao(id: String, aqui: bool, minutos: int) -> Control:
 		var novo: Label = hud._lbl("Novo", 13, true)
 		novo.add_theme_color_override("font_color", hud.OURO)
 		tit.add_child(novo)
+	var fh: Dictionary = jogo.atividades.festas.de_dia(jogo.dia)
+	if not fh.is_empty() and fh.lugar == id:
+		var fe: Label = hud._lbl("Festa hoje: %s" % fh.nome, 13, true)
+		fe.add_theme_color_override("font_color", hud.OURO)
+		v2.add_child(fe)
 	var d: Label = hud._lbl(info.texto, 13)
 	d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	d.custom_minimum_size.x = LARG_CARTAO - 24
