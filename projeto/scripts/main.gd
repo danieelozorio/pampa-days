@@ -1096,7 +1096,7 @@ func _process(delta: float) -> void:
 		mov.parar()
 		pl.mv = false
 	_luz_do_dia(fmod(clock_m / 60.0, 24.0))
-	Som.atualizar(dt, hora, Calendario.estacao_idx(dia), chuva, interiores.dentro != "", pl.mv and not parado, correndo, _tipos_bichos(), _agua_perto())
+	Som.atualizar(dt, hora, Calendario.estacao_idx(dia), chuva, interiores.dentro != "", pl.mv and not parado, correndo, _tipos_bichos(), _agua_perto(), _musica_festa())
 	jogador.position = Vector3(pl.x, deck_y(pl.x, pl.z), pl.z)
 	mov.corpo(jogador, pl.f, energia <= 10.0, dt)
 	if acao_t > 0:
@@ -1509,6 +1509,16 @@ func _acao(anim: String, ferramenta: String, efeito: Callable = Callable(), dura
 	anim_jogador.play(anim, 0.15)
 	Som.acao(anim, acao_meio if acao_meio >= 0 else acao_t * .4)
 	return true
+
+## Música da festa de hoje ("festa_churrasco", "festa_rodeio"...) ou "" fora de festa. Vem de metas.cena.musica();
+## sem essa função (antes das festas entrarem no jogo) devolve "" e nada muda.
+func _musica_festa() -> String:
+	var cena = metas.get("cena") if metas != null else null
+	if cena != null and cena.has_method("musica"):
+		var m = cena.musica()
+		if m is String and ResourceLoader.exists("res://assets/som/musica_%s.ogg" % m):
+			return m
+	return ""
 
 ## 0 a 1: quão perto o Juca está de água corrente (arroio no sítio; cascata e lagoa nos lugares).
 func _agua_perto() -> float:

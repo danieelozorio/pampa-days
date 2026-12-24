@@ -40,7 +40,7 @@ func _ready() -> void:
 		var p := AudioStreamPlayer.new(); p.bus = "Efeitos"; add_child(p); _vozes.append(p)
 	for i in 2:
 		var p := AudioStreamPlayer.new(); p.bus = "Musica"; p.volume_db = -80; add_child(p); _mus.append(p)
-	for n in ["vento", "chuva", "grilos", "passaros", "agua"]:
+	for n in ["vento", "chuva", "grilos", "passaros", "agua", "festa", "fogo"]:
 		var p := AudioStreamPlayer.new(); p.bus = "Ambiente"; p.volume_db = -80; add_child(p)
 		p.stream = _laco("amb_" + n)
 		_amb[n] = p
@@ -129,7 +129,7 @@ func acao(anim: String, atraso: float) -> void:
 		get_tree().create_timer(atraso).timeout.connect(func(): tocar(nome))
 
 ## Chamado todo quadro pelo jogo (main._process).
-func atualizar(dt: float, hora: float, estacao: int, chuva: bool, dentro: bool, andando: bool, correndo: bool, tipos_bichos: Array, agua := 0.0) -> void:
+func atualizar(dt: float, hora: float, estacao: int, chuva: bool, dentro: bool, andando: bool, correndo: bool, tipos_bichos: Array, agua := 0.0, festa := "") -> void:
 	# passos
 	if andando and dt > 0.0:
 		_passo_t -= dt
@@ -140,7 +140,7 @@ func atualizar(dt: float, hora: float, estacao: int, chuva: bool, dentro: bool, 
 	else:
 		_passo_t = minf(_passo_t, 0.1)
 	# música
-	var faixa := "musica_casa" if dentro else (
+	var faixa := "musica_" + festa if festa != "" else "musica_casa" if dentro else (
 		"musica_chuva" if chuva else (
 		"musica_noite" if (hora >= 19.5 or hora < 5.5) else (
 		"musica_manha" if hora < 12.5 else "musica_tarde")))
@@ -152,6 +152,8 @@ func atualizar(dt: float, hora: float, estacao: int, chuva: bool, dentro: bool, 
 	_amb_alvo["chuva"] = (0.8 if chuva else 0.0) * f
 	_amb_alvo["grilos"] = (0.35 if (noite and not chuva and estacao != 3) else 0.0) * f
 	_amb_alvo["passaros"] = (0.4 if (not noite and not chuva and estacao != 3) else 0.0) * f
+	_amb_alvo["festa"] = 0.55 if festa != "" else 0.0
+	_amb_alvo["fogo"] = 0.35 if festa in ["festa_churrasco", "festa_pinhao"] else 0.0
 	_amb_alvo["agua"] = 0.8 * agua * f   # arroio, cascata e lagoa: cresce ao chegar perto
 	for n in _amb:
 		var p: AudioStreamPlayer = _amb[n]
@@ -162,8 +164,8 @@ func atualizar(dt: float, hora: float, estacao: int, chuva: bool, dentro: bool, 
 			p.play()
 		elif p.volume_db <= -79.0 and p.playing:
 			p.stop()
-	# um bicho da roça de vez em quando (só de dia, fora de casa)
-	if not dentro and not noite and tipos_bichos.size() > 0:
+	# um bicho da roça de vez em quando (só de dia, fora de casa, fora de festa)
+	if festa == "" and not dentro and not noite and tipos_bichos.size() > 0:
 		_bicho_t -= dt
 		if _bicho_t <= 0.0:
 			_bicho_t = rng.randf_range(14.0, 34.0)

@@ -300,6 +300,82 @@ def fx_galinha(i):
 def fx_cachorro():
     x = vocal([620, 380], [(700, 150, 1), (1500, 250, .6)], 0.22) * 1; return norm(np.concatenate([x, np.zeros(int(0.1 * SR)), x * 0.7]), 0.6)
 
+
+# ---------- festas (vanera, chamamé, milonga): temas próprios, nada copiado ----------
+def bombo(vel=1.0):
+    t = t_(0.28); return (np.sin(2 * np.pi * (62 + 45 * np.exp(-t * 28)) * t) * np.exp(-t * 14) + 0.05 * filtro(ruido(0.28), 300, 1500) * np.exp(-t * 30)) * vel
+def aro(vel=1.0):
+    t = t_(0.09); return filtro(ruido(0.09), 1800, 7000) * np.exp(-t * 55) * vel * 0.5
+
+def rasgueio(notas, tempo_base, poe, vel=1.0, baixo_pra_cima=False):
+    """Palhetada: as cordas saem uma depois da outra em poucos milissegundos."""
+    for i, m in enumerate(notas if not baixo_pra_cima else notas[::-1]):
+        poe(nota_violao(MID(m), 0.55, 0.75 * vel), tempo_base + i * 0.011, 0.17)
+
+def festa(nome, raiz, modo, bpm, grade, prog, seed, motivos, pulso_bombo, balanco=0.0, compassos=16):
+    """grade: subdivisões por compasso (6 = vanera/chamamé em 6/8, 8 = milonga em 4/4); motivos: ritmos da gaita
+    (lista de listas de (passo, duração em passos)); o violão rasga acordes nos passos de `pulso_bombo` e o bombo marca."""
+    r = np.random.default_rng(seed)
+    esc = {"M": [0, 2, 4, 5, 7, 9, 11], "m": [0, 2, 3, 5, 7, 8, 10]}[modo]
+    passo = 60 / bpm / 2   # um passo = uma colcheia; bpm conta colcheias em pares
+    dur = compassos * grade * passo
+    out = np.zeros(int((dur + 5) * SR))
+    def poe(x, tempo, ganho):
+        i = max(0, int(tempo * SR))
+        if i < len(out): out[i:i + len(x)] += x[: len(out) - i] * ganho
+    def acorde(c):
+        g = prog[(c // 2) % len(prog)]
+        b = raiz + esc[g % 7]
+        ter = 3 if (modo == "m" and g in (0, 3, 4)) or (modo == "M" and g in (1, 2, 5)) else 4
+        return [b, b + ter, b + 7]
+    # frases de 4 compassos: A, A' (final diferente), B, A'
+    def frase(sem):
+        rr = np.random.default_rng(sem); pos = rr.integers(9, 13); linha = []
+        for c in range(4):
+            mot = motivos[rr.integers(0, len(motivos))]
+            for (k, d) in mot:
+                pos = int(np.clip(pos + rr.choice([-2, -1, -1, 0, 1, 1, 2]), 7, 17))
+                linha.append((c, k, d, pos))
+        return linha
+    A = frase(seed + 1); B = frase(seed + 2)
+    for c in range(compassos):
+        t0 = c * grade * passo; tri = acorde(c)
+        ff = c % 4
+        for k in range(grade):
+            tk = t0 + k * passo + (balanco * passo if k % 2 else 0)
+            if k in pulso_bombo:
+                poe(bombo(1.0 if k == 0 else 0.7), tk, 0.5)
+                if k == 0: poe(nota_violao(MID(tri[0] - 12), 1.2, 1.0), tk, 0.45)
+                else: poe(nota_violao(MID(tri[2] - 12 if k % 2 else tri[0] - 5), 0.9, 0.8), tk, 0.34)
+            if (k != 0 and k % 2 == 0) or (grade == 8 and k in (5, 7)):   # palhetadas fora do tempo forte
+                rasgueio([tri[0] + 12, tri[1] + 12, tri[2] + 12, tri[0] + 24], tk, poe, 0.9 if k in pulso_bombo else 0.7, k % 2 == 1)
+            if k % 2 == 1: poe(aro(0.8), tk, 0.3)
+        sec = A if (c // 4) in (0, 1, 3) else B
+        if c // 4 == 1 and ff == 3: sec = B
+        for (cc, k, d, pos) in sec:
+            if cc != ff: continue
+            m = raiz + 12 + esc[pos % 7] + 12 * (pos // 7) - 12
+            poe(nota_gaita(MID(m + 12), d * passo + 0.2), t0 + k * passo, 0.2)
+    out = reverb(out, 1.0, 0.18, seed)
+    n = int(dur * SR); final = out[:n].copy(); cauda = out[n:n + int(5 * SR)]; final[: len(cauda)] += cauda
+    return norm(fecha_laco(final), 0.6)
+
+def amb_festa():
+    """Murmúrio de muita gente: vozes que entram e saem, risadas longe, copos."""
+    d = 16; y = filtro(ruido(d), 150, 1800) * 0.08
+    for _ in range(80):
+        f0 = rng.uniform(95, 260); dd = rng.uniform(0.12, 0.35); fm = [(rng.uniform(450, 800), 120, 1), (rng.uniform(1100, 2300), 220, .5)]
+        v = vocal([f0, f0 * rng.uniform(.85, 1.15)], fm, dd, 0.01) * rng.uniform(0.05, 0.2)
+        i = rng.integers(0, len(y) - len(v)); y[i:i + len(v)] += v
+    for _ in range(14):   # copo batendo
+        i = rng.integers(0, len(y) - 4000); y[i:i + 4000] += np.sin(2 * np.pi * rng.uniform(2400, 3800) * t_(4000 / SR)) * np.exp(-t_(4000 / SR) * 35) * 0.03
+    return norm(laco(y), 0.5)
+def amb_fogo():
+    d = 12; y = filtro(ruido(d), 60, 600) * 0.12
+    for _ in range(260):
+        i = rng.integers(0, len(y) - 700); y[i:i + 600] += filtro(ruido(600 / SR), 1500, 9000) * np.exp(-np.arange(600) / rng.uniform(20, 90)) * rng.uniform(0.15, 0.8)
+    return norm(laco(y), 0.5)
+
 def salva_var(base, fn, n):
     for i in range(n): sal(f"{base}_{i + 1}", fn(i))
 
@@ -319,6 +395,12 @@ if __name__ == "__main__":
         sal("cachorro", fx_cachorro())
     # ---- ambientes ----
     for n, f in (("amb_vento", amb_vento), ("amb_chuva", amb_chuva), ("amb_grilos", amb_grilos), ("amb_passaros", amb_passaros), ("amb_agua", amb_agua)): sal(n, f())
+    # ---- festas (PR das festas: Vila e CTG) ----
+    sal("musica_festa_churrasco", festa("churrasco", 55, "M", 76, 6, [0, 3, 4, 0], 101, [[(0, 3), (3, 3)], [(0, 2), (2, 1), (3, 3)], [(0, 1), (1, 1), (2, 1), (3, 3)]], (0, 3)))          # vanera em sol maior
+    sal("musica_festa_rodeio", festa("rodeio", 50, "M", 84, 6, [0, 4, 0, 3], 202, [[(0, 2), (2, 1), (3, 2), (5, 1)], [(0, 1), (1, 2), (3, 2), (5, 1)], [(0, 3), (3, 3)]], (0, 2, 4), 0.35))   # chamamé em ré maior, bem sincopado
+    sal("musica_festa_pinhao", festa("pinhao", 57, "m", 92, 8, [0, 5, 3, 4], 303, [[(0, 3), (3, 3), (6, 2)], [(0, 2), (2, 2), (4, 4)], [(0, 3), (3, 2), (5, 3)]], (0, 3, 6)))            # milonga em lá menor
+    sal("musica_festa_farroupilha", festa("farroupilha", 48, "M", 104, 8, [0, 4, 5, 3], 404, [[(0, 2), (2, 1), (3, 3), (6, 2)], [(0, 3), (3, 3), (6, 1), (7, 1)], [(0, 1), (1, 1), (2, 2), (4, 4)]], (0, 3, 6)))   # milonga campeira em dó maior
+    sal("amb_festa", amb_festa()); sal("amb_fogo", amb_fogo())
     # ---- músicas (violão de milonga + pad suave) ----
     # musica_manha: trocada pelo "Apple Cider" gravado (CC0), ver som/LEIAME.md; a sintetizada fica de reserva
     if not os.path.exists(os.path.join(PASTA, "musica_manha.ogg")): sal("musica_manha", musica("manha", 55, "M", 92, [0, 3, 4, 0], 0.85, 1.0, 0.6, "gaita", 11))   # sol maior, claro
