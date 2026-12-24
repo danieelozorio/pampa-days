@@ -1336,8 +1336,10 @@ func _passo(n: Dictionary, tx: float, tz: float, dt: float, sp: float) -> bool:
 	n.f = atan2(-dz, dx)
 	var nx: float = n.x + dx / d * s
 	var nz: float = n.z + dz / d * s
-	if not esbarra_no_juca("pessoa", 1.0, 0.0, n.x, n.z, nx, nz):   # o Juca no caminho: espera
+	if not esbarra_no_juca("pessoa", 1.0, 0.0, n.x, n.z, nx, nz):
 		n.x = nx; n.z = nz
+	else:   # o Juca no caminho: espera virada para ele e segue quando ele sai
+		n.f = atan2(-(pl.z - n.z), pl.x - n.x)
 	return false
 
 func _npcs(dt: float, hora: float) -> void:
