@@ -342,7 +342,8 @@ func _tocar(g: Dictionary, nome: String) -> void:
 
 ## Pessoa com o esqueleto e as animações do Juca e a malha própria (blender/scripts/lugares/pessoas.py).
 ## Quem repete o mesmo modelo (os dois guardas) ganha variação: altura, barriga, cor da roupa e um bigode grisalho.
-const VARIANTES := {"Seu Aparício": {"alt": 1.1, "barriga": .88, "cor": Color(1.12, .93, .85), "bigode": true}}
+const VARIANTES := {"Dona Cida": {"alt": .94, "barriga": 1.08, "cor": Color(1.05, .97, .9)},
+	"Seu Aparício": {"alt": 1.1, "barriga": .88, "cor": Color(1.12, .93, .85), "bigode": true}}
 func pessoa(id: String, nome := "") -> Node3D:
 	var o: Node3D = jogo._cena("Jogador")
 	var corpo := o.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
