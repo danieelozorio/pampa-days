@@ -34,6 +34,7 @@ var _seguir_juca := false
 var _camada: CanvasLayer
 var _preto: ColorRect
 var _vinheta: TextureRect
+var _tom: ColorRect
 var _balao: PanelContainer
 var _texto: Label
 var _nome: Label
@@ -58,6 +59,11 @@ func iniciar(j: Node) -> void:
 	_preto.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_preto.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_preto.modulate.a = 0.0
+	_tom = ColorRect.new()
+	_tom.color = Color(1.0, .5, .2, 0.0)
+	_tom.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_tom.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_camada.add_child(_tom)
 	_camada.add_child(_preto)
 	var g := Gradient.new()
 	g.offsets = PackedFloat32Array([0.0, .38, 1.0])
@@ -290,6 +296,10 @@ func _passo(p: Dictionary) -> void:
 			await _tween(_preto, "modulate:a", float(p.a), s)
 		"vinheta":
 			await _tween(_vinheta, "modulate:a", float(p.a), s)
+		"tom":
+			# véu de cor quente por cima do jogo (pôr do sol)
+			var cor := Color(float(p.get("r", 1.0)), float(p.get("g", .5)), float(p.get("b", .2)), float(p.get("a", .2)))
+			await _tween(_tom, "color", cor, s)
 		"camera":
 			var f: Variant = p.get("foco", "juca")
 			if f is String:
@@ -325,7 +335,7 @@ func _passo(p: Dictionary) -> void:
 		"espera":
 			await get_tree().create_timer(s if auto <= 0.0 else .05).timeout
 
-func _tween(no: Object, prop: String, alvo: float, s: float) -> void:
+func _tween(no: Object, prop: String, alvo: Variant, s: float) -> void:
 	if s <= 0.0 or auto > 0.0:
 		no.set_indexed(NodePath(prop), alvo)
 		return
@@ -422,6 +432,7 @@ func _limpar() -> void:
 	var d := 1.2 if auto <= 0.0 else .02
 	tw.tween_property(_vinheta, "modulate:a", 0.0, d)
 	tw.tween_property(_preto, "modulate:a", 0.0, d)
+	tw.tween_property(_tom, "color:a", 0.0, d)
 	tw.tween_property(self, "zoom", 1.0, d)
 	tw.tween_property(self, "foco", Vector2(jogo.pl.x, jogo.pl.z), d)
 	await tw.finished
