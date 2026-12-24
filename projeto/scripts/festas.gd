@@ -15,6 +15,8 @@ var _pago := {}        # id -> pilas já pagos hoje (a 2ª tentativa só paga a 
 var g := {}            # o jogo que está rolando
 
 const TENTATIVAS := 2
+const TEMPO_PRESENTE := 30.0   # segundos para escolher cada presente
+const TEMPO_ARMADA := 12.0     # segundos para soltar o laço
 const MEDALHAS := ["Participação", "Bronze", "Prata", "Ouro"]
 const PREMIO := [20, 50, 100, 160]
 const NOTA_MEDALHA := [30.0, 55.0, 80.0]   # a partir de que nota vale bronze, prata, ouro
@@ -213,7 +215,7 @@ func _comecar(f: Dictionary) -> void:
 		g.no = c
 		_ini_jogo(f)
 		var hb: HBoxContainer = jogo.paineis._linha_botoes()
-		hud._botao(hb, "Desistir", "Sair da festa", func(): hud.fechar_painel())
+		hud._botao(hb, "Desistir", "Sair da festa sem prêmio", func(): _desistir())
 	jogo.paineis._embaixo()
 
 func _ini_jogo(f: Dictionary) -> void:
@@ -290,11 +292,12 @@ func _tecla_corrida(k: String) -> void:
 					g.esp = 1 - int(g.esp)
 		"galope":
 			if k == "acao" or k == "cima":
-				if float(g.est) >= .06:
-					g.pos[0] += 2.3 * (.45 + float(g.est) * .8)
+				if float(g.est) >= .15:
+					g.pos[0] += 2.6 * (.25 + float(g.est) * .9)
 					g.est -= .06
 				else:
-					g.pos[0] += .3   # cavalo cansado só trota
+					g.pos[0] += .15   # cavalo cansado só trota
+					g.est = maxf(0.0, float(g.est) - .03)
 
 ## Clique: vale como a tecla que está esperando.
 func _mouse(ev: InputEvent) -> void:
@@ -342,13 +345,30 @@ func _process(dt: float) -> void:
 		return
 	if g.f.jogo == "presentes":
 		if not hud.painel_aberto:
-			_fim(_nota_presentes())
+			_desistir()
+			return
+		g.tr = float(g.tr) + dt
+		if float(g.tr) > TEMPO_PRESENTE:
+			_responder_presente(false, "Passou o tempo e o amigo secreto ficou sem presente.")
 		return
 	if not hud.painel_aberto or not is_instance_valid(g.no) or not (g.no as Node).is_inside_tree():
-		_fim(_nota())   # fechou no meio (Esc): vale o que fez
+		if g.fase == "acabou":
+			_fim(float(g.nota))   # fechou na faixa "Fim!": vale a nota
+		else:
+			_desistir()
 		return
 	_passo(dt)
+	if g.is_empty():
+		return
 	(g.no as Control).queue_redraw()
+
+## Quem desiste no meio não ganha prêmio nem comida (a tentativa já foi gasta).
+func _desistir() -> void:
+	if g.is_empty():
+		return
+	g = {}
+	hud.fechar_painel()
+	jogo.hud.aviso("Saiu da festa no meio do jogo: sem prêmio.")
 
 ## Um passo do jogo (separado do _process para o teste sem tela).
 func _passo(dt: float) -> void:
@@ -395,7 +415,7 @@ func _nota() -> float:
 		"alvo":
 			return clampf(int(g.acertos) * 10.0 - int(g.levou) * 6.0, 0, 100)
 		"pegar":
-			return clampf(int(g.pts) * 100.0 / 20.0, 0, 100)
+			return clampf(int(g.pts) * 100.0 / 24.0, 0, 100)
 		"barra":
 			return clampf(float(g.acertos) * 100.0 / int(g.n), 0, 100)
 		"ritmo":
@@ -433,7 +453,10 @@ func _lugar_corrida() -> int:
 	return l
 
 func _nota_corrida() -> float:
-	return [100.0, 70.0, 45.0, 15.0][_lugar_corrida()]
+	var l := _lugar_corrida()
+	if l == 3:
+		return 30.0 * minf(float(g.pos[0]), 100.0) / 100.0   # último: só vale o que andou
+	return [100.0, 70.0, 45.0][l]
 
 # ---------------------------------------------------------------- guerra de tomate
 func _passo_alvo(dt: float) -> void:
@@ -489,10 +512,10 @@ func _passo_pegar(dt: float) -> void:
 	g.next = float(g.next) - dt
 	if float(g.next) <= 0.0 and float(g.t) < float(g.dur) - 2.0:
 		g.next = r.randf_range(.4, .7)
-		g.itens.append({"x": r.randf_range(30, W - 30), "y": -10.0, "v": r.randf_range(130, 200), "ouri": r.randf() < .25})
+		g.itens.append({"x": r.randf_range(30, W - 30), "y": -10.0, "v": r.randf_range(130, 200), "ouri": r.randf() < .3})
 	for it in (g.itens as Array).duplicate():
 		it.y += float(it.v) * dt
-		if float(it.y) >= H - 62.0 and float(it.y) < H - 30.0 and absf(float(it.x) - float(g.cx)) < 44.0:
+		if float(it.y) >= H - 62.0 and float(it.y) < H - 30.0 and absf(float(it.x) - float(g.cx)) < 40.0:
 			g.itens.erase(it)
 			if bool(it.ouri):
 				g.pts = maxi(0, int(g.pts) - 2)
@@ -544,6 +567,12 @@ func _passo_barra(dt: float) -> void:
 				_armar_barra(jogo.sorteio)
 		return
 	match g.f.modo:
+		"vaivem":
+			if float(g.t) > TEMPO_ARMADA:
+				(g.marcas as Array).append(false)
+				(g.txt as Label).text = "Demorou: a vaquinha saiu da cancha."
+				g.estado = "fim"
+				g.fim_rodada = 1.0
 		"esquenta":
 			g.pos += float(g.vel) * dt * (1.0 + .5 * sin(float(g.t) * 3.0))
 			if float(g.pos) >= 1.0:
@@ -591,21 +620,22 @@ func _bater(col: int) -> void:
 	var c: Dictionary = RITMOS[g.f.modo]
 	var melhor: Dictionary = {}
 	for n in g.notas:
-		if int(n.e) == 0 and int(n.l) == col and absf(float(n.t) - float(g.t)) <= .22:
+		if int(n.e) == 0 and int(n.l) == col and absf(float(n.t) - float(g.t)) <= .18:
 			if melhor.is_empty() or absf(float(n.t) - float(g.t)) < absf(float(melhor.t) - float(g.t)):
 				melhor = n
 	if melhor.is_empty():
+		g.soma = maxf(0.0, float(g.soma) - .08)   # bater sem nota desafina
 		return
 	var d := absf(float(melhor.t) - float(g.t))
 	melhor.e = 1
-	g.soma += 1.0 if d <= .09 else .6
-	g.nota_txt = "Perfeito!" if d <= .09 else "Bom!"
+	g.soma += 1.0 if d <= .08 else .6
+	g.nota_txt = "Perfeito!" if d <= .08 else "Bom!"
 	(g.fx as Array).append({"x": (col + .5) * W / int(c.col), "y": H - 64.0, "t": 0.0, "cor": c.cores[col]})
 
 func _passo_ritmo(dt: float) -> void:
 	var feitas := 0
 	for n in g.notas:
-		if int(n.e) == 0 and float(g.t) - float(n.t) > .22:
+		if int(n.e) == 0 and float(g.t) - float(n.t) > .18:
 			n.e = 2
 		feitas += 1 if int(n.e) != 0 else 0
 	for q in (g.fx as Array).duplicate():
@@ -626,6 +656,7 @@ func _ini_presentes() -> void:
 	g.ordem = idx.slice(0, 3)
 	g.rodada = 0
 	g.acertos = 0
+	g.tr = 0.0
 	_pergunta_presente()
 
 func _pergunta_presente() -> void:
@@ -643,18 +674,23 @@ func _pergunta_presente() -> void:
 		var t = opc[i]; opc[i] = opc[j]; opc[j] = t
 	for o in opc:
 		var certo: bool = o[1]
-		hud._botao(hud.p_corpo, o[0], "Dar de presente", func():
-			if certo:
-				g.acertos += 1
-				jogo.hud.aviso("%s adorou! Chorou até." % p.quem)
-			else:
-				jogo.hud.aviso("%s agradeceu com educação... e guardou no fundo do armário." % p.quem)
-			g.rodada += 1
-			if int(g.rodada) >= 3:
-				_fim(_nota_presentes())
-			else:
-				_pergunta_presente())
+		hud._botao(hud.p_corpo, o[0], "Dar de presente", func(): _responder_presente(certo, "%s adorou! Chorou até." % p.quem if certo else "%s agradeceu com educação... e guardou no fundo do armário." % p.quem))
+	var hb: HBoxContainer = jogo.paineis._linha_botoes()
+	hud._botao(hb, "Desistir", "Sair da ceia sem prêmio", func(): _desistir())
 	jogo.paineis._embaixo()
+
+func _responder_presente(certo: bool, msg: String) -> void:
+	if g.is_empty():
+		return
+	if certo:
+		g.acertos += 1
+	jogo.hud.aviso(msg)
+	g.rodada += 1
+	g.tr = 0.0
+	if int(g.rodada) >= 3:
+		_fim(_nota_presentes())
+	else:
+		_pergunta_presente()
 
 ## A sala da ceia: janela com neve, árvore com luzes, mesa posta e o vizinho tirado no amigo secreto.
 func _desenho_natal(c: Control) -> void:
