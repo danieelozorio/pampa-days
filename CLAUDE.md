@@ -28,7 +28,7 @@ O `main` é o ponto de encontro: o que um faz tem que chegar logo ao `main` para
 ## Ferramentas na nuvem
 O ambiente instala tudo com `preparar_nuvem.sh` (veja o README). Se faltar algo, rode `bash preparar_nuvem.sh`.
 - Godot: `godot --headless --path projeto --script res://ferramentas/teste_<x>.gd` roda os testes sem tela
-  (teste_salvar, teste_bichos, teste_limpeza, teste_obras, teste_estacoes, teste_movimento, teste_liberar, teste_colisao, teste_interiores, teste_cuia, teste_tesoura, teste_clique, teste_porta_clique, teste_pesca, teste_lugares, teste_vida, teste_festas, teste_som, teste_cavalo).
+  (teste_salvar, teste_bichos, teste_limpeza, teste_obras, teste_estacoes, teste_movimento, teste_liberar, teste_colisao, teste_interiores, teste_cuia, teste_tesoura, teste_clique, teste_porta_clique, teste_pesca, teste_lugares, teste_vida, teste_festas, teste_som, teste_cavalo, teste_painel, teste_telas, teste_mina).
   Ao criar algo novo que se destrava no jogo, inclua em `main.liberar_tudo()` (botão Jogo → Liberar tudo).
 - Exportar: `godot --headless --path projeto --export-release "Windows" ../build/windows/PampaDays.exe`
   (presets Web, Windows e Linux em `projeto/export_presets.cfg`). `build/` fica fora do git.
@@ -47,7 +47,6 @@ O ambiente instala tudo com `preparar_nuvem.sh` (veja o README). Se faltar algo,
 - Créditos e licenças: `CREDITOS.md` (atualize ao trazer modelo novo do Tripo ou de kit).
 
 ## Pendências (atualize ao resolver)
-- Casa: os três níveis são modelos Hunyuan3D (`blender/scripts/casas_tripo/casa_hunyuan.py` e `casa_hunyuan_n2n3.py`).
-  Falta confirmar a origem das casas 2 e 3 (vieram do Gabriel) para os créditos.
+- Casa: os três níveis agora são do kit da Vila (`blender/scripts/lugares/casa_vila.py`); os Hunyuan3D antigos saíram do jogo (scripts em `casas_tripo/` ficam só de referência).
 - Licença do Hunyuan3D-2 (ver `CREDITOS.md`): conferir antes de publicar o jogo.
 - Ainda não existe: comprar cavalo (o estábulo já conta as vagas).

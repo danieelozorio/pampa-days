@@ -442,7 +442,7 @@ func abrir_album() -> void:
 	hud._limpar_painel("Álbum do sítio (%d de %d)" % [album.size(), total_album()])
 	hud._texto("Cada coisa nova que passa pelas tuas mãos ganha um cartão. Nada some daqui.", 15)
 	var g := GridContainer.new()
-	g.columns = 5
+	g.columns = clampi(int((hud.raiz.size.x - 90.0) / 108.0), 3, 5)   # 5 colunas em tela larga, menos no celular em pé
 	g.add_theme_constant_override("h_separation", 8)
 	g.add_theme_constant_override("v_separation", 8)
 	hud.p_corpo.add_child(g)
@@ -451,27 +451,23 @@ func abrir_album() -> void:
 			continue
 		var tem := album.has(id)
 		var p := PanelContainer.new()
-		var st := StyleBoxFlat.new()
-		st.bg_color = Color("#3a2416") if tem else Color("#22150d")
-		st.border_color = Color("#d9a441") if tem else Color("#4a3322")
-		st.set_border_width_all(2)
-		st.set_corner_radius_all(8)
-		st.set_content_margin_all(5)
-		p.add_theme_stylebox_override("panel", st)
-		p.custom_minimum_size = Vector2(96, 100)
+		p.add_theme_stylebox_override("panel", EstiloUi.caixa("ouro" if tem else "apagado", 0, 0))
+		p.custom_minimum_size = Vector2(100, 112)
 		g.add_child(p)
 		var vb := VBoxContainer.new()
 		vb.alignment = BoxContainer.ALIGNMENT_CENTER
 		p.add_child(vb)
 		var ic := TextureRect.new()
 		ic.texture = hud.icone(id)
-		ic.custom_minimum_size = Vector2(52, 52)
+		ic.custom_minimum_size = Vector2(44, 44)
 		ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		ic.modulate = Color.WHITE if tem else Color(0, 0, 0, .55)
 		vb.add_child(ic)
 		var l: Label = hud._lbl(Itens.ITENS[id].nome if tem else "?", 12, tem)
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.custom_minimum_size.x = 80
 		vb.add_child(l)
 		if tem:
 			var q: Label = hud._lbl("×%d" % int(album[id]), 11)

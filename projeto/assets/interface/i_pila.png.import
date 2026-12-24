@@ -2,19 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://4ymduawqdkyu"
-path="res://.godot/imported/celeiro_ok_Image_0.jpg-751e21553d7779be51a2f61021f8a913.ctex"
+uid="uid://bf4qtkj0pcovn"
+path="res://.godot/imported/i_pila.png-f10d4b428e29c754e31443a5f9263738.ctex"
 metadata={
 "vram_texture": false
-}
-generator_parameters={
-"md5": "34bce9dc83f57a23c3e819a457c8a87e"
 }
 
 [deps]
 
-source_file="res://assets/modelos/sitio/celeiro_ok_Image_0.jpg"
-dest_files=["res://.godot/imported/celeiro_ok_Image_0.jpg-751e21553d7779be51a2f61021f8a913.ctex"]
+source_file="res://assets/interface/i_pila.png"
+dest_files=["res://.godot/imported/i_pila.png-f10d4b428e29c754e31443a5f9263738.ctex"]
 
 [params]
 
@@ -27,7 +24,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=true
+mipmaps/generate=false
 mipmaps/limit=-1
 mipmaps/preserve_alpha_test_coverage=false
 mipmaps/alpha_test_threshold=0.5

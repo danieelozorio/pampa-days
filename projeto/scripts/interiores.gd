@@ -152,7 +152,9 @@ const SALAS := {
 
 ## Dados fixos de uma sala: as do sítio (SALAS) ou as da Vila, do CTG e do museu (SalasLugares).
 func _dados(id: String) -> Dictionary:
-	return SALAS[id] if SALAS.has(id) else SalasLugares.SALAS[id]
+	if SALAS.has(id):
+		return SALAS[id]
+	return jogo.atividades.mina.dados() if id == "mina" else SalasLugares.SALAS[id]
 
 func iniciar(j: Node) -> void:
 	jogo = j
@@ -198,6 +200,8 @@ func _montar(id: String) -> void:
 	_nivel_feito[id] = nivel(id)
 	if SALAS.has(id):
 		call("_montar_" + id, s)
+	elif id == "mina":
+		Mina.montar(self, s)
 	else:
 		SalasLugares.montar(self, id, s)
 
@@ -226,7 +230,7 @@ func porta_fora(id: String) -> Vector3:
 	if id == "casa":
 		var p: Vector2 = jogo.PORTA_CASA
 		return Vector3(p.x, p.y + .9, -PI / 2)
-	if SalasLugares.SALAS.has(id):
+	if SalasLugares.SALAS.has(id) or id == "mina":
 		for p in jogo.lugares.d.portas:
 			if p.id == id:
 				return Vector3(jogo.lugares.origem.x + p.x, jogo.lugares.origem.y + p.z, -PI / 2)
@@ -234,12 +238,18 @@ func porta_fora(id: String) -> Vector3:
 	return Vector3(f.x, f.y, -PI / 2)
 
 func entrar(id: String, imediato := false) -> void:
-	if dentro != "" or not (SALAS.has(id) or SalasLugares.SALAS.has(id)):
+	if dentro != "" or not (SALAS.has(id) or SalasLugares.SALAS.has(id) or id == "mina"):
 		return
 	jogo.cavalgada.apear()   # de cavalo não se entra: desce na porta
 	Som.tocar("porta_abre", -3.0)
 	_trocar(func():
-		if not _salas.has(id):
+		if id == "mina":
+			jogo.atividades.mina.andar = 1   # a mina nasce de novo a cada entrada (andar e dia)
+			if not _salas.has(id):
+				_criar_sala(id)
+			else:
+				_montar(id)
+		elif not _salas.has(id):
 			_criar_sala(id)   # as salas dos lugares só são montadas na primeira visita
 		elif int(_nivel_feito.get(id, 0)) != nivel(id):
 			_montar(id)
@@ -262,6 +272,8 @@ func sair(imediato := false) -> void:
 	Som.tocar("porta_fecha", -3.0)
 	_trocar(func():
 		var p := porta_fora(dentro)
+		if dentro == "mina":
+			jogo.atividades.mina.andar = 0
 		_devolver()
 		_salas[dentro].visible = false
 		dentro = ""
@@ -276,6 +288,8 @@ func _parar_juca() -> void:
 	jogo.alvo = Vector3(jogo.pl.x, 0, jogo.pl.z)
 	if dentro != "":
 		jogo.alvo = alvo_camera(jogo.alvo)
+	jogo.sol.subterraneo = dentro == "mina"
+	jogo.atividades.mina.luz_do_juca(dentro == "mina")
 	jogo.sol.abafado = dentro != ""   # com teto: o sol clareia a sala mas não faz sombra
 	jogo.chuva_fx.visible = dentro == ""
 	jogo.borboletas.visible = dentro == "" and jogo.lugares.ativo == ""
@@ -476,6 +490,8 @@ func hit(x: float, z: float) -> bool:
 func alvo_camera(_a: Vector3) -> Vector3:
 	var s: Dictionary = sala()
 	var o := origem()
+	if dentro == "mina":   # a sala fica mais para baixo e para a direita: o Juca não some atrás do painel do canto
+		return Vector3(o.x + s.w / 2.0 - 1.6, 0, o.y + s.d / 2.0 - 1.1)
 	return Vector3(o.x + s.w / 2.0, 0, o.y + s.d / 2.0 - .2)
 
 func _coisa_perto(x: float, z: float) -> Array:
@@ -547,6 +563,8 @@ func usar() -> bool:
 			jogo.hud.aviso("O Juca tomou uma cuia de chimarrão. Bah, que bom!")
 		_:
 			var ac: String = _dados(dentro).get("acoes", {}).get(c[0], "")
+			if ac == "" and c.size() > 7:
+				ac = str(c[7])
 			if ac == "" or not jogo.atividades.fazer(ac, c[0]):
 				jogo.hud.aviso(c[4])
 	return true

@@ -241,6 +241,7 @@ func _ready() -> void:
 	_ajustar_camera()
 	hud.iniciar(self)
 	lugares.retomar(salvo.get("lugar", []))
+	atividades.mina.retomar()
 	_hora_salva = int(clock_m / 60.0)
 	_ligar_salvar_web()
 	if not salvo.is_empty():
@@ -249,7 +250,7 @@ func _ready() -> void:
 
 # ---------------------------------------------------------------- salvar
 func salvar() -> bool:
-	if dormindo:
+	if dormindo or hud.tela_inicial_aberta:   # na tela inicial nada é gravado
 		return false
 	var ok := Salvar.gravar(self)
 	if ok:
@@ -768,7 +769,10 @@ func registrar_predio(n: Node) -> void:
 	p.mats.clear()
 	for mi in n.find_children("*", "MeshInstance3D", true, false):
 		for i in (mi as MeshInstance3D).mesh.get_surface_count():
-			var nm: StandardMaterial3D = (mi as MeshInstance3D).mesh.surface_get_material(i).duplicate()
+			var base: Material = (mi as MeshInstance3D).mesh.surface_get_material(i)
+			if n.has_meta("estilo_vila"):   # celeiro no kit da Vila: materiais do lugares.gd
+				base = lugares.material(String(base.resource_name))
+			var nm: Material = base.duplicate()
 			(mi as MeshInstance3D).set_surface_override_material(i, nm)
 			p.mats.append(nm)
 			if nm.get_meta("janela", false):
@@ -1403,6 +1407,9 @@ func _transparencia_predios() -> void:
 		if f != b.fade:
 			b.fade = f
 			for m in b.mats:
+				if m is ShaderMaterial:   # telha: some aos pontinhos (sem passar para o modo transparente)
+					m.set_shader_parameter("fade", f)
+					continue
 				m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA if f < 1 else BaseMaterial3D.TRANSPARENCY_DISABLED
 				m.albedo_color.a = f
 
