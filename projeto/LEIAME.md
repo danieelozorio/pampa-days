@@ -141,3 +141,8 @@ Créditos dos modelos: Quaternius Stylized Nature MegaKit e Kenney Nature/Food k
 - 11 tipos de meta (colher, mate, lenha, pedra, tábua, carinho, produto, pesca, obra, visita a um lugar, festa do CTG); não repete a de ontem. Álbum com cartões (botão no caderno). 14 cartas do pai (MARCOS) abrem com marcos do jogo (primeira colheita, ponte, galinheiro, 3 corações, Vila, estação, ano...) e pagam pilas uma vez. Álbum: tudo o que já passou por main.guardar.
 - Resumo da manhã mostra o dia de ontem, as metas de hoje e a dica da próxima carta. Salvo dentro de "atividades.metas"; save antigo abre as cartas já merecidas sem pagar de novo.
 - Teste: ferramentas/teste_metas.gd.
+
+## Presentes e amizade (amizade.gd, dados/amizade.json)
+- F numa pessoa com ficha em `amizade.json`: aparece "Dar presente" e os corações dela. Conversa (1 por dia) +4; presente conforme o gosto: adora +60, gosta +30, neutro +8, não gosta −15, odeia −40 (aniversário: ×5). Limite de 1 presente por dia e 2 por semana. Nunca perde pontos por ficar dias sem visitar.
+- 200 pontos = 1 coração. Candidatas (Helena, Anita, Lúcia, Jandira, Lígia, Isadora) vão a 10 corações (jogando normal, uns 280 dias); as comuns, a 5. Cada nível libera uma marca (`liberar`), que o jogo consulta com `jogo.amizade.liberado("marca")`.
+- Isadora ainda não existe no jogo (`existe: false`). Namoro, casamento e filhos entram nos próximos PRs. Teste: `ferramentas/teste_amizade.gd`. Salvo na chave `amizade` (save antigo abre vazio).

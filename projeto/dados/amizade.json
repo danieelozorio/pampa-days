@@ -1,0 +1,659 @@
+{
+ "versao": 1,
+ "ritmo": {
+  "pontos_por_coracao": 200,
+  "coracoes_max_candidata": 10,
+  "coracoes_max_comum": 5,
+  "conversa": 4,
+  "presente": {
+   "adora": 60,
+   "gosta": 30,
+   "neutro": 8,
+   "nao_gosta": -15,
+   "odeia": -40
+  },
+  "aniversario_multiplicador": 5,
+  "presentes_por_dia": 1,
+  "presentes_por_semana": 2,
+  "dias_semana": 7,
+  "nota": "Candidatas (Roteiro HISTORIA.md): Helena, Anita, Lúcia, Jandira, Lígia e Isadora (chega no ano 2). Sem queda de pontos por ficar dias sem visitar. Jogando normal (3 conversas e 2 presentes por semana) são uns 230 dias até 10 corações."
+ },
+ "pessoas": [
+  {
+   "id": "helena",
+   "nome": "Dra. Helena",
+   "lugar": "hospital",
+   "papel": "médica",
+   "candidata": true,
+   "aniversario": [
+    2,
+    12
+   ],
+   "adora": [
+    "cha",
+    "fortificante",
+    "marcela"
+   ],
+   "gosta": [
+    "pao",
+    "cuca",
+    "leite"
+   ],
+   "nao_gosta": [
+    "pedra",
+    "lenha"
+   ],
+   "odeia": [
+    "traira"
+   ],
+   "liberar": [
+    {
+     "nivel": 3,
+     "flag": "consulta_gratis",
+     "texto": "A Dra. Helena atende o Juca sem cobrar."
+    },
+    {
+     "nivel": 6,
+     "flag": "receita_fortificante",
+     "texto": "A Dra. Helena ensinou a receita do fortificante."
+    }
+   ]
+  },
+  {
+   "id": "anita",
+   "nome": "Anita",
+   "lugar": "ctg",
+   "papel": "prenda do CTG",
+   "candidata": true,
+   "aniversario": [
+    0,
+    20
+   ],
+   "adora": [
+    "cuca",
+    "concha",
+    "rapadura"
+   ],
+   "gosta": [
+    "pao",
+    "milho",
+    "cha"
+   ],
+   "nao_gosta": [
+    "lenha",
+    "pedra"
+   ],
+   "odeia": [
+    "traira",
+    "cogumelo"
+   ],
+   "liberar": [
+    {
+     "nivel": 3,
+     "flag": "dancar_gratis",
+     "texto": "A Anita chama o Juca para dançar de graça no CTG."
+    },
+    {
+     "nivel": 6,
+     "flag": "traje_prenda",
+     "texto": "A Anita tem um traje de prenda para dar."
+    }
+   ]
+  },
+  {
+   "id": "lucia",
+   "nome": "Dona Lúcia",
+   "lugar": "vila",
+   "papel": "farmacêutica",
+   "candidata": true,
+   "aniversario": [
+    1,
+    26
+   ],
+   "adora": [
+    "cha",
+    "marcela",
+    "erva"
+   ],
+   "gosta": [
+    "pao",
+    "cuca",
+    "leite"
+   ],
+   "nao_gosta": [
+    "pedra",
+    "lenha"
+   ],
+   "odeia": [
+    "traira"
+   ],
+   "liberar": [
+    {
+     "nivel": 3,
+     "flag": "remedio_barato",
+     "texto": "A Dona Lúcia passa a vender o remédio mais barato."
+    },
+    {
+     "nivel": 6,
+     "flag": "receita_cha",
+     "texto": "A Dona Lúcia ensinou uma receita de chá."
+    }
+   ]
+  },
+  {
+   "id": "jandira",
+   "nome": "Jandira",
+   "lugar": "mata",
+   "papel": "guia da mata",
+   "candidata": true,
+   "aniversario": [
+    3,
+    22
+   ],
+   "adora": [
+    "pinhao",
+    "cogumelo",
+    "erva"
+   ],
+   "gosta": [
+    "marcela",
+    "cha",
+    "rapadura"
+   ],
+   "nao_gosta": [
+    "pao",
+    "cuca"
+   ],
+   "odeia": [
+    "la"
+   ],
+   "liberar": [
+    {
+     "nivel": 3,
+     "flag": "trilha_secreta",
+     "texto": "A Jandira mostrou uma trilha secreta na mata."
+    },
+    {
+     "nivel": 6,
+     "flag": "coleta_dobrada_mata",
+     "texto": "A Jandira ensinou a colher o dobro na mata."
+    }
+   ]
+  },
+  {
+   "id": "ligia",
+   "nome": "Arqueóloga Lígia",
+   "lugar": "missoes",
+   "papel": "arqueóloga",
+   "candidata": true,
+   "aniversario": [
+    3,
+    5
+   ],
+   "adora": [
+    "concha",
+    "cha",
+    "marcela"
+   ],
+   "gosta": [
+    "pinhao",
+    "cogumelo",
+    "pao"
+   ],
+   "nao_gosta": [
+    "la",
+    "ovo"
+   ],
+   "odeia": [
+    "lambari"
+   ],
+   "liberar": [
+    {
+     "nivel": 3,
+     "flag": "pista_reliquia",
+     "texto": "A Lígia deu uma pista de onde tem relíquia."
+    },
+    {
+     "nivel": 6,
+     "flag": "museu_premio_dobro",
+     "texto": "O museu paga o dobro por relíquia, por indicação da Lígia."
+    }
+   ]
+  },
+  {
+   "id": "isadora",
+   "nome": "Cabo Isadora",
+   "lugar": "delegacia",
+   "papel": "cabo de polícia",
+   "candidata": true,
+   "aniversario": [
+    2,
+    16
+   ],
+   "adora": [
+    "rapadura",
+    "cha",
+    "pao"
+   ],
+   "gosta": [
+    "ovo",
+    "leite",
+    "milho"
+   ],
+   "nao_gosta": [
+    "la",
+    "traira"
+   ],
+   "odeia": [
+    "cogumelo"
+   ],
+   "liberar": [
+    {
+     "nivel": 3,
+     "flag": "casos_extra",
+     "texto": "A Isadora deixa mais casos de achados e perdidos."
+    },
+    {
+     "nivel": 6,
+     "flag": "lampiao_ronda",
+     "texto": "A Isadora emprestou um lampião de ronda."
+    }
+   ],
+   "existe": false
+  },
+  {
+   "id": "marlene",
+   "nome": "Professora Marlene",
+   "lugar": "vila",
+   "papel": "professora",
+   "candidata": false,
+   "aniversario": [
+    1,
+    8
+   ],
+   "adora": [
+    "cuca",
+    "cha",
+    "la"
+   ],
+   "gosta": [
+    "pao",
+    "marcela",
+    "ovo"
+   ],
+   "nao_gosta": [
+    "traira",
+    "pedra"
+   ],
+   "odeia": [
+    "lenha"
+   ],
+   "liberar": [
+    {
+     "nivel": 2,
+     "flag": "quiz_mais_perguntas",
+     "texto": "A Marlene faz mais perguntas por dia na escola."
+    },
+    {
+     "nivel": 5,
+     "flag": "livro_receitas",
+     "texto": "A Marlene emprestou um livro de receitas da vila."
+    }
+   ]
+  },
+  {
+   "id": "rosa",
+   "nome": "Faroleira Rosa",
+   "lugar": "lagoa",
+   "papel": "faroleira",
+   "candidata": false,
+   "aniversario": [
+    0,
+    3
+   ],
+   "adora": [
+    "tainha",
+    "dourado",
+    "cha"
+   ],
+   "gosta": [
+    "pao",
+    "concha",
+    "cuca"
+   ],
+   "nao_gosta": [
+    "lenha",
+    "pedra"
+   ],
+   "odeia": [
+    "ovo"
+   ],
+   "liberar": [
+    {
+     "nivel": 2,
+     "flag": "farol_visita",
+     "texto": "A Rosa deixa o Juca subir ao farol quando quiser."
+    },
+    {
+     "nivel": 5,
+     "flag": "isca_especial",
+     "texto": "A Rosa deu uma isca especial de pesca."
+    }
+   ]
+  },
+  {
+   "id": "neusa",
+   "nome": "Dona Neusa",
+   "lugar": "vila",
+   "papel": "padeira",
+   "candidata": false,
+   "aniversario": [
+    1,
+    18
+   ],
+   "adora": [
+    "ovo",
+    "leite",
+    "trigo"
+   ],
+   "gosta": [
+    "milho",
+    "la",
+    "cuca"
+   ],
+   "nao_gosta": [
+    "pedra",
+    "lenha"
+   ],
+   "odeia": [
+    "traira"
+   ],
+   "liberar": [
+    {
+     "nivel": 2,
+     "flag": "pao_barato",
+     "texto": "A Dona Neusa vende o pão mais barato."
+    },
+    {
+     "nivel": 5,
+     "flag": "receita_cuca",
+     "texto": "A Dona Neusa ensinou a receita da cuca."
+    }
+   ]
+  },
+  {
+   "id": "iara",
+   "nome": "Dona Iara",
+   "lugar": "mata",
+   "papel": "erveira",
+   "candidata": false,
+   "aniversario": [
+    2,
+    9
+   ],
+   "adora": [
+    "pao",
+    "cuca",
+    "cha"
+   ],
+   "gosta": [
+    "la",
+    "leite",
+    "ovo"
+   ],
+   "nao_gosta": [
+    "pedra"
+   ],
+   "odeia": [
+    "lenha"
+   ],
+   "liberar": [
+    {
+     "nivel": 2,
+     "flag": "erva_mais_preco",
+     "texto": "A Dona Iara paga mais pela erva e pela marcela."
+    },
+    {
+     "nivel": 5,
+     "flag": "erva_rara",
+     "texto": "A Dona Iara mostrou onde nasce erva rara."
+    }
+   ]
+  },
+  {
+   "id": "padre",
+   "nome": "Padre Anselmo",
+   "lugar": "vila",
+   "papel": "padre",
+   "candidata": false,
+   "aniversario": [
+    3,
+    1
+   ],
+   "adora": [
+    "pao",
+    "cha",
+    "milho"
+   ],
+   "gosta": [
+    "ovo",
+    "leite",
+    "marcela"
+   ],
+   "nao_gosta": [
+    "traira"
+   ],
+   "odeia": [
+    "rapadura"
+   ],
+   "liberar": [
+    {
+     "nivel": 2,
+     "flag": "vela_energia",
+     "texto": "O Padre Anselmo deixa o Juca acender vela duas vezes."
+    },
+    {
+     "nivel": 5,
+     "flag": "bencao_colheita",
+     "texto": "O padre abençoou a lavoura: sorte na colheita."
+    }
+   ]
+  },
+  {
+   "id": "ataliba",
+   "nome": "Seu Ataliba",
+   "lugar": "vila",
+   "papel": "bolicheiro",
+   "candidata": false,
+   "aniversario": [
+    0,
+    14
+   ],
+   "adora": [
+    "rapadura",
+    "cuca",
+    "la"
+   ],
+   "gosta": [
+    "milho",
+    "trigo",
+    "ovo"
+   ],
+   "nao_gosta": [
+    "lenha"
+   ],
+   "odeia": [
+    "pedra"
+   ],
+   "liberar": [
+    {
+     "nivel": 2,
+     "flag": "bolicho_desconto",
+     "texto": "O Seu Ataliba faz desconto nos pacotes de prego e corda."
+    },
+    {
+     "nivel": 5,
+     "flag": "estoque_raro",
+     "texto": "O Seu Ataliba separa semente rara para o Juca."
+    }
+   ]
+  },
+  {
+   "id": "germano",
+   "nome": "Germano",
+   "lugar": "vila",
+   "papel": "ferreiro",
+   "candidata": false,
+   "aniversario": [
+    1,
+    5
+   ],
+   "adora": [
+    "rapadura",
+    "pedra",
+    "traira"
+   ],
+   "gosta": [
+    "pao",
+    "tainha",
+    "lenha"
+   ],
+   "nao_gosta": [
+    "cha",
+    "marcela"
+   ],
+   "odeia": [
+    "la"
+   ],
+   "liberar": [
+    {
+     "nivel": 2,
+     "flag": "ferreiro_desconto",
+     "texto": "O Germano cobra menos para melhorar ferramenta."
+    },
+    {
+     "nivel": 5,
+     "flag": "ferreiro_preco_aco",
+     "texto": "O Germano ensinou um truque do aço: ferramenta mais forte."
+    }
+   ]
+  },
+  {
+   "id": "peixoto",
+   "nome": "Delegado Peixoto",
+   "lugar": "vila",
+   "papel": "delegado",
+   "candidata": false,
+   "aniversario": [
+    2,
+    20
+   ],
+   "adora": [
+    "cha",
+    "pao",
+    "traira"
+   ],
+   "gosta": [
+    "ovo",
+    "rapadura",
+    "milho"
+   ],
+   "nao_gosta": [
+    "la"
+   ],
+   "odeia": [
+    "cogumelo"
+   ],
+   "liberar": [
+    {
+     "nivel": 2,
+     "flag": "casos_recompensa",
+     "texto": "O Delegado Peixoto paga melhor pelos achados."
+    },
+    {
+     "nivel": 5,
+     "flag": "chave_cela",
+     "texto": "O Delegado Peixoto deixou o Juca ver o arquivo antigo."
+    }
+   ]
+  },
+  {
+   "id": "valdomiro",
+   "nome": "Patrão Valdomiro",
+   "lugar": "ctg",
+   "papel": "patrão do CTG",
+   "candidata": false,
+   "aniversario": [
+    0,
+    28
+   ],
+   "adora": [
+    "rapadura",
+    "cha",
+    "tainha"
+   ],
+   "gosta": [
+    "milho",
+    "pao",
+    "leite"
+   ],
+   "nao_gosta": [
+    "cogumelo"
+   ],
+   "odeia": [
+    "marcela"
+   ],
+   "liberar": [
+    {
+     "nivel": 2,
+     "flag": "laco_mais_tentativas",
+     "texto": "O Patrão deixa o Juca tentar o laço mais vezes."
+    },
+    {
+     "nivel": 5,
+     "flag": "baile_convite",
+     "texto": "O Patrão convidou o Juca para o baile de gala."
+    }
+   ]
+  },
+  {
+   "id": "nestor",
+   "nome": "Tio Nestor",
+   "lugar": "ctg",
+   "papel": "gaiteiro",
+   "candidata": false,
+   "aniversario": [
+    1,
+    2
+   ],
+   "adora": [
+    "cha",
+    "rapadura",
+    "cuca"
+   ],
+   "gosta": [
+    "pao",
+    "leite",
+    "milho"
+   ],
+   "nao_gosta": [
+    "pedra"
+   ],
+   "odeia": [
+    "lenha"
+   ],
+   "liberar": [
+    {
+     "nivel": 2,
+     "flag": "musica_gaita",
+     "texto": "O Tio Nestor toca uma música nova para o Juca."
+    },
+    {
+     "nivel": 5,
+     "flag": "gaita_ensina",
+     "texto": "O Tio Nestor ensinou o Juca a tocar gaita."
+    }
+   ]
+  }
+ ]
+}

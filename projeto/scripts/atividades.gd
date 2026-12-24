@@ -142,8 +142,15 @@ func conversar(n: Dictionary) -> void:
 	var ac: String = n.get("acao", "")
 	if ROTULO.has(ac):
 		bts.append([ROTULO[ac], func(): fazer(ac, n.nome)])
+	var fala: String = n.falas[i % (n.falas as Array).size()]
+	var p: Dictionary = jogo.amizade.pessoa(n.nome)
+	if not p.is_empty():
+		for aviso in jogo.amizade.conversou(n.nome):
+			jogo.hud.aviso(aviso)
+		bts.append(["Dar presente", func(): jogo.paineis.presente(n)])
+		fala += "\n\n" + jogo.paineis.coracoes_texto(p)
 	bts.append(["Até mais", func(): pass])
-	jogo.paineis.conversa(n.id, n.nome, n.falas[i % (n.falas as Array).size()], bts)
+	jogo.paineis.conversa(n.id, n.nome, fala, bts)
 
 ## Fala de uma pessoa com botões (usado pelas atividades).
 func _fala(id: String, nome: String, texto: String, bts: Array = []) -> void:

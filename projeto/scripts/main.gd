@@ -50,6 +50,7 @@ var mov := JucaMov.new()   # embalo, freada, virada e ritmo das pernas (juca_mov
 # NPCs, animais e bichos soltos
 var npcs: Array = []
 var animais: Array = []
+var amizade: Amizade   # presentes e amizade com os moradores (amizade.gd)
 var caes: Node   # Pingo e o pastor alemão (scripts/caes.gd)
 var fumacas: Array = []
 var folhas: Array = []
@@ -175,6 +176,7 @@ func _ready() -> void:
 	bichos.name = "Bichos"
 	add_child(bichos)
 	bichos.iniciar(self)
+	amizade = Amizade.new()
 	caes = CAES.new()
 	caes.name = "Caes"
 	add_child(caes)
@@ -2019,6 +2021,7 @@ func _virar_dia(desmaiou: bool, por_cansaco: bool = false) -> void:
 		linhas.append(_chegou_estacao(virou))
 	linhas.append_array(bichos.nova_manha())
 	linhas.append_array(caes.nova_manha(dia))
+	linhas.append_array(amizade.nova_manha(dia))
 	var r: Dictionary = roca.nova_manha(chuva, virou, forte)
 	for cult in r.murchas:
 		var n: int = r.murchas[cult]

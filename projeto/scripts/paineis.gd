@@ -117,6 +117,48 @@ func _embaixo() -> void:
 	if hud.painel_aberto:
 		hud.painel.position.y = maxf(hud.painel.position.y, hud.raiz.size.y - hud.painel.size.y - 24.0)
 
+# ---------------------------------------------------------------- amizade e presentes
+## "♥♥♥♡♡" com os corações cheios e os que faltam.
+func coracoes_texto(p: Dictionary) -> String:
+	var c: int = jogo.amizade.coracoes(p.id)
+	var m: int = jogo.amizade.coracoes_max(p)
+	return "♥".repeat(c) + "♡".repeat(m - c)
+
+## Janela de presente: mostra a mochila; o gosto da pessoa o jogador descobre pela reação.
+func presente(n: Dictionary) -> void:
+	var A: Amizade = jogo.amizade
+	var p: Dictionary = A.pessoa(n.nome)
+	hud._limpar_painel("Presente para %s" % n.nome)
+	hud._texto("%s  ·  1 presente por dia, 2 por semana (no aniversário, sem limite)." % coracoes_texto(p), 15)
+	var aviso_l := _aviso()
+	var vistos := {}
+	for v in jogo.mochila:
+		if v == null or vistos.has(v.id) or Itens.ITENS[v.id].tipo == "ferramenta":
+			continue
+		vistos[v.id] = true
+		var id: String = v.id
+		var sub := func() -> String:
+			return "você tem %d" % jogo.contar(id)
+		hud._linha_item(id, Itens.nome(id), sub.call(), "Dar", func(l: Label):
+			var r: Dictionary = A.presentear(n.nome, id, jogo.dia)
+			if not r.ok:
+				aviso_l.text = r.motivo
+				return
+			for i in jogo.mochila.size():
+				if jogo.mochila[i] != null and jogo.mochila[i].id == id:
+					jogo.tirar(i, 1)
+					break
+			aviso_l.text = "%s\n(%s%d de carisma)" % [Amizade.frase(r.gosto), "+" if r.ganho >= 0 else "", r.ganho]
+			for a in r.avisos:
+				aviso_l.text += "\n" + a
+				jogo.hud.aviso(a)
+			l.text = sub.call())
+	if vistos.is_empty():
+		hud._texto("A mochila está sem nada que dê de presente.", 15)
+	hud.p_corpo.add_child(aviso_l)
+	hud._botao(_linha_botoes(), "Fechar", "Fechar (Esc)", func(): hud.fechar_painel())
+	hud._centralizar()
+
 # ---------------------------------------------------------------- lojas
 func loja(id: String, aba := "") -> void:
 	var L: Dictionary = jogo.atividades.LOJAS[id]
