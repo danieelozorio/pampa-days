@@ -145,6 +145,8 @@ func _na_mao() -> int:
 
 # ---------------------------------------------------------------- conversar
 func conversar(n: Dictionary) -> void:
+	if jogo.historia.falar(n):
+		return
 	var i := int(_falou.get(n.nome, 0))
 	_falou[n.nome] = i + 1
 	var bts: Array = []
@@ -201,6 +203,8 @@ func fazer(ac: String, nome := "") -> bool:
 	if ac.begins_with("mina:"):
 		return mina.agir(ac.substr(5))
 	if ac.begins_with("loja:"):
+		if jogo.historia.na_loja(ac.substr(5)):
+			return true
 		jogo.paineis.loja(ac.substr(5))
 		return true
 	match ac:
@@ -302,6 +306,8 @@ func _moer() -> void:
 const CONSULTA := 40
 const VACINA := 120
 func _hospital() -> void:
+	if jogo.historia.tentar("falar", "Dra. Helena"):
+		return
 	var bts: Array = [["Consulta (%d pilas)" % CONSULTA, func():
 		if hoje.has("consulta"):
 			jogo.hud.aviso("Uma consulta por dia chega. Volte amanhã.")
@@ -334,6 +340,8 @@ func _leito() -> void:
 		jogo.hud.aviso("Descansou uma hora. +20 de energia.")], ["Agora não", func(): pass]])
 
 func _delegado() -> void:
+	if jogo.historia.tentar("falar", "Delegado Peixoto"):
+		return
 	const N := "Delegado Peixoto"
 	if caso.is_empty():
 		if hoje.has("caso"):

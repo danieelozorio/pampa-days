@@ -32,7 +32,7 @@ def celeiro(m, cx, w, y0, y1, he, zk, zp, velho, portao_w=2.8, portao_h=2.6, jan
     """Um celeiro de frente para -Y: corpo cx±w/2, de y0 (frente) a y1 (fundos)."""
     hw = w / 2; d = y1 - y0; cy = (y0 + y1) / 2
     xk, pf = perfil(hw, he, zk, zp)
-    tab = ['#6f5c4b', '#7b6653', '#625142', '#76604c'] if velho else ['#8c3f2d', '#9a4632', '#a04b35', '#8f3f2c']
+    tab = ['#6f5c4b', '#7b6653', '#625142', '#76604c'] if velho else ['#ae4430', '#b84e38', '#a63f2e', '#b24733']
     with m.em((cx, 0, 0)):
         # corpo: um prisma só (frente, fundos e paredes laterais), tábua em pé por cima
         m.prisma(tab[0], pf, d, (0, cy, -.1), 'madeira', var=.05)
