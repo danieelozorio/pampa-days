@@ -89,7 +89,10 @@ func escolher(m: String) -> void:
 	cfg.set_value("graficos", "modo", m)
 	cfg.save(ARQ)
 
+var _capim_mat: ShaderMaterial
+
 func _process(dt: float) -> void:
+	_pisar_capim()
 	if not _medindo or escolhido or modo == "leve":
 		return
 	if dt > 0.5:
@@ -152,3 +155,13 @@ func _nevoa(e: Environment, leve: bool) -> void:
 	e.fog_depth_end = 150.0
 	e.fog_depth_curve = 1.6
 	e.fog_density = 0.55
+
+## O capim se deita de leve onde o Juca pisa (uma só linha de uniform por quadro; sem custo por tufo).
+func _pisar_capim() -> void:
+	if jogo == null or not ("pl" in jogo):
+		return
+	if _capim_mat == null:
+		_capim_mat = load("res://assets/materiais/mat_capim_vento.tres") as ShaderMaterial
+		if _capim_mat == null:
+			return
+	_capim_mat.set_shader_parameter("pe", Vector3(jogo.pl.x, jogo.pl.z, 0.0 if modo == "leve" else 1.5))
