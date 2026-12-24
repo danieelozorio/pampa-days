@@ -341,7 +341,9 @@ func _tocar(g: Dictionary, nome: String) -> void:
 		g.anim.seek(randf() * g.anim.current_animation_length, true)   # cada um no seu tempo
 
 ## Pessoa com o esqueleto e as animações do Juca e a malha própria (blender/scripts/lugares/pessoas.py).
-func pessoa(id: String) -> Node3D:
+## Quem repete o mesmo modelo (os dois guardas) ganha variação: altura, barriga, cor da roupa e um bigode grisalho.
+const VARIANTES := {"Seu Aparício": {"alt": 1.1, "barriga": .88, "cor": Color(1.12, .93, .85), "bigode": true}}
+func pessoa(id: String, nome := "") -> Node3D:
 	var o: Node3D = jogo._cena("Jogador")
 	var corpo := o.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
 	var src := (load(PESSOAS % id) as PackedScene).instantiate()
@@ -356,8 +358,17 @@ func pessoa(id: String) -> Node3D:
 			mt.vertex_color_use_as_albedo = true
 			mt.vertex_color_is_srgb = true
 	src.free()
-	var cp: Array = CORPO.get(id, [1.45, 1.0, 1.2])
-	Vida.instalar(o, true, cp[2], BARRIGA.get(id, 1.0))
+	var cp: Array = (CORPO.get(id, [1.45, 1.0, 1.2]) as Array).duplicate()
+	var vr: Dictionary = VARIANTES.get(nome, {})
+	if not vr.is_empty():
+		cp[0] *= vr.alt
+		for i in corpo.mesh.get_surface_count():
+			var mv := (corpo.mesh.surface_get_material(i) as StandardMaterial3D).duplicate() as StandardMaterial3D
+			mv.albedo_color = vr.cor
+			corpo.mesh.surface_set_material(i, mv)
+	Vida.instalar(o, true, cp[2], BARRIGA.get(id, 1.0) * float(vr.get("barriga", 1.0)))
+	if vr.get("bigode", false):
+		Acessorios.bigode_grisalho(o)
 	Acessorios.vestir(o, id)
 	Acessorios.rosto(o, id)
 	Contorno.tamanho(o, cp[0], cp[1])
@@ -709,7 +720,7 @@ func _montar_plantas(no: Node3D, dd: Dictionary) -> void:
 
 func _montar_gente(no: Node3D, dd: Dictionary, p: Dictionary) -> void:
 	for n in dd.gente:
-		var o := pessoa(n.id)
+		var o := pessoa(n.id, str(n.get("nome", "")))
 		o.scale = Vector3.ONE * float(n.get("esc", 1.0))
 		no.add_child(o)
 		o.rotation.y = n.f

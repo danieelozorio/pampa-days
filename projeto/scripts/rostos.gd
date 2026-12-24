@@ -15,6 +15,7 @@ const TIPO_DE := {"guri": "crianca", "guria": "crianca", "vovo": "idoso", "padre
 	"erveira": "mulher", "prenda_azul": "mulher", "prenda_rosa": "mulher", "guia": "mulher"}
 
 const CHAPEU := ["juca", "peao", "patrao", "pecuarista", "pescador", "gaiteiro", "guarda", "delegado", "padre", "ferreiro", "bolicheiro", "assador"]
+const BARBADOS := ["ferreiro", "peao", "gaiteiro", "assador", "pescador", "patrao", "vovo", "guarda", "delegado"]
 const OLHO := Vector3(.05, 1.14, .185)
 const NARIZ := Vector3(0, 1.09, .2)
 const BOCA := Vector3(0, 1.03, .185)
@@ -51,7 +52,7 @@ static func modelar(malha: Mesh, skin: Skin, id: String) -> Mesh:
 			nova.surface_set_material(s, malha.surface_get_material(s))
 			continue
 		var nb := b.size() / v.size()
-		var olho: float = j.call(cfg.olho)
+		var olho: float = j.call(cfg.olho) * 1.12
 		var dist: float = cfg.dist + rng.randf_range(-.003, .003)
 		var nariz: float = j.call(cfg.nariz)
 		var boca: float = j.call(cfg.boca)
@@ -98,6 +99,14 @@ static func modelar(malha: Mesh, skin: Skin, id: String) -> Mesh:
 			f = _w(p, Vector3(BOCHECHA.x * lado, BOCHECHA.y, BOCHECHA.z), .06)
 			p.x += lado * cfg.bochecha * f
 			p.z += cfg.bochecha * .5 * f
+			# sobrancelhas mais grossas (a textura estica junto)
+			f = _w(p, Vector3(OLHO.x * lado, 1.215, .19), .035)
+			p.y = 1.215 + (p.y - 1.215) * (1.0 + .7 * f)
+			# barba cheia: incha o queixo e a mandíbula de quem tem barba
+			if id in BARBADOS and p.y < 1.0:
+				f = _w(p, Vector3(0, .96, .12), .09)
+				p.z += .035 * f
+				p.x *= 1.0 + .12 * f
 			# testa
 			f = _w(p, Vector3(0, 1.22, .17), .07)
 			p.z += cfg.testa * f

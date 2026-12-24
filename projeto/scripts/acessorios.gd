@@ -114,8 +114,8 @@ static func rosto(raiz: Node, id: String) -> void:
 		var esq := e as Skeleton3D
 		for lado in [-1, 1]:
 			var to := TorusMesh.new()
-			to.inner_radius = .026
-			to.outer_radius = .036
+			to.inner_radius = .03
+			to.outer_radius = .052
 			to.rings = 14
 			to.ring_segments = 6
 			_prender(esq, "head", to, ouro, Vector3(.055 * lado, 1.18, .225), Basis(Vector3.RIGHT, PI / 2))
@@ -124,7 +124,7 @@ static func rosto(raiz: Node, id: String) -> void:
 ## Adereços do Juca: facão na bainha no quadril direito, cuia de chimarrão no esquerdo e esporas nas botas.
 static func equipar_juca(raiz: Node) -> void:
 	var aco := _mat(Color(.8, .82, .86), .3, .9)
-	var couro := _mat(Color(.2, .11, .06), .7)
+	var couro := _mat(Color(.55, .26, .1), .6)
 	var osso := _mat(Color(.9, .85, .7), .5)
 	for e in raiz.find_children("*", "Skeleton3D", true, false):
 		var esq := e as Skeleton3D
@@ -167,3 +167,14 @@ static func _trama() -> ImageTexture:
 				im.set_pixel(x, y, Color(g, g, g))
 		_trama_tex = ImageTexture.create_from_image(im)
 	return _trama_tex
+
+## Traço extra para diferenciar quem repete o mesmo modelo (os dois guardas): bigode grosso e grisalho.
+static func bigode_grisalho(raiz: Node) -> void:
+	var cinza := _mat(Color(.8, .8, .82), .9)
+	for e in raiz.find_children("*", "Skeleton3D", true, false):
+		var cm := CapsuleMesh.new()
+		cm.radius = .026
+		cm.height = .16
+		_prender(e as Skeleton3D, "head", cm, cinza, Vector3(0, 1.075, .215), Basis(Vector3.BACK, PI / 2))
+		for lado in [-1, 1]:      # pontas viradas para baixo
+			_prender(e as Skeleton3D, "head", cm, cinza, Vector3(.075 * lado, 1.045, .205), Basis(Vector3.BACK, PI / 2 + .9 * lado) * Basis.from_scale(Vector3(.8, .55, .8)))
