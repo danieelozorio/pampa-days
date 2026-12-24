@@ -64,6 +64,21 @@ func _initialize() -> void:
 	_esperar(t.obras.niveis.is_empty() and t.obras.campo_sul == false, "obras tortas não saneadas")
 	_esperar(t.bichos.lista.is_empty() and t.caes.is_empty() and t.lugar.is_empty(), "bichos/cães/lugar tortos não saneados")
 	_esperar(not t.atividades.has("visitados") and not t.atividades.has("hoje") and not t.atividades.has("casos"), "atividades tortas não saneadas")
+	# posição absurda recusa o save (cai no bom); quantidades e quadrados fora do mundo são limitados
+	var longe := bom.duplicate(true); longe["seq"] = 20; longe["jogador"] = [99999.0, 2.0, 0.0]
+	_escrever(A, longe); _esperar(Salvar.ler().get("seq", 0) == 5, "jogador fora do mundo aceito")
+	longe["jogador"] = [1.0, -400.0, 0.0]
+	_escrever(A, longe); _esperar(Salvar.ler().get("seq", 0) == 5, "jogador com z absurdo aceito")
+	var enorme := bom.duplicate(true); enorme["seq"] = 21; enorme["pilas"] = 9.9e15
+	enorme["mochila"] = [{"id": "pa", "n": 2000000000}]; enorme["materiais"] = {"tabua": 1e12, "prego": -5}
+	enorme["arado"] = [[1, 2], [9999, 3], [-4, 1]]; enorme["molhado"] = [[1, 2], [3, 5000]]
+	enorme["plantas"] = [[1, 2, "cenoura", 0, 0], [70000, 1, "milho", 0, 0], [3, 3, "milho", -2, 0]]
+	_escrever(A, enorme)
+	var g := Salvar.ler()
+	_esperar(g.get("seq", 0) == 21, "save com quantidades enormes deveria ser aceito limitado")
+	_esperar(g.pilas == Salvar.TETO_PILAS and g.mochila[0].n == Salvar.TETO_ITEM, "teto de pilas/itens")
+	_esperar(g.materiais.tabua == Salvar.TETO_ITEM and g.materiais.prego == 0, "teto de materiais")
+	_esperar(g.arado.size() == 1 and g.molhado.size() == 1 and g.plantas.size() == 1, "quadrados fora do mapa deveriam sumir")
 	# a cópia só recebe save inteiro: com o principal corrompido, a cópia boa fica
 	_escrever(A, "lixo"); _escrever(Salvar._copia(), bom)
 	var j := Node.new()  # não dá para coletar sem o jogo; simula a regra da cópia

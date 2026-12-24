@@ -10,6 +10,11 @@ const CHAVE_BASE := "pampa_days_save"
 const VERSAO := 1
 ## Contador que sobe a cada gravação: decide o save mais novo mesmo com o relógio errado.
 static var _seq := 0
+## Limites de bom senso: o mapa do sítio tem 56 x 76 m; as salas ficam em x 150 e 300, mas o save guarda o Juca sempre do lado de fora.
+const MUNDO_X := 130.0
+const MUNDO_Z := 100.0
+const TETO_ITEM := 9999       ## quantidade máxima de um item (mochila, materiais, caixa)
+const TETO_PILAS := 99999999
 
 static func _sufixo() -> String:
 	return "_teste" if OS.get_cmdline_args().has("--script") else ""
@@ -87,6 +92,12 @@ static func gravar(j: Node) -> bool:
 static func _bool(v, padrao: bool) -> bool:
 	return v if typeof(v) == TYPE_BOOL else padrao
 
+static func _no_mundo(x, z) -> bool:
+	return float(x) >= -5.0 and float(x) <= MUNDO_X and float(z) >= -5.0 and float(z) <= MUNDO_Z
+
+static func _quadrado_ok(x, z) -> bool:
+	return float(x) >= 0.0 and float(x) < MUNDO_X and float(z) >= 0.0 and float(z) < MUNDO_Z
+
 static func _num(v) -> bool:
 	return typeof(v) == TYPE_INT or typeof(v) == TYPE_FLOAT
 
@@ -120,6 +131,9 @@ static func _conteudo_ok(d: Dictionary) -> bool:
 		if not _dic_numeros(d.get(k)):
 			return false
 	if not _lista_de(d.get("jogador"), 3):
+		return false
+	# posição absurda (fora do mundo) recusa o save inteiro: melhor a cópia boa do que abrir no vazio
+	if not (_no_mundo(d.jogador[0], d.jogador[1]) and absf(float(d.jogador[2])) < 1000.0):
 		return false
 	for k in ["consertos", "removidos", "arado", "molhado", "plantas"]:
 		if not (d.get(k) is Array):
@@ -161,10 +175,20 @@ static func _sanear(d: Dictionary) -> Dictionary:
 	var mochila: Array = []
 	for v in d.mochila:
 		if v != null and Itens.ITENS.has(str(v.id)) and int(v.n) > 0:
-			mochila.append({"id": str(v.id), "n": int(v.n)})
+			mochila.append({"id": str(v.id), "n": mini(int(v.n), TETO_ITEM)})
 		else:
 			mochila.append(null)
 	d["mochila"] = mochila
+	d["pilas"] = clampi(int(d.pilas), 0, TETO_PILAS)
+	for k in ["materiais", "caixa"]:
+		var lim := {}
+		for id in d[k]:
+			lim[str(id)] = clampi(int(d[k][id]), 0, TETO_ITEM)
+		d[k] = lim
+	# lavoura: só quadrados que existem no mundo
+	for k in ["arado", "molhado"]:
+		d[k] = d[k].filter(func(a): return _quadrado_ok(a[0], a[1]))
+	d["plantas"] = d.plantas.filter(func(a): return _quadrado_ok(a[0], a[1]) and int(a[3]) >= 0 and int(a[4]) >= 0)
 	# obras
 	var ob: Dictionary = d.get("obras", {}) if d.get("obras") is Dictionary else {}
 	var nv: Dictionary = ob.get("niveis", {}) if ob.get("niveis") is Dictionary else {}
