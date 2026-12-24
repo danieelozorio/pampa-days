@@ -62,7 +62,7 @@ const PLANTAS := {
 	"cogumelo": [[["mushroom_common", "mat_vegetacao_mushroom_common"]], false, true],
 }
 ## Plantas que são modelos nossos (.glb): entram como cópias também.
-const PLANTAS_GLB := {"ara_a": "araucaria_a", "ara_b": "araucaria_b", "xaxim": "xaxim", "junco": "junco"}
+const PLANTAS_GLB := {"arv1": "araucaria_a", "arv2": "araucaria_b", "arv3": "araucaria_a", "arv4": "araucaria_b", "arv5": "araucaria_a", "ara_a": "araucaria_a", "ara_b": "araucaria_b", "xaxim": "xaxim", "junco": "junco"}
 const COLETA_GLB := {"pinhao": "pinhao", "marcela": "marcela", "reliquia": "reliquia"}
 
 var jogo: Node
