@@ -35,7 +35,9 @@ Renderizador: Compatibility (roda no navegador e no editor web).
   Teste: ferramentas/teste_interiores.gd; capturas: captura_interiores.gd (xvfb).
 - scripts/lugares.gd: a Vila, o CTG, a Mata da Cascata, a Lagoa e as Ruínas das Missões (ver "Lugares fora do sítio").
   scripts/atividades.gd (o que se faz neles), scripts/paineis.gd (as janelas) e scripts/salas_lugares.gd (as salas por dentro).
-- scripts/hud.gd: placas do HUD, barra de itens (ícones renderizados na hora), avisos, painéis (dormir, caixa de remessa, resumo da manhã), ficha da área e mapa (tecla M).
+- scripts/tela_inicial.gd: tela inicial (Continuar só com jogo salvo, Novo jogo com confirmação, Opções); pulada nos testes sem tela.
+- scripts/estilo_ui.gd: cara da interface (caixas lisas de vidro, faixa vermelha, grega fina; o destaque muda com a estação), desenhada em código; ícones e logotipo em assets/interface/.
+- scripts/hud.gd: placas do HUD (tema em estilo_ui.gd: vidro, erva ou pala; o padrão é vidro), barra de itens (ícones renderizados na hora), avisos, painéis (dormir, caixa de remessa, resumo da manhã), ficha da área e mapa (tecla M). Em tela estreita (menos de 540 px de largura) o HUD inteiro encolhe (`_ajustar_escala`) e os botões de cima ficam só com ícone; em tela baixa as janelas escondem a barra e os botões de cima. `teste_telas` abre cada janela em 4 tamanhos e falha se algum botão sair da tela.
   A ficha fica acima da barra e abaixo do relógio, dos botões e do nome da área, em qualquer tamanho de janela (o texto rola se não couber); os painéis também rolam. Capturas em vários tamanhos, fora e dentro da casa: captura_fichas.gd (xvfb).
 - scripts/roca.gd: a roça. Quadrados de 1 m afofados e molhados, pés plantados e o crescimento a cada noite.
   A terra afofada tem duas leiras arredondadas por metro e uma textura de torrões gerada no próprio script (sem arquivo), presa ao mundo para os quadrados emendarem; molhada fica mais escura. Captura: `ferramentas/captura_arado.gd`.
