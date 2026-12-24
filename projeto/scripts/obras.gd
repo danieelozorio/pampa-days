@@ -60,6 +60,9 @@ const ZONAS_OBRA := {"Casa": "casa", "Galinheiro": "galinheiro", "Chiqueiro": "c
 func iniciar(j: Node) -> void:
 	jogo = j
 	_montar_bancada()
+	var cel: Node = jogo.mundo.find_child("Celeiro", true, false)
+	if cel and cel.get_node_or_null("Modelo"):
+		cel.get_node("Modelo").set_meta("estilo_vila", true)
 	jogo.marcar_livre(CASA_FUNDOS_LIVRE[0], CASA_FUNDOS_LIVRE[1], CASA_FUNDOS_LIVRE[2], CASA_FUNDOS_LIVRE[3])
 	_colisao_base = jogo.colisao.duplicate()   # tudo no nível 1 (base para ver os outros níveis)
 	# o "no jogo" das áreas passa a mostrar o custo de verdade
@@ -143,6 +146,8 @@ func _trocar_modelo(no: String, glb: String) -> void:
 	velho.queue_free()
 	novo.name = "Modelo"
 	casa.add_child(novo)
+	if no == "Celeiro":
+		novo.set_meta("estilo_vila", true)
 	if velho.has_meta("predio"):
 		novo.set_meta("predio", velho.get_meta("predio"))
 		jogo.registrar_predio(novo)

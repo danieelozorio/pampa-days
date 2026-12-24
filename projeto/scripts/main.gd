@@ -757,7 +757,10 @@ func registrar_predio(n: Node) -> void:
 	p.mats.clear()
 	for mi in n.find_children("*", "MeshInstance3D", true, false):
 		for i in (mi as MeshInstance3D).mesh.get_surface_count():
-			var nm: StandardMaterial3D = (mi as MeshInstance3D).mesh.surface_get_material(i).duplicate()
+			var base: Material = (mi as MeshInstance3D).mesh.surface_get_material(i)
+			if n.has_meta("estilo_vila"):   # celeiro no kit da Vila: materiais do lugares.gd
+				base = lugares.material(String(base.resource_name))
+			var nm: StandardMaterial3D = base.duplicate()
 			(mi as MeshInstance3D).set_surface_override_material(i, nm)
 			p.mats.append(nm)
 			if nm.get_meta("janela", false):
