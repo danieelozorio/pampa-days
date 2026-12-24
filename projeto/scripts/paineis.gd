@@ -188,9 +188,9 @@ func moradores() -> void:
 	for grupo in [["Para conquistar", true], ["Amigos", false]]:
 		hud._texto(grupo[0], 16)
 		var g := GridContainer.new()
-		g.columns = 4
-		g.add_theme_constant_override("h_separation", 10)
-		g.add_theme_constant_override("v_separation", 10)
+		g.columns = 5
+		g.add_theme_constant_override("h_separation", 6)
+		g.add_theme_constant_override("v_separation", 6)
 		hud.p_corpo.add_child(g)
 		for p in A.cfg.pessoas:
 			if p.candidata != grupo[1] or not p.get("existe", true):
@@ -201,14 +201,14 @@ func moradores() -> void:
 
 func _cartao_morador(p: Dictionary) -> Control:
 	var c := PanelContainer.new()
-	c.add_theme_stylebox_override("panel", EstiloUi.caixa("escuro", 8, 8))
-	c.custom_minimum_size = Vector2(112, 0)
+	c.add_theme_stylebox_override("panel", EstiloUi.caixa("escuro", 4, 6))
+	c.custom_minimum_size = Vector2(96, 0)
 	c.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	c.gui_input.connect(func(ev: InputEvent):
 		if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT:
 			pagina(p))
-	c.mouse_entered.connect(func(): c.add_theme_stylebox_override("panel", EstiloUi.caixa("ouro", 8, 8)))
-	c.mouse_exited.connect(func(): c.add_theme_stylebox_override("panel", EstiloUi.caixa("escuro", 8, 8)))
+	c.mouse_entered.connect(func(): c.add_theme_stylebox_override("panel", EstiloUi.caixa("ouro", 4, 6)))
+	c.mouse_exited.connect(func(): c.add_theme_stylebox_override("panel", EstiloUi.caixa("escuro", 4, 6)))
 	var vb := VBoxContainer.new()
 	vb.alignment = BoxContainer.ALIGNMENT_CENTER
 	vb.add_theme_constant_override("separation", 4)
@@ -217,13 +217,13 @@ func _cartao_morador(p: Dictionary) -> Control:
 	var hb := CenterContainer.new()
 	hb.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	vb.add_child(hb)
-	_moldura(hb, p.retrato, 72)
+	_moldura(hb, p.retrato, 56)
 	var n: Label = hud._lbl(p.nome, 13, true)
 	n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	n.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	n.custom_minimum_size.x = 100
+	n.custom_minimum_size.x = 86
 	vb.add_child(n)
-	var h: Label = hud._lbl(coracoes_texto(p), 11 if p.candidata else 13)
+	var h: Label = hud._lbl(coracoes_texto(p), 9 if p.candidata else 12)
 	h.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	h.add_theme_color_override("font_color", Color("#ff8a9a"))
 	vb.add_child(h)
@@ -242,21 +242,25 @@ func pagina(p: Dictionary) -> void:
 		var sabidos: Array = (p[g] as Array).filter(func(it): return A.sabe(p.id, it) == g)
 		var hb := HBoxContainer.new()
 		hb.add_theme_constant_override("separation", 6)
+		hb.custom_minimum_size.y = 38
 		hud.p_corpo.add_child(hb)
 		var t: Label = hud._lbl("%s %s" % [GOSTOS[g][1], GOSTOS[g][0]], 15, true)
 		t.custom_minimum_size.x = 120
+		t.size_flags_vertical = Control.SIZE_FILL
+		t.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		hb.add_child(t)
 		for it in sabidos:
 			var ic := TextureRect.new()
 			ic.texture = hud.icone(it)
 			ic.tooltip_text = Itens.nome(it)
-			ic.custom_minimum_size = Vector2(40, 40)
+			ic.custom_minimum_size = Vector2(36, 36)
 			ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 			ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 			hb.add_child(ic)
 		for i in total - sabidos.size():
 			var q: Label = hud._lbl("?", 22)
-			q.custom_minimum_size = Vector2(40, 40)
+			q.custom_minimum_size = Vector2(36, 36)
+			q.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 			q.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			hb.add_child(q)
 	hud._botao(_linha_botoes(), "Voltar", "Voltar", func(): moradores())

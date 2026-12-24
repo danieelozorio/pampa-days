@@ -21,11 +21,15 @@ func _process(_dt: float) -> bool:
 	match passo:
 		5:
 			m.amizade.pontos["helena"] = 640
-			m.amizade.descobertos["helena"] = {"cha": "adora", "traira": "odeia", "pao": "gosta"}
+			m.amizade.descobertos["helena"] = {"cha": "adora", "marcela": "adora", "traira": "odeia", "pao": "gosta", "cuca": "gosta", "pedra": "nao_gosta"}
 			m.guardar("cha", 2); m.guardar("pao", 1); m.guardar("ovo", 3)
 			m.paineis.presente({"nome": "Dra. Helena", "id": "medica"})
 		40: _salvar("presente")
 		41: m.paineis.pagina(m.amizade.pessoa("Dra. Helena"))
 		80: _salvar("caderno_helena")
-		81: quit()
+		81:
+			m.amizade.pontos["anita"] = 1100; m.amizade.pontos["ligia"] = 300; m.amizade.pontos["neusa"] = 450
+			m.paineis.moradores()
+		120: _salvar("caderno_moradores")
+		121: quit()
 	return false
