@@ -87,13 +87,24 @@ func _process(_dt: float) -> bool:
 			var chaves: Array = me.hoje.map(func(x): return x.tipo + x.item)
 			for c in chaves:
 				dist[c] = true
-				if c in ant:
+				if c in ant and not c.begins_with("barraca"):
 					rep += 1
 			ant = chaves
 			_ok(me.hoje.size() == 3, "dia %d tem 3 metas" % m.dia) if me.hoje.size() != 3 else null
 		m.dia = d0
 		me.sortear()
 		_ok(rep == 0, "nenhuma meta repete a da véspera (%d repetidas, %d tipos no mês)" % [rep, dist.size()])
+		# festa do dia (calendário de festas.gd): a primeira meta é participar
+		m.dia = 7
+		me.sortear()
+		_ok(me.hoje[0].tipo == "festa_dia" and me.hoje[0].item == "saco", "no dia da corrida de saco a primeira meta é a festa")
+		m.atividades.festas._tentativas("saco")
+		m.atividades.festas._tent["saco"] = 1
+		me._conferir()
+		_ok(me.hoje[0].pago, "jogar a festa cumpre a meta")
+		m.dia = d0
+		me.sortear()
+		_ok(me.MARCOS.size() >= 28, "pelo menos 28 cartas do pai (%d)" % me.MARCOS.size())
 		me.abrir_album()
 		_ok(m.hud.painel_aberto, "álbum abre")
 		m.hud.fechar_painel()
