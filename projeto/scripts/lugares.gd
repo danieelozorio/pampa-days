@@ -353,9 +353,16 @@ func pessoa(id: String) -> Node3D:
 # ---------------------------------------------------------------- materiais
 const TEX := ["reboco", "madeira", "telha", "pedra", "metal", "palha"]
 ## Material pelo nome da superfície do .glb: cor no vértice, textura cinza por cima.
-func material(nome: String) -> StandardMaterial3D:
+func material(nome: String) -> Material:
 	if _mats.has(nome):
 		return _mats[nome]
+	if nome == "folha_a":
+		var sm := ShaderMaterial.new()
+		sm.resource_name = nome
+		sm.shader = load("res://assets/shaders/folhagem.gdshader")
+		sm.set_meta("janela", false)
+		_mats[nome] = sm
+		return sm
 	var m := StandardMaterial3D.new()
 	m.resource_name = nome
 	m.vertex_color_use_as_albedo = true
@@ -623,7 +630,7 @@ func _montar_pecas(no: Node3D, dd: Dictionary, p: Dictionary) -> void:
 				var b: Array = q.predio
 				var pr := {"x": origem.x + b[0], "z": origem.y + b[1], "w": b[2], "d": b[3], "h": b[4], "mats": [], "fade": 1.0}
 				for i in mi.mesh.get_surface_count():
-					var nm: StandardMaterial3D = mi.mesh.surface_get_material(i).duplicate()
+					var nm = mi.mesh.surface_get_material(i).duplicate()
 					mi.set_surface_override_material(i, nm)
 					pr.mats.append(nm)
 					if nm.get_meta("janela", false):
