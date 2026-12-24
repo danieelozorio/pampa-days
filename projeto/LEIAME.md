@@ -135,3 +135,10 @@ Créditos dos modelos: Quaternius Stylized Nature MegaKit e Kenney Nature/Food k
 - Captura: ferramentas/captura_gente.gd.
 - Rodada 2 (nota 6,0 no PR 81): vida.gd agora também anima o corpo: andar e correr sobem e descem a cada passo, inclinam para a frente e balançam de lado; ferramenta e trabalho jogam o corpo para dentro do golpe; parado respira fundo, passa o peso de um pé para o outro e olha em volta; cabeça maior (Juca 1,12x, pessoas 1,1 a 1,3x). Pessoas maiores e com largura própria (lugares.CORPO: altura, largura, cabeça). Faixa de quadros: ferramentas/captura_vida.gd.
 - Roupas e adereços (scripts/acessorios.gd, peças presas aos ossos): poncho/xale por morador (peão, patrão, pecuarista, pescador, gaiteiro, guia, vovó) e avental (padeira, assador, ferreiro, bolicheiro, erveira, enfermeira) em cores diferentes; o Juca ganha facão nas costas, cuia de chimarrão no quadril e esporas nas botas. Captura: ferramentas/captura_roupas.gd. Atenção: captura_gente e vários testes chamam Salvar.apagar (apagam o save do jogo no PC); faça cópia antes.
+
+## Som e música (2026-12-24)
+- `scripts/som.gd` (autoload `Som`): músicas ambientes em laço (manhã, tarde, noite, chuva, dentro de casa) que trocam com fade de 3 s conforme hora, chuva e lugar; ambientes (vento, chuva, grilos, pássaros); efeitos das ações (enxada, machado, martelo, serra, regar, colher, pescar), passos por chão, portas, caixa de remessa, moedas, botões, bichos e sino da manhã. Efeitos repetidos têm variantes (`nome_1`, `nome_2`...) para não cansar.
+- Volume de Música e de Sons no menu Jogo, salvo em `user://som.cfg` (separado do save do jogo). Barramentos: Musica, Efeitos, Ambiente.
+- Os `.ogg` em `assets/som/` saem de `som/gerar.py` (`python3 som/gerar.py`); para mudar um som, mude o script e rode de novo. Total ~2,4 MB.
+- No navegador o som só começa depois do primeiro clique ou tecla.
+- Teste: `godot --headless --path projeto --script res://ferramentas/teste_som.gd`. Para tocar algo novo: `Som.tocar("nome")`.

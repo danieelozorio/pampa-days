@@ -27,3 +27,7 @@ e pede licença da Tencent acima de 1 milhão de usuários por mês. Confira os 
 
 ## Fonte
 Baloo 2 — Ek Type, SIL Open Font License 1.1 (projeto/assets/fontes/OFL.txt).
+
+## Som e música
+Todos os sons e músicas (projeto/assets/som) são gerados por código em `som/gerar.py` (síntese em numpy, sem amostras nem áudio de terceiros).
+Obra própria do projeto, sem restrição de uso: dedicada ao domínio público (CC0).
