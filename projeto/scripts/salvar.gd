@@ -60,7 +60,7 @@ static func coletar(j: Node) -> Dictionary:
 		"bichos": j.bichos.coletar(),
 		"cavalo": j.cavalgada.coletar(),
 		"abelhas": j.abelhas.coletar(),
-		"caes": j.caes.coletar(),
+		"caes": j.caes.coletar(), "amizade": j.amizade.coletar(),
 	}
 
 static func _lista_q(d: Dictionary) -> Array:
@@ -330,6 +330,7 @@ static func aplicar(j: Node, d: Dictionary) -> void:
 	j.abelhas.restaurar(d.get("abelhas", {}))
 	if d.has("caes"):
 		j.caes.restaurar(d.caes)
+	j.amizade.restaurar(d.get("amizade", {}) if d.get("amizade") is Dictionary else {})
 	j.atividades.restaurar(d.get("atividades", {}))
 	var roca: Node = j.roca
 	for a in d.arado:

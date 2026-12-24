@@ -52,6 +52,8 @@ const GEOMETRIA := {
 		"zonas": {"Estábulo": [46, 4.5, 7.5, 4.5], "Piquete": [46, 9.5, 8.8, 3.5]}, "cavalo": [46, 9.5, 54.5, 13]},
 }
 ## Nó em Mundo/Construcoes de cada construção.
+## Construções feitas no kit da Vila (materiais do lugares.gd; blender/scripts/lugares/celeiro_vila.py, fazenda_vila.py e casa_vila.py).
+const ESTILO_VILA := ["Casa", "Celeiro", "Galinheiro", "Chiqueiro", "Estabulo"]
 const NOS := {"casa": "Casa", "galinheiro": "Galinheiro", "chiqueiro": "Chiqueiro", "celeiro": "Celeiro", "estabulo": "Estabulo"}
 ## Áreas (nome da zona) onde o F oferece a reforma.
 const ZONAS_OBRA := {"Casa": "casa", "Galinheiro": "galinheiro", "Chiqueiro": "chiqueiro", "Celeiro": "celeiro",
@@ -60,6 +62,10 @@ const ZONAS_OBRA := {"Casa": "casa", "Galinheiro": "galinheiro", "Chiqueiro": "c
 func iniciar(j: Node) -> void:
 	jogo = j
 	_montar_bancada()
+	for nome in ESTILO_VILA:
+		var cel: Node = jogo.mundo.find_child(nome, true, false)
+		if cel and cel.get_node_or_null("Modelo"):
+			cel.get_node("Modelo").set_meta("estilo_vila", true)
 	jogo.marcar_livre(CASA_FUNDOS_LIVRE[0], CASA_FUNDOS_LIVRE[1], CASA_FUNDOS_LIVRE[2], CASA_FUNDOS_LIVRE[3])
 	_colisao_base = jogo.colisao.duplicate()   # tudo no nível 1 (base para ver os outros níveis)
 	# o "no jogo" das áreas passa a mostrar o custo de verdade
@@ -143,6 +149,8 @@ func _trocar_modelo(no: String, glb: String) -> void:
 	velho.queue_free()
 	novo.name = "Modelo"
 	casa.add_child(novo)
+	if no in ESTILO_VILA:
+		novo.set_meta("estilo_vila", true)
 	if velho.has_meta("predio"):
 		novo.set_meta("predio", velho.get_meta("predio"))
 		jogo.registrar_predio(novo)
@@ -346,13 +354,14 @@ func serrar(n: int) -> String:
 	return ""
 
 func melhorar(ferr: String) -> String:
-	if jogo.nivel_ferr(ferr) >= 2:
-		return "Já é de aço."
-	var m: Dictionary = Itens.MELHORIA[ferr]
+	var nv: int = jogo.nivel_ferr(ferr)
+	if nv >= 3 or (nv == 2 and not Itens.MELHORIA_3.has(ferr)):
+		return "Já está no máximo."
+	var m: Dictionary = Itens.MELHORIA_3[ferr] if nv == 2 else Itens.MELHORIA[ferr]
 	var f := falta(m.itens, int(m.pilas))
 	if f != "":
 		return f + "."
 	pagar(m.itens, int(m.pilas))
-	jogo.niveis[ferr] = 2
+	jogo.niveis[ferr] = nv + 1
 	jogo.hud.atualizar_barra()
 	return ""
