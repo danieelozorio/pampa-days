@@ -265,6 +265,8 @@ func _moer() -> void:
 const CONSULTA := 40
 const VACINA := 120
 func _hospital() -> void:
+	if jogo.historia.tentar("falar", "Dra. Helena"):
+		return
 	var bts: Array = [["Consulta (%d pilas)" % CONSULTA, func():
 		if hoje.has("consulta"):
 			jogo.hud.aviso("Uma consulta por dia chega. Volte amanhã.")
@@ -297,6 +299,8 @@ func _leito() -> void:
 		jogo.hud.aviso("Descansou uma hora. +20 de energia.")], ["Agora não", func(): pass]])
 
 func _delegado() -> void:
+	if jogo.historia.tentar("falar", "Delegado Peixoto"):
+		return
 	const N := "Delegado Peixoto"
 	if caso.is_empty():
 		if hoje.has("caso"):

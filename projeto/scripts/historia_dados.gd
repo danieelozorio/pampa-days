@@ -35,11 +35,15 @@ const CENAS := [
 	{"id": "ataliba_perdoou", "quando": "loja", "onde": "armazem", "no": "ataliba_p", "requer": {"divida": "perdoou"}, "depois": {"vila_chegada": 6}},
 	{"id": "ataliba_cobrou", "quando": "loja", "onde": "armazem", "no": "ataliba_c", "requer": {"divida": "cobrou"}, "depois": {"vila_chegada": 6}},
 	{"id": "valdomiro_festa", "quando": "falar", "onde": "Patrão Valdomiro", "no": "valdo_festa", "requer": {"cerca": true}, "depois": {"valdomiro_cerca": 10}},
+	{"id": "helena_pai", "quando": "falar", "onde": "Dra. Helena", "no": "helena1", "depois": {"vila_chegada": 3}},
+	{"id": "lucia_cha", "quando": "loja", "onde": "farmacia", "no": "lucia1", "depois": {"vila_chegada": 2}},
+	{"id": "isadora_chega", "quando": "falar", "onde": "Delegado Peixoto", "no": "isadora1", "dia_min": 113},
 	# ------------------------------------------------ o fim do ano 1 e o ano 2
 	{"id": "pingo_cansado", "quando": "manha", "no": "pingo_cansado", "dia_min": 100, "dia_max": 112},
 	{"id": "pingo_adeus", "quando": "manha", "no": "pingo_adeus", "dia_min": 113},
-	{"id": "mae_cansada", "quando": "manha", "no": "mae_cansada", "depois": {"pingo_adeus": 6}},
-	{"id": "mae_adeus", "quando": "manha", "no": "mae_adeus", "depois": {"mae_cansada": 6}, "enquanto": {"passeio": "levar"}, "prazo": 20},
+	{"id": "pingo_vila", "quando": "manha", "no": "pingo_vila", "depois": {"pingo_adeus": 10}},
+	{"id": "mae_cansada", "quando": "manha", "no": "mae_cansada", "depois": {"pingo_adeus": 28}},
+	{"id": "mae_adeus", "quando": "manha", "no": "mae_adeus", "depois": {"mae_cansada": 8}, "enquanto": {"passeio": "levar"}, "prazo": 20},
 	{"id": "funeral", "quando": "manha", "no": "funeral", "depois": {"mae_adeus": 1}},
 	{"id": "luto_vila", "quando": "manha", "no": "luto_vila", "depois": {"funeral": 5}},
 ]
@@ -110,6 +114,10 @@ const NOS := {
 	"ataliba_p": {"quem": "bolicheiro", "nome": "Seu Ataliba", "texto": "Juca, guarda isto: duas cucas da padaria, por conta da casa. O telhado do bolicho nunca mais vazou desde que tu perdoaste aquela dívida.", "faz": {"item": ["cuca", 2], "aviso": "O Ataliba mandou duas cucas."}},
 	"ataliba_c": {"quem": "bolicheiro", "nome": "Seu Ataliba", "texto": "Bom dia, Juca. O que vai ser hoje? (vê o caderno, pigarreia) Tudo em dia, tudo em ordem. Como o teu pai gostava.", "faz": {"aviso": "O Ataliba segue educado e distante."}},
 	# ---------------------------------------------------------------- Pingo
+	"helena1": {"quem": "medica", "nome": "Dra. Helena", "texto": "Tu és o Juca. Eu cuidei do teu pai nos últimos meses, junto com a Cléo. Ele falava de ti toda tarde, sabia? Dizia: \"o guri volta\". Eu não acreditava muito, desculpa a franqueza.\n\nQue bom que eu estava errada. Se algum dia o corpo pesar, vem aqui antes de desmaiar na roça."},
+	"lucia1": {"quem": "farmaceutica", "nome": "Dona Lúcia", "texto": "(arruma uns frascos, tímida) O teu pai vinha toda semana buscar chá de marcela pra tua mãe. Comprava sempre dois, \"um pra ela, um pro susto\". Eu guardei o jeito dele de pedir. Se tu quiseres, eu te ensino a distinguir as ervas. É só... se não for incômodo."},
+	"isadora1": {"quem": "prenda_azul", "nome": "Cabo Isadora", "texto": "Cabo Isadora, de plantão. O Moacir se aposentou e eu fiquei com a ronda. Vim de fora, mas já ouvi falar do filho do Olavo que faz a vila sorrir. (cruza os braços, séria) Cuidado, que eu prendo por excesso de simpatia.\n\n(quase sorri) Brincadeira. Passa na delegacia quando quiser. Aqui ninguém foge de um bom mate."},
+	"pingo_vila": {"quem": "", "nome": "Dias depois", "texto": "A Dona Neusa mandou um pão com um bilhete: \"pro Pingo, que era meu freguês de farelo\". O Ataliba mandou erva e o Padre Anselmo passou na porteira só pra dizer que cachorro bom vai pro mesmo céu do dono.\n\nA mãe leu os bilhetes em voz alta, um por um, e riu, e chorou, e riu de novo.", "faz": {"item": ["pao", 2], "aviso": "A vila lembrou do Pingo."}},
 	"pingo_cansado": {"quem": "", "nome": "De manhã", "texto": "O Pingo não correu atrás do Juca hoje. Ficou na varanda, de cabeça entre as patas, e só levantou o olhar quando ele passou.\n\nA mãe sentou do lado dele e fez carinho devagar. \"Já foi muito longe, o velho\", disse baixinho.", "faz": {"fato": {"pingo_velho": true}, "aviso": "O Pingo está cansado. Dê carinho a ele enquanto dá."}},
 	"pingo_adeus": {"quem": "", "nome": "De manhã", "texto": "O Juca acordou e a casa estava quieta demais. Na varanda, o Pingo dormia de lado, no lugar de sempre, onde o sol batia primeiro. A mãe estava ajoelhada ao lado, com a mão no pelo dele.\n\n\"Foi de madrugada\", ela disse. \"Sem dor, meu filho. Esperou o ano fechar pra ir.\"", "vai": "pingo_escolha"},
 	"pingo_escolha": {"quem": "", "nome": "Despedida do Pingo", "texto": "O pastor ainda filhote encostou a cabeça no peito do Juca e não saiu mais de perto. O Juca olhou o velho amigo pela última vez e pensou onde ele ia descansar.",

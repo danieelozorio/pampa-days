@@ -93,30 +93,40 @@ func _process(_dt: float) -> bool:
 	_ok(not m.caes.caes.any(func(c): return c.id == "pingo"), "carregando o save o Pingo não volta")
 	_livre()
 	# a mãe
-	m.dia = 117
-	_ok(not h.tentar("manha"), "seis dias de espera depois do Pingo")
-	m.dia = 120
+	m.dia = 124
+	_ok(h.tentar("manha") and h.vistas.has("pingo_vila"), "a vila lembra do Pingo")
+	_livre()
+	m.dia = 135
+	_ok(not h.tentar("manha"), "uma estação entre o Pingo e a mãe")
+	m.dia = 141
 	_ok(h.tentar("manha") and h.vistas.has("mae_cansada"), "dia 120: a mãe cansa")
 	h._fazer(D.NOS.mae_cansada.opcoes[0].faz)
 	_livre()
-	m.dia = 128
+	m.dia = 150
 	_ok(not h.tentar("manha"), "com o passeio combinado a mãe espera")
 	m.clock_m = 17.5 * 60.0
 	_ok(h.tentar("chegar", "lagoa") and h.fatos.get("passeio") == "levou", "o pôr do sol na lagoa com a mãe")
 	_ok(m.clock_m >= 19.5 * 60.0, "o passeio gasta o fim da tarde")
 	_livre()
-	m.dia = 129
+	m.dia = 152
 	_ok(h.tentar("manha") and h.vistas.has("mae_adeus"), "despedida da mãe")
 	h._ir("mae_carta")
 	_ok(h.fatos.has("mae_foi"), "a mãe se foi")
 	_livre()
 	m._npcs(.1, 10.0)
 	_ok(not m.npcs.filter(func(n): return n.kind == "mae")[0].o.visible, "a mãe não aparece mais na horta")
-	m.dia = 130
+	m.dia = 153
 	_ok(h.tentar("manha") and h.vistas.has("funeral"), "no dia seguinte, o enterro sob o umbu")
 	_livre()
-	m.dia = 140
+	m.dia = 160
 	_ok(h.tentar("manha") and h.vistas.has("luto_vila"), "a vila cuida do Juca")
+	_livre()
+	m.dia = 120
+	_ok(h.tentar("falar", "Dra. Helena") and h.tentar("loja", "farmacia") == false, "Helena abre a cena (a loja espera o balcão livre)")
+	_livre()
+	_ok(h.tentar("loja", "farmacia"), "Dona Lúcia conversa no balcão")
+	_livre()
+	_ok(h.tentar("falar", "Delegado Peixoto"), "a cabo Isadora se apresenta")
 	_livre()
 	print("\nFALHAS: %d" % falhas)
 	quit(1 if falhas > 0 else 0)

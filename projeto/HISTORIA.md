@@ -53,8 +53,8 @@ Cada flag também vira texto: depois de escolher, os moradores citam a escolha (
 - As seis moças aparecem nas cenas de apresentação ao longo do ano 1 (ver abaixo).
 
 **Ano 2 (dia 113–224): perder e seguir**
-- Dia 113–118: **despedida do Pingo** (manhã, o Juca acorda, o cachorro não levanta; escolha `pingo`). Delicado: sem choque, só silêncio, a mãe ao lado, música baixa, o pastor encosta no Juca.
-- Dia 120+: a mãe cansa, para de ir à horta. Dra. Helena e Cléo vêm visitá-la. Escolha `passeio`.
+- Dia 113: **despedida do Pingo** (a vila lembra dele uns 10 dias depois) (manhã, o Juca acorda, o cachorro não levanta; escolha `pingo`). Delicado: sem choque, só silêncio, a mãe ao lado, música baixa, o pastor encosta no Juca.
+- Dia 141+ (uma estação depois do Pingo): a mãe cansa, para de ir à horta. Dra. Helena e Cléo vêm visitá-la. Escolha `passeio`.
 - Dia 135–150: **despedida da mãe** (de manhã, o Juca acorda e ela já está de olhos fechados, em paz; a carta e a cuia ficam). Funeral curto sob o umbu com os moradores que o Juca ajudou; falas mudam com o que ele escolheu.
 - Depois: luto leve, a vila cuida dele (cada morador deixa uma lembrança). Isadora chega. `rosa`. Romances avançam (outra tarefa).
 - Fim do ano: festa da colheita, dia 200+, com os moradores e o que foi escolhido.
@@ -85,3 +85,6 @@ Os demais moradores também aceitam presente (gostos próprios) e retribuem: Ata
 1. Este roteiro. 2. `historia.gd`: balões de conversa com respostas, escolhas e fatos no save (`historia`), saves antigos abrem vazios.
 3. Cenas de chegada nos lugares e escolhas `horta`, `divida`, `cerca`, `junina`. 4. Despedidas do Pingo e da mãe, `passeio`, funeral. 5. Ano 2 e 3: `rosa`, festa da colheita, última carta (junto com o casamento).
 Texto de cada cena fica em `scripts/historia_dados.gd`; teste sem tela em `ferramentas/teste_historia.gd`.
+
+## Nada se perde com as despedidas
+A mãe e o Pingo são só cena e companhia: nenhuma tarefa, item, venda ou conserto depende deles. A mãe some da horta (sem efeito no jogo) e o Pingo some do sítio; o pastor adulto segue como cão e as metas de amizade com bicho continuam valendo (o pastor conta).
