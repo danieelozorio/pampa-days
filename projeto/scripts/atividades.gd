@@ -14,6 +14,7 @@ var reliquias := {}        # índice -> "mao" (na mochila) ou "museu"
 var vacina_ate := 0        # dia em que a vacina da gripe perde o efeito
 var _falou := {}           # pessoa -> qual fala vem agora
 var _dia_encomendas := 0
+var mina := Mina.new()   # a mina das Missões (mina.gd)
 
 const HORAS := {"farmacia": [8, 20], "armazem": [7, 21], "padaria": [6, 19], "ferraria": [8, 18], "pecuaria": [8, 18],
 	"hospital": [0, 29], "delegacia": [0, 29], "ctg": [9, 26], "museu": [9, 18]}
@@ -78,6 +79,7 @@ const FESTAS := preload("res://scripts/festas.gd")
 var festas: Node   # as festas do ano e seus jogos (festas.gd)
 
 func iniciar(j: Node) -> void:
+	mina.jogo = j
 	jogo = j
 	festas = FESTAS.new()
 	festas.name = "Festas"
@@ -168,6 +170,8 @@ func _pagar(n: int) -> bool:
 
 ## Faz a ação de um ponto ou pessoa. Devolve false se o F deve seguir (ex.: vara na água).
 func fazer(ac: String, nome := "") -> bool:
+	if ac.begins_with("mina:"):
+		return mina.agir(ac.substr(5))
 	if ac.begins_with("loja:"):
 		jogo.paineis.loja(ac.substr(5))
 		return true
@@ -549,12 +553,17 @@ func peixes() -> Array:
 # ---------------------------------------------------------------- dia e salvar
 func nova_manha() -> void:
 	hoje.clear()
+	mina.nova_manha()
 	colhidos.clear()
 
 func liberar() -> Array:
 	var r: Array = []
 	for id in jogo.lugares.INFO:
 		visitados[id] = true
+	if mina.fundo < Mina.MAX_ANDAR:
+		mina.fundo = Mina.MAX_ANDAR
+		mina._cache.clear()
+		r.append("elevador da mina")
 	r.append_array(festas.liberar())
 	if reliquias.size() < 5:
 		for i in 5:
@@ -571,7 +580,7 @@ func coletar() -> Dictionary:
 	for i in reliquias:
 		rl[str(i)] = reliquias[i]
 	return {"visitados": visitados.keys(), "hoje": hoje, "colhidos": colhidos.keys(), "encomendas": encomendas, "dia_encomendas": _dia_encomendas,
-		"caso": caso, "casos": casos, "reliquias": rl, "vacina_ate": vacina_ate, "metas": jogo.metas.coletar(), "festas": festas.coletar()}
+		"caso": caso, "casos": casos, "reliquias": rl, "vacina_ate": vacina_ate, "metas": jogo.metas.coletar(), "festas": festas.coletar(), "mina": mina.coletar()}
 
 func restaurar(d: Dictionary) -> void:
 	for k in d.get("visitados", []):
@@ -585,6 +594,7 @@ func restaurar(d: Dictionary) -> void:
 	casos = int(d.get("casos", 0))
 	vacina_ate = int(d.get("vacina_ate", 0))
 	jogo.metas.restaurar(d.get("metas", {}))
+	mina.restaurar(d.get("mina", {}))
 	festas.restaurar(d.get("festas", {}) if d.get("festas") is Dictionary else {})
 	for k in d.get("reliquias", {}):
 		reliquias[int(k)] = str(d.reliquias[k])
