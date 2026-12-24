@@ -52,8 +52,8 @@ const GEOMETRIA := {
 		"zonas": {"Estábulo": [46, 4.5, 7.5, 4.5], "Piquete": [46, 9.5, 8.8, 3.5]}, "cavalo": [46, 9.5, 54.5, 13]},
 }
 ## Nó em Mundo/Construcoes de cada construção.
-## Construções feitas no kit da Vila (materiais do lugares.gd; blender/scripts/lugares/celeiro_vila.py e fazenda_vila.py).
-const ESTILO_VILA := ["Celeiro", "Galinheiro", "Chiqueiro", "Estabulo"]
+## Construções feitas no kit da Vila (materiais do lugares.gd; blender/scripts/lugares/celeiro_vila.py, fazenda_vila.py e casa_vila.py).
+const ESTILO_VILA := ["Casa", "Celeiro", "Galinheiro", "Chiqueiro", "Estabulo"]
 const NOS := {"casa": "Casa", "galinheiro": "Galinheiro", "chiqueiro": "Chiqueiro", "celeiro": "Celeiro", "estabulo": "Estabulo"}
 ## Áreas (nome da zona) onde o F oferece a reforma.
 const ZONAS_OBRA := {"Casa": "casa", "Galinheiro": "galinheiro", "Chiqueiro": "chiqueiro", "Celeiro": "celeiro",
