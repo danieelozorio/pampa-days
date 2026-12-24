@@ -346,7 +346,8 @@ func _tocar(g: Dictionary, nome: String) -> void:
 
 ## Pessoa com o esqueleto e as animações do Juca e a malha própria (blender/scripts/lugares/pessoas.py).
 ## Quem repete o mesmo modelo (os dois guardas) ganha variação: altura, barriga, cor da roupa e um bigode grisalho.
-const VARIANTES := {"Seu Aparício": {"alt": 1.1, "barriga": .88, "cor": Color(1.12, .93, .85), "bigode": true}}
+const VARIANTES := {
+	"Seu Aparício": {"alt": 1.1, "barriga": .88, "cor": Color(1.12, .93, .85), "bigode": true}}
 func pessoa(id: String, nome := "") -> Node3D:
 	var o: Node3D = jogo._cena("Jogador")
 	var corpo := o.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
@@ -370,6 +371,7 @@ func pessoa(id: String, nome := "") -> Node3D:
 			var mv := (corpo.mesh.surface_get_material(i) as StandardMaterial3D).duplicate() as StandardMaterial3D
 			mv.albedo_color = vr.cor
 			corpo.mesh.surface_set_material(i, mv)
+	cp[2] = maxf(cp[2] + .2, 1.4)   # cabeça maior: o rosto aparece no zoom normal (avaliação do PR 87)
 	Vida.instalar(o, true, cp[2], BARRIGA.get(id, 1.0) * float(vr.get("barriga", 1.0)))
 	if vr.get("bigode", false):
 		Acessorios.bigode_grisalho(o)
