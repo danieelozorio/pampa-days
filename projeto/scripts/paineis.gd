@@ -226,6 +226,21 @@ func ferreiro() -> void:
 			else:
 				aviso_l.text = erro)
 		b.disabled = falta != ""
+	for f in Itens.MELHORIA_3:
+		if jogo.nivel_ferr(f) < 2:
+			continue
+		var m3: Dictionary = Itens.MELHORIA_3[f]
+		if jogo.nivel_ferr(f) >= 3:
+			hud._linha_item(f, Itens.NIVEIS[f][2], "Pronto: já é sua.", "", Callable())
+			continue
+		var falta3: String = jogo.obras.falta(m3.itens, int(m3.pilas))
+		var b3: Button = hud._linha_item(f, Itens.NIVEIS[f][2], "%d pilas, %s%s" % [int(m3.pilas), Itens.lista(m3.itens), ("\n" + falta3 + ".") if falta3 != "" else ""], "Fazer", func(_l: Label):
+			var erro3: String = jogo.melhorar_ferramenta(f)
+			if erro3 == "":
+				hud.fechar_painel()
+			else:
+				aviso_l.text = erro3)
+		b3.disabled = falta3 != ""
 	hud._linha_lote("prego", aviso_l, func(): pass)
 	hud.p_corpo.add_child(aviso_l)
 	hud._botao(_linha_botoes(), "Fechar", "Fechar (Esc)", func(): hud.fechar_painel())

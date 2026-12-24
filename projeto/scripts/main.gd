@@ -1872,7 +1872,10 @@ func melhorar_ferramenta(ferr: String) -> String:
 	var erro: String = obras.melhorar(ferr)
 	if erro == "":
 		_acao("martelar", "Martelo")
-		hud.aviso("Machado de aço pronto! Agora corta tocos grandes e toras." if ferr == "machado" else "Picareta de aço pronta! Agora quebra pedregulhos.")
+		if nivel_ferr(ferr) >= 3:
+			hud.aviso("Picareta reforçada pronta! Dá para descer ao fundo da terra.")
+		else:
+			hud.aviso("Machado de aço pronto! Agora corta tocos grandes e toras." if ferr == "machado" else "Picareta de aço pronta! Agora quebra pedregulhos.")
 	return erro
 
 ## Opção do menu Jogo: libera de graça tudo o que o jogo já tem (para testar e mostrar):
@@ -1896,6 +1899,9 @@ func liberar_tudo() -> String:
 		if nivel_ferr(ferr) < 2:
 			niveis[ferr] = 2
 			feito.append(Itens.NIVEIS[ferr][1].to_lower() if Itens.NIVEIS.has(ferr) else ferr)
+	if nivel_ferr("picareta") < 3:
+		niveis["picareta"] = 3
+		feito.append("picareta reforçada")
 	var novos := 0
 	for tipo in Itens.BICHOS_LOJA:
 		while bichos.quantos(tipo) < bichos.cota(tipo):
