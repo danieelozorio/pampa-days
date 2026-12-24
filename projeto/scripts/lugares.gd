@@ -75,6 +75,16 @@ const COLETA_GLB := {"pinhao": "pinhao", "marcela": "marcela", "reliquia": "reli
 
 var jogo: Node
 var ativo := ""            # "" = no sítio
+var _aguas_mundo := {}     # id do lugar -> retângulos de água no mundo (para o som)
+
+## 0 a 1: quão perto de água corrente o Juca está neste lugar (1 = na beira ou a menos de 2 m).
+func agua_perto(x: float, z: float) -> float:
+	var dmin := 1e9
+	for r in _aguas_mundo.get(ativo, []):
+		var dx := maxf(maxf(r[0] - x, x - r[2]), 0.0)
+		var dz := maxf(maxf(r[1] - z, z - r[3]), 0.0)
+		dmin = minf(dmin, sqrt(dx * dx + dz * dz))
+	return clampf(1.0 - (dmin - 2.0) / 10.0, 0.0, 1.0)
 var d := {}                # dados do lugar ativo (JSON)
 var origem := Vector2.ZERO
 var W := 0
@@ -342,7 +352,7 @@ func _tocar(g: Dictionary, nome: String) -> void:
 		return
 	g.atual = nome
 	g.anim.play(nome, .25)
-	if nome != "andar":
+	if nome != "andar" and g.anim.current_animation != "":
 		g.anim.seek(randf() * g.anim.current_animation_length, true)   # cada um no seu tempo
 
 ## Pessoa com o esqueleto e as animações do Juca e a malha própria (blender/scripts/lugares/pessoas.py).
@@ -434,6 +444,14 @@ func _montar(id: String) -> void:
 	var o: Vector2 = INFO[id].origem
 	no.position = Vector3(o.x, 0, o.y)
 	add_child(no)
+	# retângulos de água no mundo (x0, z0, x1, z1), para o som da água chegar perto deles
+	var rets: Array = []
+	for a in dd.get("aguas", []):
+		if a is Dictionary and a.has("ret"):
+			rets.append([o.x + a.ret[0], o.y + a.ret[1], o.x + a.ret[2], o.y + a.ret[3]])
+	if dd.has("queda"):
+		rets.append([o.x + dd.queda[0] - dd.queda[2] / 2.0, o.y + dd.queda[1] - 1.0, o.x + dd.queda[0] + dd.queda[2] / 2.0, o.y + dd.queda[1] + 3.0])
+	_aguas_mundo[id] = rets
 	var p := {"d": dd, "no": no, "gente": [], "coletas": [], "bichos": [], "fogos": [], "lampadas": [], "marcos": []}
 	var c: PackedByteArray = (dd.colisao as String).to_ascii_buffer()
 	for i in c.size():
