@@ -243,7 +243,7 @@ func zona(x: float, z: float) -> Array:
 			var it: Dictionary = jogo.atividades.COLETA[p.o.tipo]
 			return [it.nome, it.texto, "Pegar (F)"]
 		"porta":
-			var s: Dictionary = SalasLugares.SALAS[p.o.id]
+			var s: Dictionary = SalasLugares.SALAS.get(p.o.id, Mina.INFO)
 			var fe: String = jogo.atividades.fechado(p.o.id)
 			return [s.nome, s.descricao, fe if fe != "" else "Entrar (F)"]
 		"coisa":
@@ -500,6 +500,10 @@ func _malha_glb(nome: String) -> Mesh:
 # ---------------------------------------------------------------- montar
 func _montar(id: String) -> void:
 	var dd: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://dados/lugar_%s.json" % id))
+	if id == "missoes":   # a boca da mina, ao lado das ruínas (mina.gd)
+		dd.portas.append({"id": "mina", "x": Mina.PORTA_FORA.x, "z": Mina.PORTA_FORA.y})
+		Mina.limpar_plantas(dd.plantas)
+		Mina.limpar_bichos(dd.bichos)
 	var no := Node3D.new()
 	no.name = "Lugar_" + id
 	var o: Vector2 = INFO[id].origem
@@ -517,6 +521,8 @@ func _montar(id: String) -> void:
 	var c: PackedByteArray = (dd.colisao as String).to_ascii_buffer()
 	for i in c.size():
 		c[i] -= 48
+	if id == "missoes":
+		Mina.bloquear_entrada(c, int(dd.largura))
 	p["cel"] = c
 	var cm := Marshalls.base64_to_raw(dd.relevo)
 	var alt := PackedFloat32Array()
@@ -530,6 +536,8 @@ func _montar(id: String) -> void:
 	_montar_chao(id, no, dd)
 	_montar_agua(no, dd)
 	_montar_pecas(no, dd, p)
+	if id == "missoes":
+		Mina.montar_entrada(self, no, p)
 	_montar_plantas(no, dd)
 	_montar_gente(no, dd, p)
 	_montar_bichos(no, dd, p)

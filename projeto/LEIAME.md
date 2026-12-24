@@ -48,7 +48,7 @@ Renderizador: Compatibility (roda no navegador e no editor web).
 - ferramentas/teste_limpeza.gd (teste sem tela) e ferramentas/captura_obras.gd (capturas com xvfb).
 - dados/mapa.json: áreas (nome, descrição, "no jogo"), lavouras (grade de 1 m, saco de semente = 3 × 3), obstáculos do mato, colisão, ponte quebrada, cores do dia.
 - assets/: malhas, materiais, texturas e a fonte Baloo 2 (licença OFL).
-- assets/modelos/sitio/: casa pequena, galinheiro, chiqueiro, celeiro, estábulo, ponte, poço, casinha do Pingo, caixa de remessa e peças de cerca (Blender, ../blender/scripts/sitio.py).
+- assets/modelos/sitio/: casa pequena, galinheiro, chiqueiro, celeiro, estábulo (os cinco feitos no kit da Vila: ../blender/scripts/lugares/celeiro_vila.py, fazenda_vila.py, materiais do lugares.gd via meta "estilo_vila", casa_vila.py), ponte, poço, casinha do Pingo, caixa de remessa e peças de cerca (Blender, ../blender/scripts/sitio.py).
 - assets/modelos/: juca.glb (jogador) e os modelos antigos da estância (casa, galpão, silos), que não estão mais no mapa.
 - ferramentas/importar_prototipo.gd: conversor usado uma vez para trazer o mapa do three.js.
 - Nitidez das texturas: `python3 ferramentas/nitidez.py` (de dentro de projeto/) afia madeira, pedra, plantas, bichos e as casas, liga os mipmaps e guarda a cobertura das folhas de longe; parte sempre do original guardado no git (ferramentas/nitidez.json), então dá para rodar de novo com `--forca 1.5`, `--so tabuas,Leaves` ou `--desfazer`. Textura nova ou regerada: ponha em RECEITAS e rode. scripts/nitidez.gd (autoload) liga o filtro anisotrópico em todo material 3D, os dos .glb também. Comparar: ferramentas/captura_nitidez.gd (xvfb, sempre no gráfico alto).
@@ -117,6 +117,15 @@ Teste: `ferramentas/teste_clique.gd`; captura com clique de verdade: `ferramenta
 - Mata da Cascata: pinhão, marcela e erva-mate rebrotam todo dia; a Dona Iara paga 40% a mais por eles e renova a erva da cuia (25 pilas); banho de cascata (20 de energia); pesca no poço.
 - Lagoa dos Barros: conchas, farol, peixaria (30% a mais pelos peixes) e a ponta do trapiche, onde saem tainha e dourado.
 - Ruínas das Missões: cinco relíquias escondidas; o museu paga 60 pilas por cada uma e 400 pelas cinco.
+- Mina do Pampa (scripts/mina.gd, teste_mina.gd): a boca (barranco, túnel escorado, caminho de terra) fica ao lado das Ruínas das Missões, no canto sudeste. Pedras são malhas sem musgo geradas no código (Mina.malha_rocha); cada andar tem a sua cor. Cada andar é uma
+  sala sorteada de novo a cada dia (pedra, veio de argila, veio de cobre; mais cobre quanto mais fundo). Quebra com a picareta
+  (2 a 3 golpes, 3 energia por descida), escada de mão para descer e subir, sempre com caminho livre até a escada e a saída.
+  20 andares em 4 faixas: Pedreira (1-5: pedra, argila, cobre), Veio de ferro (6-10: ferro, carvão, quartzo), Prata (11-15:
+  prata, ametista, ouro) e Fundo da terra (16-20: opala, fósseis e ouro). Elevador nos andares 5, 10, 15 e 20 (e na entrada, depois
+  de chegar lá): pergunta para onde ir entre os já visitados. Descer do 5 para o 6 exige picareta de aço (nível 2, Germano) e do
+  15 para o 16 a reforçada (nível 3); sem luta. Todo minério vende na caixa (argila 25, carvão 35, ferro 60, quartzo 80, cobre 90,
+  prata 160, ametista 220, fóssil 280, ouro 350, opala 500). O save guarda o andar, o mais fundo, o lugar no andar e as
+  rochas quebradas hoje; save antigo abre sem mina.
 - Preços, horários e textos: constantes no começo de atividades.gd. Tudo fica no jogo salvo ("lugar" e "atividades").
 - Mapa (tecla M) e cartões da estrada usam fotos tiradas do próprio jogo. Se mudar um lugar, refaça com `xvfb-run -a godot --rendering-driver opengl3 --path projeto --script res://ferramentas/captura_lugares_novos.gd -- projeto/assets/texturas/lugares mapas`.
 - Teste: ferramentas/teste_lugares.gd. Capturas: captura_lugares_novos.gd.
