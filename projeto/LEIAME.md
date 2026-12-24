@@ -37,7 +37,7 @@ Renderizador: Compatibility (roda no navegador e no editor web).
   scripts/atividades.gd (o que se faz neles), scripts/paineis.gd (as janelas) e scripts/salas_lugares.gd (as salas por dentro).
 - scripts/tela_inicial.gd: tela inicial (Continuar só com jogo salvo, Novo jogo com confirmação, Opções); pulada nos testes sem tela.
 - scripts/estilo_ui.gd: cara da interface (couro com costura, rebites, faixa vermelha, grega do pampa), desenhada em código; ícones e logotipo em assets/interface/.
-- scripts/hud.gd: placas do HUD, barra de itens (ícones renderizados na hora), avisos, painéis (dormir, caixa de remessa, resumo da manhã), ficha da área e mapa (tecla M).
+- scripts/hud.gd: placas do HUD (tema em estilo_ui.gd: vidro, erva ou pala; o padrão é vidro), barra de itens (ícones renderizados na hora), avisos, painéis (dormir, caixa de remessa, resumo da manhã), ficha da área e mapa (tecla M).
   A ficha fica acima da barra e abaixo do relógio, dos botões e do nome da área, em qualquer tamanho de janela (o texto rola se não couber); os painéis também rolam. Capturas em vários tamanhos, fora e dentro da casa: captura_fichas.gd (xvfb).
 - scripts/roca.gd: a roça. Quadrados de 1 m afofados e molhados, pés plantados e o crescimento a cada noite.
   A terra afofada tem duas leiras arredondadas por metro e uma textura de torrões gerada no próprio script (sem arquivo), presa ao mundo para os quadrados emendarem; molhada fica mais escura. Captura: `ferramentas/captura_arado.gd`.

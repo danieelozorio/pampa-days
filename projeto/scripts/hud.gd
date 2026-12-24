@@ -20,6 +20,7 @@ var fonte_b: FontVariation
 var fonte_t: Font   # Rye: letra rústica de cartaz, só para títulos
 var dica_rolar: Label
 var degrade_rolar: TextureRect
+var _botoes_preco: Array = []   # botões de compra: apagam quando falta dinheiro
 var _chave_metas := ""
 var tela_inicial_aberta := false
 var ico_clima: TextureRect
@@ -65,8 +66,9 @@ var barra_energia: ColorRect
 var lbl_energia: Label
 const LARG_ENERGIA := 96.0
 const LARG_FICHA := 540.0
+const DIAS_DICA := 3   # depois disso a ajuda de teclas fica no menu Jogo
 const RESERVA_TOPO := 72.0    # janelas também não cobrem os botões de cima
-const RESERVA_BARRA := 96.0   # janelas não cobrem a barra de itens
+const RESERVA_BARRA := 96.0   # mínimo: janelas não cobrem a barra de itens
 const MARGEM := 12.0          # folga entre as janelas do HUD e a borda da tela
 
 func iniciar(j: Node) -> void:
@@ -91,7 +93,7 @@ func iniciar(j: Node) -> void:
 	coluna.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	raiz.add_child(coluna)
 	var topo := _placa(coluna)
-	topo.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	coluna.custom_minimum_size.x = 312   # as três caixas da esquerda com a mesma largura
 	var vb := VBoxContainer.new(); vb.add_theme_constant_override("separation", -6); topo.add_child(vb)
 	var logo := TextureRect.new()
 	logo.texture = load(ICO + "l_pampa_days.png")
@@ -152,13 +154,11 @@ func iniciar(j: Node) -> void:
 	_botao_ico(bts, "i_zoom_mais", "", "Aproximar (+)", func(): jogo.set_zoom(jogo.zoom_u * 1.2))
 	# dica de teclas
 	dica = _placa(coluna)
-	dica.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	var dl := _lbl("Andar: clique ou WASD · Usar: F ou clique direito\nCorrer: Shift · Item: 1 a 0 ou Q · Ver área: E\nMapa: M · Calendário: C · Hora: H", 13)
 	dica.add_child(dl)
 	dica.visible = not toque
 	# metas do dia: marcador pequeno e fixo, ligado aos dados quando as metas entrarem
 	marcador_metas = _placa(coluna, 3)
-	marcador_metas.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	var mv := VBoxContainer.new(); mv.add_theme_constant_override("separation", -4); marcador_metas.add_child(mv)
 	mv.add_child(_lbl_t("Metas do dia", 13))
 	metas_linhas = VBoxContainer.new(); metas_linhas.add_theme_constant_override("separation", -4); mv.add_child(metas_linhas)
@@ -227,7 +227,8 @@ func iniciar(j: Node) -> void:
 	pv.add_child(faixa)
 	p_titulo = _lbl_t("", 22); faixa.add_child(p_titulo)
 	p_titulo.add_theme_color_override("font_color", EstiloUi.cor("titulo"))
-	pv.add_child(EstiloUi.fita_grega())
+	if not EstiloUi.t().sublinhado:   # o tema vidro já traz o filete no título
+		pv.add_child(EstiloUi.fita_grega())
 	p_rolagem = ScrollContainer.new()
 	p_rolagem.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	var pilha := PanelContainer.new()   # a rolagem e, por cima, um degradê quando há mais abaixo
@@ -343,6 +344,7 @@ func _botao(pai: Control, t: String, dica_txt: String, acao: Callable) -> Button
 	return b
 
 func atualizar(zona: Array) -> void:
+	dica.visible = not toque and jogo.dia <= DIAS_DICA   # a ajuda de teclas só nos primeiros dias
 	var cm: float = jogo.clock_m
 	var hh := int(floor(cm / 60)) % 24
 	var mm := int(floor(fmod(cm, 60) / 10)) * 10
@@ -1017,15 +1019,19 @@ func _centralizar() -> void:
 	var conteudo := p_corpo.get_combined_minimum_size().y
 	p_rolagem.custom_minimum_size.y = conteudo
 	painel.reset_size()
-	var sobra := (raiz.size.y - RESERVA_TOPO - MARGEM - RESERVA_BARRA) - painel.get_combined_minimum_size().y
+	var sobra := (raiz.size.y - RESERVA_TOPO - MARGEM - _reserva_barra()) - painel.get_combined_minimum_size().y
 	if sobra < 0:
 		p_rolagem.custom_minimum_size.y = maxf(60, conteudo + sobra)
 	painel.reset_size()
-	var area := Vector2(raiz.size.x, raiz.size.y - RESERVA_TOPO - RESERVA_BARRA)
+	var area := Vector2(raiz.size.x, raiz.size.y - RESERVA_TOPO - _reserva_barra())
 	painel.position = Vector2((raiz.size.x - painel.size.x) / 2, RESERVA_TOPO + (area.y - painel.size.y) / 2).max(Vector2(MARGEM, RESERVA_TOPO))
 	await get_tree().process_frame
 	_ver_dica_rolar()
 	_focar_primeiro(painel)
+
+## Altura de baixo ocupada pela barra de itens (e o nome do item), com uma folga.
+func _reserva_barra() -> float:
+	return maxf(RESERVA_BARRA, raiz.size.y - caixa_b.position.y + 22.0)
 
 ## "role para ver mais" aparece quando o corpo da janela tem o que rolar abaixo.
 func _ver_dica_rolar() -> void:
@@ -1096,6 +1102,7 @@ func pedir_nome(titulo: String, texto: String, ok: Callable) -> void:
 
 func abrir_loja(aba: String = "sementes") -> void:
 	_limpar_painel("Caixa de remessa")
+	_botoes_preco.clear()
 	var abas := HBoxContainer.new(); abas.add_theme_constant_override("separation", 8)
 	p_corpo.add_child(abas)
 	for x in [["sementes", "Sementes"], ["materiais", "Materiais"], ["bichos", "Bichos"], ["obras", "Obras"]]:
@@ -1112,7 +1119,8 @@ func abrir_loja(aba: String = "sementes") -> void:
 		var t := "Você tem %d pilas." % jogo.pilas
 		if jogo.na_caixa() > 0:
 			t += "  Na caixa para vender amanhã: %d pilas." % jogo.na_caixa()
-		info.text = t + "\nPara vender, escolha o produto na barra e aperte F aqui.\nO que você compra abaixo chega na hora."
+		info.text = t + " · Para vender, escolha o produto na barra e aperte F."
+		_atualizar_precos()
 	atualizar_info.call()
 	grade_atual = GridContainer.new()
 	grade_atual.columns = 2
@@ -1124,20 +1132,20 @@ func abrir_loja(aba: String = "sementes") -> void:
 			for id in Itens.SEMENTES_LOJA:
 				var it: Dictionary = Itens.ITENS[id]
 				var fora: String = Calendario.erro_plantar(it.cultura, jogo.dia)
-				var sub_s := "%s · %d pilas%s" % [it.dica, it.preco, "\nFora de época: não pega %s." % Calendario.com("no", jogo.estacao()) if fora != "" else ""]
+				var sub_s := "%s%s" % [it.dica, "\nFora de época: não pega %s." % Calendario.com("no", jogo.estacao()) if fora != "" else ""]
 				_linha_item(id, it.nome, sub_s, "Comprar", func(_l: Label):
 					var erro: String = jogo.comprar(id)
 					aviso_l.text = erro if erro != "" else "Comprou 1 saco de %s." % it.nome.to_lower()
-					atualizar_info.call())
+					atualizar_info.call(), int(it.preco))
 		"materiais":
 			for id in Itens.MATERIAIS_LOJA + ["trato"]:
 				_linha_lote(id, aviso_l, atualizar_info)
 			for id in Itens.FERRAMENTAS_LOJA:
 				var fe: Dictionary = Itens.ITENS[id]
-				_linha_item(id, fe.nome, "%s · %d pilas" % [fe.dica, fe.preco], "Comprar", func(_l: Label):
+				_linha_item(id, fe.nome, str(fe.dica), "Comprar", func(_l: Label):
 					var erro: String = jogo.comprar(id)
 					aviso_l.text = erro if erro != "" else "Comprou %s. Está na barra." % fe.nome.to_lower()
-					atualizar_info.call())
+					atualizar_info.call(), int(fe.preco))
 		"bichos":
 			linhas_bichos(aviso_l, atualizar_info)
 			_linha_lote("trato", aviso_l, atualizar_info)
@@ -1169,6 +1177,7 @@ func abrir_loja(aba: String = "sementes") -> void:
 			if btc:
 				btc.disabled = bc != ""
 	grade_atual = null
+	atualizar_info.call()   # já com os botões: apaga quem não tem dinheiro
 	p_corpo.add_child(aviso_l)
 	var hb2 := HBoxContainer.new(); hb2.alignment = BoxContainer.ALIGNMENT_END
 	p_corpo.add_child(hb2)
@@ -1181,15 +1190,16 @@ func linhas_bichos(aviso_l: Label, atualizar_info: Callable) -> void:
 		var bi: Dictionary = Itens.BICHOS[tipo]
 		var sub := func() -> String:
 			var e: String = jogo.bichos.pode_comprar(tipo)
-			var t2 := "%d pilas · dá %s · tem %d · %s: %d de %d" % [bi.preco, Itens.nome(bi.produto).to_lower(), jogo.bichos.quantos(tipo),
+			var t2 := "dá %s · tem %d · %s: %d de %d" % [Itens.nome(bi.produto).to_lower(), jogo.bichos.quantos(tipo),
 				Itens.NOMES_OBRA[bi.casa], jogo.bichos.quantos_no(bi.cercado), jogo.bichos.vagas(tipo)]
 			return t2 + ("\n" + e if e != "" and not e.begins_with("Faltam") else "")
 		var bt := _linha_item("bicho_" + tipo, bi.nome, sub.call(), "Comprar", func(l: Label):
 			var r: String = jogo.bichos.comprar(tipo)
 			aviso_l.text = r
 			l.text = sub.call()
-			atualizar_info.call())
-		bt.disabled = jogo.bichos.pode_comprar(tipo).begins_with("Conserte")
+			atualizar_info.call(), int(bi.preco))
+		bt.set_meta("bloq", jogo.bichos.pode_comprar(tipo).begins_with("Conserte"))
+		bt.disabled = bt.get_meta("bloq")
 
 ## Linha de material vendido em lote (tábua, prego, corda, trato).
 func _linha_lote(id: String, aviso_l: Label, atualizar_info: Callable) -> void:
@@ -1197,15 +1207,25 @@ func _linha_lote(id: String, aviso_l: Label, atualizar_info: Callable) -> void:
 	var lote: int = it.get("lote", 1)
 	var desc := Itens.plural(id, lote)
 	var extra := " no depósito · 1 por bicho por dia" if id == "trato" else ""
-	_linha_item(id, desc.substr(0, 1).to_upper() + desc.substr(1), "%d pilas · você tem %d%s" % [it.preco, jogo.contar(id), extra], "Comprar", func(info_l: Label):
+	_linha_item(id, desc.substr(0, 1).to_upper() + desc.substr(1), "você tem %d%s" % [jogo.contar(id), extra], "Comprar", func(info_l: Label):
 		var erro: String = jogo.comprar(id)
 		aviso_l.text = erro if erro != "" else "Comprou %s." % desc
-		info_l.text = "%d pilas · você tem %d%s" % [it.preco, jogo.contar(id), extra]
-		atualizar_info.call())
+		info_l.text = "você tem %d%s" % [jogo.contar(id), extra]
+		atualizar_info.call(), int(it.preco))
+
+## Apaga o Comprar de quem custa mais do que o Juca tem.
+func _atualizar_precos() -> void:
+	for b in _botoes_preco:
+		if not is_instance_valid(b):
+			continue
+		var preco: int = b.get_meta("preco")
+		var falta: int = preco - jogo.pilas
+		b.disabled = b.get_meta("bloq", false) or falta > 0
+		b.tooltip_text = "Faltam %d pilas" % falta if falta > 0 else "Comprar"
 
 ## Linha de painel: ícone, título, texto miúdo (dourado) e um botão.
 ## acao recebe o rótulo do texto miúdo, para atualizar. Devolve o botão.
-func _linha_item(id: String, titulo: String, sub: String, botao: String, acao: Callable) -> Button:
+func _linha_item(id: String, titulo: String, sub: String, botao: String, acao: Callable, preco: int = -1) -> Button:
 	var em_grade := grade_atual != null
 	var cartao := PanelContainer.new()
 	cartao.add_theme_stylebox_override("panel", EstiloUi.caixa("escuro", 10, 6))
@@ -1245,7 +1265,20 @@ func _linha_item(id: String, titulo: String, sub: String, botao: String, acao: C
 	vb.add_child(d)
 	if botao == "":
 		return null
-	return _botao(raiz_c, botao, botao, func(): acao.call(d))
+	if preco >= 0:   # preço em destaque, com a moeda, colado no botão
+		var hp := HBoxContainer.new()
+		hp.alignment = BoxContainer.ALIGNMENT_CENTER
+		hp.add_theme_constant_override("separation", 6)
+		hp.add_child(_ico("i_pila", 24))
+		var lp := _lbl("%d" % preco, 20, true)
+		lp.add_theme_color_override("font_color", OURO)
+		hp.add_child(lp)
+		raiz_c.add_child(hp)
+	var bb := _botao(raiz_c, botao, botao, func(): acao.call(d))
+	if preco >= 0:
+		bb.set_meta("preco", preco)
+		_botoes_preco.append(bb)
+	return bb
 
 # ---------------------------------------------------------------- bancada do pai
 func abrir_bancada() -> void:
@@ -1409,6 +1442,7 @@ func abrir_menu_jogo() -> void:
 	var aviso_l := _lbl("", 14)
 	aviso_l.add_theme_color_override("font_color", OURO)
 	p_corpo.add_child(aviso_l)
+	var teclas := _texto("Teclas: andar com clique ou WASD · usar com F ou clique direito · correr com Shift · item com 1 a 0 ou Q · ver área com E · mapa com M · calendário com C · hora com H · metas com N.", 14)
 	var hb := HBoxContainer.new(); hb.add_theme_constant_override("separation", 10); hb.alignment = BoxContainer.ALIGNMENT_END
 	p_corpo.add_child(hb)
 	_botao(hb, "Salvar agora", "Salvar agora", func():
@@ -1444,6 +1478,7 @@ func abrir_menu_jogo() -> void:
 		_botao(hm, op[1], "Andar arrastando o mouse como joystick" if not op[0] else "Clicar no chão para o Juca andar até lá, desviando do que estiver no caminho", func():
 			aviso_l.text = jogo.clique.escolher(op[0])
 			tm.text = "Mouse: %s." % ("clicar para andar (segure para seguir o cursor; clique direito usa o que está na mão)" if op[0] else "arrastar na tela funciona como joystick"))
+	p_corpo.move_child(teclas, hb.get_index())
 	p_corpo.move_child(tn, hb.get_index())
 	p_corpo.move_child(hn, hb.get_index())
 	p_corpo.move_child(tc, hb.get_index())

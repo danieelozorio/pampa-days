@@ -40,12 +40,19 @@ func iniciar(h: Node) -> void:
 	logo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	logo.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	v.add_child(logo)
-	var sub: Label = hud._lbl_t("Uma vida de sítio no pampa", 16)
-	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	sub.add_theme_color_override("font_color", hud.OURO.lightened(.3))
-	sub.add_theme_color_override("font_outline_color", Color(0, 0, 0, .85))
-	sub.add_theme_constant_override("outline_size", 6)
-	v.add_child(sub)
+	# a faixa vermelha-lenço aparece só aqui
+	var faixa := PanelContainer.new()
+	var fe := StyleBoxFlat.new()
+	fe.bg_color = Color("#b8312b")
+	fe.set_corner_radius_all(4)
+	fe.content_margin_left = 18; fe.content_margin_right = 18
+	fe.content_margin_top = 4; fe.content_margin_bottom = 4
+	faixa.add_theme_stylebox_override("panel", fe)
+	faixa.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	var sub: Label = hud._lbl("Uma vida de sítio no pampa", 17, true)
+	sub.add_theme_color_override("font_color", Color("#fff4dc"))
+	faixa.add_child(sub)
+	v.add_child(faixa)
 	var caixa := PanelContainer.new()
 	caixa.add_theme_stylebox_override("panel", EstiloUi.caixa("couro", 24, 14))
 	caixa.size_flags_horizontal = Control.SIZE_SHRINK_CENTER

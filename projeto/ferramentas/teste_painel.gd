@@ -55,7 +55,7 @@ func _process(_d: float) -> bool:
 		var p: Control = m.hud.painel
 		var r: Rect2 = p.get_global_rect()
 		_ok(r.position.y >= m.hud.RESERVA_TOPO - 1, "em tela baixa a janela não cobre os botões de cima (y=%d)" % int(r.position.y))
-		_ok(r.end.y <= root.size.y - m.hud.RESERVA_BARRA + 1, "nem a barra de itens (fim=%d de %d)" % [int(r.end.y), root.size.y])
+		_ok(r.end.y <= root.size.y - m.hud._reserva_barra() + 1, "nem a barra de itens (fim=%d de %d)" % [int(r.end.y), root.size.y])
 	if n == 36:
 		print("FALHAS: ", falhas)
 		quit(1 if falhas > 0 else 0)

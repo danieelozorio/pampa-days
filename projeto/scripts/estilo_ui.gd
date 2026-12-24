@@ -9,9 +9,9 @@ static var tema: String = OS.get_environment("PAMPA_TEMA") if OS.get_environment
 # texto do título, raio, usa fonte rústica nos títulos
 const TEMAS := {
 	"vidro": {
-		"painel": Color(0.105, 0.075, 0.055, .93), "linha": Color(1, .83, .42, .38),
-		"botao": Color(.20, .15, .11, .95), "botao_alto": Color(.31, .23, .14, .98),
-		"card": Color(1, 1, 1, .055), "linha_card": Color(1, 1, 1, .10),
+		"painel": Color(.20, .13, .08, .86), "linha": Color(1, .83, .42, .42),
+		"botao": Color(.29, .20, .12, .93), "botao_alto": Color(.42, .29, .16, .97),
+		"card": Color(1, .92, .75, .07), "linha_card": Color(1, .92, .75, .14),
 		"destaque": Color("#ffd36b"), "faixa": Color(0, 0, 0, 0), "titulo": Color("#ffd36b"),
 		"raio": 14, "rye": false, "sublinhado": true,
 	},
@@ -65,7 +65,7 @@ static func caixa(tipo: String = "couro", pad_x: float = 14.0, pad_y: float = 8.
 			if c.sublinhado:
 				s.border_width_bottom = 3
 		"apagado":
-			s = _base(Color(c.card, .5), Color(c.linha_card, .5), 1, maxi(r - 4, 4))
+			s = _base(Color(0, 0, 0, .28), Color(c.linha_card.r, c.linha_card.g, c.linha_card.b, c.linha_card.a * .5), 1, maxi(r - 4, 4))
 		_:
 			s = _base(c.painel, c.linha, 1, r)
 			s.shadow_color = Color(0, 0, 0, .4)
