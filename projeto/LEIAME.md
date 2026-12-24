@@ -124,3 +124,14 @@ Teste: `ferramentas/teste_clique.gd`; captura com clique de verdade: `ferramenta
 - Teste: ferramentas/teste_caes.gd; capturas: captura_caes.gd.
 
 Créditos dos modelos: Quaternius Stylized Nature MegaKit e Kenney Nature/Food kits (CC0).
+
+## Camada de vida nos personagens (2026-12-24)
+- scripts/vida.gd (SkeletonModifier3D, roda depois das animações, em espaço do esqueleto): respiração no peito e nas costas e cabeça que acompanha quem está perto. Entra no esqueleto do Juca (main._criar_personagens) e de todas as pessoas da Vila e do CTG (lugares.pessoa), que usam o mesmo esqueleto. As pessoas viram a cabeça para o Juca a até 5 m (limite de 57°, não torce o pescoço se ele está atrás); o Juca só respira.
+- Teste: projeto/ferramentas/teste_vida.gd. Captura: ferramentas/captura_vida.gd (saída em capturas/vida/).
+
+## Contorno, tamanho e vida dos bichos (2026-12-24)
+- scripts/contorno.gd + assets/shaders/contorno.gdshader: contorno escuro (casco invertido em material_overlay, largura em pixels da tela) no Juca (1,3 px), nas pessoas (1,1) e nos bichos (1,0); Contorno.tamanho muda o tamanho do corpo. O Juca ficou 1,3x maior; as pessoas têm altura própria (lugares.ALTURA: crianças menores, patrão e peão maiores).
+- scripts/vida_bicho.gd: nos bichos respira, o rabo balança (cães abanam mais, ainda mais com o Juca perto) e a cabeça acompanha o Juca a até 5 m. Entra por main._cena em todo esqueleto com osso "corpo".
+- Captura: ferramentas/captura_gente.gd.
+- Rodada 2 (nota 6,0 no PR 81): vida.gd agora também anima o corpo: andar e correr sobem e descem a cada passo, inclinam para a frente e balançam de lado; ferramenta e trabalho jogam o corpo para dentro do golpe; parado respira fundo, passa o peso de um pé para o outro e olha em volta; cabeça maior (Juca 1,12x, pessoas 1,1 a 1,3x). Pessoas maiores e com largura própria (lugares.CORPO: altura, largura, cabeça). Faixa de quadros: ferramentas/captura_vida.gd.
+- Roupas e adereços (scripts/acessorios.gd, peças presas aos ossos): poncho/xale por morador (peão, patrão, pecuarista, pescador, gaiteiro, guia, vovó) e avental (padeira, assador, ferreiro, bolicheiro, erveira, enfermeira) em cores diferentes; o Juca ganha facão nas costas, cuia de chimarrão no quadril e esporas nas botas. Captura: ferramentas/captura_roupas.gd. Atenção: captura_gente e vários testes chamam Salvar.apagar (apagam o save do jogo no PC); faça cópia antes.
