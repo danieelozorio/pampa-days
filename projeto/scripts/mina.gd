@@ -3,14 +3,14 @@ extends RefCounted
 ## A mina ao lado das Ruínas das Missões. Cada andar é uma sala de interiores.gd (id "mina"),
 ## sorteada de novo a cada dia: pedras, veios de argila e de cobre para quebrar com a picareta,
 ## a escada para o andar de baixo e, no fim, o elevador. Quanto mais fundo, mais cobre.
-## Por enquanto vai até o andar MAX_ANDAR; o plano dos 20 andares está em projeto/LEIAME.md.
+## Vai até o andar 20, em quatro faixas de cinco andares (faixa()); a cada cinco há um elevador.
 ## O que fica salvo: o andar mais fundo, onde o Juca está e as rochas já quebradas hoje (atividades.gd).
 ## Teste: ferramentas/teste_mina.gd.
 
 const W := 18.0
 const D := 11.0
-const MAX_ANDAR := 5
-const ELEVADOR_A := 5            # andar com elevador (de 5 em 5)
+const MAX_ANDAR := 20
+const ELEVADORES := [5, 10, 15, 20]   # andares com elevador (de 5 em 5)
 const PORTA := [7.8, 10.2]       # vão da parede sul, só no andar 1
 const ESCADA_CIMA := Vector2(2.6, 1.7)
 const ESCADA_BAIXO := Vector2(15.2, 2.0)
@@ -24,11 +24,48 @@ const INFO := {"nome": "Mina do Pampa", "descricao": "Uma boca de pedra na encos
 	"no_jogo": "Quebrar pedra, argila e cobre. Quanto mais fundo, melhor o achado"}
 ## Chance de cada rocha por andar: [pedra, argila, cobre].
 const SORTE := [[80, 20, 0], [60, 30, 10], [45, 25, 30], [35, 20, 45], [30, 15, 55]]
-const FAIXAS := ["Pedreira", "Pedreira", "Pedreira", "Pedreira", "Pedreira"]
+const FAIXAS := ["Pedreira", "Veio de ferro", "Prata", "Fundo da terra"]
+## Faixas de baixo (andares 6 a 20): o que sai de cada uma [tipo, peso]. Os raros pesam mais a cada andar da faixa.
+const BANDAS := [
+	[["pedra", 28], ["ferro", 32], ["carvao", 26], ["quartzo", 14]],
+	[["pedra", 24], ["prata", 30], ["ametista", 20], ["quartzo", 12], ["ferro", 14]],
+	[["pedra", 20], ["ouro", 28], ["opala", 18], ["fossil", 16], ["prata", 18]],
+]
+## Picareta que cada andar pede: 1 comum, 2 de aço (andares 6 a 15), 3 reforçada (16 a 20).
+static func nivel_exigido(a: int) -> int:
+	return 1 if a <= 5 else (2 if a <= 15 else 3)
+
+static func faixa(a: int) -> String:
+	return FAIXAS[clampi((a - 1) / 5, 0, FAIXAS.size() - 1)]
+
+## Sorteia o que uma rocha é nos andares 6 a 20.
+static func sortear(a: int, rng: RandomNumberGenerator) -> String:
+	var tab: Array = BANDAS[clampi((a - 6) / 5, 0, BANDAS.size() - 1)]
+	var pos := (a - 1) % 5
+	var total := 0.0
+	var pesos: Array = []
+	for i in tab.size():
+		var w := float(tab[i][1]) * (1.0 if i == 0 else 1.0 + .12 * pos)
+		pesos.append(w)
+		total += w
+	var x := rng.randf() * total
+	for i in tab.size():
+		x -= float(pesos[i])
+		if x < 0.0:
+			return tab[i][0]
+	return "pedra"
 const TIPOS := {
 	"pedra": {"nome": "Pedra da mina", "golpes": 2, "item": "pedra", "n": [2, 3], "texto": "Rocha dura. Dá pedra para as obras."},
 	"argila": {"nome": "Veio de argila", "golpes": 2, "item": "argila", "n": [2, 3], "texto": "Terra vermelha e macia, boa para tijolo."},
 	"cobre": {"nome": "Veio de cobre", "golpes": 3, "item": "cobre", "n": [1, 2], "texto": "Pontinhos verdes e alaranjados na pedra: é cobre."},
+	"ferro": {"nome": "Veio de ferro", "golpes": 3, "item": "ferro", "n": [1, 2], "texto": "Pedra pesada, com veios cinza-azulados e ferrugem."},
+	"carvao": {"nome": "Veio de carvão", "golpes": 2, "item": "carvao", "n": [2, 3], "texto": "Pedra preta que suja a mão: é carvão."},
+	"quartzo": {"nome": "Cristal de quartzo", "golpes": 2, "item": "quartzo", "n": [1, 2], "texto": "Pontas claras que brilham de leve."},
+	"prata": {"nome": "Veio de prata", "golpes": 3, "item": "prata", "n": [1, 2], "texto": "Fios prateados correndo na pedra escura."},
+	"ametista": {"nome": "Geodo de ametista", "golpes": 3, "item": "ametista", "n": [1, 1], "texto": "Cristais roxos por dentro da pedra."},
+	"ouro": {"nome": "Veio de ouro", "golpes": 4, "item": "ouro", "n": [1, 2], "texto": "Um fio dourado que acende com a luz do lampião."},
+	"opala": {"nome": "Opala", "golpes": 3, "item": "opala", "n": [1, 1], "texto": "Uma pedra leitosa com cores que mudam."},
+	"fossil": {"nome": "Fóssil", "golpes": 3, "item": "fossil", "n": [1, 1], "texto": "Um bicho enrolado em pedra, de milhões de anos."},
 }
 
 var jogo: Node
@@ -98,7 +135,7 @@ func _gerar(a: int) -> Dictionary:
 	rng.seed = a * 7919 + int(jogo.dia) * 104729
 	var fixos: Array = [CHEGADA, ESCADA_CIMA, ESCADA_BAIXO, ELEVADOR, Vector2((PORTA[0] + PORTA[1]) / 2.0, D - 1.2)]
 	var rochas: Array = []
-	var alvo := 9 + a
+	var alvo := mini(9 + a, 15)
 	var tent := 0
 	while rochas.size() < alvo and tent < 300:
 		tent += 1
@@ -122,7 +159,10 @@ func _gerar(a: int) -> Dictionary:
 	for i in rochas.size():
 		var r: Dictionary = rochas[i]
 		var sorteio := rng.randi_range(0, 99)
-		r["tipo"] = "pedra" if sorteio < sorte[0] else ("argila" if sorteio < sorte[0] + sorte[1] else "cobre")
+		if a <= 5:
+			r["tipo"] = "pedra" if sorteio < sorte[0] else ("argila" if sorteio < sorte[0] + sorte[1] else "cobre")
+		else:
+			r["tipo"] = sortear(a, rng)
 		r["giro"] = rng.randf() * TAU
 		r["e"] = rng.randf_range(.8, 1.05)
 		r["v"] = rng.randi_range(0, 1)
@@ -147,17 +187,14 @@ func _gerar(a: int) -> Dictionary:
 		acoes["Escada para baixo"] = "mina:descer"
 	else:
 		coisas.append(["Escada entulhada", ESCADA_BAIXO.x, ESCADA_BAIXO.y, 1.5, "Desmoronou. Mais fundo, só depois que a escada for reforçada.", "Só olhar"])
-	if a == 1 and fundo >= ELEVADOR_A:
-		coisas.append(["Elevador", ELEVADOR.x, ELEVADOR.y, 1.5, "O elevador de escora e corda desce direto ao andar %d." % ELEVADOR_A, "Descer ao andar %d (F)" % ELEVADOR_A])
-		acoes["Elevador"] = "mina:elevador"
-	elif a == ELEVADOR_A:
-		coisas.append(["Elevador", ELEVADOR.x, ELEVADOR.y, 1.5, "Sobe direto à entrada. Já fica aberto para as próximas descidas.", "Subir à entrada (F)"])
+	if (a == 1 and fundo >= ELEVADORES[0]) or a in ELEVADORES:
+		coisas.append(["Elevador", ELEVADOR.x, ELEVADOR.y, 1.5, "O elevador de escora e corda leva à entrada ou a um andar de elevador já visitado.", "Usar o elevador (F)"])
 		acoes["Elevador"] = "mina:elevador"
 	return {"nome": "Mina do Pampa, andar %d" % a, "lugar": "missoes", "w": W, "d": D,
 		"porta": PORTA if a == 1 else [0.0, 0.0], "zoom": .86, "solido": solido,
 		"gente": [], "coisas": coisas, "acoes": acoes, "rochas": rochas, "andar": a,
-		"descricao": "%s, andar %d. Escuro, fresco e cheio de pedra." % [FAIXAS[a - 1], a],
-		"no_jogo": "Quebrar pedra, argila e cobre com a picareta"}
+		"descricao": "%s, andar %d. Escuro, fresco e cheio de pedra." % [faixa(a), a],
+		"no_jogo": "Quebrar pedra e minério com a picareta"}
 
 ## Dá para ir da chegada até a escada, o elevador e a porta passando entre as rochas?
 func _alcanca(rochas: Array, fixos: Array, a: int) -> bool:
@@ -199,15 +236,37 @@ func agir(codigo: String) -> bool:
 			_golpear(int(p[1]))
 		"descer":
 			if andar < MAX_ANDAR:
-				ir_para(andar + 1, true)
+				var ex := nivel_exigido(andar + 1)
+				if jogo.nivel_ferr("picareta") < ex:
+					jogo.hud.aviso("A pedra daqui para baixo é dura demais para a picareta velha. O Germano, na ferraria da Vila, faz a de aço." if ex == 2 else "O fundo da terra é duro até para o aço. O Germano reforça a picareta com ferro, carvão e prata.")
+				else:
+					ir_para(andar + 1, true)
 		"subir":
 			if andar > 1:
 				ir_para(andar - 1, false)
 		"elevador":
-			ir_para(ELEVADOR_A if andar == 1 else 1, true)
+			_elevador_painel()
 		_:
 			return false
 	return true
+
+## Andares a que o elevador leva: a entrada e cada andar de elevador já visitado.
+func destinos_elevador() -> Array:
+	var l: Array = []
+	if andar != 1:
+		l.append(1)
+	for e in ELEVADORES:
+		if e <= fundo and e != andar:
+			l.append(e)
+	return l
+
+func _elevador_painel() -> void:
+	var op: Array = []
+	for n in destinos_elevador():
+		var alvo: int = n
+		op.append(["Entrada" if alvo == 1 else "Andar %d" % alvo, func(): ir_para(alvo, true)])
+	op.append(["Ficar aqui", func(): pass])
+	jogo.hud.perguntar("Elevador", "Para onde?", op)
 
 func _golpear(i: int) -> void:
 	var d := dados()
@@ -309,6 +368,26 @@ const PALETA := [
 	{"piso": "#3b4455", "pedra": "#5e6a80", "fundo": "#0b0e15", "luz": "#a6d4ff", "poca": "#2a5280", "veio": "#4a6a96"},
 	{"piso": "#33473d", "pedra": "#587063", "fundo": "#09110d", "luz": "#94efc6", "poca": "#276a60", "veio": "#3f8a6c"},
 ]
+## Faixas de baixo: cada uma tem sua cor-base; cada andar muda um pouco o tom.
+const BASES := [
+	{"piso": "#54463d", "pedra": "#7d6e66", "fundo": "#120e0d", "luz": "#ffb060", "poca": "#4a3434"},
+	{"piso": "#40465a", "pedra": "#8d94aa", "fundo": "#0c0e15", "luz": "#d6e4ff", "poca": "#2c4c78"},
+	{"piso": "#44304a", "pedra": "#775288", "fundo": "#0e0812", "luz": "#ffd27a", "poca": "#5e2c5a"},
+]
+
+static func paleta(a: int) -> Dictionary:
+	if a <= PALETA.size():
+		return PALETA[a - 1]
+	var b: Dictionary = BASES[clampi((a - 6) / 5, 0, BASES.size() - 1)]
+	var k := (a - 1) % 5
+	var r := {}
+	for c in b:
+		var cor := Color(b[c])
+		if c in ["piso", "pedra"]:
+			cor = Color.from_hsv(fposmod(cor.h + .018 * k, 1.0), cor.s, cor.v).lightened(.04 * k)
+		r[c] = cor.to_html(false)
+	return r
+
 static var _malhas := {}
 static var _mat_pedra: StandardMaterial3D
 
@@ -437,7 +516,7 @@ static func montar(it: Node, s: Node3D) -> void:
 	var m: Mina = it.jogo.atividades.mina
 	var d: Dictionary = m.dados()
 	var a: int = d.andar
-	var pal: Dictionary = PALETA[clampi(a - 1, 0, PALETA.size() - 1)]
+	var pal: Dictionary = paleta(a)
 	_chao_e_paredes(it, s, d, pal)
 	_piso(it, s, pal)
 	# escoras de madeira no fundo, com travessa
@@ -571,18 +650,42 @@ static func _lampiao_chao(it: Node, s: Node3D, p: Vector2, pal: Dictionary) -> v
 	it._luz(s, Vector3(p.x, .75, p.y), pal.luz, 7.0, 80.0, 80.0)
 
 static func _escada_de_mao(it: Node, s: Node3D, p: Vector2) -> void:
-	for dx in [-.28, .28]:
-		it._caixa(s, p.x + dx - .04, 0, .5, p.x + dx + .04, 2.7, .58, "#7a5433")
-	for k in 7:
-		it._caixa(s, p.x - .28, .25 + k * .33, .48, p.x + .28, .31 + k * .33, .56, "#8f6e4c")
+	# trilhos grossos de madeira, degraus redondos que atravessam, escoras na parede e um estrado no pé
+	for dx in [-.3, .3]:
+		it._caixa(s, p.x + dx - .06, 0, .42, p.x + dx + .06, 2.75, .6, "#7a5433")
+		it._caixa(s, p.x + dx - .05, 0, .6, p.x + dx + .05, .1, 1.0, "#5e3d24")
+	for k in 8:
+		var d := it._cilindro(s, p.x, .0, .5, .035, .72, "#9a7650") as MeshInstance3D
+		d.rotation.z = PI / 2
+		d.position = Vector3(p.x, .28 + k * .31, .51)
+	for dx in [-.3, .3]:
+		it._caixa(s, p.x + dx - .04, 1.6, .3, p.x + dx + .04, 1.7, .5, "#5e3d24")
+		it._caixa(s, p.x + dx - .04, .5, .3, p.x + dx + .04, .6, .5, "#5e3d24")
+	it._caixa(s, p.x - .6, 0, .75, p.x + .6, .1, 1.5, "#6b4a2e")
+	# a boca no teto: moldura de tábuas e uma coluna de luz fraca
+	for q in [[-.75, .0, .12, .9], [.75, .0, .12, .9], [0.0, -.7, 1.5, .12]]:
+		it._caixa(s, p.x + q[0] - q[2] * .5, 2.6, .75 + q[1] - q[3] * .5 + .1, p.x + q[0] + q[2] * .5, 2.78, .75 + q[1] + q[3] * .5 + .1, "#6b4a2e")
 	var c := MeshInstance3D.new()
 	var cm := CylinderMesh.new()
-	cm.top_radius = .6; cm.bottom_radius = .6; cm.height = .02
-	cm.material = _vidro("#b8a47c", .35)
+	cm.top_radius = .55; cm.bottom_radius = 1.0; cm.height = 2.5
+	var feixe := StandardMaterial3D.new()
+	feixe.albedo_color = Color(.95, .88, .65, .07)
+	feixe.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	feixe.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	feixe.cull_mode = BaseMaterial3D.CULL_DISABLED
+	cm.material = feixe
 	c.mesh = cm
-	c.position = Vector3(p.x, 2.62, .75)
+	c.position = Vector3(p.x, 1.3, .85)
 	c.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	s.add_child(c)
+	var disco := MeshInstance3D.new()
+	var dm := CylinderMesh.new()
+	dm.top_radius = .55; dm.bottom_radius = .55; dm.height = .02
+	dm.material = _vidro("#b8a47c", .5)
+	disco.mesh = dm
+	disco.position = Vector3(p.x, 2.62, .85)
+	disco.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	s.add_child(disco)
 
 static func _buraco(it: Node, s: Node3D, p: Vector2, entulhado: bool) -> void:
 	var cm := CylinderMesh.new()
@@ -663,13 +766,34 @@ static func _rocha(it: Node, s: Node3D, r: Dictionary, pal: Dictionary) -> Node3
 			for q in [[0.0, 0.0, .72, .62], [.38, .2, .4, .45], [-.3, -.2, .34, .4]]:
 				var mi := _massa(no, cl if q[3] > .5 else cl2, Vector3(q[0], 0, q[1]), Vector3(q[2], q[3], q[2] * .9) * r.e, q[0] * 5.0, true)
 				mi.material_override = mat
-		"cobre":
-			var base := malha_rocha(800 + int(r.i), Color("#3b3532"), .36, .95)
-			_massa(no, base, Vector3.ZERO, Vector3(.64, .8, .58) * r.e, 0.0, true)
+		_:
+			_minerio(no, r)
+	s.add_child(no)
+	return no
+
+## Como cada minério aparece: pedra-base, cor do brilho, segunda cor, força do brilho e a forma.
+const VISUAL := {
+	"cobre": {"base": "#3b3532", "cor": "#ff6a10", "cor2": "#27d9b0", "brilho": 1.7, "forma": "cristal", "sem": 800},
+	"ferro": {"base": "#4d342e", "cor": "#8fa0b8", "cor2": "#c4552e", "brilho": .35, "forma": "veio", "sem": 820},
+	"carvao": {"base": "#17161b", "cor": "#3b3d4c", "cor2": "#6a6f88", "brilho": .0, "forma": "blocos", "sem": 840},
+	"quartzo": {"base": "#85807b", "cor": "#f4f2ec", "cor2": "#cfe8ff", "brilho": .7, "forma": "cristal", "sem": 860},
+	"prata": {"base": "#3f424b", "cor": "#dfe4ee", "cor2": "#ffffff", "brilho": 1.0, "forma": "veio", "sem": 880},
+	"ametista": {"base": "#463d50", "cor": "#9b4fe0", "cor2": "#dba8ff", "brilho": 1.7, "forma": "cristal", "sem": 900},
+	"ouro": {"base": "#3a3229", "cor": "#ffc21a", "cor2": "#fff0a0", "brilho": 2.0, "forma": "veio", "sem": 920},
+	"opala": {"base": "#625e6c", "cor": "#9ff0e0", "cor2": "#ffb3e6", "brilho": 1.6, "forma": "cristal", "sem": 940},
+	"fossil": {"base": "#6c6354", "cor": "#ddd3bb", "cor2": "#b8aa8a", "brilho": .0, "forma": "fossil", "sem": 960},
+}
+
+static func _minerio(no: Node3D, r: Dictionary) -> void:
+	var v: Dictionary = VISUAL[r.tipo]
+	var base := malha_rocha(int(v.sem) + int(r.i), Color(v.base), .36, .95)
+	_massa(no, base, Vector3.ZERO, Vector3(.64, .8, .58) * r.e, 0.0, true)
+	match v.forma:
+		"cristal":
 			for k in 7:
 				var cr := BoxMesh.new()
 				cr.size = Vector3(.09, .26 + .13 * float(k % 3), .09)
-				cr.material = _vidro("#ff6a10" if k % 3 != 2 else "#27d9b0", 1.7)
+				cr.material = _vidro(v.cor if k % 3 != 2 else v.cor2, maxf(float(v.brilho), .2))
 				var mi := MeshInstance3D.new()
 				mi.mesh = cr
 				var ang := k * 2.4
@@ -677,18 +801,57 @@ static func _rocha(it: Node, s: Node3D, r: Dictionary, pal: Dictionary) -> Node3
 				mi.rotation = Vector3(.6 * sin(ang), ang, .6 * cos(ang))
 				mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 				no.add_child(mi)
-			for k in 3:   # veios laranja correndo na rocha
+		"veio":
+			for k in 4:   # fios correndo na pedra
 				var vm := BoxMesh.new()
-				vm.size = Vector3(.55, .04, .05)
-				vm.material = _vidro("#ff5f08", 1.6)
+				vm.size = Vector3(.58, .05, .06)
+				vm.material = _vidro(v.cor if k % 2 == 0 else v.cor2, maxf(float(v.brilho), .2))
 				var mv := MeshInstance3D.new()
 				mv.mesh = vm
-				mv.position = Vector3(0, .28 + .12 * k, .4 - .06 * k)
-				mv.rotation = Vector3(-.15, .35 * k - .3, .3 - .25 * k)
+				mv.position = Vector3(0, .24 + .12 * k, .4 - .05 * k)
+				mv.rotation = Vector3(-.15, .35 * k - .5, .3 - .22 * k)
 				mv.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 				no.add_child(mv)
-	s.add_child(no)
-	return no
+			for k in 3:   # pepitas no pé da rocha
+				var nm := SphereMesh.new()
+				nm.radius = .06; nm.height = .11
+				nm.material = _vidro(v.cor, maxf(float(v.brilho), .2))
+				var mp := MeshInstance3D.new()
+				mp.mesh = nm
+				mp.position = Vector3(.45 - .3 * k, .05, .45 + .05 * k)
+				no.add_child(mp)
+		"blocos":
+			var fm := malha_rocha(int(v.sem) + 7, Color(v.cor), .3, .8)
+			var mat := StandardMaterial3D.new()
+			mat.vertex_color_use_as_albedo = true
+			mat.roughness = .25
+			mat.metallic = .35
+			for q in [[.0, .0, .42], [.3, .2, .3], [-.28, .22, .28], [.05, -.3, .26]]:
+				var mi := _massa(no, fm, Vector3(q[0], .38 if q[2] > .4 else .12, q[1]), Vector3.ONE * q[2], q[0] * 9.0, true)
+				mi.material_override = mat
+		"fossil":
+			var an := MeshInstance3D.new()
+			var tm := TorusMesh.new()
+			tm.inner_radius = .13; tm.outer_radius = .27
+			tm.material = it_cor(v.cor, .9)
+			an.mesh = tm
+			an.position = Vector3(0, .48, .42)
+			an.rotation = Vector3(PI / 2 - .35, 0, 0)
+			no.add_child(an)
+			var an2 := MeshInstance3D.new()
+			var tm2 := TorusMesh.new()
+			tm2.inner_radius = .05; tm2.outer_radius = .13
+			tm2.material = it_cor(v.cor2, .9)
+			an2.mesh = tm2
+			an2.position = Vector3(.04, .5, .46)
+			an2.rotation = an.rotation
+			no.add_child(an2)
+
+static func it_cor(cor: String, rug := .9) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color(cor)
+	m.roughness = rug
+	return m
 
 ## Cascalho nas bordas e no meio, poças e uma ou outra pedra solta: o chão não fica liso.
 static func _enfeites(it: Node, s: Node3D, d: Dictionary, pal: Dictionary) -> void:

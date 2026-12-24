@@ -45,6 +45,15 @@ const ITENS := {
 	## Da mina (mina.gd, andares 1 a 5). Vendem na caixa de remessa.
 	"argila": {"nome": "Argila", "um": "1 torrão de argila", "varios": "%d torrões de argila", "tipo": "produto", "venda": 25, "dica": "Do fundo da mina. Vende na caixa de remessa"},
 	"cobre": {"nome": "Cobre", "um": "1 pedaço de cobre", "varios": "%d pedaços de cobre", "tipo": "produto", "venda": 90, "dica": "Veio de cobre da mina. Vende na caixa de remessa"},
+	## Da mina, andares 6 a 20 (mina.gd). Vendem na caixa de remessa.
+	"ferro": {"nome": "Ferro", "um": "1 barra de minério de ferro", "varios": "%d minérios de ferro", "tipo": "produto", "venda": 60, "dica": "Do veio de ferro da mina. Vende na caixa; o Germano usa para reforçar ferramentas"},
+	"carvao": {"nome": "Carvão", "um": "1 pedaço de carvão", "varios": "%d pedaços de carvão", "tipo": "produto", "venda": 35, "dica": "Carvão de pedra da mina. Vende na caixa; o Germano usa na brasa"},
+	"quartzo": {"nome": "Quartzo", "um": "1 cristal de quartzo", "varios": "%d cristais de quartzo", "tipo": "produto", "venda": 80, "dica": "Cristal claro da mina. Vende na caixa"},
+	"prata": {"nome": "Prata", "um": "1 pedaço de prata", "varios": "%d pedaços de prata", "tipo": "produto", "venda": 160, "dica": "Veio de prata do fundo da mina. Vende na caixa"},
+	"ametista": {"nome": "Ametista", "um": "1 ametista", "varios": "%d ametistas", "tipo": "produto", "venda": 220, "dica": "Geodo roxo da mina. Vende bem na caixa"},
+	"ouro": {"nome": "Ouro", "um": "1 pepita de ouro", "varios": "%d pepitas de ouro", "tipo": "produto", "venda": 350, "dica": "Do fundo da terra. Vende muito bem na caixa"},
+	"opala": {"nome": "Opala", "um": "1 opala", "varios": "%d opalas", "tipo": "produto", "venda": 500, "dica": "Pedra rara do fundo da terra. Vende muito bem na caixa"},
+	"fossil": {"nome": "Fóssil", "um": "1 fóssil", "varios": "%d fósseis", "tipo": "produto", "venda": 280, "dica": "Bicho de pedra de milhões de anos. Vende na caixa"},
 	"ovo": {"nome": "Ovo", "um": "1 ovo", "varios": "%d ovos", "tipo": "produto", "venda": 30, "energia": 10, "dica": "Da galinha. Vende na caixa de remessa, ou coma (F)"},
 	"leite": {"nome": "Leite", "um": "1 garrafa de leite", "varios": "%d garrafas de leite", "tipo": "produto", "venda": 70, "energia": 20, "dica": "Da vaca. Vende na caixa de remessa, ou beba (F)"},
 	"la": {"nome": "Lã", "um": "1 novelo de lã", "varios": "%d novelos de lã", "tipo": "produto", "venda": 180, "dica": "Da ovelha, a cada 3 dias. Vende na caixa de remessa"},
