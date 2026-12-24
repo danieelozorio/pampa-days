@@ -4,12 +4,20 @@ class_name Salvar
 ## e, na versão web, também no localStorage, que grava na hora mesmo se a página fechar.
 ## Ao carregar, fica com a cópia mais nova das duas.
 
-const ARQUIVO := "user://pampa_days.json"
-const CHAVE_WEB := "pampa_days_save"
-const CHAVE_WEB_COPIA := "pampa_days_save_copia"
-const ARQUIVO_TEMP := "user://pampa_days.tmp"
-const ARQUIVO_COPIA := "user://pampa_days.bak"
+## Quem roda um script de teste/captura (godot --script) usa um save separado, para nunca apagar o save de verdade.
+const ARQUIVO_BASE := "user://pampa_days"
+const CHAVE_BASE := "pampa_days_save"
 const VERSAO := 1
+## Contador que sobe a cada gravação: decide o save mais novo mesmo com o relógio errado.
+static var _seq := 0
+
+static func _sufixo() -> String:
+	return "_teste" if OS.get_cmdline_args().has("--script") else ""
+static func _arquivo() -> String: return ARQUIVO_BASE + _sufixo() + ".json"
+static func _temp() -> String: return ARQUIVO_BASE + _sufixo() + ".tmp"
+static func _copia() -> String: return ARQUIVO_BASE + _sufixo() + ".bak"
+static func _chave() -> String: return CHAVE_BASE + _sufixo()
+static func _chave_copia() -> String: return CHAVE_BASE + _sufixo() + "_copia"
 
 # ---------------------------------------------------------------- juntar o estado
 static func coletar(j: Node) -> Dictionary:
@@ -33,7 +41,7 @@ static func coletar(j: Node) -> Dictionary:
 		mochila.append(null if v == null else {"id": v.id, "n": int(v.n)})
 	return {
 		"versao": VERSAO,
-		"salvo_em": Time.get_unix_time_from_system(),
+		"salvo_em": Time.get_unix_time_from_system(), "seq": _seq,
 		"dia": j.dia, "minuto": j.clock_m, "chuva": j.chuva, "choveu_ontem": j.choveu_ontem, "geada": j.geada,
 		"pilas": j.pilas, "energia": j.energia, "mates": j.mates, "balde": j.balde_agua, "sel": j.sel,
 		"mochila": mochila, "materiais": j.materiais, "caixa": j.caixa, "niveis": j.niveis,
@@ -56,64 +64,139 @@ static func _lista_q(d: Dictionary) -> Array:
 
 # ---------------------------------------------------------------- gravar e ler
 static func gravar(j: Node) -> bool:
+	_seq += 1
 	var txt := JSON.stringify(coletar(j))
 	var ok := false
 	# grava num arquivo temporário e só depois troca: se a página fechar no meio, o save bom continua inteiro
-	var f := FileAccess.open(ARQUIVO_TEMP, FileAccess.WRITE)
+	var f := FileAccess.open(_temp(), FileAccess.WRITE)
 	if f:
 		f.store_string(txt)
 		f.close()
-		if FileAccess.get_file_as_string(ARQUIVO_TEMP) == txt:
-			if FileAccess.file_exists(ARQUIVO):
-				DirAccess.copy_absolute(ARQUIVO, ARQUIVO_COPIA)
-			ok = DirAccess.copy_absolute(ARQUIVO_TEMP, ARQUIVO) == OK
-		DirAccess.remove_absolute(ARQUIVO_TEMP)
+		if FileAccess.get_file_as_string(_temp()) == txt:
+			# a cópia de segurança só recebe um save que está inteiro
+			if FileAccess.file_exists(_arquivo()) and not _valido(FileAccess.get_file_as_string(_arquivo())).is_empty():
+				DirAccess.copy_absolute(_arquivo(), _copia())
+			ok = DirAccess.copy_absolute(_temp(), _arquivo()) == OK
+		DirAccess.remove_absolute(_temp())
 	if OS.has_feature("web"):
-		var r = JavaScriptBridge.eval("(function(){try{var a=localStorage.getItem('%s');if(a)localStorage.setItem('%s',a);localStorage.setItem('%s', %s);return 1}catch(e){return 0}})()" % [CHAVE_WEB, CHAVE_WEB_COPIA, CHAVE_WEB, JSON.stringify(txt)])
+		var js := "(function(){try{var a=localStorage.getItem('%s');if(a&&a.charAt(0)=='{')localStorage.setItem('%s',a);localStorage.setItem('%s', %s);return 1}catch(e){return 0}})()"
+		var r = JavaScriptBridge.eval(js % [_chave(), _chave_copia(), _chave(), JSON.stringify(txt)])
 		ok = ok or (r != null and int(r) == 1)
 	return ok
 
-## Lê um texto de save; devolve {} se estiver corrompido, vazio ou de uma versão mais nova que o jogo.
+static func _num(v) -> bool:
+	return typeof(v) == TYPE_INT or typeof(v) == TYPE_FLOAT
+
+static func _lista_de(v, tam: int) -> bool:
+	if not (v is Array) or v.size() < tam:
+		return false
+	for i in tam:
+		if not _num(v[i]):
+			return false
+	return true
+
+static func _dic_numeros(v) -> bool:
+	if not (v is Dictionary):
+		return false
+	for k in v:
+		if not _num(v[k]):
+			return false
+	return true
+
+## Confere o conteúdo (chaves E tipos) para o aplicar() nunca quebrar o jogo ao abrir.
+static func _conteudo_ok(d: Dictionary) -> bool:
+	for k in ["dia", "minuto", "pilas", "balde", "sel"]:
+		if not _num(d.get(k)):
+			return false
+	if not (d.get("mochila") is Array):
+		return false
+	for v in d.mochila:
+		if v != null and not (v is Dictionary and v.get("id") is String and _num(v.get("n"))):
+			return false
+	for k in ["materiais", "caixa", "niveis"]:
+		if not _dic_numeros(d.get(k)):
+			return false
+	if not _lista_de(d.get("jogador"), 3):
+		return false
+	for k in ["consertos", "removidos", "arado", "molhado", "plantas"]:
+		if not (d.get(k) is Array):
+			return false
+	for a in d.arado:
+		if not _lista_de(a, 2): return false
+	for a in d.molhado:
+		if not _lista_de(a, 2): return false
+	for a in d.removidos:
+		if not _num(a): return false
+	for a in d.plantas:
+		if not (a is Array and a.size() >= 5 and _num(a[0]) and _num(a[1]) and a[2] is String and _num(a[3]) and _num(a[4])):
+			return false
+	if not (d.get("golpes") is Dictionary):
+		return false
+	for k in ["obras", "atividades", "bichos"]:
+		if d.has(k) and not (d[k] is Dictionary):
+			return false
+	if d.has("caes") and not (d.caes is Array):
+		return false
+	if d.has("lugar") and not (d.lugar is Array):
+		return false
+	return true
+
+## Lê um texto de save; devolve {} se estiver corrompido, vazio, de versão futura ou com tipos errados.
 static func _valido(txt: String) -> Dictionary:
 	if txt == "":
 		return {}
 	var d = JSON.parse_string(txt)
 	if not (d is Dictionary):
 		return {}
-	var v := int(d.get("versao", 0))
-	if v < 1 or v > VERSAO:
+	var v = d.get("versao", 0)
+	if not _num(v) or int(v) < 1 or int(v) > VERSAO:
 		return {}
-	for k in ["dia", "minuto", "pilas", "balde", "sel", "mochila", "materiais", "caixa", "niveis", "jogador", "consertos", "arado", "molhado", "plantas", "removidos", "golpes"]:
-		if not d.has(k):
-			return {}
-	return d
+	return d if _conteudo_ok(d) else {}
 
-static func ler() -> Dictionary:
-	var melhor := {}
+## Ordem de "mais novo": primeiro o contador, depois a hora (ignorando hora do futuro, de relógio errado).
+static func _posto(d: Dictionary) -> Array:
+	var agora := Time.get_unix_time_from_system()
+	var t := float(d.get("salvo_em", 0))
+	if t > agora + 86400.0:
+		t = 0.0
+	return [int(d.get("seq", 0)), t]
+
+static func _melhor_que(a: Dictionary, b: Dictionary) -> bool:
+	if b.is_empty():
+		return true
+	var pa := _posto(a)
+	var pb := _posto(b)
+	return pa[0] > pb[0] or (pa[0] == pb[0] and pa[1] > pb[1])
+
+static func _textos() -> Array:
 	var textos: Array = []
-	for caminho in [ARQUIVO, ARQUIVO_COPIA]:
+	for caminho in [_arquivo(), _copia()]:
 		if FileAccess.file_exists(caminho):
 			textos.append(FileAccess.get_file_as_string(caminho))
 	if OS.has_feature("web"):
-		for chave in [CHAVE_WEB, CHAVE_WEB_COPIA]:
+		for chave in [_chave(), _chave_copia()]:
 			var t = JavaScriptBridge.eval("(function(){try{return localStorage.getItem('%s')||''}catch(e){return ''}})()" % chave)
 			if t != null:
 				textos.append(str(t))
+	return textos
+
+static func ler() -> Dictionary:
+	var melhor := {}
 	# vale o save inteiro mais novo entre arquivo, cópia e localStorage
-	for t in textos:
+	for t in _textos():
 		var d := _valido(str(t))
-		if not d.is_empty() and float(d.get("salvo_em", 0)) > float(melhor.get("salvo_em", -1)):
+		if not d.is_empty() and _melhor_que(d, melhor):
 			melhor = d
+	_seq = maxi(_seq, int(melhor.get("seq", 0)))
 	return melhor
 
 static func apagar() -> void:
-	if FileAccess.file_exists(ARQUIVO):
-		DirAccess.remove_absolute(ProjectSettings.globalize_path(ARQUIVO))
-	for caminho in [ARQUIVO_COPIA, ARQUIVO_TEMP]:
+	for caminho in [_arquivo(), _copia(), _temp()]:
 		if FileAccess.file_exists(caminho):
 			DirAccess.remove_absolute(ProjectSettings.globalize_path(caminho))
+	_seq = 0
 	if OS.has_feature("web"):
-		JavaScriptBridge.eval("(function(){try{localStorage.removeItem('%s');localStorage.removeItem('%s')}catch(e){}})()" % [CHAVE_WEB, CHAVE_WEB_COPIA])
+		JavaScriptBridge.eval("(function(){try{localStorage.removeItem('%s');localStorage.removeItem('%s')}catch(e){}})()" % [_chave(), _chave_copia()])
 
 # ---------------------------------------------------------------- devolver o estado ao jogo
 ## Chamado no _ready do main, depois de montar roça, limpeza e obras.
