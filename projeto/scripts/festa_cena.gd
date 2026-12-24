@@ -282,7 +282,8 @@ func _pessoa(no: Node3D, o: Vector2, p: Dictionary, id: String, x: float, z: flo
 	var an := pe.find_child("AnimationPlayer", true, false) as AnimationPlayer
 	if an != null and an.has_animation(anim):
 		an.get_animation(anim).loop_mode = Animation.LOOP_LINEAR
-	var n := {"id": id, "x": x, "z": z, "f": f, "anim": anim, "h": [h0, h1], "festa": true}
+	var n := {"id": id, "nome": "Gente da festa", "x": x, "z": z, "f": f, "anim": anim, "h": [h0, h1], "festa": true,
+		"falas": ["Que festa boa, Juca! Chega mais, tem de tudo.", "Faz tempo que o povo não se junta assim."]}
 	if not rota.is_empty():
 		n["rota"] = rota
 	var g := {"n": n, "o": pe, "anim": an, "x": o.x + x, "z": o.y + z, "f": f, "i": 0, "t": 1.0, "atual": ""}
