@@ -506,6 +506,9 @@ func _preparar_cenario() -> void:
 	_preparar_barranco()
 	_pedras_no_arroio()
 	_dividir_instancias()
+	# na câmera ortogonal o nível de detalhe das malhas nunca baixava (tudo parece "perto"):
+	# 3 corta ~16% dos triângulos sem diferença visível (conferido contra captura de controle)
+	get_viewport().mesh_lod_threshold = 3.0
 	# ponte: as tábuas novas só aparecem depois do conserto
 	var conserto := mundo.find_child("Conserto", true, false)
 	if conserto:
@@ -609,6 +612,35 @@ func _dividir_instancias() -> void:
 			if n is InstanciasFixas:
 				(n as InstanciasFixas).dividir(PEDACO, grupo != "Cercas")
 
+## O chão tem um vértice a cada 25 cm (para o barranco ter forma): 136 mil triângulos num
+## nó só, que a placa de vídeo desenhava inteiro mesmo fora da tela. Vira uma grade de
+## pedaços de ~14 m, com os mesmos vértices e o mesmo material (o shader usa a posição
+## do mundo), e só os pedaços que aparecem na câmera são desenhados. O nó "Chao" original
+## fica escondido e sem triângulos, só como referência.
+const PEDACO_CHAO := 14.0
+func _chao_em_pedacos(chao: MeshInstance3D, pm: PlaneMesh) -> void:
+	var nx := maxi(1, ceili(pm.size.x / PEDACO_CHAO))
+	var nz := maxi(1, ceili(pm.size.y / PEDACO_CHAO))
+	var cw := pm.size.x / nx
+	var ch := pm.size.y / nz
+	for j in nz:
+		for i in nx:
+			var p := PlaneMesh.new()
+			p.size = Vector2(cw, ch)
+			p.subdivide_width = int(cw * 4) - 1
+			p.subdivide_depth = int(ch * 4) - 1
+			var mi := MeshInstance3D.new()
+			mi.name = "Chao_%d_%d" % [i, j]
+			mi.mesh = p
+			mi.material_override = chao.material_override
+			mi.cast_shadow = chao.cast_shadow
+			mi.layers = chao.layers
+			mi.transform = chao.transform
+			mi.position += Vector3((i + .5) * cw - pm.size.x / 2.0, 0.0, (j + .5) * ch - pm.size.y / 2.0)
+			mi.custom_aabb = AABB(Vector3(-cw / 2.0, -FUNDO_ARROIO - .2, -ch / 2.0), Vector3(cw, FUNDO_ARROIO + .4, ch))
+			chao.get_parent().add_child(mi)
+	chao.visible = false
+
 func _preparar_barranco() -> void:
 	var chao := mundo.find_child("Chao", true, false) as MeshInstance3D
 	if chao == null or not (chao.material_override is ShaderMaterial):
@@ -633,9 +665,7 @@ func _preparar_barranco() -> void:
 	# chão com um vértice a cada 25 cm, para o barranco ter forma
 	var pm := chao.mesh as PlaneMesh
 	if pm:
-		pm.subdivide_width = int(pm.size.x * 4) - 1
-		pm.subdivide_depth = int(pm.size.y * 4) - 1
-		chao.custom_aabb = AABB(Vector3(-pm.size.x / 2, -FUNDO_ARROIO - .2, -pm.size.y / 2), Vector3(pm.size.x, FUNDO_ARROIO + .4, pm.size.y))
+		_chao_em_pedacos(chao, pm)
 	# o chão de fora vira uma moldura em volta do sítio (não passa mais por baixo do leito)
 	var fora := mundo.find_child("ChaoFora", true, false) as MeshInstance3D
 	if fora and fora.mesh is PlaneMesh:
