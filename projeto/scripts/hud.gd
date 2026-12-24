@@ -20,6 +20,8 @@ var fonte_b: FontVariation
 var fonte_t: Font   # Rye: letra rústica de cartaz, só para títulos
 var dica_rolar: Label
 var degrade_rolar: TextureRect
+var aviso_pendente := ""
+var ilustra: IlustraUi
 var _botoes_preco: Array = []   # botões de compra: apagam quando falta dinheiro
 var _chave_metas := ""
 var tela_inicial_aberta := false
@@ -36,6 +38,7 @@ var f_titulo: Label
 var f_texto: Label
 var f_jogo: Label
 var f_rolagem: ScrollContainer   # texto da ficha (rola se a tela for baixa)
+var grega: Control                # fita fina sob o título da janela (some em tela baixa)
 var coluna: VBoxContainer       # relógio, paiol e dica de teclas (canto de cima)
 var botoes_topo: HBoxContainer
 var caixa_b: VBoxContainer      # aviso, nome do item e barra (embaixo)
@@ -219,16 +222,20 @@ func iniciar(j: Node) -> void:
 	painel = _placa(raiz, 14)
 	painel.mouse_filter = Control.MOUSE_FILTER_STOP
 	painel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
-	painel.custom_minimum_size.x = 500
+	painel.custom_minimum_size.x = 560
 	var pv := VBoxContainer.new(); pv.add_theme_constant_override("separation", 8); painel.add_child(pv)
 	var faixa := PanelContainer.new()
 	faixa.add_theme_stylebox_override("panel", EstiloUi.caixa("vermelho", 12, 0))
 	faixa.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	pv.add_child(faixa)
-	p_titulo = _lbl_t("", 22); faixa.add_child(p_titulo)
+	var cab := HBoxContainer.new(); cab.add_theme_constant_override("separation", 10)
+	faixa.add_child(cab)
+	ilustra = IlustraUi.new()
+	cab.add_child(ilustra)
+	p_titulo = _lbl_t("", 22); cab.add_child(p_titulo)
 	p_titulo.add_theme_color_override("font_color", EstiloUi.cor("titulo"))
-	if not EstiloUi.t().sublinhado:   # o tema vidro já traz o filete no título
-		pv.add_child(EstiloUi.fita_grega())
+	grega = EstiloUi.fita_grega()
+	pv.add_child(grega)
 	p_rolagem = ScrollContainer.new()
 	p_rolagem.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	var pilha := PanelContainer.new()   # a rolagem e, por cima, um degradê quando há mais abaixo
@@ -340,8 +347,26 @@ func _botao(pai: Control, t: String, dica_txt: String, acao: Callable) -> Button
 	if painel_aberto:   # nas janelas, Tab e Enter percorrem os botões
 		b.focus_mode = Control.FOCUS_ALL
 	b.pressed.connect(acao)
+	_dar_vida(b)
 	pai.add_child(b)
 	return b
+
+## Movimento suave: o botão cresce um pouco ao passar o mouse e dá um "tapa" ao apertar.
+func _dar_vida(b: Control) -> void:
+	b.resized.connect(func(): b.pivot_offset = b.size / 2.0)
+	b.mouse_entered.connect(func():
+		if b is BaseButton and (b as BaseButton).disabled: return
+		_tween_escala(b, 1.05, .10))
+	b.mouse_exited.connect(func(): _tween_escala(b, 1.0, .12))
+	if b is BaseButton:
+		(b as BaseButton).button_down.connect(func(): _tween_escala(b, .94, .06))
+		(b as BaseButton).button_up.connect(func(): _tween_escala(b, 1.05, .10))
+
+func _tween_escala(c: Control, alvo: float, dur: float) -> void:
+	if not is_instance_valid(c) or not c.is_inside_tree(): return
+	var tw := c.create_tween()
+	tw.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_property(c, "scale", Vector2(alvo, alvo), dur)
 
 func atualizar(zona: Array) -> void:
 	dica.visible = not toque and jogo.dia <= DIAS_DICA   # a ajuda de teclas só nos primeiros dias
@@ -355,7 +380,17 @@ func atualizar(zona: Array) -> void:
 	if ico_clima.get_meta("nome", "") != ic_nome:
 		ico_clima.set_meta("nome", ic_nome)
 		ico_clima.texture = load(ICO + ic_nome + ".png")
+	if lbl_pilas.text != "%d pilas" % jogo.pilas:
+		lbl_pilas.pivot_offset = Vector2(0, lbl_pilas.size.y / 2.0)
+		var tp := lbl_pilas.create_tween()   # a conta dá um pulinho quando muda
+		tp.tween_property(lbl_pilas, "scale", Vector2(1.15, 1.15), .08)
+		tp.tween_property(lbl_pilas, "scale", Vector2.ONE, .14)
 	lbl_pilas.text = "%d pilas" % jogo.pilas
+	var est_i: int = Calendario.estacao_idx(jogo.dia)
+	if est_i != EstiloUi.estacao:   # o destaque das janelas acompanha a estação
+		EstiloUi.estacao = est_i
+		OURO = EstiloUi.cor("destaque")
+		lbl_pilas.add_theme_color_override("font_color", OURO)
 	var e: float = clampf(jogo.energia / jogo.ENERGIA_MAX, 0, 1)
 	barra_energia.size.x = LARG_ENERGIA * e
 	barra_energia.color = Color("#8fcf5a") if e > .3 else (Color("#f0c24a") if e > .1 else Color("#e06a4a"))
@@ -689,6 +724,9 @@ func definir_metas(linhas: Array) -> void:
 	marcador_metas.visible = not linhas.is_empty()
 
 func aviso(t: String) -> void:
+	if tela_inicial_aberta:   # atrás do menu inicial não: fica guardado até entrar no jogo
+		aviso_pendente = t
+		return
 	lbl_aviso.text = t
 	if tw_aviso:
 		tw_aviso.kill()
@@ -997,6 +1035,7 @@ func _limpar_painel(titulo: String) -> void:
 		p_corpo.remove_child(c)
 		c.queue_free()
 	p_titulo.text = titulo
+	ilustra.tipo = IlustraUi.tipo_de(titulo)
 	if not painel.visible:   # janela abre com um fade curto
 		painel.modulate.a = 0
 		create_tween().tween_property(painel, "modulate:a", 1.0, .15)
@@ -1011,7 +1050,22 @@ func _texto(t: String, tam: int = 16) -> Label:
 	p_corpo.add_child(l)
 	return l
 
+## Tela baixa (celular deitado): a janela usa quase a altura toda, escondendo a barra e os botões de cima.
+func _compacto() -> bool:
+	return raiz.size.y < 640
+
+func _res_topo() -> float:
+	return MARGEM if _compacto() else RESERVA_TOPO
+
+func _res_baixo() -> float:
+	return MARGEM if _compacto() else _reserva_barra()
+
 func _centralizar() -> void:
+	if not tela_inicial_aberta:
+		botoes_topo.visible = not _compacto()
+		caixa_b.visible = not _compacto()
+		coluna.visible = not _compacto()   # a janela usa a largura toda do meio
+		grega.visible = not _compacto()
 	# o corpo rola quando não cabe na tela (janela baixa, loja cheia)
 	p_rolagem.custom_minimum_size.y = 0
 	painel.reset_size()
@@ -1019,12 +1073,12 @@ func _centralizar() -> void:
 	var conteudo := p_corpo.get_combined_minimum_size().y
 	p_rolagem.custom_minimum_size.y = conteudo
 	painel.reset_size()
-	var sobra := (raiz.size.y - RESERVA_TOPO - MARGEM - _reserva_barra()) - painel.get_combined_minimum_size().y
+	var sobra := (raiz.size.y - _res_topo() - MARGEM - _res_baixo()) - painel.get_combined_minimum_size().y
 	if sobra < 0:
 		p_rolagem.custom_minimum_size.y = maxf(60, conteudo + sobra)
 	painel.reset_size()
-	var area := Vector2(raiz.size.x, raiz.size.y - RESERVA_TOPO - _reserva_barra())
-	painel.position = Vector2((raiz.size.x - painel.size.x) / 2, RESERVA_TOPO + (area.y - painel.size.y) / 2).max(Vector2(MARGEM, RESERVA_TOPO))
+	var area := Vector2(raiz.size.x, raiz.size.y - _res_topo() - _res_baixo())
+	painel.position = Vector2((raiz.size.x - painel.size.x) / 2, _res_topo() + (area.y - painel.size.y) / 2).max(Vector2(MARGEM, _res_topo()))
 	await get_tree().process_frame
 	_ver_dica_rolar()
 	_focar_primeiro(painel)
@@ -1057,6 +1111,10 @@ func _botoes_de(no: Node, saida: Array) -> void:
 		_botoes_de(f, saida)
 
 func fechar_painel() -> void:
+	if not tela_inicial_aberta:
+		botoes_topo.visible = true
+		caixa_b.visible = true
+		coluna.visible = true
 	painel.visible = false
 	painel_aberto = false
 
@@ -1111,6 +1169,7 @@ func abrir_loja(aba: String = "sementes") -> void:
 			bt.add_theme_stylebox_override("normal", EstiloUi.caixa("vermelho", 14, 2))
 			bt.set_meta("foco", true)
 	var info := _texto("")
+	info.visible = not _compacto()
 	var aviso_l := _lbl("", 14)
 	aviso_l.add_theme_color_override("font_color", Color("#ffb08a"))
 	aviso_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -1122,11 +1181,7 @@ func abrir_loja(aba: String = "sementes") -> void:
 		info.text = t + " · Para vender, escolha o produto na barra e aperte F."
 		_atualizar_precos()
 	atualizar_info.call()
-	grade_atual = GridContainer.new()
-	grade_atual.columns = 2
-	grade_atual.add_theme_constant_override("h_separation", 8)
-	grade_atual.add_theme_constant_override("v_separation", 8)
-	p_corpo.add_child(grade_atual)
+	grade_atual = null   # cartões em linha: ícone, texto, preço e botão lado a lado
 	match aba:
 		"sementes":
 			for id in Itens.SEMENTES_LOJA:
@@ -1176,7 +1231,6 @@ func abrir_loja(aba: String = "sementes") -> void:
 				atualizar_info.call())
 			if btc:
 				btc.disabled = bc != ""
-	grade_atual = null
 	atualizar_info.call()   # já com os botões: apaga quem não tem dinheiro
 	p_corpo.add_child(aviso_l)
 	var hb2 := HBoxContainer.new(); hb2.alignment = BoxContainer.ALIGNMENT_END
@@ -1226,55 +1280,52 @@ func _atualizar_precos() -> void:
 ## Linha de painel: ícone, título, texto miúdo (dourado) e um botão.
 ## acao recebe o rótulo do texto miúdo, para atualizar. Devolve o botão.
 func _linha_item(id: String, titulo: String, sub: String, botao: String, acao: Callable, preco: int = -1) -> Button:
-	var em_grade := grade_atual != null
 	var cartao := PanelContainer.new()
-	cartao.add_theme_stylebox_override("panel", EstiloUi.caixa("escuro", 10, 6))
-	if em_grade:
-		cartao.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		grade_atual.add_child(cartao)
-	else:
-		p_corpo.add_child(cartao)
-	var raiz_c: BoxContainer = VBoxContainer.new() if em_grade else HBoxContainer.new()
-	raiz_c.add_theme_constant_override("separation", 6 if em_grade else 10)
+	cartao.add_theme_stylebox_override("panel", EstiloUi.caixa("escuro", 12, 4 if _compacto() else 8))
+	p_corpo.add_child(cartao)
+	var raiz_c := HBoxContainer.new()
+	raiz_c.add_theme_constant_override("separation", 12)
 	cartao.add_child(raiz_c)
 	var ic := TextureRect.new()
 	ic.texture = icone(id)
-	ic.custom_minimum_size = Vector2(64, 64) if em_grade else Vector2(48, 48)
+	ic.custom_minimum_size = Vector2(44, 44) if _compacto() else Vector2(56, 56)
 	ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	if em_grade:
-		ic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	raiz_c.add_child(ic)
-	var vb := VBoxContainer.new(); vb.add_theme_constant_override("separation", -4); vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	vb.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var vb := VBoxContainer.new(); vb.add_theme_constant_override("separation", -2); vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	vb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	raiz_c.add_child(vb)
-	var t := _lbl(titulo, 16, true)
+	var t := _lbl(titulo, 17, true)
 	t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	t.custom_minimum_size.x = 180 if em_grade else 300
+	t.custom_minimum_size.x = 190
 	t.add_theme_constant_override("line_spacing", -7)
-	if em_grade:
-		t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vb.add_child(t)
-	var d := _lbl(sub, 15)
-	d.add_theme_color_override("font_color", OURO.lightened(.3))
+	var d := _lbl(sub, 14)
+	d.add_theme_color_override("font_color", Color(CREME, .82))
 	d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	d.custom_minimum_size.x = 180 if em_grade else 300
+	d.custom_minimum_size.x = 190
 	d.add_theme_constant_override("line_spacing", -5)
-	if em_grade:
-		d.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vb.add_child(d)
 	if botao == "":
 		return null
-	if preco >= 0:   # preço em destaque, com a moeda, colado no botão
+	var dir := VBoxContainer.new()   # à direita: preço (com a moeda) e o botão
+	dir.add_theme_constant_override("separation", 4)
+	dir.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	dir.custom_minimum_size.x = 122
+	raiz_c.add_child(dir)
+	if preco >= 0:
 		var hp := HBoxContainer.new()
 		hp.alignment = BoxContainer.ALIGNMENT_CENTER
 		hp.add_theme_constant_override("separation", 6)
-		hp.add_child(_ico("i_pila", 24))
-		var lp := _lbl("%d" % preco, 20, true)
+		hp.add_child(_ico("i_pila", 26))
+		var lp := _lbl("%d" % preco, 21, true)
 		lp.add_theme_color_override("font_color", OURO)
 		hp.add_child(lp)
-		raiz_c.add_child(hp)
-	var bb := _botao(raiz_c, botao, botao, func(): acao.call(d))
+		dir.add_child(hp)
+	var bb := _botao(dir, botao, botao, func(): acao.call(d))
+	bb.custom_minimum_size = Vector2(122, 40)
+	bb.set_meta("sub", d)   # o texto de baixo, para quem precisa atualizá-lo
 	if preco >= 0:
 		bb.set_meta("preco", preco)
 		_botoes_preco.append(bb)
@@ -1294,7 +1345,7 @@ func abrir_bancada() -> void:
 		info_l.text = "1 feixe de lenha vira 1 tábua · lenha: %d · tábuas: %d" % [jogo.contar("lenha"), jogo.contar("tabua")]
 	var b1 := _linha_item("tabua", "Serrar tábuas", "1 feixe de lenha vira 1 tábua · lenha: %d · tábuas: %d" % [jogo.contar("lenha"), jogo.contar("tabua")],
 		"Serrar 1", func(l: Label): serrar.call(1, l))
-	var info_serra: Label = (b1.get_parent().get_child(1) as VBoxContainer).get_child(1)
+	var info_serra: Label = b1.get_meta("sub")
 	_botao(b1.get_parent(), "Serrar 5", "Serrar 5", func(): serrar.call(5, info_serra))
 	p_corpo.add_child(aviso_l)
 	var hb2 := HBoxContainer.new(); hb2.alignment = BoxContainer.ALIGNMENT_END

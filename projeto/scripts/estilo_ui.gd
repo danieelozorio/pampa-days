@@ -31,11 +31,25 @@ const TEMAS := {
 	},
 }
 
+## Destaque de cada estação (verão, outono, inverno, primavera); só o tema vidro muda com a estação.
+const ACENTOS := [Color("#ffd36b"), Color("#ffa24d"), Color("#a9d9ff"), Color("#b9e46e")]
+static var estacao: int = 0
+
 static func t() -> Dictionary:
-	return TEMAS[tema]
+	if tema != "vidro" or estacao == 0:
+		return TEMAS[tema]
+	var d: Dictionary = TEMAS[tema].duplicate()
+	d.destaque = ACENTOS[estacao]
+	d.titulo = ACENTOS[estacao]
+	d.linha = Color(ACENTOS[estacao], .42)
+	return d
+
+## Cor de destaque de agora (a do tema; no vidro muda com a estação).
+static func cor_destaque() -> Color:
+	return t().destaque
 
 static func cor(nome: String) -> Color:
-	return TEMAS[tema][nome]
+	return t()[nome]
 
 static func _base(bg: Color, borda: Color, largura: int, raio: int) -> StyleBoxFlat:
 	var s := StyleBoxFlat.new()
@@ -50,7 +64,7 @@ static func _base(bg: Color, borda: Color, largura: int, raio: int) -> StyleBoxF
 ## escuro (card, vaga), vermelho (faixa de título e aba ativa) ou apagado (desligado).
 ## Os nomes são os de antes da troca de visual: quem chama não muda.
 static func caixa(tipo: String = "couro", pad_x: float = 14.0, pad_y: float = 8.0) -> StyleBoxFlat:
-	var c: Dictionary = TEMAS[tema]
+	var c: Dictionary = t()
 	var r: int = c.raio
 	var s: StyleBoxFlat
 	match tipo:
@@ -75,10 +89,6 @@ static func caixa(tipo: String = "couro", pad_x: float = 14.0, pad_y: float = 8.
 	s.content_margin_top = maxf(pad_y, 4.0); s.content_margin_bottom = maxf(pad_y, 4.0)
 	return s
 
-## Fio que separa o título do corpo da janela (cor de destaque, fino).
+## Grega fina sob o título das janelas (vetor, discreta).
 static func fita_grega() -> Control:
-	var f := ColorRect.new()
-	f.color = Color(cor("destaque"), .55)
-	f.custom_minimum_size = Vector2(0, 2)
-	f.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	return f
+	return GregaUi.new()

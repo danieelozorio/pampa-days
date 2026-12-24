@@ -54,8 +54,14 @@ func _process(_d: float) -> bool:
 	if n == 34:
 		var p: Control = m.hud.painel
 		var r: Rect2 = p.get_global_rect()
-		_ok(r.position.y >= m.hud.RESERVA_TOPO - 1, "em tela baixa a janela não cobre os botões de cima (y=%d)" % int(r.position.y))
-		_ok(r.end.y <= root.size.y - m.hud._reserva_barra() + 1, "nem a barra de itens (fim=%d de %d)" % [int(r.end.y), root.size.y])
+		# em tela baixa os botões de cima e a barra somem e a janela usa quase a altura toda
+		_ok(m.hud._compacto(), "1024x480 conta como tela baixa")
+		_ok(r.position.y >= 0 and r.end.y <= root.size.y, "a janela cabe na tela (y=%d fim=%d de %d)" % [int(r.position.y), int(r.end.y), root.size.y])
+		_ok(r.size.y >= root.size.y * 0.8, "a janela usa quase a altura toda (%d de %d)" % [int(r.size.y), root.size.y])
+		_ok(not m.hud.botoes_topo.visible and not m.hud.caixa_b.visible, "botões de cima e barra ficam escondidos com a janela aberta")
+		m.hud.fechar_painel()
+	if n == 35:
+		_ok(m.hud.botoes_topo.visible and m.hud.caixa_b.visible, "ao fechar, botões de cima e barra voltam")
 	if n == 36:
 		print("FALHAS: ", falhas)
 		quit(1 if falhas > 0 else 0)

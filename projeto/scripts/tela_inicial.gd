@@ -10,6 +10,7 @@ var hud: Node
 var jogo: Node
 var coluna: VBoxContainer
 var tem_salvo := false
+var baixa := false   # tela baixa: logo, espaços e botões menores
 
 func iniciar(h: Node) -> void:
 	hud = h
@@ -30,12 +31,14 @@ func iniciar(h: Node) -> void:
 	centro.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(centro)
 	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 6)
+	v.add_theme_constant_override("separation", 2 if baixa else 6)
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
 	centro.add_child(v)
 	var logo := TextureRect.new()
 	logo.texture = load("res://assets/interface/l_pampa_days.png")
-	logo.custom_minimum_size = Vector2(520, 260)
+	var alt: float = hud.raiz.size.y
+	baixa = alt < 560.0   # celular deitado ou janela pequena: tudo menor
+	logo.custom_minimum_size = Vector2(520, 260) * clampf(alt * 0.34 / 260.0, 0.34, 1.0)
 	logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	logo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	logo.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -54,11 +57,11 @@ func iniciar(h: Node) -> void:
 	faixa.add_child(sub)
 	v.add_child(faixa)
 	var caixa := PanelContainer.new()
-	caixa.add_theme_stylebox_override("panel", EstiloUi.caixa("couro", 24, 14))
+	caixa.add_theme_stylebox_override("panel", EstiloUi.caixa("couro", 20, 8 if baixa else 14))
 	caixa.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	v.add_child(caixa)
 	coluna = VBoxContainer.new()
-	coluna.add_theme_constant_override("separation", 8)
+	coluna.add_theme_constant_override("separation", 5 if baixa else 8)
 	coluna.custom_minimum_size.x = 280
 	caixa.add_child(coluna)
 	# o logo flutua devagar
@@ -79,8 +82,8 @@ func _limpar() -> void:
 
 func _botao(t: String, dica: String, acao: Callable) -> Button:
 	var b: Button = hud._botao(coluna, t, dica, acao)
-	b.custom_minimum_size = Vector2(280, 52)
-	b.add_theme_font_size_override("font_size", 20)
+	b.custom_minimum_size = Vector2(280, 40 if baixa else 52)
+	b.add_theme_font_size_override("font_size", 18 if baixa else 20)
 	return b
 
 func _foco(b: Button) -> void:
@@ -130,6 +133,9 @@ func _entrar() -> void:
 	vista = true
 	hud.tela_inicial_aberta = false
 	hud.painel_aberto = false
+	if hud.aviso_pendente != "":   # o "Bem-vindo de volta" só aparece agora
+		hud.aviso(hud.aviso_pendente)
+		hud.aviso_pendente = ""
 	_hud_visivel(true)
 	var tw := create_tween()
 	tw.tween_property(self, "modulate:a", 0.0, .3)

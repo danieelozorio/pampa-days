@@ -195,7 +195,7 @@ func _linhas_venda(id: String, aviso_l: Label, info: Callable) -> void:
 			sub.text = texto.call()
 			info.call()
 		var b: Button = hud._linha_item(it, Itens.nome(it), texto.call(), "Vender 1", func(s: Label): vende.call(1, s))
-		var sub_l: Label = (b.get_parent().get_child(1) as VBoxContainer).get_child(1)
+		var sub_l: Label = b.get_meta("sub")
 		hud._botao(b.get_parent(), "Tudo", "Vender tudo", func(): vende.call(9999, sub_l))
 
 # ---------------------------------------------------------------- ferreiro
