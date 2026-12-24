@@ -273,8 +273,10 @@ if __name__ == "__main__":
     salva_var("moeda", fx_moeda, 1); sal("clique", fx_clique(900)); sal("clique_fundo", fx_clique(500, 0.1))
     sal("painel_abre", fx_painel(True)); sal("painel_fecha", fx_painel(False)); sal("mate", fx_mate())
     sal("comemorar", fx_jingle(True)); sal("erro", fx_jingle(False) * 0.6); sal("sino_dia", fx_sino_dia()); sal("cama", fx_cama())
-    salva_var("vaca", fx_vaca, 2); salva_var("ovelha", fx_ovelha, 2); salva_var("porco", fx_porco, 2); salva_var("galinha", fx_galinha, 2)
-    sal("cachorro", fx_cachorro())
+    # bichos: gravados (ver som/LEIAME.md); só sintetiza se o arquivo não existir
+    if not os.path.exists(os.path.join(PASTA, "vaca.ogg")):
+        salva_var("vaca", fx_vaca, 2); salva_var("ovelha", fx_ovelha, 2); salva_var("porco", fx_porco, 2); salva_var("galinha", fx_galinha, 2)
+        sal("cachorro", fx_cachorro())
     # ---- ambientes ----
     for n, f in (("amb_vento", amb_vento), ("amb_chuva", amb_chuva), ("amb_grilos", amb_grilos), ("amb_passaros", amb_passaros), ("amb_agua", amb_agua)): sal(n, f())
     # ---- músicas (violão de milonga + pad suave) ----

@@ -26,7 +26,7 @@ func _process(_dt: float) -> bool:
 			"porta_abre", "porta_fecha", "bau_abre", "bau_fecha", "serrar", "regar", "jogar", "clique", "painel_abre", "mate", "comemorar", "sino_dia", "cama"]:
 		_ok(Som._carregar(n) != null, "som " + n)
 	for n in ["enxada", "machado", "martelo", "colher", "semear", "passo_grama", "passo_terra", "passo_madeira", "moeda", "vaca", "ovelha", "porco", "galinha"]:
-		_ok(Som._carregar(n + "_1") != null, "variante " + n + "_1")
+		_ok(Som._carregar(n + "_1") != null or Som._carregar(n) != null, "som " + n)
 	for a in Som.ACOES.values():
 		_ok(Som._carregar(a) != null or Som._carregar(a + "_1") != null, "efeito da ação " + a)
 	Som.definir_volumes(0.3, 0.5)
