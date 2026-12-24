@@ -135,3 +135,9 @@ Créditos dos modelos: Quaternius Stylized Nature MegaKit e Kenney Nature/Food k
 - Captura: ferramentas/captura_gente.gd.
 - Rodada 2 (nota 6,0 no PR 81): vida.gd agora também anima o corpo: andar e correr sobem e descem a cada passo, inclinam para a frente e balançam de lado; ferramenta e trabalho jogam o corpo para dentro do golpe; parado respira fundo, passa o peso de um pé para o outro e olha em volta; cabeça maior (Juca 1,12x, pessoas 1,1 a 1,3x). Pessoas maiores e com largura própria (lugares.CORPO: altura, largura, cabeça). Faixa de quadros: ferramentas/captura_vida.gd.
 - Roupas e adereços (scripts/acessorios.gd, peças presas aos ossos): poncho/xale por morador (peão, patrão, pecuarista, pescador, gaiteiro, guia, vovó) e avental (padeira, assador, ferreiro, bolicheiro, erveira, enfermeira) em cores diferentes; o Juca ganha facão nas costas, cuia de chimarrão no quadril e esporas nas botas. Captura: ferramentas/captura_roupas.gd. Atenção: captura_gente e vários testes chamam Salvar.apagar (apagam o save do jogo no PC); faça cópia antes.
+
+## Metas, caderno do pai e álbum (2026-12-24)
+- scripts/metas.gd (tecla N): 3 metas por dia (colher, mate, lenha/pedra, carinho, pescar; sorteadas pelo dia, só as que o jogador já pode fazer), pagam pilas e, com as 3, "dia redondo" (+60). Meta que passou só deixa de valer: nada se perde por ficar fora.
+- 14 cartas do pai (MARCOS) abrem com marcos do jogo (primeira colheita, ponte, galinheiro, 3 corações, Vila, estação, ano...) e pagam pilas uma vez. Álbum: tudo o que já passou por main.guardar.
+- Resumo da manhã mostra o dia de ontem, as metas de hoje e a dica da próxima carta. Salvo dentro de "atividades.metas"; save antigo abre as cartas já merecidas sem pagar de novo.
+- Teste: ferramentas/teste_metas.gd.
