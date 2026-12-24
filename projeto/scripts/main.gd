@@ -2045,6 +2045,7 @@ func _virar_dia(desmaiou: bool, por_cansaco: bool = false) -> void:
 		linhas.append(aviso_fim)
 	atividades.nova_manha()
 	linhas.append_array(metas.nova_manha())
+	linhas.append_array(atividades.festas.linhas_manha())
 	if lugares.ativo != "":
 		# caiu no sono longe de casa: alguém da estrada traz o Juca de volta
 		interiores.sair(true)
