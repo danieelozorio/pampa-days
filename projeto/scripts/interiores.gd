@@ -236,6 +236,7 @@ func porta_fora(id: String) -> Vector3:
 func entrar(id: String, imediato := false) -> void:
 	if dentro != "" or not (SALAS.has(id) or SalasLugares.SALAS.has(id)):
 		return
+	Som.tocar("porta_abre", -3.0)
 	_trocar(func():
 		if not _salas.has(id):
 			_criar_sala(id)   # as salas dos lugares só são montadas na primeira visita
@@ -257,6 +258,7 @@ func entrar(id: String, imediato := false) -> void:
 func sair(imediato := false) -> void:
 	if dentro == "":
 		return
+	Som.tocar("porta_fecha", -3.0)
 	_trocar(func():
 		var p := porta_fora(dentro)
 		_devolver()

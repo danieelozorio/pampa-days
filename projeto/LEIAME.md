@@ -137,6 +137,13 @@ Créditos dos modelos: Quaternius Stylized Nature MegaKit e Kenney Nature/Food k
 - Rodada 2 (nota 6,0 no PR 81): vida.gd agora também anima o corpo: andar e correr sobem e descem a cada passo, inclinam para a frente e balançam de lado; ferramenta e trabalho jogam o corpo para dentro do golpe; parado respira fundo, passa o peso de um pé para o outro e olha em volta; cabeça maior (Juca 1,12x, pessoas 1,1 a 1,3x). Pessoas maiores e com largura própria (lugares.CORPO: altura, largura, cabeça). Faixa de quadros: ferramentas/captura_vida.gd.
 - Roupas e adereços (scripts/acessorios.gd, peças presas aos ossos): poncho/xale por morador (peão, patrão, pecuarista, pescador, gaiteiro, guia, vovó) e avental (padeira, assador, ferreiro, bolicheiro, erveira, enfermeira) em cores diferentes; o Juca ganha facão nas costas, cuia de chimarrão no quadril e esporas nas botas. Captura: ferramentas/captura_roupas.gd. Atenção: captura_gente e vários testes chamam Salvar.apagar (apagam o save do jogo no PC); faça cópia antes.
 
+## Som e música (2026-12-24)
+- `scripts/som.gd` (autoload `Som`): músicas ambientes em laço (manhã, tarde, noite, chuva, dentro de casa) que trocam com fade de 3 s conforme hora, chuva e lugar; ambientes (vento, chuva, grilos, pássaros); efeitos das ações (enxada, machado, martelo, serra, regar, colher, pescar), passos por chão, portas, caixa de remessa, moedas, botões, bichos e sino da manhã. Efeitos repetidos têm variantes (`nome_1`, `nome_2`...) para não cansar.
+- Volume de Música e de Sons no menu Jogo, salvo em `user://som.cfg` (separado do save do jogo). Barramentos: Musica, Efeitos, Ambiente.
+- Os efeitos são gravados CC0 da Kenney, a música da manhã é gravada CC0 e o resto sai de `som/gerar.py`; veja `som/LEIAME.md`. Total ~3 MB.
+- No navegador o som só começa depois do primeiro clique ou tecla.
+- Teste: `godot --headless --path projeto --script res://ferramentas/teste_som.gd`. Para tocar algo novo: `Som.tocar("nome")`.
+
 ## Metas, caderno do pai e álbum (2026-12-24)
 - scripts/metas.gd (tecla N): 3 metas por dia (colher, mate, lenha/pedra, carinho, pescar; sorteadas pelo dia, só as que o jogador já pode fazer), pagam pilas e, com as 3, "dia redondo" (+60). Meta que passou só deixa de valer: nada se perde por ficar fora.
 - 11 tipos de meta (colher, mate, lenha, pedra, tábua, carinho, produto, pesca, obra, visita a um lugar, festa do CTG); não repete a de ontem. Álbum com cartões (botão no caderno). 14 cartas do pai (MARCOS) abrem com marcos do jogo (primeira colheita, ponte, galinheiro, 3 corações, Vila, estação, ano...) e pagam pilas uma vez. Álbum: tudo o que já passou por main.guardar.
