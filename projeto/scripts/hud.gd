@@ -46,6 +46,7 @@ var p_titulo: Label
 var p_corpo: VBoxContainer
 var p_rolagem: ScrollContainer
 var painel_aberto := false
+var painel_com_pessoa := false    # conversa ou loja: a câmera chega perto (main.gd)
 var grade_atual: GridContainer = null   # loja: cartões em 2 colunas
 var cortina: ColorRect
 var icones := {}
@@ -874,6 +875,7 @@ func _fruto(n: Node3D, id: String) -> void:
 
 # ---------------------------------------------------------------- painéis
 func _limpar_painel(titulo: String) -> void:
+	painel_com_pessoa = false
 	for c in p_corpo.get_children():
 		p_corpo.remove_child(c)
 		c.queue_free()
@@ -909,6 +911,7 @@ func _centralizar() -> void:
 func fechar_painel() -> void:
 	painel.visible = false
 	painel_aberto = false
+	painel_com_pessoa = false
 
 func perguntar(titulo: String, texto: String, botoes: Array) -> void:
 	_limpar_painel(titulo)

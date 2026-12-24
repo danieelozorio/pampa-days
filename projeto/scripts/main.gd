@@ -31,6 +31,8 @@ var colisao := PackedByteArray()
 var rng := RandomNumberGenerator.new()
 var tm := 0.0
 var zoom_u := 1.0
+var zoom_conversa := 1.0   # 1 normal; sobe a 1,55 durante conversa e loja
+var foco := 0.0
 var clock_m := 8.0 * 60.0
 var dia := 1
 var alvo := Vector3.ZERO
@@ -466,10 +468,10 @@ func _ajustar_camera() -> void:
 	var s := get_viewport().get_visible_rect().size
 	if s.x / s.y < 1.2:
 		cam.keep_aspect = Camera3D.KEEP_HEIGHT
-		cam.size = 16.0 / zoom_u
+		cam.size = 16.0 / (zoom_u * zoom_conversa)
 	else:
 		cam.keep_aspect = Camera3D.KEEP_WIDTH
-		cam.size = 26.0 / zoom_u
+		cam.size = 26.0 / (zoom_u * zoom_conversa)
 	# a sombra cobre só o que a câmera vê: de um pouco antes do chão mais próximo
 	# (topo das árvores e casas) até o chão mais distante
 	var prof := _meia_altura() / tan(PITCH)
@@ -1130,8 +1132,19 @@ func _process(delta: float) -> void:
 		chuva_fx.position = Vector3(alvo.x, 9.0, alvo.z + 2.0)
 	hud.atualizar(zona_em(pl.x, pl.z))
 	# câmera e sol seguem o jogador
-	alvo.x += (pl.x - alvo.x) * minf(1, dt * 6)
-	alvo.z += (pl.z - alvo.z) * minf(1, dt * 6)
+	# conversa e loja: a câmera chega perto (zoom e ponto entre o Juca e a pessoa) para o rosto aparecer; solta no fim
+	var foco_alvo := 1.0 if (hud.painel_aberto and hud.painel_com_pessoa) else 0.0
+	if absf(foco_alvo - foco) > .002:
+		foco = move_toward(foco, foco_alvo, dt * 1.6)
+		zoom_conversa = 1.0 + .55 * smoothstep(0.0, 1.0, foco)
+		_ajustar_camera()
+	var seguir := Vector2(pl.x, pl.z)
+	if foco > 0.0:
+		var p := _pessoa_perto()
+		if p != Vector2.INF:
+			seguir = seguir.lerp(p, .5 * smoothstep(0.0, 1.0, foco))
+	alvo.x += (seguir.x - alvo.x) * minf(1, dt * 6)
+	alvo.z += (seguir.y - alvo.z) * minf(1, dt * 6)
 	var hw := _meia_largura()
 	var hd := _meia_altura() / sin(PITCH)
 	if interiores.dentro != "":
@@ -2156,3 +2169,15 @@ func _criar_chuva() -> void:
 	chuva_fx.mesh = q
 	chuva_fx.emitting = false
 	add_child(chuva_fx)
+
+## Posição (x, z) da pessoa mais perto do Juca, até 5 m (sítio ou lugar de fora); Vector2.INF se não houver.
+func _pessoa_perto() -> Vector2:
+	var melhor := Vector2.INF
+	var dmin := 25.0
+	var lista: Array = lugares.gente if lugares.ativo != "" else npcs
+	for g in lista:
+		var d: float = (g.x - pl.x) * (g.x - pl.x) + (g.z - pl.z) * (g.z - pl.z)
+		if d < dmin:
+			dmin = d
+			melhor = Vector2(g.x, g.z)
+	return melhor
