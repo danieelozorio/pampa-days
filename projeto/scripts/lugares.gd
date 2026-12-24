@@ -73,7 +73,7 @@ const PLANTAS := {
 	"cogumelo": [[["mushroom_common", "mat_vegetacao_mushroom_common"]], false, true],
 }
 ## Plantas que são modelos nossos (.glb): entram como cópias também.
-const PLANTAS_GLB := {"ara_a": "araucaria_a", "ara_b": "araucaria_b", "xaxim": "xaxim", "junco": "junco"}
+const PLANTAS_GLB := {"arv1": "araucaria_a", "arv2": "araucaria_b", "arv3": "araucaria_a", "arv4": "araucaria_b", "arv5": "araucaria_a", "ara_a": "araucaria_a", "ara_b": "araucaria_b", "xaxim": "xaxim", "junco": "junco"}
 const COLETA_GLB := {"pinhao": "pinhao", "marcela": "marcela", "reliquia": "reliquia"}
 
 var jogo: Node
@@ -126,6 +126,7 @@ func viajar(para: String, imediato := false) -> void:
 			var c: Array = d.chegada
 			_por_juca(origem.x + c[0], origem.y + c[1], c[2])
 			jogo.atividades.chegou(para)
+			jogo.atividades.festas.ao_chegar(para)
 		jogo.salvar_logo(), imediato)
 
 ## De volta ao sítio sem gastar tempo (dormir, desmaio, começar o dia).
@@ -315,6 +316,9 @@ func atualizar(dt: float) -> void:
 	for c in coletas:
 		if (c.o as Node3D).visible:
 			(c.o as Node3D).position.y = float(c.y) + (absf(sin(jogo.tm * 2.2 + float(c.c.x))) * .1 if c.c.tipo in ["reliquia", "achado", "concha"] else 0.0)
+	var mf = _prontos[ativo].get("marco_festa")
+	if mf != null:
+		(mf as Node3D).visible = jogo.atividades.festas.ativa_aqui()   # a seta só aparece em dia de festa
 	for o in _prontos[ativo].marcos:
 		var seta: Node3D = o.get_node("Seta")
 		seta.position.y = float(o.get_meta("alto")) + sin(jogo.tm * 3.0) * .12
@@ -392,9 +396,16 @@ func pessoa(id: String, nome := "") -> Node3D:
 # ---------------------------------------------------------------- materiais
 const TEX := ["reboco", "madeira", "telha", "pedra", "metal", "palha"]
 ## Material pelo nome da superfície do .glb: cor no vértice, textura cinza por cima.
-func material(nome: String) -> StandardMaterial3D:
+func material(nome: String) -> Material:
 	if _mats.has(nome):
 		return _mats[nome]
+	if nome == "folha_a":
+		var sm := ShaderMaterial.new()
+		sm.resource_name = nome
+		sm.shader = load("res://assets/shaders/folhagem.gdshader")
+		sm.set_meta("janela", false)
+		_mats[nome] = sm
+		return sm
 	var m := StandardMaterial3D.new()
 	m.resource_name = nome
 	m.vertex_color_use_as_albedo = true
@@ -471,9 +482,15 @@ func _montar(id: String) -> void:
 		om.position = Vector3(l[0], l[1], l[2])
 		no.add_child(om)
 		p.lampadas.append(om)
+	var fp: Dictionary = jogo.atividades.festas.ponto(id)
+	if not fp.is_empty():
+		dd.coisas.append(fp)   # a "Largada das festas" não vem do JSON
 	for q in dd.coisas:
 		if q.has("marco"):
-			p.marcos.append(_por_marco(no, q.marco[0], q.marco[1], q.marco[2]))
+			var mk := _por_marco(no, q.marco[0], q.marco[1], q.marco[2])
+			p.marcos.append(mk)
+			if q.get("acao") == "festa":
+				p["marco_festa"] = mk
 	_prontos[id] = p
 
 func _grade_de_andar() -> AStarGrid2D:
@@ -665,7 +682,7 @@ func _montar_pecas(no: Node3D, dd: Dictionary, p: Dictionary) -> void:
 				var b: Array = q.predio
 				var pr := {"x": origem.x + b[0], "z": origem.y + b[1], "w": b[2], "d": b[3], "h": b[4], "mats": [], "fade": 1.0}
 				for i in mi.mesh.get_surface_count():
-					var nm: StandardMaterial3D = mi.mesh.surface_get_material(i).duplicate()
+					var nm = mi.mesh.surface_get_material(i).duplicate()
 					mi.set_surface_override_material(i, nm)
 					pr.mats.append(nm)
 					if nm.get_meta("janela", false):
@@ -861,4 +878,9 @@ func retomar(l: Array) -> void:
 	if l.size() < 4 or not INFO.has(str(l[0])) or str(l[0]) == "sitio":
 		return
 	_entrar(str(l[0]))
-	_por_juca(origem.x + float(l[1]), origem.y + float(l[2]), float(l[3]))
+	var x := float(l[1]); var z := float(l[2]); var f := float(l[3])
+	# posição que não cabe no lugar (save estragado): chega pela entrada daquele lugar
+	if not (x >= 0.0 and x <= W and z >= 0.0 and z <= H and absf(f) < 1000.0):
+		var c: Array = d.chegada
+		x = c[0]; z = c[1]; f = c[2]
+	_por_juca(origem.x + x, origem.y + z, f)
