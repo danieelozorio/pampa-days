@@ -1,0 +1,56 @@
+extends SceneTree
+## Captura da mina: a boca nas Missões e os andares 1 e 3 (xvfb-run + opengl3).
+## godot --rendering-driver opengl3 --path projeto --script res://ferramentas/captura_mina.gd -- <pasta>
+var m: Node
+var passo := 0
+var saida := "/tmp/capt"
+
+func _initialize() -> void:
+	Salvar.apagar()
+	var a := OS.get_cmdline_user_args()
+	if a.size() > 0:
+		saida = a[0]
+	m = (load("res://cenas/Main.tscn") as PackedScene).instantiate()
+	root.add_child(m)
+
+func _foto(nome: String) -> void:
+	root.get_texture().get_image().save_png(saida + "/mina_" + nome + ".png")
+	print("ok ", nome)
+
+func _process(_dt: float) -> bool:
+	passo += 1
+	var M: Mina = m.atividades.mina
+	match passo:
+		3:
+			m.lugares.viajar("missoes", true)
+			m.dia = 5
+			m.clock_m = 10.0 * 60.0
+			m.pl.x = m.lugares.origem.x + 59.0; m.pl.z = m.lugares.origem.y + 55.2; m.pl.f = -PI / 2
+			m.alvo = Vector3(m.pl.x, 0, m.pl.z - 2.0)
+			m.set_zoom(1.25)
+		14:
+			_foto("entrada")
+			m.interiores.entrar("mina", true)
+		26:
+			_foto("andar1")
+			M.ir_para(2, true, true)
+		38:
+			_foto("andar2")
+			M.ir_para(3, true, true)
+		50:
+			_foto("andar3")
+			M.ir_para(4, true, true)
+		62:
+			_foto("andar4")
+			M.ir_para(5, true, true)
+		74:
+			_foto("andar5")
+			M.ir_para(3, true, true)
+		80:
+			var o: Vector2 = m.interiores.origem("mina")
+			m.pl.x = o.x + 1.8; m.pl.z = o.y + .9
+			m.alvo = m.interiores.alvo_camera(m.alvo)
+		92:
+			_foto("canto")
+			quit()
+	return false

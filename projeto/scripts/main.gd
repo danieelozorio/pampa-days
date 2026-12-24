@@ -239,6 +239,7 @@ func _ready() -> void:
 	_ajustar_camera()
 	hud.iniciar(self)
 	lugares.retomar(salvo.get("lugar", []))
+	atividades.mina.retomar()
 	_hora_salva = int(clock_m / 60.0)
 	_ligar_salvar_web()
 	if not salvo.is_empty():
