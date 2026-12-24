@@ -390,13 +390,14 @@ func _montar_planta(q: Vector2i) -> void:
 	var n := Node3D.new()
 	n.position = Vector3(q.x + .5, .04, q.y + .5)
 	n.rotation.y = float(hash(q) % 628) / 100.0
-	n.scale = Vector3.ONE * ESCALA_PE
+	n.scale = Vector3.ONE * (ESCALA_PE if p.estagio < 2 else ESCALA_ADULTO)
 	add_child(n)
 	p.no = n
 	montar_cultura(n, p.cultura, p.estagio, p.estagio == 3 and p.dias >= int(Itens.CULTURAS[p.cultura].rebrota) - 1)
 
 ## Os pés ficam um terço maiores que o modelo base, para lerem bem na câmera do jogo.
-const ESCALA_PE := 1.5
+const ESCALA_PE := 1.5          # semente e broto
+const ESCALA_ADULTO := 1.2      # pé adulto: menor, para dar para ver cada pé num 3 × 3 inteiro
 
 ## Cores das folhas de cada cultura: [base, ponta]. Cada uma tem tom e forma próprios já no broto.
 const FOLHAS := {

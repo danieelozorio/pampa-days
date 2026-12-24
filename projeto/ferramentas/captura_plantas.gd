@@ -43,7 +43,7 @@ func _process(_dt: float) -> bool:
 					continue
 				var n := Node3D.new()
 				n.position = centro + dir_d * (e - 1.5) * 1.5 + dir_c * (z - 2.5) * 1.55
-				n.scale = Vector3.ONE * m.roca.ESCALA_PE
+				n.scale = Vector3.ONE * (m.roca.ESCALA_PE if e < 2 else m.roca.ESCALA_ADULTO)
 				m.add_child(n)
 				m.roca.montar_cultura(n, c, e)
 	for k in ZOOMS.size():
