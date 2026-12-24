@@ -24,6 +24,14 @@ func _process(_dt: float) -> bool:
 		90: _salvar("sitio")
 		100: m.lugares.viajar("vila", true)
 		160: m.pl.x = 400.0 + 17.6 + 1.5; m.pl.z = 20.6 + 2.5
+		165:
+			var ids := ["peao", "patrao", "padeira", "ferreiro", "vovo", "pescador", "assador", "guri", "gaiteiro", "pecuarista"]
+			for i in ids.size():
+				var p: Node3D = m.lugares.pessoa(ids[i])
+				m.lugares.add_child(p)
+				p.position = Vector3(17.6 + 1.5 - 4.2 + i * 1.0, m.lugares.altura(417.6 + i, 23.1), 23.6 + 1.6)
+				p.rotation.y = -PI / 2 + 0.0
+				p.find_child("AnimationPlayer", true, false).play("parado")
 		220: _salvar("vila")
 		230: m.lugares.viajar("ctg", true)
 		350: _salvar("ctg")

@@ -354,6 +354,7 @@ func pessoa(id: String) -> Node3D:
 	src.free()
 	var cp: Array = CORPO.get(id, [1.45, 1.0, 1.2])
 	Vida.instalar(o, true, cp[2])
+	Acessorios.vestir(o, id)
 	Contorno.tamanho(o, cp[0], cp[1])
 	Contorno.aplicar(o, 1.1)
 	var an := o.find_child("AnimationPlayer", true, false) as AnimationPlayer

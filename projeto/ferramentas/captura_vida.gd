@@ -11,6 +11,7 @@ func _initialize() -> void:
 	root.add_child(o)
 	Contorno.tamanho(o, 1.3)
 	Vida.instalar(o, false, 1.12)
+	Acessorios.equipar_juca(o)
 	Contorno.aplicar(o, 1.3)
 	var c := Camera3D.new()
 	root.add_child(c)
