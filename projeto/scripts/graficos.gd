@@ -24,6 +24,8 @@ var jogo: Node
 
 func iniciar(j: Node) -> void:
 	jogo = j
+	if jogo and jogo.jogador:
+		sombra_contato(jogo.jogador, 0.55, 0.55)
 	var cfg := ConfigFile.new()
 	if cfg.load(ARQ) == OK:
 		modo = String(cfg.get_value("graficos", "modo", "alto"))
@@ -151,10 +153,10 @@ func _acabamento() -> void:
 func _nevoa(e: Environment, leve: bool) -> void:
 	e.fog_enabled = not leve
 	e.fog_mode = Environment.FOG_MODE_EXPONENTIAL if false else Environment.FOG_MODE_DEPTH
-	e.fog_depth_begin = 45.0
-	e.fog_depth_end = 150.0
+	e.fog_depth_begin = 32.0
+	e.fog_depth_end = 125.0
 	e.fog_depth_curve = 1.6
-	e.fog_density = 0.55
+	e.fog_density = 0.7
 
 ## O capim se deita de leve onde o Juca pisa (uma só linha de uniform por quadro; sem custo por tufo).
 func _pisar_capim() -> void:
@@ -165,3 +167,18 @@ func _pisar_capim() -> void:
 		if _capim_mat == null:
 			return
 	_capim_mat.set_shader_parameter("pe", Vector3(jogo.pl.x, jogo.pl.z, 0.0 if modo == "leve" else 1.5))
+
+## Sombra de contato: mancha escura e macia no chão sob o Juca, para ele não flutuar (um quadrilátero, sem custo de luz).
+func sombra_contato(no: Node3D, raio: float, forca := 0.5) -> void:
+	var q := MeshInstance3D.new()
+	q.name = "SombraContato"
+	var pm := PlaneMesh.new()
+	pm.size = Vector2(raio * 2.0, raio * 2.0)
+	var sm := ShaderMaterial.new()
+	sm.shader = load("res://assets/shaders/sombra_contato.gdshader")
+	sm.set_shader_parameter("forca", forca)
+	pm.material = sm
+	q.mesh = pm
+	q.position = Vector3(0, 0.03, 0)
+	q.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	no.add_child(q)
