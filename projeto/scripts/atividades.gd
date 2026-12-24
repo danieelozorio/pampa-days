@@ -561,7 +561,7 @@ func coletar() -> Dictionary:
 	for i in reliquias:
 		rl[str(i)] = reliquias[i]
 	return {"visitados": visitados.keys(), "hoje": hoje, "colhidos": colhidos.keys(), "encomendas": encomendas, "dia_encomendas": _dia_encomendas,
-		"caso": caso, "casos": casos, "reliquias": rl, "vacina_ate": vacina_ate}
+		"caso": caso, "casos": casos, "reliquias": rl, "vacina_ate": vacina_ate, "metas": jogo.metas.coletar()}
 
 func restaurar(d: Dictionary) -> void:
 	for k in d.get("visitados", []):
@@ -574,5 +574,6 @@ func restaurar(d: Dictionary) -> void:
 	caso = d.get("caso", {})
 	casos = int(d.get("casos", 0))
 	vacina_ate = int(d.get("vacina_ate", 0))
+	jogo.metas.restaurar(d.get("metas", {}))
 	for k in d.get("reliquias", {}):
 		reliquias[int(k)] = str(d.reliquias[k])
