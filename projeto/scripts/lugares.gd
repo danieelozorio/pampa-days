@@ -312,6 +312,10 @@ func atualizar(dt: float) -> void:
 	for c in coletas:
 		if (c.o as Node3D).visible:
 			(c.o as Node3D).position.y = float(c.y) + (absf(sin(jogo.tm * 2.2 + float(c.c.x))) * .1 if c.c.tipo in ["reliquia", "achado", "concha"] else 0.0)
+	for o in _prontos[ativo].marcos:
+		var seta: Node3D = o.get_node("Seta")
+		seta.position.y = float(o.get_meta("alto")) + sin(jogo.tm * 3.0) * .12
+		seta.global_basis = jogo.get_viewport().get_camera_3d().global_basis   # plana, de frente para a câmera
 	for l in _prontos[ativo].lampadas:
 		(l as OmniLight3D).light_energy = jogo.sol.noite * 2.4
 		(l as OmniLight3D).visible = jogo.sol.noite > .02
@@ -426,7 +430,7 @@ func _montar(id: String) -> void:
 	var o: Vector2 = INFO[id].origem
 	no.position = Vector3(o.x, 0, o.y)
 	add_child(no)
-	var p := {"d": dd, "no": no, "gente": [], "coletas": [], "bichos": [], "fogos": [], "lampadas": []}
+	var p := {"d": dd, "no": no, "gente": [], "coletas": [], "bichos": [], "fogos": [], "lampadas": [], "marcos": []}
 	var c: PackedByteArray = (dd.colisao as String).to_ascii_buffer()
 	for i in c.size():
 		c[i] -= 48
@@ -452,6 +456,9 @@ func _montar(id: String) -> void:
 		om.position = Vector3(l[0], l[1], l[2])
 		no.add_child(om)
 		p.lampadas.append(om)
+	for q in dd.coisas:
+		if q.has("marco"):
+			p.marcos.append(_por_marco(no, q.marco[0], q.marco[1], q.marco[2]))
 	_prontos[id] = p
 
 func _grade_de_andar() -> AStarGrid2D:
@@ -766,6 +773,36 @@ func _por_coleta(no: Node3D, c: Dictionary, k: String) -> Dictionary:
 	no.add_child(o)
 	return {"c": c, "k": k, "o": o, "y": y}
 
+## Onde se troca de lugar (parada e saída): anel no chão e uma seta que balança em cima.
+func _por_marco(no: Node3D, x: float, z: float, alto: float) -> Node3D:
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.albedo_color = Color(1.0, .8, .25)
+	var o := Node3D.new()
+	o.position = Vector3(x, altura(origem.x + x, origem.y + z), z)
+	var anel := TorusMesh.new()
+	anel.inner_radius = .72; anel.outer_radius = .84; anel.rings = 32; anel.ring_segments = 5
+	var ponta := PrismMesh.new()
+	ponta.size = Vector3(.8, .5, .06)
+	var haste := BoxMesh.new()
+	haste.size = Vector3(.3, .42, .06)
+	var seta := Node3D.new()
+	seta.name = "Seta"
+	for q in [[anel, o, .12], [ponta, seta, 0.0], [haste, seta, .45]]:
+		var mi := MeshInstance3D.new()
+		mi.mesh = q[0]
+		mi.material_override = m
+		mi.position.y = q[2]
+		if q[0] == ponta:
+			mi.rotation.z = PI   # bico para baixo
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		(q[1] as Node3D).add_child(mi)
+	seta.position.y = alto
+	o.set_meta("alto", alto)
+	o.add_child(seta)
+	no.add_child(o)
+	return o
+
 ## A gaita do Tio Nestor: dois caixotes vermelhos e o fole, na frente do peito.
 func _gaita(o: Node3D) -> void:
 	for q in [[-.13, "#a8332a", .1], [0.0, "#2b2b2e", .16], [.13, "#a8332a", .1]]:
@@ -816,7 +853,12 @@ func retomar(l: Array) -> void:
 	if l.size() < 4 or not INFO.has(str(l[0])) or str(l[0]) == "sitio":
 		return
 	_entrar(str(l[0]))
-	_por_juca(origem.x + float(l[1]), origem.y + float(l[2]), float(l[3]))
+	var x := float(l[1]); var z := float(l[2]); var f := float(l[3])
+	# posição que não cabe no lugar (save estragado): chega pela entrada daquele lugar
+	if not (x >= 0.0 and x <= W and z >= 0.0 and z <= H and absf(f) < 1000.0):
+		var c: Array = d.chegada
+		x = c[0]; z = c[1]; f = c[2]
+	_por_juca(origem.x + x, origem.y + z, f)
 
 ## Sombra de contato das árvores: um MultiMesh de manchas macias no chão (uma chamada de desenho por tipo).
 ## l: lista [x, z, ângulo, escala, ...]; raio em metros para escala 1.
