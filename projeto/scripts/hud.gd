@@ -639,6 +639,9 @@ func _modelo_icone(n: Node3D, id: String) -> void:
 		o.rotation.y = -.5
 		n.add_child(o)
 		return
+	if id.begins_with("decor_"):
+		jogo.decoracao._modelo(id.substr(6), n, 0.0, 0.0, -30.0, "fora")
+		return
 	if id.begins_with("obra_"):
 		# construção do jeito que vai ficar (o campo do sul usa a ponte de enfeite)
 		var oid := id.substr(5)
@@ -954,7 +957,7 @@ func abrir_loja(aba: String = "sementes") -> void:
 	_limpar_painel("Caixa de remessa")
 	var abas := HBoxContainer.new(); abas.add_theme_constant_override("separation", 8)
 	p_corpo.add_child(abas)
-	for x in [["sementes", "Sementes"], ["materiais", "Materiais"], ["bichos", "Bichos"], ["obras", "Obras"]]:
+	for x in [["sementes", "Sementes"], ["materiais", "Materiais"], ["bichos", "Bichos"], ["obras", "Obras"], ["decoracao", "Decoração"]]:
 		var bt := _botao(abas, x[1], x[1], func(): abrir_loja(x[0]))
 		if x[0] == aba:
 			var st: StyleBoxFlat = (bt.get_theme_stylebox("normal") as StyleBoxFlat).duplicate()
@@ -999,6 +1002,8 @@ func abrir_loja(aba: String = "sementes") -> void:
 		"bichos":
 			linhas_bichos(aviso_l, atualizar_info)
 			_linha_lote("trato", aviso_l, atualizar_info)
+		"decoracao":
+			linhas_decoracao(aviso_l, atualizar_info)
 		"obras":
 			# reformas: o pedido é feito na própria construção (F), aqui só a lista
 			for id in Itens.OBRAS_LOJA:
@@ -1029,6 +1034,16 @@ func abrir_loja(aba: String = "sementes") -> void:
 	p_corpo.add_child(hb2)
 	_botao(hb2, "Fechar", "Fechar (Esc)", func(): fechar_painel())
 	_centralizar()
+
+## Peças de decoração à venda (aba Decoração): quanto custa e quantas o jogador tem guardadas.
+func linhas_decoracao(aviso_l: Label, atualizar_info: Callable) -> void:
+	_texto("Compre as peças aqui e aperte V (ou Jogo → Decorar) para colocar na casa e no pátio.", 14)
+	for id in jogo.decoracao.ORDEM:
+		var c: Dictionary = jogo.decoracao.CATALOGO[id]
+		var onde: String = {"casa": "casa", "fora": "pátio", "ambos": "casa e pátio"}[c.onde]
+		_linha_item("decor_" + id, c.nome, "%d pilas · %s · você tem %d" % [int(c.preco), onde, jogo.decoracao.quantas(id)], "Comprar", func(l: Label):
+			aviso_l.text = jogo.decoracao.comprar(id)
+			atualizar_info.call())
 
 ## Bichos à venda (caixa de remessa e pecuária da Vila).
 func linhas_bichos(aviso_l: Label, atualizar_info: Callable) -> void:
@@ -1288,6 +1303,9 @@ func abrir_menu_jogo() -> void:
 	_botao(hb, "Liberar tudo", "Libera a ponte, as construções, as reformas e os bichos", func():
 		perguntar("Liberar tudo?", "Conserta a ponte e as construções, faz todas as reformas, abre o campo do sul, dá as ferramentas de aço e enche os cercados de bichos, de graça. Fica gravado no jogo salvo; para voltar atrás, só começando de novo.",
 			[["Liberar", func(): aviso(jogo.liberar_tudo())], ["Cancelar", func(): pass]]))
+	_botao(hb, "Decorar", "Colocar e guardar peças de enfeite (tecla V)", func():
+		fechar_painel()
+		jogo.decoracao.alternar())
 	_botao(hb, "Fechar", "Fechar (Esc)", func(): fechar_painel())
 	# ver as construções reformadas, sem reformar (só a aparência)
 	var tn := _texto("Ver as construções: mostra a casa e as outras construções em cada nível de reforma, sem gastar nada e sem mudar o jogo salvo.")
