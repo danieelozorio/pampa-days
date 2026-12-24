@@ -13,6 +13,14 @@ extends Node3D
 const X0 := 380.0
 const MODELOS := "res://assets/modelos/lugares/%s.glb"
 const PESSOAS := "res://assets/modelos/pessoas/%s.glb"
+## Corpo de cada pessoa: altura (Juca = 1,3), largura e cabeça, para ninguém ter a mesma silhueta.
+## [altura, largura, cabeça]
+const CORPO := {"guri": [1.1, .95, 1.3], "guria": [1.1, .95, 1.3], "vovo": [1.3, 1.0, 1.2],
+	"padre": [1.6, .95, 1.1], "patrao": [1.65, 1.1, 1.15], "peao": [1.6, 1.0, 1.2], "ferreiro": [1.7, 1.2, 1.1],
+	"pecuarista": [1.55, 1.1, 1.15], "guarda": [1.6, 1.0, 1.2], "delegado": [1.62, 1.12, 1.15], "padeira": [1.4, 1.12, 1.25],
+	"prenda_azul": [1.45, .95, 1.25], "prenda_rosa": [1.45, .95, 1.25], "gaiteiro": [1.5, 1.05, 1.2], "bolicheiro": [1.45, 1.15, 1.2],
+	"erveira": [1.4, 1.0, 1.25], "enfermeira": [1.45, .95, 1.25], "medica": [1.5, .95, 1.2], "farmaceutica": [1.45, .95, 1.2],
+	"professora": [1.5, .95, 1.2], "pescador": [1.5, 1.0, 1.2], "assador": [1.55, 1.15, 1.15], "guia": [1.5, .95, 1.2]}
 ## regiao: posição no mapa da estrada (viagem mais longe = mais minutos do relógio).
 const INFO := {
 	"sitio": {"nome": "Sítio do Juca", "regiao": Vector2(0, 0), "texto": "A casa, a roça e os bichos."},
@@ -344,6 +352,11 @@ func pessoa(id: String) -> Node3D:
 			mt.vertex_color_use_as_albedo = true
 			mt.vertex_color_is_srgb = true
 	src.free()
+	var cp: Array = CORPO.get(id, [1.45, 1.0, 1.2])
+	Vida.instalar(o, true, cp[2])
+	Acessorios.vestir(o, id)
+	Contorno.tamanho(o, cp[0], cp[1])
+	Contorno.aplicar(o, 1.1)
 	var an := o.find_child("AnimationPlayer", true, false) as AnimationPlayer
 	for a in ["parado", "parado_pe", "segurando", "sentado_cadeira", "sentado_chao", "trabalhando", "cavando", "andar"]:
 		if an.has_animation(a):
