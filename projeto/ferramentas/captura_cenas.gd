@@ -40,6 +40,9 @@ func _rodar() -> void:
 	for i in 40:
 		await process_frame
 	var h: Node = m.historia
+	m.hud.fechar_painel()      # painel de abertura do jogo
+	for i in 5:
+		await process_frame
 	m.cena.auto = 2.4
 	m.cena.balao_pronto.connect(_balao)
 	m.hud.visible = true

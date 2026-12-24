@@ -4,6 +4,7 @@ extends Node3D
 ## o quadrado marcado na lavoura e os pequenos movimentos do cenário (água, fumaça, roupas no varal).
 
 const PITCH := deg_to_rad(50.0)
+var pitch := PITCH          # nas cenas a câmera desce (cena.pitch_graus) para mostrar o rosto
 const YAW := deg_to_rad(18.0)
 ## Distância da câmera ao alvo. Ortográfica: não muda o tamanho na tela,
 ## mas quanto mais perto, mais justa a caixa da sombra (e mais nítida).
@@ -502,7 +503,7 @@ func _ajustar_camera() -> void:
 		cam.size = 26.0 / (zoom_u * zoom_conversa)
 	# a sombra cobre só o que a câmera vê: de um pouco antes do chão mais próximo
 	# (topo das árvores e casas) até o chão mais distante
-	var prof := _meia_altura() / tan(PITCH)
+	var prof := _meia_altura() / tan(pitch)
 	cam.near = maxf(1.0, DIST - prof - 10.0)
 	sol_luz.directional_shadow_max_distance = DIST + prof + 5.0
 
@@ -1178,6 +1179,10 @@ func _process(delta: float) -> void:
 		foco = move_toward(foco, foco_alvo, dt * 1.6)
 		zoom_conversa = 1.0 + .55 * smoothstep(0.0, 1.0, foco)
 		_ajustar_camera()
+	var pitch_alvo := deg_to_rad(cena.pitch_graus) if cena.ativa else PITCH
+	if absf(pitch_alvo - pitch) > .0005:
+		pitch = move_toward(pitch, pitch_alvo, dt * .5)
+		_ajustar_camera()
 	var seguir := Vector2(pl.x, pl.z)
 	if cena.ativa:
 		seguir = cena.foco
@@ -1188,7 +1193,7 @@ func _process(delta: float) -> void:
 	alvo.x += (seguir.x - alvo.x) * minf(1, dt * 6)
 	alvo.z += (seguir.y - alvo.z) * minf(1, dt * 6)
 	var hw := _meia_largura()
-	var hd := _meia_altura() / sin(PITCH)
+	var hd := _meia_altura() / sin(pitch)
 	if interiores.dentro != "":
 		alvo = interiores.alvo_camera(alvo)
 	elif lugares.ativo != "":
@@ -1196,7 +1201,7 @@ func _process(delta: float) -> void:
 	else:
 		alvo.x = MW / 2.0 if hw * 2 >= MW else clampf(alvo.x, hw, MW - hw)
 		alvo.z = MH / 2.0 if hd * 2 >= MH else clampf(alvo.z, hd - 2, MH - hd)
-	cam.position = alvo + Vector3(SY * cos(PITCH) * DIST, sin(PITCH) * DIST, CY * cos(PITCH) * DIST)
+	cam.position = alvo + Vector3(SY * cos(pitch) * DIST, sin(pitch) * DIST, CY * cos(pitch) * DIST)
 	cam.look_at(alvo)
 	_transparencia_predios()
 

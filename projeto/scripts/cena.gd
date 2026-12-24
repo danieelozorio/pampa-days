@@ -29,6 +29,7 @@ var jogo: Node
 var ativa := false
 var zoom := 1.0              # a main lê estes dois a cada quadro enquanto ativa
 var foco := Vector2.ZERO
+var pitch_graus := 32.0      # câmera mais baixa nas cenas: vê o rosto de quem está de frente
 var auto := 0.0
 var _seguir_juca := false
 var _camada: CanvasLayer
