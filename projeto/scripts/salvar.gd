@@ -6,6 +6,9 @@ class_name Salvar
 
 const ARQUIVO := "user://pampa_days.json"
 const CHAVE_WEB := "pampa_days_save"
+const CHAVE_WEB_COPIA := "pampa_days_save_copia"
+const ARQUIVO_TEMP := "user://pampa_days.tmp"
+const ARQUIVO_COPIA := "user://pampa_days.bak"
 const VERSAO := 1
 
 # ---------------------------------------------------------------- juntar o estado
@@ -55,37 +58,62 @@ static func _lista_q(d: Dictionary) -> Array:
 static func gravar(j: Node) -> bool:
 	var txt := JSON.stringify(coletar(j))
 	var ok := false
-	var f := FileAccess.open(ARQUIVO, FileAccess.WRITE)
+	# grava num arquivo temporário e só depois troca: se a página fechar no meio, o save bom continua inteiro
+	var f := FileAccess.open(ARQUIVO_TEMP, FileAccess.WRITE)
 	if f:
 		f.store_string(txt)
 		f.close()
-		ok = true
+		if FileAccess.get_file_as_string(ARQUIVO_TEMP) == txt:
+			if FileAccess.file_exists(ARQUIVO):
+				DirAccess.copy_absolute(ARQUIVO, ARQUIVO_COPIA)
+			ok = DirAccess.copy_absolute(ARQUIVO_TEMP, ARQUIVO) == OK
+		DirAccess.remove_absolute(ARQUIVO_TEMP)
 	if OS.has_feature("web"):
-		var r = JavaScriptBridge.eval("(function(){try{localStorage.setItem('%s', %s);return 1}catch(e){return 0}})()" % [CHAVE_WEB, JSON.stringify(txt)])
+		var r = JavaScriptBridge.eval("(function(){try{var a=localStorage.getItem('%s');if(a)localStorage.setItem('%s',a);localStorage.setItem('%s', %s);return 1}catch(e){return 0}})()" % [CHAVE_WEB, CHAVE_WEB_COPIA, CHAVE_WEB, JSON.stringify(txt)])
 		ok = ok or (r != null and int(r) == 1)
 	return ok
 
+## Lê um texto de save; devolve {} se estiver corrompido, vazio ou de uma versão mais nova que o jogo.
+static func _valido(txt: String) -> Dictionary:
+	if txt == "":
+		return {}
+	var d = JSON.parse_string(txt)
+	if not (d is Dictionary):
+		return {}
+	var v := int(d.get("versao", 0))
+	if v < 1 or v > VERSAO:
+		return {}
+	for k in ["dia", "minuto", "pilas", "balde", "sel", "mochila", "materiais", "caixa", "niveis", "jogador", "consertos", "arado", "molhado", "plantas", "removidos", "golpes"]:
+		if not d.has(k):
+			return {}
+	return d
+
 static func ler() -> Dictionary:
 	var melhor := {}
-	if FileAccess.file_exists(ARQUIVO):
-		var d = JSON.parse_string(FileAccess.get_file_as_string(ARQUIVO))
-		if d is Dictionary:
-			melhor = d
+	var textos: Array = []
+	for caminho in [ARQUIVO, ARQUIVO_COPIA]:
+		if FileAccess.file_exists(caminho):
+			textos.append(FileAccess.get_file_as_string(caminho))
 	if OS.has_feature("web"):
-		var t = JavaScriptBridge.eval("(function(){try{return localStorage.getItem('%s')||''}catch(e){return ''}})()" % CHAVE_WEB)
-		if t != null and str(t) != "":
-			var d = JSON.parse_string(str(t))
-			if d is Dictionary and float(d.get("salvo_em", 0)) > float(melhor.get("salvo_em", -1)):
-				melhor = d
-	if int(melhor.get("versao", 0)) != VERSAO:
-		return {}
+		for chave in [CHAVE_WEB, CHAVE_WEB_COPIA]:
+			var t = JavaScriptBridge.eval("(function(){try{return localStorage.getItem('%s')||''}catch(e){return ''}})()" % chave)
+			if t != null:
+				textos.append(str(t))
+	# vale o save inteiro mais novo entre arquivo, cópia e localStorage
+	for t in textos:
+		var d := _valido(str(t))
+		if not d.is_empty() and float(d.get("salvo_em", 0)) > float(melhor.get("salvo_em", -1)):
+			melhor = d
 	return melhor
 
 static func apagar() -> void:
 	if FileAccess.file_exists(ARQUIVO):
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(ARQUIVO))
+	for caminho in [ARQUIVO_COPIA, ARQUIVO_TEMP]:
+		if FileAccess.file_exists(caminho):
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(caminho))
 	if OS.has_feature("web"):
-		JavaScriptBridge.eval("(function(){try{localStorage.removeItem('%s')}catch(e){}})()" % CHAVE_WEB)
+		JavaScriptBridge.eval("(function(){try{localStorage.removeItem('%s');localStorage.removeItem('%s')}catch(e){}})()" % [CHAVE_WEB, CHAVE_WEB_COPIA])
 
 # ---------------------------------------------------------------- devolver o estado ao jogo
 ## Chamado no _ready do main, depois de montar roça, limpeza e obras.
