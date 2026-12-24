@@ -35,7 +35,7 @@ def celeiro(m, cx, w, y0, y1, he, zk, zp, velho, portao_w=2.8, portao_h=2.6, jan
     tab = ['#6f5c4b', '#7b6653', '#625142', '#76604c'] if velho else ['#8c3f2d', '#9a4632', '#a04b35', '#8f3f2c']
     with m.em((cx, 0, 0)):
         # corpo: um prisma só (frente, fundos e paredes laterais), tábua em pé por cima
-        m.prisma(tab[0], pf, d, (0, cy, .3), 'madeira', var=.05)
+        m.prisma(tab[0], pf, d, (0, cy, -.1), 'madeira', var=.05)
         m.caixa('pedra_e', (w + .16, d + .16, .42), (0, cy, .21), mat='pedra', var=.03, sub=.6)
         # mata-juntas na frente, nos fundos e nas laterais
         n = int(w / .46)
@@ -62,15 +62,16 @@ def celeiro(m, cx, w, y0, y1, he, zk, zp, velho, portao_w=2.8, portao_h=2.6, jan
         pe = (zk - he) / (hw - xk) if hw != xk else 0
         xe = hw + .3; ze = he + (hw - xe) * (zk - he) / (hw - xk)
         for sx in (-1, 1):
-            m.agua((sx * xe, y0 - ov, ze), (sx * xe, y1 + ov, ze), (sx * xk, y0 - ov, zk), (sx * xk, y1 + ov, zk), cores=cores, passo=.27, fila=.4)
-            m.agua((sx * xk, y0 - ov, zk), (sx * xk, y1 + ov, zk), (0, y0 - ov, zp), (0, y1 + ov, zp), cores=cores, passo=.27, fila=.4)
+            ya, yb = (y0 - ov, y1 + ov) if sx == 1 else (y1 + ov, y0 - ov)   # sentido que deixa a telha para fora
+            m.agua((sx * xe, ya, ze), (sx * xe, yb, ze), (sx * xk, ya, zk), (sx * xk, yb, zk), cores=cores, passo=.27, fila=.4)
+            m.agua((sx * xk, ya, zk), (sx * xk, yb, zk), (0, ya, zp), (0, yb, zp), cores=cores, passo=.27, fila=.4)
             m.cumeeira((sx * xk, y0 - ov, zk + .02), (sx * xk, y1 + ov, zk + .02), .1, '#6a4330' if velho else 'telha3')
         m.cumeeira((0, y0 - ov, zp + .03), (0, y1 + ov, zp + .03), .13, '#6a4330' if velho else 'telha3')
         if velho:
             # buracos no telhado: caibros à mostra
             ang = math.degrees(math.atan2(zk - he, hw - xk))
             for xx, yy, ww, ll in ((3.05, cy - .5, 1.1, 1.0), (-3.0, cy + 1.1, .9, .8)):
-                sx = 1 if xx > 0 else -1; zz = he + (zk - he) * (hw - abs(xx)) / (hw - xk) + .09
+                sx = 1 if xx > 0 else -1; zz = he + (zk - he) * (hw - abs(xx)) / (hw - xk) + .17
                 m.caixa('#1d1712', (ww, ll, .05), (xx, yy, zz), (0, sx * ang, 0), mat='pintado', bevel=0)
                 for k in range(3): m.caixa('madeira_e', (.07, ll + .3, .08), (xx + (k - 1) * ww / 3, yy, zz + .05), (0, sx * ang, 0), var=.05)
         # portão largo de duas folhas com X branco (como o da pecuária da Vila)
