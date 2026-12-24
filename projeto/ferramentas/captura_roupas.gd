@@ -32,7 +32,9 @@ func _initialize() -> void:
 	for i in ids.size():
 		var o := _pessoa(ids[i], not (a.size() > 1 and a[1] == "antes"))
 		root.add_child(o)
-		var cp: Array = (load("res://scripts/lugares.gd") as GDScript).CORPO.get(ids[i], [1.45, 1.0, 1.2])
+		var cp: Array = ((load("res://scripts/lugares.gd") as GDScript).CORPO.get(ids[i], [1.45, 1.0, 1.2]) as Array).duplicate()
+		if a.size() > 3:
+			cp[2] = float(a[3])
 		Vida.instalar(o, false, cp[2], (load("res://scripts/lugares.gd") as GDScript).BARRIGA.get(ids[i], 1.0))
 		Acessorios.vestir(o, ids[i])
 		Acessorios.rosto(o, ids[i])
