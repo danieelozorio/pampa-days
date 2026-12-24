@@ -70,11 +70,21 @@ const PLANTAS := {
 	"cogumelo": [[["mushroom_common", "mat_vegetacao_mushroom_common"]], false, true],
 }
 ## Plantas que são modelos nossos (.glb): entram como cópias também.
-const PLANTAS_GLB := {"ara_a": "araucaria_a", "ara_b": "araucaria_b", "xaxim": "xaxim", "junco": "junco"}
+const PLANTAS_GLB := {"arv1": "araucaria_a", "arv2": "araucaria_b", "arv3": "araucaria_a", "arv4": "araucaria_b", "arv5": "araucaria_a", "ara_a": "araucaria_a", "ara_b": "araucaria_b", "xaxim": "xaxim", "junco": "junco"}
 const COLETA_GLB := {"pinhao": "pinhao", "marcela": "marcela", "reliquia": "reliquia"}
 
 var jogo: Node
 var ativo := ""            # "" = no sítio
+var _aguas_mundo := {}     # id do lugar -> retângulos de água no mundo (para o som)
+
+## 0 a 1: quão perto de água corrente o Juca está neste lugar (1 = na beira ou a menos de 2 m).
+func agua_perto(x: float, z: float) -> float:
+	var dmin := 1e9
+	for r in _aguas_mundo.get(ativo, []):
+		var dx := maxf(maxf(r[0] - x, x - r[2]), 0.0)
+		var dz := maxf(maxf(r[1] - z, z - r[3]), 0.0)
+		dmin = minf(dmin, sqrt(dx * dx + dz * dz))
+	return clampf(1.0 - (dmin - 2.0) / 10.0, 0.0, 1.0)
 var d := {}                # dados do lugar ativo (JSON)
 var origem := Vector2.ZERO
 var W := 0
@@ -123,6 +133,7 @@ func viajar(para: String, imediato := false) -> void:
 			var c: Array = d.chegada
 			_por_juca(origem.x + c[0], origem.y + c[1], c[2])
 			jogo.atividades.chegou(para)
+			jogo.atividades.festas.ao_chegar(para)
 		jogo.salvar_logo(), imediato)
 
 ## De volta ao sítio sem gastar tempo (dormir, desmaio, começar o dia).
@@ -312,6 +323,9 @@ func atualizar(dt: float) -> void:
 	for c in coletas:
 		if (c.o as Node3D).visible:
 			(c.o as Node3D).position.y = float(c.y) + (absf(sin(jogo.tm * 2.2 + float(c.c.x))) * .1 if c.c.tipo in ["reliquia", "achado", "concha"] else 0.0)
+	var mf = _prontos[ativo].get("marco_festa")
+	if mf != null:
+		(mf as Node3D).visible = jogo.atividades.festas.ativa_aqui()   # a seta só aparece em dia de festa
 	for o in _prontos[ativo].marcos:
 		var seta: Node3D = o.get_node("Seta")
 		seta.position.y = float(o.get_meta("alto")) + sin(jogo.tm * 3.0) * .12
@@ -338,7 +352,7 @@ func _tocar(g: Dictionary, nome: String) -> void:
 		return
 	g.atual = nome
 	g.anim.play(nome, .25)
-	if nome != "andar":
+	if nome != "andar" and g.anim.current_animation != "":
 		g.anim.seek(randf() * g.anim.current_animation_length, true)   # cada um no seu tempo
 
 ## Pessoa com o esqueleto e as animações do Juca e a malha própria (blender/scripts/lugares/pessoas.py).
@@ -370,9 +384,25 @@ func pessoa(id: String) -> Node3D:
 # ---------------------------------------------------------------- materiais
 const TEX := ["reboco", "madeira", "telha", "pedra", "metal", "palha"]
 ## Material pelo nome da superfície do .glb: cor no vértice, textura cinza por cima.
-func material(nome: String) -> StandardMaterial3D:
+func material(nome: String) -> Material:
 	if _mats.has(nome):
 		return _mats[nome]
+	if nome == "folha_a":
+		var sm := ShaderMaterial.new()
+		sm.resource_name = nome
+		sm.shader = load("res://assets/shaders/folhagem.gdshader")
+		sm.set_meta("janela", false)
+		_mats[nome] = sm
+		return sm
+	if nome == "telha":
+		var st := ShaderMaterial.new()
+		st.resource_name = nome
+		st.shader = load("res://assets/shaders/telha.gdshader")
+		st.set_shader_parameter("albedo_tex", load("res://assets/texturas/lugares/telha.png"))
+		st.set_shader_parameter("normal_tex", load("res://assets/texturas/lugares/telha_n.png"))
+		st.set_meta("janela", false)
+		_mats[nome] = st
+		return st
 	var m := StandardMaterial3D.new()
 	m.resource_name = nome
 	m.vertex_color_use_as_albedo = true
@@ -423,6 +453,14 @@ func _montar(id: String) -> void:
 	var o: Vector2 = INFO[id].origem
 	no.position = Vector3(o.x, 0, o.y)
 	add_child(no)
+	# retângulos de água no mundo (x0, z0, x1, z1), para o som da água chegar perto deles
+	var rets: Array = []
+	for a in dd.get("aguas", []):
+		if a is Dictionary and a.has("ret"):
+			rets.append([o.x + a.ret[0], o.y + a.ret[1], o.x + a.ret[2], o.y + a.ret[3]])
+	if dd.has("queda"):
+		rets.append([o.x + dd.queda[0] - dd.queda[2] / 2.0, o.y + dd.queda[1] - 1.0, o.x + dd.queda[0] + dd.queda[2] / 2.0, o.y + dd.queda[1] + 3.0])
+	_aguas_mundo[id] = rets
 	var p := {"d": dd, "no": no, "gente": [], "coletas": [], "bichos": [], "fogos": [], "lampadas": [], "marcos": []}
 	var c: PackedByteArray = (dd.colisao as String).to_ascii_buffer()
 	for i in c.size():
@@ -449,9 +487,15 @@ func _montar(id: String) -> void:
 		om.position = Vector3(l[0], l[1], l[2])
 		no.add_child(om)
 		p.lampadas.append(om)
+	var fp: Dictionary = jogo.atividades.festas.ponto(id)
+	if not fp.is_empty():
+		dd.coisas.append(fp)   # a "Largada das festas" não vem do JSON
 	for q in dd.coisas:
 		if q.has("marco"):
-			p.marcos.append(_por_marco(no, q.marco[0], q.marco[1], q.marco[2]))
+			var mk := _por_marco(no, q.marco[0], q.marco[1], q.marco[2])
+			p.marcos.append(mk)
+			if q.get("acao") == "festa":
+				p["marco_festa"] = mk
 	_prontos[id] = p
 
 func _grade_de_andar() -> AStarGrid2D:
@@ -481,6 +525,11 @@ func _montar_chao(id: String, no: Node3D, dd: Dictionary) -> void:
 	m.set_shader_parameter("origem", origem)
 	if dd.has("praca"):
 		m.set_shader_parameter("praca", Vector4(dd.praca[0], dd.praca[1], dd.praca[2], dd.praca[3]))
+	for q in dd.get("estruturas", []):
+		if q is Dictionary and q.get("tipo", "") == "chafariz":
+			m.set_shader_parameter("fonte", Vector2(q.x, q.z))
+	if id == "vila":
+		m.set_shader_parameter("fonte", Vector2(39.0, 34.4))   # chafariz da praça
 	m.set_shader_parameter("areia", float(dd.get("areia", 0.0)))
 	m.set_shader_parameter("vermelha", float(dd.get("terra_vermelha", 0.0)))
 	m.set_shader_parameter("mata", float(dd.get("tom_mata", 0.0)))
@@ -643,7 +692,7 @@ func _montar_pecas(no: Node3D, dd: Dictionary, p: Dictionary) -> void:
 				var b: Array = q.predio
 				var pr := {"x": origem.x + b[0], "z": origem.y + b[1], "w": b[2], "d": b[3], "h": b[4], "mats": [], "fade": 1.0}
 				for i in mi.mesh.get_surface_count():
-					var nm: StandardMaterial3D = mi.mesh.surface_get_material(i).duplicate()
+					var nm = mi.mesh.surface_get_material(i).duplicate()
 					mi.set_surface_override_material(i, nm)
 					pr.mats.append(nm)
 					if nm.get_meta("janela", false):
@@ -702,6 +751,8 @@ func _montar_plantas(no: Node3D, dd: Dictionary) -> void:
 		for i in range(0, l.size(), 4):
 			var y := altura(origem.x + l[i], origem.y + l[i + 1])
 			_copia(dados, l[i], y, l[i + 1], l[i + 2], l[i + 3])
+		if nome.begins_with("arv") or nome.begins_with("ara") or nome.begins_with("pin") or nome == "umbu":
+			_sombras_chao(no, l, 1.7)
 		if PLANTAS_GLB.has(nome):
 			_instancias(no, _malha_glb(PLANTAS_GLB[nome]), null, dados, nome != "junco")
 			continue
@@ -839,4 +890,37 @@ func retomar(l: Array) -> void:
 	if l.size() < 4 or not INFO.has(str(l[0])) or str(l[0]) == "sitio":
 		return
 	_entrar(str(l[0]))
-	_por_juca(origem.x + float(l[1]), origem.y + float(l[2]), float(l[3]))
+	var x := float(l[1]); var z := float(l[2]); var f := float(l[3])
+	# posição que não cabe no lugar (save estragado): chega pela entrada daquele lugar
+	if not (x >= 0.0 and x <= W and z >= 0.0 and z <= H and absf(f) < 1000.0):
+		var c: Array = d.chegada
+		x = c[0]; z = c[1]; f = c[2]
+	_por_juca(origem.x + x, origem.y + z, f)
+
+## Sombra de contato das árvores: um MultiMesh de manchas macias no chão (uma chamada de desenho por tipo).
+## l: lista [x, z, ângulo, escala, ...]; raio em metros para escala 1.
+func _sombras_chao(no: Node3D, l: Array, raio: float) -> void:
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	var pm := PlaneMesh.new()
+	pm.size = Vector2(2.0, 2.0)
+	pm.material = Graficos_sombra_material()
+	mm.mesh = pm
+	mm.instance_count = l.size() / 4
+	for i in range(0, l.size(), 4):
+		var e: float = float(l[i + 3]) * raio
+		var y := altura(origem.x + l[i], origem.y + l[i + 1]) + 0.04
+		mm.set_instance_transform(i / 4, Transform3D(Basis.from_scale(Vector3(e, 1.0, e)), Vector3(l[i], y, l[i + 1])))
+	var mi := MultiMeshInstance3D.new()
+	mi.multimesh = mm
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.custom_aabb = AABB(Vector3(-200, -5, -200), Vector3(400, 20, 400))
+	no.add_child(mi)
+
+func Graficos_sombra_material() -> Material:
+	var gr := preload("res://scripts/graficos.gd")
+	if gr._mat_sombra == null:
+		var tmp := Node3D.new()
+		gr.sombra_contato(tmp, 0.1)   # cria o material compartilhado
+		tmp.free()
+	return gr._mat_sombra

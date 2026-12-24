@@ -158,6 +158,9 @@ void fragment() {
 	float brilho = step(0.992, fract(sin(dot(cel, vec2(12.9898, 78.233))) * 43758.5453)) * n_geada;
 	cor += vec3(0.22, 0.24, 0.26) * brilho;
 
+	// sombras de nuvem passando devagar sobre o chão
+	float nuv = texture(ruido, wpos.xz / 70.0 + vec2(TIME * 0.006, TIME * 0.003)).r * 0.6 + texture(ruido, wpos.xz / 31.0 - vec2(TIME * 0.004, 0.0)).g * 0.4;
+	cor *= 1.0 - 0.2 * smoothstep(0.45, 0.68, nuv) + 0.05 * (1.0 - smoothstep(0.3, 0.45, nuv));
 	ALBEDO = cor;
 	ROUGHNESS = mix(0.97, 0.62, n_geada);
 	SPECULAR = mix(0.25, 0.5, n_geada);
