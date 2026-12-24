@@ -1,14 +1,10 @@
-[gd_resource type="StandardMaterial3D" format=3]
+[gd_resource type="ShaderMaterial" load_steps=3 format=3]
 
-[ext_resource type="Texture2D" path="res://assets/texturas/Leaves_NormalTree_C.png" id="1_nwaml"]
+[ext_resource type="Shader" path="res://assets/shaders/folhagem_cartao.gdshader" id="1_sh"]
+[ext_resource type="Texture2D" path="res://assets/texturas/Leaves_NormalTree_C.png" id="2_tx"]
 
 [resource]
 resource_name = "mat_arvores_commontree_1"
-transparency = 2
-alpha_scissor_threshold = 0.2
-alpha_antialiasing_mode = 0
-cull_mode = 2
-albedo_texture = ExtResource("1_nwaml")
-roughness = 0.9
-emission_enabled = true
+shader = ExtResource("1_sh")
+shader_parameter/textura = ExtResource("2_tx")
 metadata/janela = false
