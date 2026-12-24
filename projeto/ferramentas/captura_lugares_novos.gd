@@ -60,6 +60,7 @@ func _montar_fila() -> void:
 	c.call("ctg_galpao", func(): _em("ctg", 28, 24.6, 16.0, .95), 40)
 	c.call("ctg_laco", func(): _em("ctg", 42.5, 43.6, 16.0, .95))
 	c.call("mata_cascata", func(): _em("mata", 36, 31, 11.0, 1.0))
+	c.call("mata_perto", func(): _em("mata", 36, 31, 11.0, 2.2))
 	c.call("mata_cabana", func(): _em("mata", 46, 43, 11.0, 1.0))
 	c.call("lagoa_trapiche", func(): _em("lagoa", 31, 44, 17.5, .95))
 	c.call("lagoa_farol", func(): _em("lagoa", 60, 36, 10.0, .85))
