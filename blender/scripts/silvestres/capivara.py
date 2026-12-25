@@ -30,7 +30,13 @@ def pintura(P, N, t):
     base = np.array([.50, .33, .21])
     escuro = np.array([.28, .18, .11])
     claro = np.array([.72, .55, .38])
-    c = base * (.78 + .30 * fio[..., None] + .22 * fio2[..., None] * .5 + .15 * larga[..., None])
+    manchas = ruido(P * 5.0, 1.0, 7)
+    ruivo = np.array([.62, .38, .20]); acinz = np.array([.42, .33, .27])
+    mist = np.clip((manchas - .35) * 2.2, 0, 1)
+    base2 = base * (1 - mist[..., None]) + ruivo * mist[..., None] * (1 - larga[..., None] * .5) + acinz * (larga[..., None] * .35)
+    c = base2 * (.62 + .55 * fio[..., None] + .35 * fio2[..., None] * .5 + .15 * larga[..., None])
+    listra = np.clip(1 - np.abs(y) * 6, 0, 1) * np.clip(N[..., 2], 0, 1)      # faixa escura no meio do dorso
+    c = c * (1 - listra[..., None] * .28)
     dorso = np.clip((N[..., 2] + .1) * 1.2, 0, 1)
     c = c * (1 - dorso[..., None] * .3) + escuro * dorso[..., None] * .3 * (.8 + .4 * fio[..., None])
     barriga = np.clip(-N[..., 2] * 1.6 + .15, 0, 1)
@@ -41,13 +47,13 @@ def pintura(P, N, t):
     nariz = np.clip((x - .765) * 160, 0, 1) * (z > .31)
     c = c * (1 - nariz[..., None]) + np.array([.10, .07, .06]) * nariz[..., None]
     for s in (1, -1):
-        d = np.sqrt((x - .62) ** 2 + (y - s * .115) ** 2 + (z - .445) ** 2)
-        k0 = np.clip((.032 - d) * 70, 0, 1)
-        c = c * (1 - k0[..., None] * .8) + np.array([.22, .13, .08]) * k0[..., None] * .8
-        k = np.clip((.022 - d) * 90, 0, 1)
-        c = c * (1 - k[..., None]) + np.array([.04, .025, .02]) * k[..., None]
-        d3 = np.sqrt((x - .632) ** 2 + (y - s * .12) ** 2 + (z - .455) ** 2)
-        k3 = np.clip((.0085 - d3) * 250, 0, 1)
+        d = np.sqrt((x - .60) ** 2 + (y - s * .105) ** 2 + (z - .455) ** 2)
+        k0 = np.clip((.040 - d) * 60, 0, 1)
+        c = c * (1 - k0[..., None] * .85) + np.array([.80, .62, .42]) * k0[..., None] * .85     # pálpebra clara
+        k = np.clip((.027 - d) * 90, 0, 1)
+        c = c * (1 - k[..., None]) + np.array([.03, .02, .02]) * k[..., None]
+        d3 = np.sqrt((x - .612) ** 2 + (y - s * .110) ** 2 + (z - .466) ** 2)
+        k3 = np.clip((.010 - d3) * 250, 0, 1)
         c = c * (1 - k3[..., None]) + k3[..., None]
         # ouvido por dentro mais escuro
         do = np.sqrt((x - .45) ** 2 + (y - s * .105) ** 2 + (z - .55) ** 2)

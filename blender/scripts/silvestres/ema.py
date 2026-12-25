@@ -48,7 +48,11 @@ def pintura(P, N, t):
     larga = ruido(P, 5.0, 2)
     c = base * (.80 + .45 * fio[..., None] * .6 + .3 * fio2[..., None] * .5 + .2 * larga[..., None])
     pena = np.clip((ruido(np.stack([x * 8, y * 16, z * 16], -1), 1.0, 3) - .55) * 4, 0, 1)
-    c = c * (1 - pena[..., None] * .25) + escuro * pena[..., None] * .25
+    c = c * (1 - pena[..., None] * .5) + escuro * pena[..., None] * .5
+    borda = np.clip((ruido(np.stack([x * 8, y * 16, z * 16], -1), 1.0, 3) - .38) * 6, 0, 1) * (1 - pena)
+    c = c * (1 - borda[..., None] * .35) + claro * borda[..., None] * .35
+    manchas = ruido(P * 3.0, 1.0, 9)
+    c = c * (.8 + .4 * manchas[..., None]) * np.array([1.0, .98 + .06 * manchas.mean(), .94])
     dorso = np.clip((N[..., 2] + .1) * 1.3, 0, 1)
     c = c * (1 - dorso[..., None] * .25) + escuro * dorso[..., None] * .25
     c = c + (claro - base) * np.clip(-N[..., 2] * .9 + .1, 0, 1)[..., None] * .6
@@ -62,14 +66,16 @@ def pintura(P, N, t):
     bico = np.clip((x - .62) * 40, 0, 1) * (z > 1.30)
     c = c * (1 - bico[..., None]) + np.array([.50, .42, .36]) * bico[..., None]
     for s in (1, -1):
-        d = np.sqrt((x - .575) ** 2 + (y - s * .052) ** 2 + (z - 1.395) ** 2)
-        k = np.clip((.026 - d) * 80, 0, 1)
-        ci = np.clip((.016 - d) * 90, 0, 1)
-        c = c * (1 - k[..., None]) + np.array([.78, .52, .16]) * k[..., None]
-        c = c * (1 - ci[..., None]) + np.array([.03, .02, .02]) * ci[..., None]
-        d2 = np.sqrt((x - .585) ** 2 + (y - s * .056) ** 2 + (z - 1.405) ** 2)
-        k2 = np.clip(1 - d2 / .008, 0, 1)
-        c = c * (1 - k2[..., None]) + k2[..., None]
+        d = np.sqrt((x - .565) ** 2 + (y - s * .048) ** 2 + (z - 1.405) ** 2)
+        k = np.clip((.036 - d) * 70, 0, 1)
+        c = c * (1 - k[..., None]) + np.array([.97, .93, .80]) * k[..., None]       # contorno claro do olho
+        k1 = np.clip((.027 - d) * 90, 0, 1)
+        c = c * (1 - k1[..., None]) + np.array([.90, .52, .08]) * k1[..., None]    # íris laranja
+        k2 = np.clip((.016 - d) * 140, 0, 1)
+        c = c * (1 - k2[..., None]) + np.array([.02, .02, .02]) * k2[..., None]    # pupila
+        d3 = np.sqrt((x - .574) ** 2 + (y - s * .052) ** 2 + (z - 1.416) ** 2)
+        k3 = np.clip((.006 - d3) * 300, 0, 1)
+        c = c * (1 - k3[..., None]) + k3[..., None]                                 # brilho
     return c
 
 pasta = saida(); os.makedirs(pasta, exist_ok=True)

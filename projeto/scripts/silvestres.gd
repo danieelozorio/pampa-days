@@ -23,7 +23,7 @@ const ESPECIES := {
 		"cor": Color("#7d7467"), "horas": [[6.0, 19.0]]},
 }
 ## Tamanho em relação ao natural (a câmera é alta: quero-quero e tatu pedem mais).
-const ESCALA := {"quero_quero": 3.0, "capivara": 1.25, "tatu": 1.9, "ema": 1.6}
+const ESCALA := {"quero_quero": 1.7, "capivara": 1.25, "tatu": 1.9, "ema": 1.6}
 const MAX_TOTAL := 5
 const NASCE_MIN := 17.0
 const NASCE_MAX := 25.0
@@ -159,7 +159,7 @@ func nascer(tipo: String, p: Vector2) -> Dictionary:
 	var no: Node3D = m.no
 	no.scale = Vector3.ONE * float(ESCALA[tipo])
 	add_child(no)
-	Contorno.aplicar(no, 1.0)
+	Contorno.aplicar(no, 0.5, Color(0.22, 0.15, 0.11))
 	var a := {"tipo": tipo, "no": no, "patas": m.patas, "x": p.x, "z": p.y, "y": 0.0, "alt": 0.0, "face": rng.randf() * TAU,
 		"estado": "anda", "t": rng.randf_range(0.5, 3.0), "alvo": p, "fase": rng.randf() * 6.0, "visto": false, "m": m, "fim": false}
 	lista.append(a)
@@ -170,7 +170,7 @@ func nascer(tipo: String, p: Vector2) -> Dictionary:
 			var f: Dictionary = _modelo("capivara")
 			(f.no as Node3D).scale = Vector3.ONE * .55 * float(ESCALA[tipo])
 			add_child(f.no)
-			Contorno.aplicar(f.no, 1.0)
+			Contorno.aplicar(f.no, 0.5, Color(0.22, 0.15, 0.11))
 			f["x"] = p.x + rng.randf_range(-1.2, 1.2)
 			f["z"] = p.y + rng.randf_range(-1.2, 1.2)
 			a.filhotes.append(f)
@@ -180,7 +180,7 @@ func nascer(tipo: String, p: Vector2) -> Dictionary:
 			var f: Dictionary = _modelo("ema")
 			(f.no as Node3D).scale = Vector3.ONE * .38 * float(ESCALA[tipo])
 			add_child(f.no)
-			Contorno.aplicar(f.no, 1.0)
+			Contorno.aplicar(f.no, 0.5, Color(0.22, 0.15, 0.11))
 			f["x"] = p.x + rng.randf_range(-1.5, 1.5)
 			f["z"] = p.y + rng.randf_range(-1.5, 1.5)
 			a.filhotes.append(f)
