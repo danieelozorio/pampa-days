@@ -235,6 +235,8 @@ func _cartao_morador(p: Dictionary) -> Control:
 	vb.add_child(n)
 	var h: Label = hud._lbl(coracoes_texto(p), 9 if p.candidata else 12)
 	h.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	h.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY   # os corações quebram de linha em vez de alargar o cartão
+	h.custom_minimum_size.x = 86
 	h.add_theme_color_override("font_color", Color("#ff8a9a"))
 	vb.add_child(h)
 	for f in vb.get_children():
