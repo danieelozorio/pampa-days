@@ -439,7 +439,7 @@ func pessoa(id: String, nome := "") -> Node3D:
 	if vr0.get("pintada", false):      # mesmo contorno fino do Juca; o rosto pintado ganha um pouco de brilho próprio (não escurece na sombra)
 		for i in corpo.mesh.get_surface_count():
 			var mf := corpo.mesh.surface_get_material(i) as StandardMaterial3D
-			if mf != null and mf.albedo_texture != null:
+			if mf != null and mf.albedo_texture != null and mf.resource_name != "peca":      # só rosto e avental pintados brilham; a roupa tem a trama por cima da cor
 				mf.emission_enabled = true
 				mf.emission_texture = mf.albedo_texture
 				mf.emission_energy_multiplier = .6

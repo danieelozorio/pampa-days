@@ -31,7 +31,7 @@ class Pecas:
         n = len(s.v); b = hexa(cor) if isinstance(cor, str) else cor
         for i, p in enumerate(vs):
             s.v.append(tuple(p)); s.c.append(tuple(np.clip(cor[i] if isinstance(cor, list) else b, 0, 1)))
-            s.w.append(pesos(p) if callable(pesos) else pesos); s.uv.append(uv(p) if uv else ((p[0] * .37) % 1.0, (p[2] * .53) % 1.0))
+            s.w.append(pesos(p) if callable(pesos) else pesos); s.uv.append(uv(p) if uv else (p[0] + .7 * p[1], p[2]))
         for f in fs: s.f.append([i + n for i in f]); s.m.append(mat)
 
 def mistura(val, chaves):
@@ -79,13 +79,18 @@ def tubo(p, pontos, cor, pesos, lados=14, fecha=True, cores=None):
                 j = (i + 1) % lados; fs.append([ci, k * lados + j, k * lados + i] if k == 0 else [ci, k * lados + i, k * lados + j])
     p.soma(vs, fs, cs, pesos)
 
-def anel_loft(p, aneis, cor, pesos, lados=36, cores=None, fecha_cima=False, dupla=False, corta=None):
+def anel_loft(p, aneis, cor, pesos, lados=36, cores=None, fecha_cima=False, dupla=False, corta=None, ondula=None):
     """aneis [(z, rx, ry, cx, cy)] de cima para baixo."""
     vs = []; cs = []; base = hexa(cor) if isinstance(cor, str) else cor
     for k, (z, rx, ry, cx, cy) in enumerate(aneis):
         for i in range(lados):
             t = i / lados * math.tau; q = (cx + math.cos(t) * rx, cy + math.sin(t) * ry, z); vs.append(q)
             cs.append(cores(q, k, t) if cores else base * (.94 + .06 * math.sin(t) + .04 * (1 - k / len(aneis))))
+    if ondula:      # última volta com barra irregular (sem corte reto)
+        amp, fr = ondula
+        for i in range(lados):
+            t = i / lados * math.tau; q = vs[(len(aneis) - 1) * lados + i]
+            vs[(len(aneis) - 1) * lados + i] = (q[0], q[1], q[2] + amp * (math.sin(t * fr) + .6 * math.sin(t * fr * 2.3 + 1)))
     fs = []
     for k in range(len(aneis) - 1):
         for i in range(lados):
@@ -114,7 +119,7 @@ SPECS = {
         rosto=dict(iris=((24, 52, 100), (50, 110, 190), (130, 190, 235)), ew=1.18, eh=1.15, tilt=.0, cilio=1.2, brow=(1.225, 1.0, .05, (110, 60, 34)),
                    boca=((226, 96, 100), .85, 1.25), blush=95, sardas=26),
         topo=dict(cor='#4e8fd4', manga='curta', punho='#4e8fd4'),
-        baixo=dict(tipo='vestido', cor='#4e8fd4', r=.33, z=.08, babados=[(.3, '#f5f0e6'), (.19, '#f5f0e6'), (.07, '#f5f0e6')]),
+        baixo=dict(tipo='vestido', cor='#4e8fd4', r=.33, z=.08, babados=[(.26, '#cddaee'), (.12, '#d9e3f1')]),
         extras=['lenco'], lenco='#f5f0e6', costura='#a86030', botas='#f1ead8'),
     'lucia': dict(
         nome='Dona Lúcia', pele='#d9a784', cabelo='#4d2f1f', penteado='chanel', chapeu=None, oculos=('#4fb2a8', 1.12, .82),
@@ -130,8 +135,8 @@ SPECS = {
         rosto=dict(iris=((18, 10, 6), (58, 34, 18), (104, 66, 34)), ew=1.0, eh=.92, tilt=.25, cilio=1.15, brow=(1.205, 1.4, .0, (20, 12, 10)),
                    boca=((178, 70, 70), 1.2, 1.0), blush=60, sardas=0),
         topo=dict(cor='#e0a247', manga='longa', punho='#c88a37'),
-        baixo=dict(tipo='calca', cor='#3d8a3a', larg=.095),
-        extras=['lenco'], lenco='#6a3d24', costura='#6a3d24', botas='#5a3b28', chapeu_cor='#c9a56a'),
+        baixo=dict(tipo='calca', cor='#35552f', larg=.095),
+        extras=['lenco'], lenco='#6a3d24', costura='#6a3d24', botas='#5a3b28', chapeu_cor='#3b2b22'),
     'ligia': dict(
         nome='Arqueóloga Lígia', pele='#d9a888', cabelo='#2a1710', penteado='ondas', chapeu='safari', oculos=None,
         cabeca=(.182, .182, .2), queixo=.34, ombro=.96, brilho=1.08,
@@ -173,7 +178,7 @@ def rosto_textura(arq, S_=1024):
             d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=(130, 76, 50, 120))
     ci, cm, cl = R['iris']
     for lado in (-1, 1):
-        cx, cy = px(lado * .078, 1.12); w = .036 * R['ew'] * S_ / .42; h = .043 * R['eh'] * S_ / .42
+        cx, cy = px(lado * .078, 1.12); w = .0295 * R['ew'] * S_ / .42; h = .0355 * R['eh'] * S_ / .42
         olho = Image.new('RGBA', (S_, S_), (0, 0, 0, 0)); o = ImageDraw.Draw(olho)
         o.ellipse([cx - w, cy - h, cx + w, cy + h], fill=(250, 246, 240, 255))
         ir = h * .92; icx = cx - lado * w * .05; icy = cy + h * .04
@@ -222,6 +227,17 @@ def rosto_textura(arq, S_=1024):
         d.line([(mx + lado * lw, mz - S_ * .008 * sorr), (mx + lado * (lw + S_ * .007), mz - S_ * .016 * sorr)], fill=(120, 60, 50, 170), width=int(S_ * .003))
     img = img.resize((512, 512), Image.LANCZOS); img.save(arq, quality=92)
     return arq
+
+def tecido_textura(arq, n=128):
+    """Trama de tecido que se repete (sarja fina + fios irregulares), em tons claros: multiplica a cor do vértice."""
+    rng = np.random.default_rng(11); y, x = np.mgrid[0:n, 0:n]
+    fio = .5 + .5 * np.sin((x + y) * math.tau / 4) * .55 + .25 * np.sin(x * math.tau / 2)
+    irreg = rng.normal(0, .05, (n, n)); fio = fio + irreg
+    for k in range(4):   # fios mais claros/escuros isolados, repetem em n
+        yy = int(rng.integers(0, n)); fio[yy, :] += rng.uniform(-.18, .18)
+    dobra = .06 * np.sin(x * math.tau / n * 2 + np.sin(y * math.tau / n) * 2)
+    v = np.clip(.93 + (fio - .5) * .1 + dobra * .5, 0, 1)
+    img = Image.fromarray((np.stack([v, v, v], -1) * 255).astype('uint8')); img.save(arq); return arq
 
 def avental_textura(arq, pw=256, ph=384):
     """Avental pintado: linho, costura de cor em volta e bolso com pespontos (u = esquerda-direita, v = cima-baixo)."""
@@ -288,7 +304,7 @@ def cabeca(p):
     esfera(p, (0, .005, 1.13), (rx, ry, rz), S['pele'], {'head': 1.0}, seg=36, an=24, deforma=deforma, mat=0, uv=uv)
     for l in (-1, 1):
         esfera(p, (l * (rx - .008), .015, 1.115), (.02, .016, .03), claro(S['pele'], .9), {'head': 1.0}, seg=8, an=6)
-    tubo(p, [((0, 0, .985), .052), ((0, 0, .9), .054), ((0, 0, .84), .062)], S['pele'], {'head': .5, 'chest': .5}, lados=16, fecha=False)
+    tubo(p, [((0, 0, .985), .066), ((0, 0, .9), .07), ((0, 0, .84), .076)], S['pele'], {'head': .5, 'chest': .5}, lados=16, fecha=False)
 
 def tronco(p):
     t = S['topo']; cor = t['cor']
@@ -326,10 +342,10 @@ def saia(p):
         z = aneis[k][0]
         for zz, cc in babs.items():
             if abs(z - zz) < .035: return hexa(cc)
-        return base * (.92 + .1 * math.sin(t * 7 + k * .3) + .04 * k / len(zs))
+        return base * (.88 + .15 * math.sin(t * 9 + k * .25) + .05 * math.sin(t * 3.0 + k * .6) + .04 * k / len(zs))
     anel_loft(p, aneis, cor, pesos_saia, lados=44, cores=cores, dupla=True)
     for zz, cc in babs.items():     # babados: aneis salientes
-        r, ry = raio_saia(zz); anel_loft(p, [(zz + .05, r + .003, ry + .003, 0, 0), (zz + .02, r + .03, ry + .03, 0, 0), (zz - .02, r + .04, ry + .04, 0, 0)], cc, pesos_saia, lados=44)
+        r, ry = raio_saia(zz); anel_loft(p, [(zz + .05, r + .003, ry + .003, 0, 0), (zz + .02, r + .018, ry + .018, 0, 0), (zz - .03, r + .026, ry + .026, 0, 0), (zz - .06, r + .012, ry + .012, 0, 0)], cc, pesos_saia, lados=44)
     anel_loft(p, [(.69, .105, .09, 0, 0), (.648, .121, .102, 0, 0)], S['costura'], pesos_corpo, lados=32)
 
 def calca(p):
@@ -419,7 +435,7 @@ def cabelo(p):
     rx, ry, rz = S['cabeca']
     brilho = lambda q, u: np.clip(c * (.85 + .35 * max(0, u.z) ** 2 + .5 * max(0, u.z) ** 3 * max(0, -u.y + .3)) + quente * .05 * max(0, u.z) ** 4, 0, 1)
     linha = 1.285 if pen in ('coque', 'trancas', 'chanel') else 1.27
-    corta = lambda cn: cn.y < -.075 and cn.z < linha + .02 * math.cos(cn.x * 15)
+    corta = lambda cn: cn.y < -.075 and cn.z < linha + .022 * math.cos(cn.x * 15) + .014 * math.sin(cn.x * 37 + 1)
     if pen != 'chanel':
         esfera(p, (0, .028, 1.145), (rx + .008, ry + .012, rz + .005), cor, {'head': 1.0}, seg=44, an=26, cores=brilho, deforma=sulcos, corta=lambda cn: corta(cn) or cn.z < 1.07)
     franja = [(-.14, 1.275, .036, .85), (-.09, 1.298, .04, .65), (-.03, 1.312, .042, .4), (.03, 1.318, .043, .2), (.09, 1.312, .042, 0), (.14, 1.292, .04, -.35)]
@@ -429,11 +445,35 @@ def cabelo(p):
         esfera(p, (x, -.15 + abs(x) * .4, z), (.095, .04, rz_), cor, {'head': 1.0}, seg=14, an=8,
                deforma=lambda q, u, g=giro: Vector((q.x * math.cos(g) - q.z * math.sin(g), q.y, q.x * math.sin(g) + q.z * math.cos(g))),
                cores=lambda q, u: np.clip(c * (1.0 + .45 * max(0, u.z)) + quente * .05, 0, 1))
-    mecha = lambda l, fim: tubo(p, [((l * (rx - .014), -.075, 1.2), .022, .016), ((l * (rx - .006), -.065, 1.12), .02, .015), ((l * (rx - .008), -.055, 1.04), .017, .013), ((l * (rx - .014), -.045, fim), .011, .009), ((l * (rx - .018), -.042, fim - .03), .004, .004)],
-                                cor, {'head': .85, 'chest': .15}, lados=8, fecha=True, cores=lambda q, k: np.clip(c * (1.15 - .2 * k) + quente * .04, 0, 1))
+    def mecha(l, fim):
+        for j, (dx, dy, enc) in enumerate(((0, 0, 0), (-.012, -.008, .02), (.012, .006, .05))):
+            tubo(p, [((l * (rx - .014 + dx), -.075 + dy, 1.2), .014, .011), ((l * (rx - .006 + dx), -.065 + dy, 1.12), .013, .01), ((l * (rx - .008 + dx), -.055 + dy, 1.04), .01, .008),
+                     ((l * (rx - .014 + dx), -.045 + dy, fim + enc), .006, .005), ((l * (rx - .02 + dx), -.04 + dy, fim + enc - .035), .0015, .0015)],
+                 cor, {'head': .85, 'chest': .15}, lados=6, fecha=False, cores=lambda q, k, j=j: np.clip(c * (1.15 - .2 * k - .06 * j) + quente * .04, 0, 1))
+    def fios(n, th_fim=1.5, seed=1):
+        rng = np.random.default_rng(seed)
+        for i in range(n):
+            phi = rng.uniform(0, math.tau); th0 = rng.uniform(.05, .45); luz = rng.uniform(.9, 1.2); pts = []
+            for k in range(9):
+                th = th0 + (th_fim - th0 + rng.uniform(-.1, .1)) * k / 8
+                q = (math.sin(th) * math.cos(phi) * (rx + .014), .028 + math.sin(th) * math.sin(phi) * (ry + .016), 1.145 + math.cos(th) * (rz + .012))
+                if q[1] < -.075 and q[2] < linha + .012: break
+                if q[2] < 1.07: break
+                if S['chapeu'] and q[2] > 1.25: continue      # sob o chapéu só aparecem os fios de baixo
+                pts.append((q, max(.0016, .0085 - k * .0009)))
+            if len(pts) >= 3: tubo(p, pts, cor, {'head': 1.0}, lados=5, fecha=False, cores=lambda q, k, luz=luz: np.clip(c * (luz + .3 * max(0, (q.z - 1.2) * 4) * .3) + quente * .04, 0, 1))
+    def pontas(z, rx_, ry_, cy, n, comp, seed=2):
+        rng = np.random.default_rng(seed)
+        for i in range(n):
+            t = rng.uniform(0, math.tau)
+            if abs(((t - 1.5 * math.pi + math.pi) % math.tau) - math.pi) < .75: continue      # nada na frente do rosto
+            x0 = math.cos(t) * rx_; y0 = cy + math.sin(t) * ry_; L = comp * rng.uniform(.6, 1.2); cur = rng.uniform(-.02, .02)
+            tubo(p, [((x0, y0, z + .02), .014), ((x0 * 1.02 + cur, y0 * 1.02, z - L * .4), .011), ((x0 * 1.03 + cur * 2, y0 * 1.03, z - L * .8), .006), ((x0 * 1.03 + cur * 3, y0 * 1.03, z - L), .0012)],
+                 cor, {'head': .8, 'chest': .2}, lados=5, fecha=False, cores=lambda q, k: np.clip(c * (1.1 - .15 * k) + quente * .04, 0, 1))
     lac = lambda x, y, z, cc: esfera(p, (x, y, z), (.04, .018, .028), cc, {'head': .5, 'chest': .5}, seg=8, an=6)
     if pen == 'coque':
         for l in (-1, 1): mecha(l, .97)
+        fios(40, 1.45, 3)
         esfera(p, (0, .1, 1.07), (.15, .09, .19), cor, {'head': .85, 'chest': .15}, seg=26, an=16, cores=lambda q, u: c * (.85 + .2 * u.z))
         esfera(p, (0, .09, 1.37), (.1, .095, .088), cor, {'head': 1.0}, seg=22, an=14, cores=lambda q, u: np.clip(c * (.9 + .5 * max(0, u.z)) + quente * .05 * max(0, u.z), 0, 1), deforma=sulcos)
         esfera(p, (0, .09, 1.45), (.03, .03, .022), cor, {'head': 1.0}, seg=10, an=6)
@@ -442,6 +482,7 @@ def cabelo(p):
         esfera(p, (0, .1, 1.06), (.14, .08, .17), cor, {'head': .85, 'chest': .15}, seg=24, an=14, cores=lambda q, u: c * (.85 + .2 * u.z))
         for l in (-1, 1):
             mecha(l, 1.0)
+            if l == 1: fios(40, 1.45, 4)
             pts = []
             for k in range(11):      # trança comprida: sobe atrás da orelha e desce pelas costas do ombro
                 z = 1.04 - k * .047; x = l * (.195 - k * .002 + .01 * math.sin(k * 1.3)); y = .0 + k * .006
@@ -465,13 +506,16 @@ def cabelo(p):
                    cores=lambda q, u, k=k: np.clip(c * (1.0 + .18 * math.sin(k * 2.6) + .25 * max(0, u.z)), 0, 1))
         esfera(p, (0, pts[-1][1] + .0, pts[-1][2] - .05), (.03, .03, .03), '#c4503a', {'chest': .5, 'spine': .5}, seg=8, an=6)
         for l in (-1, 1): mecha(l, 1.02)
+        fios(30, 1.4, 5)
     elif pen == 'ondas':
         aneis = [(1.26, .2, .205, 0, .03), (1.17, .225, .225, 0, .04), (1.08, .238, .232, 0, .045), (1.0, .235, .23, 0, .05), (.93, .215, .21, 0, .055), (.88, .19, .185, 0, .055)]
-        anel_loft(p, aneis, cor, {'head': .8, 'chest': .2}, lados=44,
+        anel_loft(p, aneis, cor, {'head': .8, 'chest': .2}, lados=44, ondula=(.022, 7),
                   cores=lambda q, k, t: np.clip(c * (1.1 - .04 * k + .12 * math.sin(t * 9 + k)) + quente * .04, 0, 1), corta=lambda cn: cn.y < -.04 and abs(cn.x) < .15 and cn.z < 1.255)
         for l in (-1, 1): mecha(l, .98)
+        pontas(.88, .19, .185, .055, 26, .09, 6)
     elif pen == 'rabo_alto':
         for l in (-1, 1): mecha(l, 1.0)
+        fios(34, 1.4, 7)
         esfera(p, (0, .1, 1.07), (.13, .07, .16), cor, {'head': .9, 'chest': .1}, seg=20, an=12, cores=lambda q, u: c * (.85 + .2 * u.z))
         pts = [(0, .2 + .03 * k, 1.21 - .055 * k) for k in range(9)]
         for k, (x, y, z) in enumerate(pts):
@@ -486,10 +530,12 @@ def chapeu(p):
         anel_loft(p, [(1.36, .13, .13, 0, 0), (1.33, .15, .15, 0, 0), (1.27, .165, .165, 0, 0)], cc, {'head': 1.0}, lados=32, fecha_cima=True)
         anel_loft(p, [(1.285, .165, .165, 0, 0), (1.272, .29, .29, 0, 0), (1.262, .3, .3, 0, 0)], claro(cc, 1.05), {'head': 1.0}, lados=40, dupla=True)
         anel_loft(p, [(1.31, .156, .156, 0, 0), (1.285, .166, .166, 0, 0)], '#4a2c1c', {'head': 1.0}, lados=32)
-    elif ch == 'gaucho':
-        anel_loft(p, [(1.38, .12, .13, 0, 0), (1.34, .15, .155, 0, 0), (1.275, .175, .18, 0, 0)], cc, {'head': 1.0}, lados=32, fecha_cima=True)
-        anel_loft(p, [(1.29, .175, .18, 0, 0), (1.272, .27, .28, 0, 0), (1.268, .285, .295, 0, 0)], claro(cc, 1.05), {'head': 1.0}, lados=40, dupla=True)
-        anel_loft(p, [(1.32, .162, .167, 0, 0), (1.292, .176, .181, 0, 0)], '#5a3b28', {'head': 1.0}, lados=32)
+    elif ch == 'gaucho':     # feltro escuro, copa baixa amassada no topo, aba curta virada para cima
+        feltro = lambda q, k, t: np.clip(base * (.92 + .1 * math.sin(t * 5 + k) + .06 * k / 4), 0, 1)
+        anel_loft(p, [(1.352, .1, .108, 0, 0), (1.346, .135, .142, 0, 0), (1.31, .165, .17, 0, 0), (1.278, .176, .181, 0, 0)], cc, {'head': 1.0}, lados=32, fecha_cima=True, cores=feltro)
+        anel_loft(p, [(1.285, .176, .181, 0, 0), (1.268, .21, .216, 0, 0), (1.271, .232, .238, 0, 0), (1.284, .246, .252, 0, 0)], claro(cc, 1.05), {'head': 1.0}, lados=40, dupla=True, cores=feltro)
+        anel_loft(p, [(1.32, .164, .169, 0, 0), (1.292, .178, .183, 0, 0)], '#a37a4a', {'head': 1.0}, lados=32,
+                  cores=lambda q, k, t: np.clip(hexa('#a37a4a') * (.85 + .25 * (math.sin(t * 24) > 0)), 0, 1))                  # fita trançada de couro
         for l in (-1, 1): tubo(p, [((l * .17, -.03, 1.26), .006), ((l * .18, -.03, 1.1), .006), ((l * .06, -.18, .96), .006)], '#5a3b28', {'head': 1.0}, lados=5, fecha=False)   # barbicacho
     elif ch == 'quepe':
         anel_loft(p, [(1.36, .17, .175, 0, .0), (1.33, .19, .195, 0, 0), (1.28, .19, .195, 0, 0)], cc, {'head': 1.0}, lados=32, fecha_cima=True)
@@ -531,6 +577,7 @@ def montar(nome):
     cabelo(p)
     if S['chapeu']: chapeu(p)
     if S['oculos']: oculos(p)
+    p.v = [(v[0], v[1], v[2] - .04 * suave(.86, .97, v[2])) for v in p.v]      # pescoço mais curto: a cabeça assenta nos ombros
     me = bpy.data.meshes.new(nome); me.from_pydata(p.v, [], p.f); me.update()
     for f, m in zip(me.polygons, p.m): f.use_smooth = True; f.material_index = m
     uvl = me.uv_layers.new(name='UVMap'); cl = me.color_attributes.new('Col', 'FLOAT_COLOR', 'CORNER')
@@ -548,7 +595,11 @@ def montar(nome):
     vc = m1.node_tree.nodes.new('ShaderNodeVertexColor'); vc.layer_name = 'Col'
     ga = m1.node_tree.nodes.new('ShaderNodeGamma'); ga.inputs[1].default_value = 2.2
     b1 = m1.node_tree.nodes['Principled BSDF']; b1.inputs['Roughness'].default_value = .85
-    m1.node_tree.links.new(vc.outputs[0], ga.inputs[0]); m1.node_tree.links.new(ga.outputs[0], b1.inputs['Base Color'])
+    tx1 = m1.node_tree.nodes.new('ShaderNodeTexImage'); tx1.image = bpy.data.images.load(tecido_textura('/tmp/moca/tecido_moca.png')); tx1.extension = 'REPEAT'
+    uvn = m1.node_tree.nodes.new('ShaderNodeMapping'); uvn.inputs['Scale'].default_value = (22, 22, 22)
+    m1.node_tree.links.new(m1.node_tree.nodes.new('ShaderNodeUVMap').outputs[0], uvn.inputs[0]); m1.node_tree.links.new(uvn.outputs[0], tx1.inputs[0])
+    mx1 = m1.node_tree.nodes.new('ShaderNodeMix'); mx1.data_type = 'RGBA'; mx1.blend_type = 'MULTIPLY'; mx1.inputs[0].default_value = 1
+    m1.node_tree.links.new(vc.outputs[0], ga.inputs[0]); m1.node_tree.links.new(ga.outputs[0], mx1.inputs[6]); m1.node_tree.links.new(tx1.outputs[0], mx1.inputs[7]); m1.node_tree.links.new(mx1.outputs[2], b1.inputs['Base Color'])
     me.materials.append(m0); me.materials.append(m1)
     if 'avental' in S['extras']:
         me.materials.append(mat_tex('avental_' + nome, avental_textura(f'/tmp/moca/{nome}_avental.jpg')))
