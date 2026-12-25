@@ -122,6 +122,11 @@ func _opcoes() -> void:
 		gl.text = "Gráficos: %s · Mouse: %s" % [jogo.graficos.modo, "clicar para andar" if jogo.clique.ligado else "arrastar"]
 	atual.call()
 	coluna.add_child(gl)
+	var tl: Label = hud._lbl("Teclas: andar com clique ou WASD · usar com F ou clique direito · correr com Shift · item com 1 a 0 ou Q · ver área com E · mapa com M · calendário com C · zoom com a roda do mouse ou − e +", 14)
+	tl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	tl.custom_minimum_size.x = 360
+	tl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	coluna.add_child(tl)
 	var primeiro := _botao("Gráficos altos", "Qualidade máxima", func(): jogo.graficos.escolher("alto"); atual.call())
 	_botao("Gráficos leves", "Para computador fraco", func(): jogo.graficos.escolher("leve"); atual.call())
 	_botao("Clicar para andar", "Clicar no chão leva o Juca até lá", func(): jogo.clique.escolher(true); atual.call())

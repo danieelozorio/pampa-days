@@ -160,10 +160,13 @@ func iniciar(j: Node) -> void:
 	raiz.add_child(bts)
 	_botao_ico(bts, "i_jogo", "Jogo", "Salvar ou começar de novo", func(): abrir_menu_jogo())
 	_botao_ico(bts, "i_calendario", "Calendário", "Calendário e estações (C)", func(): abrir_calendario())
-	_botao_ico(bts, "i_hora", "+3h", "Avançar 3 horas (H)", func(): jogo.avancar_hora())
+	if modo_teste():   # pular o tempo é de bastidor
+		_botao_ico(bts, "i_hora", "+3h", "Avançar 3 horas (H)", func(): jogo.avancar_hora())
 	_botao_ico(bts, "i_mapa", "Mapa", "Mapa (M)", func(): alternar_mapa())
 	var zm := _botao(bts, "−", "Afastar (-)", func(): jogo.set_zoom(jogo.zoom_u / 1.2))
 	var zp := _botao(bts, "+", "Aproximar (+)", func(): jogo.set_zoom(jogo.zoom_u * 1.2))
+	zm.visible = toque   # com mouse o zoom é a roda e as teclas − e +; no celular não há roda, então ficam na tela
+	zp.visible = toque
 	for zb in [zm, zp]:   # sinais grandes: dá para ver de longe qual afasta e qual aproxima
 		zb.custom_minimum_size = Vector2(54, 54)
 		zb.add_theme_font_size_override("font_size", 34)
@@ -409,7 +412,7 @@ func _tween_escala(c: Control, alvo: float, dur: float) -> void:
 	tw.tween_property(c, "scale", Vector2(alvo, alvo), dur)
 
 func atualizar(zona: Array) -> void:
-	dica.visible = not toque and raiz.size.x >= 700.0 and raiz.size.y >= 640.0 and jogo.dia <= DIAS_DICA and _tempo_jogo < TEMPO_DICA   # a ajuda de teclas só nos primeiros minutos
+	dica.visible = false   # tela limpa: sem ajuda de teclas fixa (as teclas ficam em Opções e no menu Jogo)
 	var cm: float = jogo.clock_m
 	var hh := int(floor(cm / 60)) % 24
 	var mm := int(floor(fmod(cm, 60) / 10)) * 10
@@ -704,17 +707,19 @@ func atualizar_barra() -> void:
 	if s == null:
 		lbl_item.text = ""
 	else:
-		var extra: String = Itens.ITENS[s.id].dica
-		if s.id == "balde":
-			extra = "%d de %d regadas · %s" % [jogo.balde_agua, jogo.agua_max(), extra]
-		elif Itens.NIVEIS.has(s.id) and jogo.nivel_ferr(s.id) >= 2:
-			if s.id == "pa":
-				extra = "Afofa 3 quadrados em linha" if jogo.nivel_ferr("pa") == 2 else "Afofa 3 × 3 quadrados de uma vez"
-			elif s.id == "balde":
-				extra = "%d de %d regadas · %s" % [jogo.balde_agua, jogo.agua_max(), "Rega 3 quadrados em linha" if jogo.nivel_ferr("balde") == 2 else "Rega 3 × 3 quadrados de uma vez"]
-			else:
-				extra = "Corta qualquer toco ou tora" if s.id == "machado" else "Quebra qualquer pedra, até pedregulho"
-		lbl_item.text = "%s: %s" % [jogo.nome_item(s.id), extra]
+		if s.id == "balde":   # só o nome e o estado (quanta água); nada de explicação
+			lbl_item.text = "%s: %d de %d regadas" % [jogo.nome_item(s.id), jogo.balde_agua, jogo.agua_max()]
+		else:
+			lbl_item.text = jogo.nome_item(s.id)
+
+## Modo de teste: mostra o que é só de bastidor (Liberar tudo, metas). Fica ligado no editor,
+## nos testes sem tela, na web com `?teste` no endereço e no Windows/Linux com `--teste`.
+func modo_teste() -> bool:
+	if OS.has_feature("editor") or "--teste" in OS.get_cmdline_user_args() or "--teste" in OS.get_cmdline_args():
+		return true
+	if OS.has_feature("web"):
+		return bool(JavaScriptBridge.eval("new URLSearchParams(location.search).has('teste')"))
+	return false
 
 ## Paiol: ícone e quantidade de cada material que o Juca tem.
 func atualizar_materiais() -> void:
@@ -774,7 +779,7 @@ func definir_metas(linhas: Array) -> void:
 		if l[1]: feitas += 1
 	_metas_resumo = "%d/%d" % [feitas, linhas.size()]
 	_metas_texto()
-	marcador_metas.visible = not linhas.is_empty()
+	marcador_metas.visible = modo_teste() and not linhas.is_empty()   # metas são dicas: só no modo de teste
 
 func metas_alternar() -> void:
 	metas_linhas.visible = not metas_linhas.visible
@@ -1848,7 +1853,7 @@ func abrir_menu_jogo() -> void:
 	var aviso_l := _lbl("", 14)
 	aviso_l.add_theme_color_override("font_color", OURO)
 	p_corpo.add_child(aviso_l)
-	var teclas := _texto("Teclas: andar com clique ou WASD · usar com F ou clique direito · correr com Shift · item com 1 a 0 ou Q · ver área com E · mapa com M · calendário com C · hora com H · metas com N.", 14)
+	var teclas := _texto("Teclas: andar com clique ou WASD · usar com F ou clique direito · correr com Shift · item com 1 a 0 ou Q · ver área com E · mapa com M · calendário com C · caderno com N.", 14)
 	var hb := HFlowContainer.new(); hb.add_theme_constant_override("h_separation", 10); hb.add_theme_constant_override("v_separation", 6); hb.alignment = FlowContainer.ALIGNMENT_END
 	p_corpo.add_child(hb)
 	_botao(hb, "Salvar agora", "Salvar agora", func():
@@ -1857,20 +1862,26 @@ func abrir_menu_jogo() -> void:
 	_botao(hb, "Começar de novo", "Apaga o jogo salvo", func():
 		perguntar("Começar de novo?", "O jogo salvo é apagado e o Juca volta ao primeiro dia, com o sítio abandonado. Não dá para desfazer.",
 			[["Apagar e começar", func(): jogo.comecar_de_novo()], ["Cancelar", func(): pass]]))
-	_botao(hb, "Liberar tudo", "Libera a ponte, as construções, as reformas e os bichos", func():
-		perguntar("Liberar tudo?", "Conserta a ponte e as construções, faz todas as reformas, abre o campo do sul, dá as ferramentas de aço e enche os cercados de bichos, de graça. Fica gravado no jogo salvo; para voltar atrás, só começando de novo.",
-			[["Liberar", func(): aviso(jogo.liberar_tudo())], ["Cancelar", func(): pass]]))
+	if modo_teste():
+		_botao(hb, "Liberar tudo", "Libera a ponte, as construções, as reformas e os bichos", func():
+			perguntar("Liberar tudo?", "Conserta a ponte e as construções, faz todas as reformas, abre o campo do sul, dá as ferramentas de aço e enche os cercados de bichos, de graça. Fica gravado no jogo salvo; para voltar atrás, só começando de novo.",
+				[["Liberar", func(): aviso(jogo.liberar_tudo())], ["Cancelar", func(): pass]]))
+	_botao(hb, "Afastar", "Afasta a câmera (tecla −, ou a roda do mouse)", func(): jogo.set_zoom(jogo.zoom_u / 1.2))
+	_botao(hb, "Aproximar", "Aproxima a câmera (tecla +, ou a roda do mouse)", func(): jogo.set_zoom(jogo.zoom_u * 1.2))
 	_botao(hb, "Decorar", "Colocar e guardar peças de enfeite (tecla V)", func():
 		fechar_painel()
 		jogo.decoracao.alternar())
 	_botao(hb, "Fechar", "Fechar (Esc)", func(): fechar_painel())
 	# ver as construções reformadas, sem reformar (só a aparência)
-	var tn := _texto("Ver as construções: mostra a casa e as outras construções em cada nível de reforma, sem gastar nada e sem mudar o jogo salvo.")
-	var hn := HFlowContainer.new(); hn.add_theme_constant_override("h_separation", 10); hn.add_theme_constant_override("v_separation", 6); hn.alignment = FlowContainer.ALIGNMENT_END
-	p_corpo.add_child(hn)
-	for nv in [[1, "Nível 1"], [2, "Nível 2"], [3, "Nível 3"], [0, "Como estão"]]:
-		_botao(hn, nv[1], "Ver as construções no nível %d" % nv[0] if nv[0] > 0 else "Voltar às construções do seu jogo", func():
-			aviso_l.text = jogo.obras.mostrar_nivel(nv[0]))
+	var tn: Label = null
+	var hn: HFlowContainer = null
+	if modo_teste():
+		tn = _texto("Ver as construções: mostra a casa e as outras construções em cada nível de reforma, sem gastar nada e sem mudar o jogo salvo.")
+		hn = HFlowContainer.new(); hn.add_theme_constant_override("h_separation", 10); hn.add_theme_constant_override("v_separation", 6); hn.alignment = FlowContainer.ALIGNMENT_END
+		p_corpo.add_child(hn)
+		for nv in [[1, "Nível 1"], [2, "Nível 2"], [3, "Nível 3"], [0, "Como estão"]]:
+			_botao(hn, nv[1], "Ver as construções no nível %d" % nv[0] if nv[0] > 0 else "Voltar às construções do seu jogo", func():
+				aviso_l.text = jogo.obras.mostrar_nivel(nv[0]))
 	# cachorros: seguem o Juca ou ficam em casa (também dá com F no cão, depois do carinho)
 	var tc := _texto("Cachorros: %s." % ("vão atrás do Juca" if jogo.caes.seguem() else "ficam em casa"))
 	var hc := HFlowContainer.new(); hc.add_theme_constant_override("h_separation", 10); hc.add_theme_constant_override("v_separation", 6); hc.alignment = FlowContainer.ALIGNMENT_END
@@ -1888,8 +1899,9 @@ func abrir_menu_jogo() -> void:
 			aviso_l.text = jogo.clique.escolher(op[0])
 			tm.text = "Mouse: %s." % ("clicar para andar (segure para seguir o cursor; clique direito usa o que está na mão)" if op[0] else "arrastar na tela funciona como joystick"))
 	p_corpo.move_child(teclas, hb.get_index())
-	p_corpo.move_child(tn, hb.get_index())
-	p_corpo.move_child(hn, hb.get_index())
+	if tn != null:
+		p_corpo.move_child(tn, hb.get_index())
+		p_corpo.move_child(hn, hb.get_index())
 	p_corpo.move_child(tc, hb.get_index())
 	p_corpo.move_child(hc, hb.get_index())
 	p_corpo.move_child(tm, hb.get_index())
