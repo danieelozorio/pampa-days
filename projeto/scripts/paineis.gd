@@ -42,22 +42,22 @@ func _fundo(cor: Color, borda: Color) -> StyleBoxFlat:
 	return s
 
 ## Retrato de uma pessoa: busto do modelo, com fundo claro e moldura.
-func _moldura(pai: Control, id: String, lado: float) -> void:
+func _moldura(pai: Control, id: String, lado: float, nome := "") -> void:
 	var p := PanelContainer.new()
 	p.add_theme_stylebox_override("panel", _fundo(Color("#a9c58a"), hud.BORDA))
 	p.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	p.clip_contents = true
 	pai.add_child(p)
 	var t := TextureRect.new()
-	t.texture = retrato(id)
+	t.texture = retrato(id, nome)
 	t.custom_minimum_size = Vector2(lado, lado)
 	t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	p.add_child(t)
 
-func retrato(id: String) -> Texture2D:
-	if _retratos.has(id):
-		return _retratos[id]
+func retrato(id: String, nome := "") -> Texture2D:
+	if _retratos.has(id + nome):
+		return _retratos[id + nome]
 	var vp := SubViewport.new()
 	vp.size = Vector2i(256, 256)
 	vp.transparent_bg = true
@@ -65,34 +65,35 @@ func retrato(id: String) -> Texture2D:
 	vp.msaa_3d = Viewport.MSAA_4X
 	vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	add_child(vp)
-	var o: Node3D = jogo.lugares.pessoa(id)
+	var o: Node3D = jogo.lugares.pessoa(id, nome)
 	vp.add_child(o)
 	var an := o.find_child("AnimationPlayer", true, false) as AnimationPlayer
 	an.play("parado")
 	an.advance(.2)
 	var alto: float = (o.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D).mesh.get_aabb().end.y
 	var esc: float = (o.get_node("Juca") as Node3D).scale.y      # pessoas têm alturas diferentes
-	var c := Vector3(0, minf(alto, 1.75) * esc - .30 * esc, 0)
+	var pintada: bool = jogo.lugares.VARIANTES.get(nome, {}).get("pintada", false)      # modelo próprio: a cabeça cresce (coque, chapéu), então enquadra mais alto e com folga
+	var c := Vector3(0, (1.27 if pintada else minf(alto, 1.75) - .30) * esc, 0)
 	var cam := Camera3D.new()
 	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
-	cam.size = .70 * esc
+	cam.size = (.98 if pintada else .70) * esc
 	vp.add_child(cam)
-	cam.look_at_from_position(c + Vector3(1.0, .12, .42).normalized() * 6.0, c)
+	cam.look_at_from_position(c + (Vector3(1.0, .08, .12) if pintada else Vector3(1.0, .12, .42)).normalized() * 6.0, c)
 	var sol := DirectionalLight3D.new()
 	vp.add_child(sol)
-	sol.look_at_from_position(c + Vector3(1.2, 1.3, 1.0), c)
-	sol.light_energy = .8
+	sol.look_at_from_position(c + (Vector3(1.4, 1.2, .5) if pintada else Vector3(1.2, 1.3, 1.0)), c)
+	sol.light_energy = 1.15 if pintada else .8
 	var amb := WorldEnvironment.new()
 	var env := Environment.new()
 	env.background_mode = Environment.BG_CLEAR_COLOR
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color("#fff4e2")
-	env.ambient_light_energy = .6
+	env.ambient_light_energy = 1.0 if pintada else .6
 	amb.environment = env
 	vp.add_child(amb)
-	_retratos[id] = vp.get_texture()
+	_retratos[id + nome] = vp.get_texture()
 	_revelar(vp, an)
-	return _retratos[id]
+	return _retratos[id + nome]
 
 ## espera o esqueleto assumir a pose "parado" (senão sai de braços abertos) e só então desenha
 func _revelar(vp: SubViewport, an: AnimationPlayer) -> void:
@@ -116,7 +117,7 @@ func conversa(id: String, nome: String, fala: String, botoes: Array) -> void:
 	hb.add_theme_constant_override("separation", 14)
 	hud.p_corpo.add_child(hb)
 	var lado := 84.0 if hud.raiz.size.x < 700.0 else 116.0
-	_moldura(hb, id, lado)
+	_moldura(hb, id, lado, nome)
 	var l: Label = hud._lbl(fala, 18)
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l.custom_minimum_size.x = _larg_fala(420.0, lado)
