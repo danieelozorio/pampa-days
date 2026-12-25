@@ -699,17 +699,19 @@ func atualizar_barra() -> void:
 		v.qtd.add_theme_color_override("font_color", OURO if v.qtd.text == "aço" else CREME)
 		v.agua.visible = it != null and it.id == "balde"
 		if v.agua.visible:
-			v.agua.size.x = (tam - 12) * clampf(float(jogo.balde_agua) / Itens.BALDE_MAX, 0, 1)
+			v.agua.size.x = (tam - 12) * clampf(float(jogo.balde_agua) / jogo.agua_max(), 0, 1)
 	var s = jogo.mochila[jogo.sel]
 	if s == null:
 		lbl_item.text = ""
 	else:
 		var extra: String = Itens.ITENS[s.id].dica
 		if s.id == "balde":
-			extra = "%d de %d regadas · %s" % [jogo.balde_agua, Itens.BALDE_MAX, extra]
+			extra = "%d de %d regadas · %s" % [jogo.balde_agua, jogo.agua_max(), extra]
 		elif Itens.NIVEIS.has(s.id) and jogo.nivel_ferr(s.id) >= 2:
 			if s.id == "pa":
 				extra = "Afofa 3 quadrados em linha" if jogo.nivel_ferr("pa") == 2 else "Afofa 3 × 3 quadrados de uma vez"
+			elif s.id == "balde":
+				extra = "%d de %d regadas · %s" % [jogo.balde_agua, jogo.agua_max(), "Rega 3 quadrados em linha" if jogo.nivel_ferr("balde") == 2 else "Rega 3 × 3 quadrados de uma vez"]
 			else:
 				extra = "Corta qualquer toco ou tora" if s.id == "machado" else "Quebra qualquer pedra, até pedregulho"
 		lbl_item.text = "%s: %s" % [jogo.nome_item(s.id), extra]
