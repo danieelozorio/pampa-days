@@ -34,3 +34,4 @@ O jogo fica em **https://danieelozorio.github.io/pampa-days/**. A cada push na `
 
 ## Versão Windows
 O export já funciona (PampaDays.exe, ~190 MB, pck embutido). Na nuvem: `godot --headless --path projeto --export-release "Windows" ../build/windows/PampaDays.exe`. No GitHub: Actions → "Gerar versão Windows" → Run workflow; o zip fica em Artifacts.
+Para rodar o .exe sem tocar no save de verdade (testes): `PampaDays.exe -- --save-teste` ou variável `PAMPA_SAVE_TESTE=1` (grava em pampa_days_teste.json).
