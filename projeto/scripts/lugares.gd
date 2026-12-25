@@ -12,6 +12,7 @@ extends Node3D
 
 const X0 := 380.0
 const MODELOS := "res://assets/modelos/lugares/%s.glb"
+const OCULOS_COR := {"farmaceutica": Color(.16, .1, .08), "professora": Color(.5, .1, .22)}
 const PESSOAS := "res://assets/modelos/pessoas/%s.glb"
 ## Largura da barriga de cada pessoa (1 = reto): gordos e magros para as silhuetas não se repetirem.
 const BARRIGA := {"ferreiro": 1.3, "bolicheiro": 1.35, "patrao": 1.22, "assador": 1.3, "padre": 1.2, "pecuarista": 1.15, "padeira": 1.15,
@@ -426,9 +427,14 @@ func pessoa(id: String, nome := "") -> Node3D:
 			marcas[k] = vr0[k]
 	if vr0.has("cabelo_escuro"):
 		marcas["cabelo"] = vr0.cabelo_escuro
-	if rid == "professora":
-		marcas["oculos"] = Color(.5, .1, .22)      # óculos do modelo, vinho (cada pessoa com óculos tem cor própria)
-	if not marcas.is_empty() or not vr0.get("pintada", false):      # todos (menos as pintadas) passam pelo sombreador: olhos, sobrancelha e boca legíveis
+	if rid in OCULOS_COR:
+		marcas["oculos"] = OCULOS_COR[rid]      # óculos do modelo trocado pelo do sombreador, cada pessoa com a sua cor
+	var tinha_marcas := not marcas.is_empty()
+	if vr0.get("pintada", false):
+		marcas["marcar"] = false      # as moças pintadas têm o rosto no próprio modelo (e só passam pelo sombreador se já tinham marcas)
+	else:
+		marcas["semente"] = float(hash(rid) % 100) / 100.0
+	if tinha_marcas or not vr0.get("pintada", false):      # todos (menos as pintadas) passam pelo sombreador: olhos, sobrancelha e boca legíveis
 		corpo.mesh = Rostos.personalizar(corpo.mesh, marcas)
 	if vr0.get("moca", false) and not vr0.get("pintada", false):
 		Acessorios.sobrancelhas(o, vr0.get("cabelo", Color(.12, .07, .05)))

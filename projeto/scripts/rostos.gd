@@ -7,7 +7,7 @@ class_name Rostos
 const TIPOS := {
 	"homem": {"olho": .88, "dist": .0, "nariz": .03, "boca": 1.08, "queixo_l": 1.1, "queixo_z": .014, "bochecha": .0, "testa": .01},
 	"mulher": {"olho": 1.22, "dist": -.002, "nariz": -.016, "boca": .93, "queixo_l": .86, "queixo_z": -.008, "bochecha": .03, "testa": -.004},
-	"crianca": {"olho": 1.4, "dist": .01, "nariz": -.02, "boca": .9, "queixo_l": .9, "queixo_z": -.012, "bochecha": .09, "testa": -.008},
+	"crianca": {"olho": 1.3, "dist": .008, "nariz": -.02, "boca": .95, "queixo_l": 1.0, "queixo_z": -.008, "bochecha": .03, "testa": -.008},
 	"idoso": {"olho": .8, "dist": .0, "nariz": .045, "boca": .95, "queixo_l": 1.04, "queixo_z": .02, "bochecha": -.035, "testa": .012},
 	"mae": {"olho": 1.18, "dist": .004, "nariz": .012, "boca": 1.02, "queixo_l": .95, "queixo_z": .004, "bochecha": .015, "testa": .004},
 	# as seis moças casáveis: cada uma com o seu rosto (olho, nariz, boca, queixo, bochecha e largura da cabeça)
@@ -144,6 +144,10 @@ uniform vec3 pele = vec3(1.0);
 uniform vec3 olho = vec3(0.0);
 uniform float usar_olho = 0.0;
 uniform float sardas = 0.0;
+uniform float semente = .5;
+uniform float marcar = 1.0;
+uniform vec3 oculos_cor = vec3(0.0);
+uniform float usar_oculos = 0.0;
 uniform float avental = 0.0;
 uniform vec3 saia = vec3(0.0);
 uniform float usar_saia = 0.0;
@@ -166,31 +170,46 @@ void fragment() {
 	float iris = usar_olho * rosto * (1.0 - smoothstep(.022, .03, length(vec2(abs(rp.x) - .056, rp.y - 1.145))));
 	iris *= step(c0.r, .5) * step(1.25, c0.r / max(c0.b, .02)) * step(.18, s);
 	c = mix(c, olho * (.5 + mx * 1.1), iris);
-	// Pele lisa no rosto: troca as manchas da textura pela cor desfocada (mipmap alto) e dá sombra ao nariz.
-	float pele_rosto = rosto * pele_k * step(abs(rp.x), .15) * step(1.0, rp.y);
-	c = mix(c, textureLod(tex, UV, 3.0).rgb * base * pele, pele_rosto * .9);
-	float nariz = rosto * step(abs(rp.x), .03) * (1.0 - smoothstep(.0, .014, abs(rp.y - 1.09))) * step(.19, rp.z);
-	c = mix(c, c * vec3(.8, .62, .55), nariz * pele_k * .7);
-	// Rosto legível na câmera alta: olho com branco, íris escura e brilho, sobrancelha grossa e boca, pintados pela posição de descanso.
+	// Rosto limpo e simpático: cobre olhos e sobrancelhas antigos da textura com a pele desfocada, alisa a pele e pinta os novos.
+	vec3 pele_lisa = textureLod(tex, UV, 3.5).rgb * base * pele * 1.0;
+	float pr = rosto * step(abs(rp.x), .15) * marcar;
+	vec2 qa = vec2(abs(rp.x) - .056, rp.y - 1.15);
+	float apaga = pr * (1.0 - smoothstep(.8, 1.1, length(qa / vec2(.082, .068))));
+	float sobra = pr * step(abs(rp.x), .13) * smoothstep(1.165, 1.18, rp.y) * (1.0 - smoothstep(1.235, 1.25, rp.y));
+	c = mix(c, pele_lisa, max(apaga, sobra) * .97);
+	float pele_rosto = pr * pele_k * step(1.0, rp.y);
+	c = mix(c, pele_lisa, pele_rosto * .8);
+	float nariz = pr * step(abs(rp.x), .03) * (1.0 - smoothstep(.0, .014, abs(rp.y - 1.09))) * step(.19, rp.z);
+	c = mix(c, c * vec3(.82, .66, .6), nariz * .6);
 	vec2 q = vec2(abs(rp.x) - .056, rp.y - 1.145);
-	float pr = rosto * step(abs(rp.x), .13);
-	float le = length(q / vec2(.038, .034));
-	float esc = pr * (1.0 - smoothstep(.88, 1.0, le));
+	float le = length(q / vec2(.036, .033));
+	float esc = pr * (1.0 - smoothstep(.9, 1.0, le));
 	float anel = pr * (1.0 - smoothstep(1.0, 1.3, le)) - esc;
-	float ir = pr * (1.0 - smoothstep(.85, 1.0, length((q - vec2(0.0, -.002)) / vec2(.022, .026))));
-	float bri = pr * (1.0 - smoothstep(.7, 1.0, length((q - vec2(.008, .011)) / vec2(.007, .008))));
-	vec3 cor_ir = usar_olho > .5 ? olho * .55 : vec3(.2, .11, .06);
-	c = mix(c, vec3(.12, .07, .05), clamp(anel, 0.0, 1.0) * .95);
-	c = mix(c, vec3(.97, .95, .9), esc);
+	float tampa = pr * (1.0 - smoothstep(1.0, 1.4, le)) * step(-.003, q.y) - esc;
+	float ir = esc * (1.0 - smoothstep(.9, 1.0, length((q - vec2(0.0, .002)) / vec2(.029, .031))));
+	float pu = esc * (1.0 - smoothstep(.8, 1.0, length((q - vec2(0.0, .002)) / vec2(.013, .014))));
+	float bri = esc * (1.0 - smoothstep(.7, 1.0, length((q - vec2(.009, .012)) / vec2(.007, .008))));
+	float cilio = pr * (1.0 - smoothstep(.6, 1.0, length((q - vec2(.037, .014)) / vec2(.012, .006))));
+	vec3 cor_ir = usar_olho > .5 ? olho * .6 : vec3(.26, .14, .07);
+	c = mix(c, vec3(.55, .38, .32), clamp(anel, 0.0, 1.0) * .45);
+	c = mix(c, vec3(.97, .95, .91), esc);
 	c = mix(c, cor_ir, ir);
-	c = mix(c, vec3(.04, .025, .02), ir * step(.016, length((q - vec2(0.0, -.002)) / vec2(1.0, 1.0))) * .0);
+	c = mix(c, vec3(.05, .03, .03), pu);
+	c = mix(c, vec3(.1, .06, .05), clamp(max(tampa, cilio), 0.0, 1.0) * .95);
 	c = mix(c, vec3(1.0), bri * .95);
 	float bx = abs(rp.x);
-	float cb = 1.2 + (bx - .06) * .35;
-	float sob = pr * step(.028, bx) * step(bx, .1) * (1.0 - smoothstep(.007, .012, abs(rp.y - cb)));
-	c = mix(c, usar_cabelo > .5 ? cabelo * .6 : vec3(.17, .1, .06), sob * .95);
+	float tb = clamp((bx - .03) / .075, 0.0, 1.0);
+	float cb = 1.205 + (semente - .5) * .01 + (.014 + .012 * semente) * sin(tb * 3.1416) - (.008 + .012 * (1.0 - semente)) * tb * tb;
+	float esp = .0042 + .0025 * semente;
+	float sob = pr * step(.03, bx) * step(bx, .105) * (1.0 - smoothstep(esp, esp + .0035, abs(rp.y - cb)));
+	c = mix(c, usar_cabelo > .5 ? cabelo * .6 : vec3(.2, .12, .07), sob * .92);
 	float bo = pr * pele_k * step(abs(rp.x), .032) * (1.0 - smoothstep(.003, .006, abs(rp.y - (1.022 + rp.x * rp.x * 24.0))));
-	c = mix(c, vec3(.45, .17, .15), bo * .9);
+	c = mix(c, vec3(.5, .2, .18), bo * .9);
+	vec2 ql = q - vec2(0.0, .012);
+	float rl = length(ql / vec2(.058, .052));
+	float aro = pr * smoothstep(.8, .88, rl) * (1.0 - smoothstep(.99, 1.08, rl));
+	float ponte = pr * step(abs(rp.x), .014) * (1.0 - smoothstep(.003, .006, abs(rp.y - 1.168)));
+	c = mix(c, oculos_cor, clamp(aro + ponte, 0.0, 1.0) * usar_oculos);
 	vec2 gp = vec2(rp.x, rp.y) * 90.0;
 	float cel = hash(floor(gp)) * step(length(fract(gp) - .5), .3);
 	float face = rosto * step(abs(rp.x), .15) * step(1.03, rp.y) * step(rp.y, 1.115);
@@ -229,13 +248,20 @@ static func personalizar(malha: Mesh, op: Dictionary) -> Mesh:
 					if cv[i].get_luminance() > .8 and v[i].y > .3 and v[i].y < .8:
 						cv[i] = Color(.86, .8, .66)
 				ar[Mesh.ARRAY_COLOR] = cv
-			if op.has("oculos") and ar[Mesh.ARRAY_COLOR] != null:             # armação do modelo (marrom escuro, na frente do rosto): troca de cor
+			if op.has("oculos") and ar[Mesh.ARRAY_COLOR] != null and ar[Mesh.ARRAY_INDEX] != null:      # armação do modelo: tiro os triângulos (o sombreador pinta o óculos em volta dos olhos)
 				var co: PackedColorArray = ar[Mesh.ARRAY_COLOR]
 				var ca := Color("#3a2a22")
-				for i in co.size():
-					if v[i].y > 1.08 and v[i].z > .1 and absf(co[i].r - ca.r) + absf(co[i].g - ca.g) + absf(co[i].b - ca.b) < .12:
-						co[i] = op.oculos
-				ar[Mesh.ARRAY_COLOR] = co
+				var idx: PackedInt32Array = ar[Mesh.ARRAY_INDEX]
+				var sem := PackedInt32Array()
+				for t in range(0, idx.size(), 3):
+					var todos := true
+					for k in 3:
+						var i2 := idx[t + k]
+						if not (v[i2].y > 1.05 and v[i2].z > -.12 and absf(co[i2].r - ca.r) + absf(co[i2].g - ca.g) + absf(co[i2].b - ca.b) < .12):
+							todos = false
+					if not todos:
+						sem.append_array(idx.slice(t, t + 3))
+				ar[Mesh.ARRAY_INDEX] = sem
 			if op.has("cabelo") and ar[Mesh.ARRAY_COLOR] != null:             # touca branca de cor de vértice: vira cabelo
 				var ch: PackedColorArray = ar[Mesh.ARRAY_COLOR]
 				var hc: Color = op.cabelo
@@ -272,6 +298,12 @@ static func personalizar(malha: Mesh, op: Dictionary) -> Mesh:
 				sm.set_shader_parameter("olho", Vector3(c.r, c.g, c.b))
 				sm.set_shader_parameter("usar_olho", 1.0)
 			sm.set_shader_parameter("sardas", float(op.get("sardas", 0.0)))
+			sm.set_shader_parameter("semente", float(op.get("semente", .5)))
+			sm.set_shader_parameter("marcar", 1.0 if op.get("marcar", true) else 0.0)
+			if op.has("oculos"):
+				var co2: Color = op.oculos
+				sm.set_shader_parameter("oculos_cor", Vector3(co2.r, co2.g, co2.b))
+				sm.set_shader_parameter("usar_oculos", 1.0)
 			sm.set_shader_parameter("avental", 1.0 if op.get("avental", false) else 0.0)
 			if op.has("saia"):
 				var c: Color = op.saia
