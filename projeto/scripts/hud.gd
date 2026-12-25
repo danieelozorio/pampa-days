@@ -1092,6 +1092,33 @@ func _fruto(n: Node3D, id: String) -> void:
 			c.scale = Vector3.ONE * 1.2
 			n.add_child(c)
 			jogo.roca.montar_cultura(c, "trigo", 2)
+		"uva":
+			var mi := MeshInstance3D.new()
+			mi.mesh = load("res://assets/malhas/malha_grapes.res")
+			mi.scale = Vector3.ONE * 1.4
+			var mu := (load("res://assets/materiais/mat_bancafeira_apple.tres") as Material).duplicate() as StandardMaterial3D
+			mu.albedo_color = Color(.55, .38, .75)
+			mi.material_override = mu
+			n.add_child(mi)
+		"batata_doce":
+			for k in 2:
+				var mb := MeshInstance3D.new()
+				var sm := SphereMesh.new()
+				sm.radius = .2; sm.height = .4
+				mb.mesh = sm
+				mb.scale = Vector3(1.5, .8, .9)
+				mb.position = Vector3(0, .15 + k * .0, (k - .5) * .3)
+				mb.material_override = _mat(Color("#8d3a8f"))
+				n.add_child(mb)
+		"erva_cancheada":
+			for k in 3:
+				var me := MeshInstance3D.new()
+				var sp := SphereMesh.new()
+				sp.radius = .16; sp.height = .22
+				me.mesh = sp
+				me.position = Vector3((k - 1) * .16, .12 + (k % 2) * .08, 0)
+				me.material_override = _mat(Color("#5f8f3a"))
+				n.add_child(me)
 		"milho", "abobora", "tomate", "morango":
 			var mi := MeshInstance3D.new()
 			mi.mesh = load("res://assets/malhas/malha_%s.res" % {"milho": "corn", "abobora": "pumpkin", "tomate": "tomato", "morango": "strawberry"}[id])
@@ -1231,10 +1258,14 @@ func fechar_painel() -> void:
 	painel_aberto = false
 	painel_com_pessoa = false
 
-func perguntar(titulo: String, texto: String, botoes: Array) -> void:
+func perguntar(titulo: String, texto: String, botoes: Array, em_coluna := false) -> void:
 	_limpar_painel(titulo)
 	_texto(texto)
-	var hb := HFlowContainer.new(); hb.add_theme_constant_override("h_separation", 10); hb.add_theme_constant_override("v_separation", 6); hb.alignment = FlowContainer.ALIGNMENT_END
+	var hb: Container
+	if em_coluna:   # uma opção por linha (elevador): a altura não depende da largura
+		hb = VBoxContainer.new(); hb.add_theme_constant_override("separation", 6)
+	else:
+		hb = HFlowContainer.new(); hb.add_theme_constant_override("h_separation", 10); hb.add_theme_constant_override("v_separation", 6); hb.alignment = FlowContainer.ALIGNMENT_END
 	p_corpo.add_child(hb)
 	for b in botoes:
 		var acao: Callable = b[1]
