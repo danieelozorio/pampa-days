@@ -24,6 +24,12 @@ const CORPO := {"guri": [1.1, .95, 1.3], "guria": [1.1, .95, 1.3], "vovo": [1.3,
 	"prenda_azul": [1.45, .95, 1.25], "prenda_rosa": [1.45, .95, 1.25], "gaiteiro": [1.5, 1.05, 1.2], "bolicheiro": [1.45, 1.15, 1.2],
 	"erveira": [1.4, 1.0, 1.25], "enfermeira": [1.45, .95, 1.25], "medica": [1.5, .95, 1.2], "farmaceutica": [1.45, .95, 1.2],
 	"professora": [1.5, .95, 1.2], "pescador": [1.5, 1.0, 1.2], "assador": [1.55, 1.15, 1.15], "guia": [1.5, .95, 1.2]}
+## Altura de cada pessoa em relação ao Juca (1 = igual), medida pelo osso da cabeça: o Juca fica no meio dos adultos
+## (mulheres um pouco abaixo) e as crianças bem abaixo. A escala sai da altura real do esqueleto, então cada modelo chega no alvo.
+const ALVO := {"peao": .9, "patrao": .92, "ferreiro": .94, "padre": .88, "guarda": .9, "delegado": .9, "pecuarista": .88,
+	"assador": .88, "bolicheiro": .84, "gaiteiro": .87, "pescador": .84, "vovo": .8, "guri": .65, "guria": .65,
+	"padeira": .97, "prenda_azul": .95, "prenda_rosa": .95, "erveira": .95, "enfermeira": .95, "medica": .97,
+	"farmaceutica": .95, "professora": .95, "guia": .97, "moca_helena": .98}
 ## regiao: posição no mapa da estrada (viagem mais longe = mais minutos do relógio).
 const INFO := {
 	"sitio": {"nome": "Sítio do Juca", "regiao": Vector2(0, 0), "texto": "A casa, a roça e os bichos."},
@@ -435,6 +441,12 @@ func pessoa(id: String, nome := "") -> Node3D:
 	Acessorios.vestir(o, rid)
 	if not vr0.get("pintada", false):      # óculos e sobrancelhas das pintadas já estão na malha
 		Acessorios.rosto(o, rid)
+	if ALVO.has(id) or id.begins_with("moca_"):
+		Contorno.tamanho(o, 1.0, 1.0)
+		var h0 := _altura_osso(o)
+		var ref := _altura_osso(jogo.jogador) / (jogo.jogador.get_node("Juca") as Node3D).scale.y
+		if h0 > .1:
+			cp[0] = float(ALVO.get(id, .95)) * ref / h0 * float(vr.get("alt", 1.0))
 	Contorno.tamanho(o, cp[0], cp[1])
 	if vr0.get("pintada", false):      # mesmo contorno fino do Juca; o rosto pintado ganha um pouco de brilho próprio (não escurece na sombra)
 		for i in corpo.mesh.get_surface_count():
@@ -451,6 +463,17 @@ func pessoa(id: String, nome := "") -> Node3D:
 		if an.has_animation(a):
 			an.get_animation(a).loop_mode = Animation.LOOP_LINEAR
 	return o
+
+## Altura (m) do osso da cabeça com a escala atual dos nós, medida no espaço da raiz (fora da árvore).
+func _altura_osso(raiz: Node3D) -> float:
+	var sk := raiz.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
+	var i := sk.find_bone("head")
+	var t := Transform3D.IDENTITY
+	var n: Node3D = sk
+	while n != null and n != raiz:
+		t = n.transform * t
+		n = n.get_parent() as Node3D
+	return (t * sk.get_bone_global_rest(i).origin).y
 
 # ---------------------------------------------------------------- materiais
 const TEX := ["reboco", "madeira", "telha", "pedra", "metal", "palha"]
