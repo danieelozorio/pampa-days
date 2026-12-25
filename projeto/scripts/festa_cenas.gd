@@ -345,7 +345,7 @@ static func _natacao(F: Node, f: Dictionary, tela: Control, mundo: Node) -> void
 		mundo.raiz.add_child(w)
 		o.get_parent().remove_child(o)
 		w.add_child(o)
-		Banho.vestir(o, Color(["#e8584a", "#2f78d0", "#f2c230", "#2fa37a"][i]), ids2[i] == "enfermeira")
+		Banho.vestir(o, Color(["#e8584a", "#2f78d0", "#f2c230", "#2fa37a"][i]), ids2[i] == "enfermeira", Color(["#3a2312", "#1c1410", "#7a4a1e", "#c9a050"][i]))
 		var apn := o.find_child("AnimationPlayer", true, false) as AnimationPlayer
 		if apn != null:
 			apn.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
