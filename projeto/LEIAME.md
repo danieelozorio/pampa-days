@@ -150,6 +150,7 @@ Créditos dos modelos: Quaternius Stylized Nature MegaKit e Kenney Nature/Food k
 
 ## Abelhas e mel (2026-12-24)
 - scripts/abelhas.gd: colmeia na caixa de remessa (aba Bichos, 500 pilas, até 3). Aparece num dos 3 lugares do apiário, calculados perto de onde há mais flores (fora de lavoura, horta e construções). Cada manhã dá mel conforme a estação (verão 3, primavera 2,5, outono 1,5, inverno nenhum), as flores num raio de 14 m (fator de 0,3 a 1,5) e a chuva de ontem (metade); guarda até 5 potes. F na colmeia pega os potes (item "mel": vende 70 pilas, dá 30 de energia; entra no álbum).
+- A colmeia tem caixas coloridas, telhado de duas águas, entrada e prancha de pouso; com mel pronto um potinho de mel flutua em cima dela. As abelhas têm listras e asas que batem (2,7x maior que o real, a câmera é alta).
 - Abelhas voando da colmeia às flores e de volta: 6 por colmeia no verão, 5 na primavera, 3 no outono, nenhuma no inverno, de noite ou na chuva; só com o Juca a menos de 28 m. Correr a menos de 3 m da colmeia as deixa zangadas (giram rápido em volta). Guarda "abelhas" no save; Liberar tudo dá as 3 colmeias. Teste: ferramentas/teste_abelhas.gd; captura: captura_abelhas.gd.
 
 ## Contorno, tamanho e vida dos bichos (2026-12-24)

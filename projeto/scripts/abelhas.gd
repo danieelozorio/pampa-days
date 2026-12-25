@@ -104,7 +104,11 @@ func _nova(pronto := 0, acum := 0.0) -> Dictionary:
 	no.rotation.y = rng.randf_range(-.4, .4)
 	add_child(no)
 	Contorno.aplicar(no, 1.0)
-	var c := {"no": no, "x": p.x, "z": p.y, "pronto": pronto, "acum": acum, "abelhas": [], "zangada": 0.0}
+	var sinal := _sinal()
+	sinal.position = Vector3(p.x, jogo.altura_chao(p.x, p.y) + 1.9, p.y)
+	sinal.visible = false
+	add_child(sinal)
+	var c := {"no": no, "sinal": sinal, "x": p.x, "z": p.y, "pronto": pronto, "acum": acum, "abelhas": [], "zangada": 0.0}
 	for k in 6:
 		var b := _abelha()
 		b.visible = false
@@ -179,7 +183,12 @@ func atualizar(dt: float, tm: float) -> void:
 	var quer: int = ABELHAS[Calendario.estacao_idx(jogo.dia)] if _voando() else 0
 	for c in colmeias:
 		var perto := Vector2(c.x, c.z).distance_to(jp) < LONGE
-		(c.no as Node3D).visible = jogo.interiores.dentro == "" and jogo.lugares.ativo == ""
+		var fora_: bool = jogo.interiores.dentro == "" and jogo.lugares.ativo == ""
+		(c.no as Node3D).visible = fora_
+		var sn: Node3D = c.sinal
+		sn.visible = fora_ and int(c.pronto) > 0
+		sn.position.y = jogo.altura_chao(c.x, c.z) + 1.9 + sin(tm * 2.2 + c.x) * .1
+		sn.rotation.y = tm * 1.2
 		var corre: bool = jogo.correndo and Vector2(c.x, c.z).distance_to(jp) < 3.0
 		c.zangada = 3.0 if corre else maxf(0.0, float(c.zangada) - dt)
 		for i in c.abelhas.size():
@@ -231,7 +240,17 @@ func _abelha_passo(c: Dictionary, b: Dictionary, dt: float, tm: float) -> void:
 				no.visible = false
 				return
 			b.pos += dir2 / d2 * 2.2 * dt
+	_bater(no, tm, b.fase)
 	no.position = b.pos + Vector3(sin(tm * 9.0 + b.fase) * .05, sin(tm * 14.0 + b.fase) * .04, cos(tm * 8.0 + b.fase) * .05)
+
+func _bater(no: Node3D, tm: float, fase: float) -> void:
+	var f := sin(tm * 60.0 + fase) * .5
+	var ae := no.get_node_or_null("AsaE") as Node3D
+	var ad := no.get_node_or_null("AsaD") as Node3D
+	if ae:
+		ae.rotation.x = .5 + f
+	if ad:
+		ad.rotation.x = -.5 - f
 
 func _flor_para(c: Dictionary) -> Vector2:
 	var perto: Array = []
@@ -249,7 +268,7 @@ func _mat(cor: Color) -> StandardMaterial3D:
 	m.roughness = .9
 	return m
 
-func _caixa(pai: Node3D, tam: Vector3, cor: Color, pos: Vector3) -> void:
+func _caixa(pai: Node3D, tam: Vector3, cor: Color, pos: Vector3) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
 	var b := BoxMesh.new()
 	b.size = tam
@@ -257,19 +276,62 @@ func _caixa(pai: Node3D, tam: Vector3, cor: Color, pos: Vector3) -> void:
 	mi.material_override = _mat(cor)
 	mi.position = pos
 	pai.add_child(mi)
+	return mi
 
-## Colmeia de caixas empilhadas (estilo Langstroth), em cima de quatro pés.
+## Colmeia de caixas empilhadas (estilo Langstroth), em cima de quatro pés: caixas pintadas em
+## cores diferentes, frestas entre elas, entrada com prancha de pouso, telhado de duas águas e pedra em cima.
 func _modelo() -> Node3D:
 	var r := Node3D.new()
 	for dx in [-.28, .28]:
 		for dz in [-.22, .22]:
-			_caixa(r, Vector3(.07, .3, .07), Color("#6b4a2b"), Vector3(dx, .15, dz))
-	_caixa(r, Vector3(.7, .05, .6), Color("#7a5a38"), Vector3(0, .32, 0))   # prancha de pouso
-	_caixa(r, Vector3(.66, .3, .5), Color("#efe3b8"), Vector3(0, .5, 0))
-	_caixa(r, Vector3(.66, .3, .5), Color("#e3b94a"), Vector3(0, .8, 0))
-	_caixa(r, Vector3(.7, .08, .56), Color("#8d8a82"), Vector3(0, 1.0, 0))   # tampa
-	_caixa(r, Vector3(.4, .04, .02), Color("#2b2118"), Vector3(0, .42, .26))   # entrada
-	_caixa(r, Vector3(.5, .03, .14), Color("#7a5a38"), Vector3(0, .35, .36))
+			_caixa(r, Vector3(.08, .3, .08), Color("#6b4a2b"), Vector3(dx, .15, dz))
+	_caixa(r, Vector3(.78, .06, .66), Color("#7a5a38"), Vector3(0, .33, 0))      # base
+	_caixa(r, Vector3(.7, .3, .54), Color("#f2e6bd"), Vector3(0, .51, 0))        # ninho (creme)
+	_caixa(r, Vector3(.72, .025, .56), Color("#4a3a28"), Vector3(0, .665, 0))    # fresta
+	_caixa(r, Vector3(.7, .26, .54), Color("#e0a93c"), Vector3(0, .81, 0))       # melgueira (amarela)
+	_caixa(r, Vector3(.72, .025, .56), Color("#4a3a28"), Vector3(0, .955, 0))
+	_caixa(r, Vector3(.7, .2, .54), Color("#4f86b8"), Vector3(0, 1.07, 0))       # segunda melgueira (azul)
+	for k in 2:   # alças nas laterais
+		for lado in [-1.0, 1.0]:
+			_caixa(r, Vector3(.2, .03, .03), Color("#3a2a1c"), Vector3(0, .5 + k * .56, lado * .285))
+	for lado in [-1.0, 1.0]:   # telhado de duas águas
+		var t := _caixa(r, Vector3(.78, .04, .38), Color("#9a948a"), Vector3(0, 1.26, lado * .15))
+		t.rotation.x = -lado * .35
+	_caixa(r, Vector3(.8, .04, .06), Color("#7d786f"), Vector3(0, 1.33, 0))      # cumeeira
+	_caixa(r, Vector3(.16, .08, .12), Color("#8a8a86"), Vector3(0, 1.38, 0))     # pedra em cima
+	_caixa(r, Vector3(.42, .05, .03), Color("#1e1610"), Vector3(0, .43, .275))   # entrada escura
+	_caixa(r, Vector3(.52, .03, .18), Color("#8a6a42"), Vector3(0, .37, .38))    # prancha de pouso
+	_caixa(r, Vector3(.14, .06, .02), Color("#c9a24a"), Vector3(.22, .56, .275)) # plaquinha
+	return r
+
+## Potinho de mel que boia em cima da colmeia quando há mel para colher.
+func _sinal() -> Node3D:
+	var r := Node3D.new()
+	var pote := CylinderMesh.new()
+	pote.top_radius = .17; pote.bottom_radius = .17; pote.height = .3
+	var mi := MeshInstance3D.new()
+	mi.mesh = pote
+	var m := _mat(Color("#e8a21e"))
+	m.emission_enabled = true
+	m.emission = Color("#f0b030")
+	m.emission_energy_multiplier = .5
+	mi.material_override = m
+	mi.position.y = .15
+	r.add_child(mi)
+	var tampa := CylinderMesh.new()
+	tampa.top_radius = .18; tampa.bottom_radius = .18; tampa.height = .07
+	var mt := MeshInstance3D.new()
+	mt.mesh = tampa
+	mt.material_override = _mat(Color("#7a5a38"))
+	mt.position.y = .33
+	r.add_child(mt)
+	var rot := CylinderMesh.new()
+	rot.top_radius = .172; rot.bottom_radius = .172; rot.height = .13
+	var mr := MeshInstance3D.new()
+	mr.mesh = rot
+	mr.material_override = _mat(Color("#f6ecc8"))
+	mr.position.y = .15
+	r.add_child(mr)
 	return r
 
 func _abelha() -> Node3D:
@@ -278,28 +340,44 @@ func _abelha() -> Node3D:
 	var e := SphereMesh.new()
 	e.radius = .05
 	e.height = .1
-	e.radial_segments = 8
-	e.rings = 4
+	e.radial_segments = 10
+	e.rings = 6
 	corpo.mesh = e
-	corpo.material_override = _mat(Color("#e6b422"))
-	corpo.scale = Vector3(.8, .8, 1.3)
+	corpo.material_override = _mat(Color("#f0b81c"))
+	corpo.scale = Vector3(1.4, 1.0, 1.0)
 	r.add_child(corpo)
-	var lista := MeshInstance3D.new()
-	var f := BoxMesh.new()
-	f.size = Vector3(.075, .02, .02)
-	lista.mesh = f
-	lista.material_override = _mat(Color("#2b2118"))
-	r.add_child(lista)
+	for dx in [-.03, .015]:   # listras pretas
+		var lista := MeshInstance3D.new()
+		var f := CylinderMesh.new()
+		f.top_radius = .049; f.bottom_radius = .049; f.height = .014
+		lista.mesh = f
+		lista.material_override = _mat(Color("#2b2118"))
+		lista.rotation.z = PI / 2
+		lista.position = Vector3(dx, 0, 0)
+		lista.scale = Vector3(1.0, 1.0, 1.0)
+		r.add_child(lista)
+	var cab := MeshInstance3D.new()
+	var h := SphereMesh.new()
+	h.radius = .034; h.height = .068
+	cab.mesh = h
+	cab.material_override = _mat(Color("#2b2118"))
+	cab.position = Vector3(.08, 0, 0)
+	r.add_child(cab)
 	for lado in [1.0, -1.0]:
 		var asa := MeshInstance3D.new()
 		var q := BoxMesh.new()
-		q.size = Vector3(.07, .004, .045)
+		q.size = Vector3(.075, .006, .05)
 		asa.mesh = q
-		asa.material_override = _mat(Color(.9, .95, 1.0, .8))
-		asa.position = Vector3(lado * .05, .045, 0)
-		asa.rotation.z = lado * .3
+		var ma := StandardMaterial3D.new()
+		ma.albedo_color = Color(.95, .98, 1.0, .75)
+		ma.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		ma.cull_mode = BaseMaterial3D.CULL_DISABLED
+		asa.material_override = ma
+		asa.position = Vector3(-.01, .055, lado * .07)
+		asa.rotation.x = lado * .5
+		asa.name = "Asa" + ("E" if lado > 0 else "D")
 		r.add_child(asa)
-	r.scale = Vector3.ONE * 1.8   # exagerada: a câmera é alta
+	r.scale = Vector3.ONE * 2.7   # exagerada: a câmera é alta
 	return r
 
 # ---------------------------------------------------------------- save
@@ -312,6 +390,7 @@ func coletar() -> Dictionary:
 func restaurar(d: Dictionary) -> void:
 	for c in colmeias:
 		(c.no as Node).queue_free()
+		(c.sinal as Node).queue_free()
 		for b in c.abelhas:
 			(b.no as Node).queue_free()
 	colmeias = []
