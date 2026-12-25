@@ -141,6 +141,14 @@ func falar(n: Dictionary) -> bool:
 func na_loja(id: String) -> bool:
 	return tentar("loja", id)
 
+## Fala de luto dos moradores numa festa (uma por festa, por até um ano depois da despedida da mãe); "" se não vale.
+func luto_festa(id: String) -> String:
+	if not fatos.has("mae_foi") or not vistas.has("mae_adeus"):
+		return ""
+	if jogo.dia > int(vistas["mae_adeus"]) + 112:
+		return ""
+	return String(D.LUTO_FESTA[absi(id.hash()) % D.LUTO_FESTA.size()])
+
 ## F na mãe, no sítio: cena nova ou uma fala da estação da vida dela.
 func falar_mae() -> void:
 	if tentar("mae"):

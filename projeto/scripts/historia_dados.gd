@@ -142,6 +142,15 @@ const PINGO_FIM := [
 	{"t": "fala", "nome": "", "texto": "Na terra mexida, alguém deixou uma cruzinha de madeira e flores do campo. O Pingo ia gostar do lugar: pega sol de manhã."},
 	{"t": "faz", "f": {"aviso": "O Pingo descansa. O pastor agora vigia a porteira."}},
 ]
+## Depois que a Dona Cida se vai, as festas seguem iguais; só os moradores falam diferente (historia.luto_festa)
+const LUTO_FESTA := [
+	"A padeira te abraça forte e não diz nada. Depois: \"A tua mãe adorava essa festa, Juca.\"",
+	"O gaiteiro toca devagar a primeira música: \"Essa era a que a Dona Cida pedia.\"",
+	"Seu Ataliba tira o chapéu: \"Sentimos a falta dela. Se precisar de qualquer coisa, é só chamar.\"",
+	"A professora aperta tua mão: \"Ela guardava sempre um lugar pra ti na mesa. Hoje a gente guardou também.\"",
+	"O povo abre um espaço na roda pra ti. Alguém cochicha: \"Ela ia gostar de te ver aqui.\"",
+	"O bolicheiro põe um mate na tua mão: \"Esse é por conta da casa. Pela Dona Cida.\"",
+]
 const ENC := {
 	"pingo_adeus": ABERTURA + [
 		{"t": "por", "quem": "pingo", "x": 28.4, "z": 12.9, "f": 3.14, "pose": "deitado"},
