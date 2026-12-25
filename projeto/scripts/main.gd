@@ -301,7 +301,7 @@ func _ready() -> void:
 					var par := str(qc).substr(5).split("|")   # ?cena=fala:medica|Dra. Helena
 					atividades._fala(par[0], par[1], "Buenas, Juca! Faz tempo que eu queria conversar contigo sobre o posto e sobre como anda a saúde da tua avó. Se precisar de algo, é só chamar, tá?", [["Mais uma pergunta, por favor", func(): pass], ["Dar presente", func(): pass]])
 					await get_tree().create_timer(1.0).timeout
-					hud.aviso("O jogo estava pesado neste computador: liguei os gráficos leves. Dá para trocar em Jogo.")
+					hud.aviso("Aviso de teste: o texto quebra em linhas e não cobre o relógio.")   # só para conferir o aviso nas capturas
 				else:
 					historia.ver_cena(str(qc)))
 	lugares.retomar(salvo.get("lugar", []))
@@ -536,7 +536,8 @@ func _unhandled_input(ev: InputEvent) -> void:
 	elif ev.is_action_pressed("caderno"):
 		metas.abrir()
 	elif ev.is_action_pressed("hora"):
-		avancar_hora()
+		if hud.modo_teste():   # pular o tempo é de bastidor
+			avancar_hora()
 	elif ev.is_action_pressed("usar"):
 		usar()
 	elif ev.is_action_pressed("fechar"):
