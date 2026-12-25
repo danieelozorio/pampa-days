@@ -59,13 +59,17 @@ func _process(_dt: float) -> bool:
 		m.pl.x += 80.0   # Juca longe (os passeantes só param quando ele chega perto)
 		var anda := 0
 		var alterna := 0
+		var mudou := {}   # quem alternou o gesto em algum momento (o gesto volta ao 0 a cada ciclo: olhar só no fim falha ao acaso)
 		for q in 600:
 			m.lugares.atualizar(0.1)
+			for par in ini:
+				if int((par[0] as Dictionary).get("k", 0)) > 0:
+					mudou[par[0]] = true
 		for par in ini:
 			var g: Dictionary = par[0]
 			if (par[1] as Vector2).distance_to(Vector2(g.x, g.z)) > 1.0:
 				anda += 1
-			if g.n.has("alterna") and int(g.get("k", 0)) > 0:
+			if g.n.has("alterna") and mudou.has(g):
 				alterna += 1
 		m.pl.x -= 80.0
 		_ok(anda >= 2, "%s: ao menos 2 pessoas da festa andam (%d)" % [c[0], anda])

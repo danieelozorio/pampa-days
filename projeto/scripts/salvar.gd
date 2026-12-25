@@ -201,7 +201,12 @@ static func _sanear(d: Dictionary) -> Dictionary:
 	for id in nv:
 		if _num(nv[id]):
 			nv_ok[str(id)] = int(nv[id])
-	d["obras"] = {"niveis": nv_ok, "campo_sul": _bool(ob.get("campo_sul"), false), "potreiro": _bool(ob.get("potreiro"), true)}
+	d["obras"] = {"niveis": nv_ok, "campo_sul": _bool(ob.get("campo_sul"), false), "potreiro": _bool(ob.get("potreiro"), true),
+		"irrigacao": clampi(int(ob.get("irrigacao")), 0, 9) if _num(ob.get("irrigacao")) else 0}   # sem isto a irrigação sumia a cada carregar
+	# bichos do campo, abelhas, gato e patos: só valem como dicionário (o resto vira "sem nada")
+	for k in ["silvestres", "abelhas", "gato_patos"]:
+		if not (d.get(k) is Dictionary):
+			d[k] = {}
 	# bichos
 	var bi: Dictionary = d.get("bichos", {}) if d.get("bichos") is Dictionary else {}
 	var lista: Array = []

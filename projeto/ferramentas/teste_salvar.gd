@@ -115,8 +115,18 @@ func _process(_dt: float) -> bool:
 			var bom: bool = not m.cavalgada.meu
 			print("cavalo inválido (", lixo, ") vira não comprado: ", bom)
 			ok = ok and bom
+		# a irrigação precisa sobreviver ao Salvar.ler (o _sanear já a perdeu uma vez)
+		var com_irrig: Dictionary = Salvar.coletar(m)
+		com_irrig["obras"]["irrigacao"] = 2
+		var fi := FileAccess.open(Salvar._arquivo(), FileAccess.WRITE)
+		fi.store_string(JSON.stringify(com_irrig))
+		fi.close()
+		var li := Salvar.ler()
+		var irrig_ok: bool = not li.is_empty() and int(li.obras.get("irrigacao", -1)) == 2
+		print("irrigação sobrevive ao ler: ", irrig_ok)
+		ok = ok and irrig_ok
 		# dados novos (história, amizade, decoração, atividades/mina) tortos: aplicar sem quebrar
-		for chave in ["historia", "amizade", "decoracao", "atividades", "obras", "bichos", "lugar", "salvo_em", "seq"]:
+		for chave in ["historia", "amizade", "decoracao", "atividades", "obras", "bichos", "lugar", "salvo_em", "seq", "silvestres", "abelhas", "gato_patos"]:
 			for lixo in ["lixo", 7, [1, 2], {"fatos": "x", "vistas": 5, "pontos": "p", "falou": 3, "deu": "d", "descobertos": [1], "tem": 4, "postos": "q", "mina": "x"}]:
 				var torto: Dictionary = Salvar.coletar(m)
 				torto[chave] = lixo
