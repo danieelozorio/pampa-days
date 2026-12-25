@@ -48,6 +48,8 @@ func _pode(c: Dictionary) -> bool:
 	var mx := int(c.get("dia_max", 0))
 	if mx > 0 and dia > mx:
 		return false
+	if c.has("obra") and not jogo.obras.feitos.has(str(c.obra)):
+		return false
 	var req: Dictionary = c.get("requer", {})
 	for k in req:
 		if not fatos.has(k) or (not req[k] is bool and fatos[k] != req[k]):
@@ -88,7 +90,7 @@ func _passar(c: Dictionary) -> void:
 	vistas[c.id] = jogo.dia
 	_ocupado = true
 	jogo.cena.pulavel = c.id == "abertura_jogo"
-	var passos: Array = D.ENC[c.enc] if c.has("enc") else _abertura() + _passos_no(str(c.no))
+	var passos: Array = (D.ENC[c.enc] if D.ENC.has(c.enc) else HistoriaCavalo.ENC[c.enc]) if c.has("enc") else _abertura() + _passos_no(str(c.no))
 	jogo.cena.rodar(passos, func(): _ocupado = false)
 
 ## Conversa comum: a câmera chega perto de quem fala.
@@ -197,6 +199,8 @@ func _fazer(f: Dictionary) -> void:
 			"pingo_parte":
 				jogo.caes.despedir("pingo")
 				montar_memoriais()
+			"cavalo_baio", "cavalo_alazao", "cavalo_tordilho", "cavalo_preto":
+				jogo.cavalgada.dar(str(f.acao).trim_prefix("cavalo_"))
 			"memorial":
 				montar_memoriais()
 			"passeio_fim":

@@ -50,7 +50,7 @@ var _nome: Label
 var _dica: Label
 var _retrato: TextureRect
 var _moldura: PanelContainer
-var _botoes: VBoxContainer
+var _botoes: GridContainer
 var _esperando := false
 var _escolha_fim := -1
 var _escolhas: Array = []
@@ -146,8 +146,9 @@ func _montar_balao() -> void:
 	_texto.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_texto.custom_minimum_size = Vector2(620, 0)
 	vb.add_child(_texto)
-	_botoes = VBoxContainer.new()
-	_botoes.add_theme_constant_override("separation", 10)
+	_botoes = GridContainer.new()   # uma coluna; com 5 ou mais opções, duas (painel mais baixo)
+	_botoes.add_theme_constant_override("h_separation", 10)
+	_botoes.add_theme_constant_override("v_separation", 10)
 	vb.add_child(_botoes)
 	_dica = Label.new()
 	_dica.add_theme_font_size_override("font_size", 16)
@@ -178,6 +179,7 @@ func _botao_grande(rotulo: String, n: int) -> Button:
 	var b := Button.new()
 	b.text = "%d   %s" % [n + 1, rotulo]
 	b.custom_minimum_size = Vector2(0, 62)
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	b.focus_mode = Control.FOCUS_NONE
 	b.add_theme_font_size_override("font_size", 24)
@@ -208,6 +210,7 @@ func balao(nome: String, texto: String, quem := "", opcoes: Array = []) -> int:
 	_dica.text = ""
 	_escolha_fim = -1
 	_escolhas = opcoes
+	_botoes.columns = 2 if opcoes.size() >= 5 else 1
 	_ajustar_largura()
 	_balao.modulate.a = 0.0
 	_balao.visible = true
@@ -392,10 +395,56 @@ func _passo(p: Dictionary) -> void:
 			var r := await balao(str(p.nome), str(p.texto), str(p.get("quem", "")), p.opcoes)
 			if r >= 0 and (p.opcoes[r] as Dictionary).has("passos"):
 				await _executar(p.opcoes[r].passos)
+		"visita":
+			_visita(p)
 		"faz":
 			jogo.historia._fazer(p.f)
 		"espera":
 			await get_tree().create_timer(s if auto <= 0.0 else .05).timeout
+
+## O Patrão Valdomiro chega ao sítio com quatro cavalos, um ao lado do outro (cada um com o nome em cima).
+## {"t": "visita", "on": true} põe todos; {"t": "visita", "on": false} leva embora; "so_patrao": true
+## deixa só o Valdomiro (depois da escolha).
+const VISITA_X := 27.6
+const VISITA_Z := 16.8
+var _visita_nos: Array = []
+func _visita(p: Dictionary) -> void:
+	for o in _visita_nos:
+		if is_instance_valid(o):
+			o.queue_free()
+	_visita_nos.clear()
+	if not p.get("on", true):
+		return
+	var v: Node3D = jogo.lugares.pessoa("patrao", "Patrão Valdomiro")
+	jogo.add_child(v)
+	v.position = Vector3(VISITA_X - 2.3, 0.0, VISITA_Z - .3)
+	v.rotation.y = 0.0
+	v.rotation.y = 0.0
+	_visita_nos.append(v)
+	_temp.append(v)
+	if p.get("so_patrao", false):
+		return
+	var i := 0
+	for nome in jogo.cavalgada.PELAGENS:
+		var c: Node3D = jogo._cena("Cavalo")
+		jogo.add_child(c)
+		c.position = Vector3(VISITA_X + i * 2.1, jogo.altura_chao(VISITA_X + i * 2.1, VISITA_Z), VISITA_Z)
+		c.rotation.y = -PI / 2.0
+		c.scale = Vector3.ONE * jogo.cavalgada.ESCALA
+		jogo.cavalgada.pintar(c, nome)
+		var ap := c.find_child("AnimationPlayer", true, false) as AnimationPlayer
+		if ap and ap.has_animation("parado"):
+			ap.play("parado")
+		var l := Label3D.new()
+		l.text = nome.capitalize().replace("Alazao", "Alazão")
+		l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		l.no_depth_test = true
+		l.font_size = 64; l.pixel_size = .006; l.outline_size = 14
+		l.position = Vector3(0, 1.9, 0)
+		c.add_child(l)
+		_visita_nos.append(c)
+		_temp.append(c)
+		i += 1
 
 func _tween(no: Object, prop: String, alvo: Variant, s: float) -> void:
 	if s <= 0.0 or auto > 0.0:
