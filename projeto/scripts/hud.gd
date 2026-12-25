@@ -783,6 +783,11 @@ func aviso(t: String) -> void:
 func icone(id: String) -> Texture2D:
 	if icones.has(id):
 		return icones[id]
+	# ícone pintado (Gemini) em assets/icones/<id>.png; sem ele, renderiza o modelo 3D
+	var arq := "res://assets/icones/%s.png" % id
+	if ResourceLoader.exists(arq):
+		icones[id] = load(arq) as Texture2D
+		return icones[id]
 	var vp := SubViewport.new()
 	vp.size = Vector2i(96, 96)
 	vp.transparent_bg = true
