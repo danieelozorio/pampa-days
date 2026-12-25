@@ -2036,7 +2036,9 @@ func melhorar_ferramenta(ferr: String) -> String:
 	var erro: String = obras.melhorar(ferr)
 	if erro == "":
 		_acao("martelar", "Martelo")
-		if nivel_ferr(ferr) >= 3:
+		if ferr == "pa":
+			hud.aviso("Pá reforçada pronta! Afofa 3 × 3 quadrados de uma vez." if nivel_ferr(ferr) >= 3 else "Pá de aço pronta! Afofa 3 quadrados em linha.")
+		elif nivel_ferr(ferr) >= 3:
 			hud.aviso("Picareta reforçada pronta! Dá para descer ao fundo da terra.")
 		else:
 			hud.aviso("Machado de aço pronto! Agora corta tocos grandes e toras." if ferr == "machado" else "Picareta de aço pronta! Agora quebra pedregulhos.")
