@@ -129,7 +129,7 @@ Teste: `ferramentas/teste_clique.gd`; captura com clique de verdade: `ferramenta
   prata, ametista, ouro) e Fundo da terra (16-20: opala, fósseis e ouro). Elevador nos andares 5, 10, 15 e 20 (e na entrada, depois
   de chegar lá): pergunta para onde ir entre os já visitados. Descer do 5 para o 6 exige picareta de aço (nível 2, Germano) e do
   15 para o 16 a reforçada (nível 3: Germano faz por 600 pilas, 10 ferro, 10 carvão e 4 prata, só depois da de aço); sem luta. Todo minério vende na caixa (argila 25, carvão 35, ferro 60, quartzo 80, cobre 90,
-  prata 160, ametista 220, fóssil 280, ouro 350, opala 500). O save guarda o andar, o mais fundo, o lugar no andar e as
+  prata 160, ametista 220, fóssil 280, ouro 350, opala 500). Cada faixa tem um marco que muda de lugar conforme o andar: máquina velha e vagão tombado (ferro), lago subterrâneo (prata), cristais gigantes ou costelas de fóssil (fundo). Minérios: cristais facetados e pepitas de metal. O save guarda o andar, o mais fundo, o lugar no andar e as
   rochas quebradas hoje; save antigo abre sem mina.
 - Preços, horários e textos: constantes no começo de atividades.gd. Tudo fica no jogo salvo ("lugar" e "atividades").
 - Mapa (tecla M) e cartões da estrada usam fotos tiradas do próprio jogo. Se mudar um lugar, refaça com `xvfb-run -a godot --rendering-driver opengl3 --path projeto --script res://ferramentas/captura_lugares_novos.gd -- projeto/assets/texturas/lugares mapas`.

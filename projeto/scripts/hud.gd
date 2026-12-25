@@ -1251,10 +1251,14 @@ func fechar_painel() -> void:
 	painel_aberto = false
 	painel_com_pessoa = false
 
-func perguntar(titulo: String, texto: String, botoes: Array) -> void:
+func perguntar(titulo: String, texto: String, botoes: Array, em_coluna := false) -> void:
 	_limpar_painel(titulo)
 	_texto(texto)
-	var hb := HFlowContainer.new(); hb.add_theme_constant_override("h_separation", 10); hb.add_theme_constant_override("v_separation", 6); hb.alignment = FlowContainer.ALIGNMENT_END
+	var hb: Container
+	if em_coluna:   # uma opção por linha (elevador): a altura não depende da largura
+		hb = VBoxContainer.new(); hb.add_theme_constant_override("separation", 6)
+	else:
+		hb = HFlowContainer.new(); hb.add_theme_constant_override("h_separation", 10); hb.add_theme_constant_override("v_separation", 6); hb.alignment = FlowContainer.ALIGNMENT_END
 	p_corpo.add_child(hb)
 	for b in botoes:
 		var acao: Callable = b[1]
