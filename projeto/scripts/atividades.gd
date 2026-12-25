@@ -14,6 +14,7 @@ var reliquias := {}        # índice -> "mao" (na mochila) ou "museu"
 var vacina_ate := 0        # dia em que a vacina da gripe perde o efeito
 var _falou := {}           # pessoa -> qual fala vem agora
 var _dia_encomendas := 0
+var mina := Mina.new()   # a mina das Missões (mina.gd)
 
 const HORAS := {"farmacia": [8, 20], "armazem": [7, 21], "padaria": [6, 19], "ferraria": [8, 18], "pecuaria": [8, 18],
 	"hospital": [0, 29], "delegacia": [0, 29], "ctg": [9, 26], "museu": [9, 18]}
@@ -32,7 +33,7 @@ const COLETA := {
 const LOJAS := {
 	"farmacia": {"nome": "Farmácia", "pessoa": "farmaceutica", "fala": "Bom dia, Juca! Tem chá para o cansaço, fortificante para o dia puxado e remédio para os bichos.", "vende": ["cha", "fortificante", "remedio"]},
 	"armazem": {"nome": "Bolicho do Ataliba", "pessoa": "bolicheiro", "fala": "Buenas! Aqui eu pago na hora, 10% a mais que a caixa de remessa.",
-		"vende": ["sem_cenoura", "sem_milho", "sem_abobora", "sem_trigo", "rapadura", "tabua", "prego", "corda", "foice", "vara"], "compra": ["colheita", "produto"], "taxa": 1.1},
+		"vende": ["sem_cenoura", "sem_milho", "sem_abobora", "sem_tomate", "sem_morango", "sem_batata_doce", "sem_uva", "sem_erva_mate", "sem_trigo", "rapadura", "tabua", "prego", "corda", "foice", "vara"], "compra": ["colheita", "produto"], "taxa": 1.1},
 	"padaria": {"nome": "Padaria Pão Nosso", "pessoa": "padeira", "fala": "Saiu agora do forno! Leva um pão para a tua mãe também.", "vende": ["pao", "cuca"]},
 	"pecuaria": {"nome": "Pecuária Campo Bom", "pessoa": "pecuarista", "fala": "Bicho bom é bicho bem tratado. Eu mando entregar no sítio no mesmo dia.", "vende": ["trato", "remedio"], "bichos": true},
 	"peixaria": {"nome": "Peixaria do Seu Lauro", "pessoa": "pescador", "fala": "Peixe eu pago 30% a mais que a caixa. Tainha e dourado, então, nem se fala!", "vende": ["vara"], "compra_ids": ["lambari", "jundia", "traira", "tainha", "dourado"], "taxa": 1.3},
@@ -40,7 +41,7 @@ const LOJAS := {
 		"vende": ["cha"], "compra_ids": ["pinhao", "marcela", "erva", "cogumelo"], "taxa": 1.4, "erva_nova": 25},
 }
 ## O que cada pessoa oferece no botão da conversa.
-const ROTULO := {"escola": "Responder a pergunta", "churrasco": "Comer churrasco", "laco": "Tiro de laço", "dancar": "Dançar", "peixaria": "Comprar e vender", "ervas": "Comprar e vender"}
+const ROTULO := {"escola": "Responder a pergunta", "churrasco": "Comer churrasco", "laco": "Tiro de laço", "dancar": "Dançar", "hospital": "Consulta e vacina", "loja:farmacia": "Comprar e vender", "peixaria": "Comprar e vender", "ervas": "Comprar e vender"}
 
 ## Encomendas do mural: [item, mínimo, máximo].
 const PEDIDOS := [["cenoura", 3, 8], ["milho", 3, 6], ["abobora", 1, 3], ["trigo", 3, 7], ["ovo", 2, 5], ["leite", 1, 3], ["la", 1, 1], ["lambari", 2, 4],
@@ -78,6 +79,7 @@ const FESTAS := preload("res://scripts/festas.gd")
 var festas: Node   # as festas do ano e seus jogos (festas.gd)
 
 func iniciar(j: Node) -> void:
+	mina.jogo = j
 	jogo = j
 	festas = FESTAS.new()
 	festas.name = "Festas"
@@ -143,14 +145,45 @@ func _na_mao() -> int:
 
 # ---------------------------------------------------------------- conversar
 func conversar(n: Dictionary) -> void:
+	if jogo.historia.falar(n):
+		return
 	var i := int(_falou.get(n.nome, 0))
 	_falou[n.nome] = i + 1
 	var bts: Array = []
 	var ac: String = n.get("acao", "")
 	if ROTULO.has(ac):
-		bts.append([ROTULO[ac], func(): fazer(ac, n.nome)])
+		bts.append([ROTULO[ac], func(): fazer(ac, n.nome, true)])
+	var fala: String = n.falas[i % (n.falas as Array).size()]
+	var p: Dictionary = jogo.amizade.pessoa(n.nome)
+	var dica: String = jogo.amizade.dica_de(n.nome)
+	if dica != "":
+		fala += "\n\n" + dica + " (anotado no caderno)"
+	if not p.is_empty():
+		for aviso in jogo.amizade.conversou(n.nome):
+			jogo.hud.aviso(aviso)
+		bts.append(["Dar presente", func(): jogo.paineis.presente(n)])
+		var A: Amizade = jogo.amizade
+		if p.candidata and A.par == "" and A.coracoes(p.id) >= 4:
+			bts.append(["Pedir em namoro", func(): _fala(n.id, n.nome, A.pedir_namoro(p.id, jogo.dia))])
+		elif p.candidata and A.par == p.id and A.fase == "namoro" and A.pedido_dia == 0:
+			bts.append(["Pedir em casamento", func(): _pedir_casamento(n, p)])
+		fala += "\n\nAmizade: %d de %d corações." % [A.coracoes(p.id), A.coracoes_max(p)]   # em texto: a fonte não tem ♥
 	bts.append(["Até mais", func(): pass])
-	jogo.paineis.conversa(n.id, n.nome, n.falas[i % (n.falas as Array).size()], bts)
+	jogo.paineis.conversa(n.id, n.nome, fala, bts)
+
+func _pedir_casamento(n: Dictionary, p: Dictionary) -> void:
+	var A: Amizade = jogo.amizade
+	var m := A.motivo_sem_pedido(jogo.dia)
+	if m != "":
+		_fala(n.id, n.nome, "Juca, ainda não. " + m)
+		return
+	var preco: int = int(A.romance().casamento.alianca_pilas)
+	if jogo.pilas < preco:
+		_fala(n.id, n.nome, "(O Juca precisa de %d pilas para a aliança. Faltam %d.)" % [preco, preco - jogo.pilas])
+		return
+	jogo.pilas -= preco
+	A.pedir_casamento(jogo.dia)
+	jogo.familia._rodar(jogo.familia.cena_pedido(p, A.dia_do_casamento()))
 
 ## Fala de uma pessoa com botões (usado pelas atividades).
 func _fala(id: String, nome: String, texto: String, bts: Array = []) -> void:
@@ -167,8 +200,27 @@ func _pagar(n: int) -> bool:
 	return true
 
 ## Faz a ação de um ponto ou pessoa. Devolve false se o F deve seguir (ex.: vara na água).
-func fazer(ac: String, nome := "") -> bool:
+## Balcões onde a pessoa que atende também conversa (amizade): primeiro a conversa, com o balcão num botão.
+const BALCAO := {"hospital": ["medica", "Dra. Helena"], "loja:farmacia": ["farmaceutica", "Dona Lúcia"]}
+func fazer(ac: String, nome := "", direto := false) -> bool:
+	if not direto and BALCAO.has(ac) and not jogo.cena.ativa:
+		var b: Array = BALCAO[ac]
+		var p: Dictionary = jogo.amizade.pessoa(b[1])
+		if not p.is_empty() and not p.get("falas", []).is_empty():
+			conversar({"id": b[0], "nome": b[1], "falas": p.falas, "acao": ac})
+			return true
+	if ac == "isadora":
+		if jogo.dia < 113:
+			jogo.hud.aviso("A mesa do fundo está vazia. O posto novo ainda não tem cabo.")
+			return true
+		var pi: Dictionary = jogo.amizade.pessoa("Cabo Isadora")
+		conversar({"id": "isadora", "nome": "Cabo Isadora", "falas": pi.falas, "acao": "isadora_nada"})
+		return true
+	if ac.begins_with("mina:"):
+		return mina.agir(ac.substr(5))
 	if ac.begins_with("loja:"):
+		if jogo.historia.na_loja(ac.substr(5)):
+			return true
 		jogo.paineis.loja(ac.substr(5))
 		return true
 	match ac:
@@ -270,6 +322,8 @@ func _moer() -> void:
 const CONSULTA := 40
 const VACINA := 120
 func _hospital() -> void:
+	if jogo.historia.tentar("falar", "Dra. Helena"):
+		return
 	var bts: Array = [["Consulta (%d pilas)" % CONSULTA, func():
 		if hoje.has("consulta"):
 			jogo.hud.aviso("Uma consulta por dia chega. Volte amanhã.")
@@ -302,6 +356,8 @@ func _leito() -> void:
 		jogo.hud.aviso("Descansou uma hora. +20 de energia.")], ["Agora não", func(): pass]])
 
 func _delegado() -> void:
+	if jogo.historia.tentar("falar", "Delegado Peixoto"):
+		return
 	const N := "Delegado Peixoto"
 	if caso.is_empty():
 		if hoje.has("caso"):
@@ -445,7 +501,7 @@ func _churrasco() -> void:
 	if hoje.has("churrasco"):
 		_fala("assador", N, "Já repetiu hoje! Amanhã tem mais costela.")
 		return
-	var preco := 0 if tem_baile() else CHURRASCO
+	var preco := 0 if tem_baile() or jogo.metas.cena.festa_em("ctg") != "" else CHURRASCO
 	_fala("assador", N, "Costela no ponto, salsichão e pão com alho. %s Devolve 80 de energia." % ("Hoje é por conta da casa!" if preco == 0 else "São %d pilas." % preco), [["Comer", func():
 		if preco > 0 and not _pagar(preco):
 			return
@@ -493,7 +549,7 @@ func _laco() -> void:
 				jogo.paineis.laco()]])
 
 func fim_do_laco(acertos: int) -> void:
-	var p: int = LACO_PREMIO[clampi(acertos, 0, 3)]
+	var p: int = LACO_PREMIO[clampi(acertos, 0, 3)] * (2 if jogo.metas.cena.festa_em("ctg") in ["rodeio", "chula", "cavalo"] else 1)
 	jogo.pilas += p
 	if acertos == 3:
 		jogo._acao("comemorar", "")
@@ -549,12 +605,17 @@ func peixes() -> Array:
 # ---------------------------------------------------------------- dia e salvar
 func nova_manha() -> void:
 	hoje.clear()
+	mina.nova_manha()
 	colhidos.clear()
 
 func liberar() -> Array:
 	var r: Array = []
 	for id in jogo.lugares.INFO:
 		visitados[id] = true
+	if mina.fundo < Mina.MAX_ANDAR:
+		mina.fundo = Mina.MAX_ANDAR
+		mina._cache.clear()
+		r.append("elevador da mina")
 	r.append_array(festas.liberar())
 	if reliquias.size() < 5:
 		for i in 5:
@@ -571,7 +632,7 @@ func coletar() -> Dictionary:
 	for i in reliquias:
 		rl[str(i)] = reliquias[i]
 	return {"visitados": visitados.keys(), "hoje": hoje, "colhidos": colhidos.keys(), "encomendas": encomendas, "dia_encomendas": _dia_encomendas,
-		"caso": caso, "casos": casos, "reliquias": rl, "vacina_ate": vacina_ate, "metas": jogo.metas.coletar(), "festas": festas.coletar()}
+		"caso": caso, "casos": casos, "reliquias": rl, "vacina_ate": vacina_ate, "metas": jogo.metas.coletar(), "festas": festas.coletar(), "mina": mina.coletar()}
 
 func restaurar(d: Dictionary) -> void:
 	for k in d.get("visitados", []):
@@ -585,6 +646,7 @@ func restaurar(d: Dictionary) -> void:
 	casos = int(d.get("casos", 0))
 	vacina_ate = int(d.get("vacina_ate", 0))
 	jogo.metas.restaurar(d.get("metas", {}))
+	mina.restaurar(d.get("mina", {}))
 	festas.restaurar(d.get("festas", {}) if d.get("festas") is Dictionary else {})
 	for k in d.get("reliquias", {}):
 		reliquias[int(k)] = str(d.reliquias[k])

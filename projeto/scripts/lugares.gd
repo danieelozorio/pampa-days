@@ -13,6 +13,9 @@ extends Node3D
 const X0 := 380.0
 const MODELOS := "res://assets/modelos/lugares/%s.glb"
 const PESSOAS := "res://assets/modelos/pessoas/%s.glb"
+## Largura da barriga de cada pessoa (1 = reto): gordos e magros para as silhuetas não se repetirem.
+const BARRIGA := {"ferreiro": 1.3, "bolicheiro": 1.35, "patrao": 1.22, "assador": 1.3, "padre": 1.2, "pecuarista": 1.15, "padeira": 1.15,
+	"peao": .9, "guarda": .92, "pescador": .95, "vovo": .95, "gaiteiro": 1.05, "delegado": 1.1, "guri": .92}
 ## Corpo de cada pessoa: altura (Juca = 1,3), largura e cabeça, para ninguém ter a mesma silhueta.
 ## [altura, largura, cabeça]
 const CORPO := {"guri": [1.1, .95, 1.3], "guria": [1.1, .95, 1.3], "vovo": [1.3, 1.0, 1.2],
@@ -133,6 +136,7 @@ func viajar(para: String, imediato := false) -> void:
 			var c: Array = d.chegada
 			_por_juca(origem.x + c[0], origem.y + c[1], c[2])
 			jogo.atividades.chegou(para)
+			jogo.historia.ao_chegar(para)
 			jogo.atividades.festas.ao_chegar(para)
 		jogo.salvar_logo(), imediato)
 
@@ -240,7 +244,7 @@ func zona(x: float, z: float) -> Array:
 			var it: Dictionary = jogo.atividades.COLETA[p.o.tipo]
 			return [it.nome, it.texto, "Pegar (F)"]
 		"porta":
-			var s: Dictionary = SalasLugares.SALAS[p.o.id]
+			var s: Dictionary = SalasLugares.SALAS.get(p.o.id, Mina.INFO)
 			var fe: String = jogo.atividades.fechado(p.o.id)
 			return [s.nome, s.descricao, fe if fe != "" else "Entrar (F)"]
 		"coisa":
@@ -315,6 +319,14 @@ func atualizar(dt: float) -> void:
 				else:
 					nome_a = "andar"
 				f = g.f
+		elif n.has("alterna"):
+			g["ta"] = float(g.get("ta", randf() * 6.0)) - dt   # a festa: bate palma, depois conversa, depois bate palma
+			if float(g.ta) <= 0.0:
+				g["ta"] = randf_range(3.0, 7.0)
+				g["k"] = (int(g.get("k", 0)) + 1) % (n.alterna as Array).size()
+			nome_a = n.alterna[int(g.get("k", 0))]
+			if dist < 2.4:
+				f = atan2(-dz, dx)
 		elif dist < 2.4 and nome_a != "sentado_cadeira" and nome_a != "cavando":
 			f = atan2(-dz, dx)   # vira para o Juca
 		o.position = Vector3(g.x - origem.x, altura(g.x, g.z) + float(n.get("y", 0.0)), g.z - origem.y)
@@ -345,6 +357,8 @@ func _andar_ate(g: Dictionary, x: float, z: float, passo: float) -> bool:
 	g.f = atan2(-v.y, v.x)
 	if not jogo.esbarra_no_juca("pessoa", 1.0, 0.0, g.x, g.z, g.x + q.x, g.z + q.y):
 		g.x += q.x; g.z += q.y
+	else:   # o Juca no caminho: espera virada para ele e segue quando ele sai
+		g.f = atan2(-(jogo.pl.z - g.z), jogo.pl.x - g.x)
 	return false
 
 func _tocar(g: Dictionary, nome: String) -> void:
@@ -356,13 +370,31 @@ func _tocar(g: Dictionary, nome: String) -> void:
 		g.anim.seek(randf() * g.anim.current_animation_length, true)   # cada um no seu tempo
 
 ## Pessoa com o esqueleto e as animações do Juca e a malha própria (blender/scripts/lugares/pessoas.py).
-func pessoa(id: String) -> Node3D:
+## Quem repete o mesmo modelo (os dois guardas) ganha variação: altura, barriga, cor da roupa e um bigode grisalho.
+const VARIANTES := {
+	"Anita": {"malha": "moca_anita", "pintada": true, "alt": 1.0, "barriga": 1.0, "cor": Color(1, 1, 1), "id": "anita"},
+	"Jandira": {"malha": "moca_jandira", "pintada": true, "alt": 1.0, "barriga": 1.0, "cor": Color(1, 1, 1), "id": "jandira"},
+	"Arqueóloga Lígia": {"malha": "moca_ligia", "pintada": true, "alt": 1.0, "barriga": 1.0, "cor": Color(1, 1, 1), "id": "ligia"},
+	"Cabo Isadora": {"malha": "moca_isadora", "pintada": true, "alt": 1.0, "barriga": 1.0, "cor": Color(1, 1, 1), "id": "isadora"},
+	"Dra. Helena": {"malha": "moca_helena", "pintada": true, "alt": 1.0, "barriga": 1.0, "cor": Color(1, 1, 1), "id": "helena"},
+	"Dona Lúcia": {"malha": "moca_lucia", "pintada": true, "alt": 1.0, "barriga": 1.0, "cor": Color(1, 1, 1), "id": "lucia"},
+	"Dona Cida": {"alt": .97, "barriga": 1.1, "cor": Color(1, 1, 1), "id": "dona_cida", "tex": "res://assets/modelos/pessoas/dona_cida.jpg"},
+	"Seu Aparício": {"alt": 1.1, "barriga": .88, "cor": Color(1.12, .93, .85), "bigode": true}}
+func pessoa(id: String, nome := "") -> Node3D:
+	if id == "mae" or id == "dona_cida":      # a Mãe do Juca tem um visual só: no mundo, no retrato e nas cenas
+		id = "erveira"
+		nome = "Dona Cida"
+	var vr_m: Dictionary = VARIANTES.get(nome, {})
+	id = vr_m.get("malha", id)
 	var o: Node3D = jogo._cena("Jogador")
 	var corpo := o.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
 	var src := (load(PESSOAS % id) as PackedScene).instantiate()
 	var m := src.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
 	corpo.mesh = m.mesh
 	corpo.skin = m.skin
+	var vr0: Dictionary = VARIANTES.get(nome, {})
+	var rid: String = vr0.get("id", id)
+	corpo.mesh = m.mesh if vr0.get("pintada", false) else Rostos.modelar(m.mesh, m.skin, rid)      # rosto pintado: a malha não se deforma
 	for i in corpo.mesh.get_surface_count():
 		var mt := corpo.mesh.surface_get_material(i) as StandardMaterial3D
 		mt.roughness = .85
@@ -370,11 +402,50 @@ func pessoa(id: String) -> Node3D:
 			mt.vertex_color_use_as_albedo = true
 			mt.vertex_color_is_srgb = true
 	src.free()
-	var cp: Array = CORPO.get(id, [1.45, 1.0, 1.2])
-	Vida.instalar(o, true, cp[2])
-	Acessorios.vestir(o, id)
+	var cp: Array = (CORPO.get(id, [1.45, 1.0, 1.2]) as Array).duplicate()
+	if vr0.has("larg"):
+		cp[1] *= float(vr0.larg)
+	var vr: Dictionary = VARIANTES.get(nome, {})
+	if not vr.is_empty():
+		cp[0] *= vr.alt
+		for i in corpo.mesh.get_surface_count():
+			var mv := (corpo.mesh.surface_get_material(i) as StandardMaterial3D).duplicate() as StandardMaterial3D
+			mv.albedo_color = vr.cor
+			if vr.has("tex"):
+				mv.albedo_texture = load(vr.tex)
+			corpo.mesh.surface_set_material(i, mv)
+	var marcas := {}      # cabelo, pele, olhos, sardas, avental, saia e lenço de cada moça (sombreador em Rostos.personalizar)
+	for k in ["pele", "olhos", "sardas", "avental", "saia", "lenco"]:
+		if vr0.has(k):
+			marcas[k] = vr0[k]
+	if vr0.has("cabelo_escuro"):
+		marcas["cabelo"] = vr0.cabelo_escuro
+	if not marcas.is_empty():
+		corpo.mesh = Rostos.personalizar(corpo.mesh, marcas)
+	if vr0.get("moca", false) and not vr0.get("pintada", false):
+		Acessorios.sobrancelhas(o, vr0.get("cabelo", Color(.12, .07, .05)))
+	cp[2] = maxf(cp[2] + .2, 1.4)   # cabeça maior: o rosto aparece no zoom normal (avaliação do PR 87)
+	Vida.instalar(o, true, cp[2], BARRIGA.get(id, 1.0) * float(vr.get("barriga", 1.0)))
+	if vr.get("bigode", false):
+		Acessorios.bigode_grisalho(o)
+	if vr0.get("rabo", false):
+		Acessorios.rabo_de_cavalo(o, vr0.get("cabelo", Color(.2, .12, .07)))
+	if vr0.get("safari", false):
+		Acessorios.chapeu_safari(o)
+	Acessorios.vestir(o, rid)
+	if not vr0.get("pintada", false):      # óculos e sobrancelhas das pintadas já estão na malha
+		Acessorios.rosto(o, rid)
 	Contorno.tamanho(o, cp[0], cp[1])
-	Contorno.aplicar(o, 1.1)
+	if vr0.get("pintada", false):      # mesmo contorno fino do Juca; o rosto pintado ganha um pouco de brilho próprio (não escurece na sombra)
+		for i in corpo.mesh.get_surface_count():
+			var mf := corpo.mesh.surface_get_material(i) as StandardMaterial3D
+			if mf != null and mf.albedo_texture != null and mf.resource_name != "peca":      # só rosto e avental pintados brilham; a roupa tem a trama por cima da cor
+				mf.emission_enabled = true
+				mf.emission_texture = mf.albedo_texture
+				mf.emission_energy_multiplier = .6
+		Contorno.aplicar(o, .6, Color(.22, .15, .11))
+	else:
+		Contorno.aplicar(o, 1.1)
 	var an := o.find_child("AnimationPlayer", true, false) as AnimationPlayer
 	for a in ["parado", "parado_pe", "segurando", "sentado_cadeira", "sentado_chao", "trabalhando", "cavando", "andar"]:
 		if an.has_animation(a):
@@ -448,6 +519,10 @@ func _malha_glb(nome: String) -> Mesh:
 # ---------------------------------------------------------------- montar
 func _montar(id: String) -> void:
 	var dd: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://dados/lugar_%s.json" % id))
+	if id == "missoes":   # a boca da mina, ao lado das ruínas (mina.gd)
+		dd.portas.append({"id": "mina", "x": Mina.PORTA_FORA.x, "z": Mina.PORTA_FORA.y})
+		Mina.limpar_plantas(dd.plantas)
+		Mina.limpar_bichos(dd.bichos)
 	var no := Node3D.new()
 	no.name = "Lugar_" + id
 	var o: Vector2 = INFO[id].origem
@@ -465,6 +540,8 @@ func _montar(id: String) -> void:
 	var c: PackedByteArray = (dd.colisao as String).to_ascii_buffer()
 	for i in c.size():
 		c[i] -= 48
+	if id == "missoes":
+		Mina.bloquear_entrada(c, int(dd.largura))
 	p["cel"] = c
 	var cm := Marshalls.base64_to_raw(dd.relevo)
 	var alt := PackedFloat32Array()
@@ -478,6 +555,8 @@ func _montar(id: String) -> void:
 	_montar_chao(id, no, dd)
 	_montar_agua(no, dd)
 	_montar_pecas(no, dd, p)
+	if id == "missoes":
+		Mina.montar_entrada(self, no, p)
 	_montar_plantas(no, dd)
 	_montar_gente(no, dd, p)
 	_montar_bichos(no, dd, p)
@@ -744,9 +823,19 @@ func rarear(leve: bool) -> void:
 		for q in g.get_children():
 			(q as InstanciasFixas).rarear(leve)
 
+## Clareiras: onde a festa monta a praça, as árvores grandes ficam de fora (não cobrem a câmera). Em m locais.
+const CLAREIRAS := {"mata": Rect2(26.0, 35.0, 22.0, 22.0)}
+
 func _montar_plantas(no: Node3D, dd: Dictionary) -> void:
 	for nome in dd.plantas:
 		var l: Array = dd.plantas[nome]
+		if CLAREIRAS.has(dd.id) and (nome.begins_with("ara") or nome.begins_with("arv") or nome.begins_with("pin")):
+			var r: Rect2 = CLAREIRAS[dd.id]
+			var sobra: Array = []
+			for i in range(0, l.size(), 4):
+				if not r.has_point(Vector2(l[i], l[i + 1])):
+					sobra.append_array(l.slice(i, i + 4))
+			l = sobra
 		var dados := PackedFloat32Array()
 		for i in range(0, l.size(), 4):
 			var y := altura(origem.x + l[i], origem.y + l[i + 1])
@@ -762,7 +851,7 @@ func _montar_plantas(no: Node3D, dd: Dictionary) -> void:
 
 func _montar_gente(no: Node3D, dd: Dictionary, p: Dictionary) -> void:
 	for n in dd.gente:
-		var o := pessoa(n.id)
+		var o := pessoa(n.id, str(n.get("nome", "")))
 		o.scale = Vector3.ONE * float(n.get("esc", 1.0))
 		no.add_child(o)
 		o.rotation.y = n.f

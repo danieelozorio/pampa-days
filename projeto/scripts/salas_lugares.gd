@@ -1,7 +1,7 @@
 class_name SalasLugares
 ## Salas de dentro da Vila, do CTG e do museu, no mesmo formato de interiores.SALAS
 ## ("lugar": de que mapa é a porta; a porta de fora vem de dados/lugar_<id>.json).
-## "gente": [pessoa, nome, x, z, ângulo, animação, quando ("" sempre, "baile" sábado de noite)].
+## "gente": [pessoa, nome, x, z, ângulo, animação, quando ("" sempre, "baile" sábado de noite, "ano2" a partir do dia 113)].
 ## "acoes": o que o F faz em cada coisa (atividades.fazer). Móveis: blender/scripts/lugares/moveis.py.
 
 const ORIGEM := Vector2(300.0, 20.0)
@@ -45,9 +45,9 @@ const SALAS := {
 		"descricao": "Paredes claras, leitos arrumados e cheiro de álcool.", "no_jogo": "Consultar, tomar vacina e descansar"},
 	"delegacia": {"nome": "Delegacia", "lugar": "vila", "w": 8.0, "d": 5.4, "porta": [3.5, 4.5], "zoom": 1.48,
 		"solido": [[5.0, 0, 8.0, 2.35], [2.2, 1.4, 4.1, 2.2], [.2, 0, 1.8, .6]],
-		"gente": [["delegado", "Delegado Peixoto", 3.1, .95, S, "parado_pe", ""]],
-		"coisas": [["Mesa do delegado", 3.1, 2.0, 1.5, "O delegado Peixoto resolve mais objeto perdido do que crime.", "Achados e perdidos (F)"], ["Cela", 6.5, 2.7, 1.3, "Vazia faz onze anos. O último hóspede foi um bode que comeu a horta do padre.", "Só espiar"], ["Quadro de avisos", 1.0, .6, 1.2, "Procura-se: o ladrão de rapadura do Ataliba. Suspeito: o Nico.", "Ler"], ["Porta", 4.0, 5.2, .7, "A rua da igreja.", "Sair"]],
-		"acoes": {"Mesa do delegado": "delegado"},
+		"gente": [["delegado", "Delegado Peixoto", 3.1, .95, S, "parado_pe", ""], ["prenda_azul", "Cabo Isadora", 4.9, 3.5, S, "parado_pe", "ano2"]],
+		"coisas": [["Mesa do delegado", 3.1, 2.0, 1.5, "O delegado Peixoto resolve mais objeto perdido do que crime.", "Achados e perdidos (F)"], ["Cabo Isadora", 4.9, 3.5, 1.0, "A cabo Isadora cuida da ronda. Séria por fora, mate quente por dentro.", "Conversar (F)"], ["Cela", 6.5, 2.7, 1.3, "Vazia faz onze anos. O último hóspede foi um bode que comeu a horta do padre.", "Só espiar"], ["Quadro de avisos", 1.0, .6, 1.2, "Procura-se: o ladrão de rapadura do Ataliba. Suspeito: o Nico.", "Ler"], ["Porta", 4.0, 5.2, .7, "A rua da igreja.", "Sair"]],
+		"acoes": {"Mesa do delegado": "delegado", "Cabo Isadora": "isadora"},
 		"descricao": "Uma mesa, uma cela vazia e um ventilador que range.", "no_jogo": "Pegar um caso de achados e perdidos e receber a recompensa"},
 	"ctg": {"nome": "Galpão do CTG", "lugar": "ctg", "w": 11.0, "d": 7.2, "porta": [5.0, 6.0], "zoom": 1.14,
 		"solido": [[.5, .0, 4.9, 2.1], [7.4, 0, 9.9, .95], [.4, 3.2, 4.0, 5.2], [7.0, 3.2, 10.6, 5.2]],
@@ -200,7 +200,7 @@ static func montar(it: Node, id: String, s: Node3D) -> void:
 	it._movel(s, "rugDoormat", (q.porta[0] + q.porta[1]) / 2.0, d - .35, 0.0, Vector3.ONE * 2.1)
 	var l: Array = []
 	for g in q.gente:
-		var o: Node3D = it.jogo.lugares.pessoa(g[0])
+		var o: Node3D = it.jogo.lugares.pessoa(g[0], str(g[1]))
 		o.position = Vector3(g[2], .3 if id == "ctg" and g[0] == "gaiteiro" else 0.0, g[3])
 		o.rotation.y = g[4]
 		s.add_child(o)
@@ -218,7 +218,7 @@ static func atualizar(it: Node, id: String, s: Node3D) -> void:
 	var baile: bool = it.jogo.atividades.tem_baile()
 	for e in s.get_meta("gente", []):
 		var o: Node3D = e.o
-		o.visible = e.g[6] == "" or baile
+		o.visible = e.g[6] == "" or (e.g[6] == "ano2" and it.jogo.dia >= 113) or (e.g[6] == "baile" and baile)
 		if id == "ctg" and baile and e.g[0] in ["prenda_rosa", "peao"]:
 			var a: float = it.jogo.tm * 1.3 + (PI if e.g[0] == "peao" else 0.0)
 			o.position = Vector3(5.5 + cos(it.jogo.tm * .4) * .5 + cos(a) * .45, 0, 3.0 + sin(it.jogo.tm * .4) * .25 + sin(a) * .45)

@@ -31,7 +31,7 @@ const GEADA_FRENTE := 0.25
 ## lâmina de gelo no açude. Água corrente (o arroio) não congela.
 const GEADA_FORTE := 0.75
 ## Culturas que a geada forte queima (perdem o crescimento daquela noite).
-const SENSIVEIS_GEADA := ["milho", "abobora"]
+const SENSIVEIS_GEADA := ["milho", "abobora", "tomate", "morango", "uva"]
 
 ## Sorteia o tempo do dia: "sol" ou "chuva".
 static func sortear_tempo(dia: int, r: float) -> String:
