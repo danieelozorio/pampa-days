@@ -59,7 +59,7 @@ var amizade: Amizade   # presentes e amizade com os moradores (amizade.gd)
 var caes: Node   # Pingo e o pastor alemão (scripts/caes.gd)
 var fumacas: Array = []
 var folhas: Array = []
-var gato_patos: Node3D    # gato_patos.gd: gato do paiol, ratos e patos do açude
+var gato_patos: Node3D    # gato_patos.gd: gato do avôol, ratos e patos do açude
 var abelhas: Node3D     # abelhas.gd: colmeias, mel e abelhas voando entre as flores
 var borboletas: Node3D   # borboletas.gd: monarcas entre as flores, por estação e hora
 var silvestres: Node3D   # silvestres.gd: quero-quero, capivara, tatu e ema, só perto da câmera
@@ -98,7 +98,7 @@ var roca: Node3D
 var limpeza: Node3D   # tocos e pedras da lavoura (limpeza.gd)
 var irrigacao: Node3D   # valas, roda d'água e cata-vento (irrigacao.gd)
 var decoracao: Node3D   # peças de enfeite da casa e do pátio (decoracao.gd)
-var obras: Node3D     # bancada do pai, ponte e consertos (obras.gd)
+var obras: Node3D     # bancada do avô, ponte e consertos (obras.gd)
 var graficos: Node    # qualidade dos gráficos: alto ou leve (graficos.gd)
 var bichos: Node3D    # galinhas, porcos, vacas e ovelhas (bichos.gd)
 var cavalgada: Node   # o cavalo do Juca: comprar, montar e descer (cavalgada.gd)
@@ -113,7 +113,7 @@ var lugares: Node3D      # Vila, CTG, mata, lagoa e Missões (lugares.gd)
 var atividades: Node     # lojas, encomendas, delegado, laço, baile... (atividades.gd)
 var cena: Node           # base de cena: gente, câmera, vinheta, música e falas (cena.gd)
 var historia: Node       # escolhas e cenas da história (historia.gd, roteiro em HISTORIA.md)
-var metas: Node          # metas do dia, caderno do pai e álbum (metas.gd, tecla N)
+var metas: Node          # metas do dia, caderno do avô e álbum (metas.gd, tecla N)
 var paineis: Node        # as janelas dos lugares (paineis.gd)
 var clique: Node      # andar clicando com o mouse, opção do menu Jogo (clique_mov.gd)
 const CLIQUE := preload("res://scripts/clique_mov.gd")
@@ -159,7 +159,7 @@ const SPEED := {"vaca": .5, "porco": .6, "ovelha": .5, "galinha": 1.0, "pinto": 
 const CENAS_ANIMAIS := {"vaca": "Vaca", "porco": "Porco", "ovelha": "Ovelha", "galinha": "Galinha", "pinto": "Pintinho", "cavalo": "Cavalo"}
 const CENAS_NPC := {"vendedor": "SeuBento", "colhedor": "DonaCida", "tratador": "Tonho", "pescador": "SeuLauro", "mae": "DonaCida"}
 const FALAS := {
-	"mae": "A mãe do Juca. Cuida da horta como dá e fica feliz cada vez que vê um pedaço do sítio voltar a funcionar.",
+	"mae": "A avó do Juca. Cuida da horta como dá e fica feliz cada vez que vê um pedaço do sítio voltar a funcionar.",
 	"esposa": "A esposa do Juca. Cuida do sítio com ele, ajuda numa tarefa por dia e conversa conforme a estação.",
 	"vendedor": "O Seu Bento cuida da banca de feira das 7h às 18h e vende o que você deixar com ele.",
 	"colhedor": "A Dona Cida colhe as frutas do pomar com a escada e enche as caixas.",
@@ -266,10 +266,15 @@ func _ready() -> void:
 	mochila.resize(VAGAS)
 	var salvo := Salvar.ler()
 	if salvo.is_empty():
-		for it in [["pa", 1], ["balde", 1], ["machado", 1], ["picareta", 1], ["cuia", 1], ["sem_cenoura", 4]]:
-			guardar(it[0], it[1])
+		# jogo novo: a mochila começa vazia; as ferramentas estão no baú da casa (interiores "Baú do avô").
+		# Nos testes sem tela o kit já vem na mochila (os testes contam com ele), a não ser que peçam set_meta("vazio", true).
+		if DisplayServer.get_name() == "headless" and not has_meta("vazio"):
+			for it in KIT_DO_BAU:
+				guardar(it[0], it[1])
 	else:
 		Salvar.aplicar(self, salvo)
+		if not historia.fatos.has("bau_pego"):
+			historia.fatos["bau_pego"] = true   # jogo salvo antes do baú: já tem as ferramentas, não ganha de novo
 		dar_cuia()   # jogo salvo antes da cuia existir
 		if bichos.quantos("ovelha") > 0:
 			dar_tesoura()   # e antes da tesoura: quem já tem ovelha ganha
@@ -284,6 +289,8 @@ func _ready() -> void:
 	get_viewport().size_changed.connect(_ajustar_camera)
 	_ajustar_camera()
 	hud.iniciar(self)
+	if salvo.is_empty() and DisplayServer.get_name() != "headless":
+		_abertura_do_jogo()
 	if OS.has_feature("web"):   # ?cena=mae_horta no endereço mostra essa cena da história (para captura)
 		var qc = JavaScriptBridge.eval("new URLSearchParams(location.search).get('cena')")
 		if qc != null and str(qc) != "":
@@ -292,7 +299,7 @@ func _ready() -> void:
 					await get_tree().create_timer(0.5).timeout
 				if str(qc).begins_with("fala:"):   # ?cena=fala:medica|Dra. Helena abre uma conversa comum (e um aviso)
 					var par := str(qc).substr(5).split("|")   # ?cena=fala:medica|Dra. Helena
-					atividades._fala(par[0], par[1], "Buenas, Juca! Faz tempo que eu queria conversar contigo sobre o posto e sobre como anda a saúde da tua mãe. Se precisar de algo, é só chamar, tá?", [["Mais uma pergunta, por favor", func(): pass], ["Dar presente", func(): pass]])
+					atividades._fala(par[0], par[1], "Buenas, Juca! Faz tempo que eu queria conversar contigo sobre o posto e sobre como anda a saúde da tua avó. Se precisar de algo, é só chamar, tá?", [["Mais uma pergunta, por favor", func(): pass], ["Dar presente", func(): pass]])
 					await get_tree().create_timer(1.0).timeout
 					hud.aviso("Aviso de teste: o texto quebra em linhas e não cobre o relógio.")   # só para conferir o aviso nas capturas
 				else:
@@ -358,6 +365,25 @@ func cansar(trabalho: String, vezes: int = 1) -> void:
 		hud.aviso("O Juca mal se aguenta em pé. Vá dormir ou coma alguma coisa.")
 	elif antes > 30.0 and energia <= 30.0:
 		hud.aviso("O Juca está ficando cansado.")
+
+## O que o avô deixou no baú da casa: enxada, regador, machado e picareta nível 1, a cuia e uma semente.
+const KIT_DO_BAU := [["pa", 1], ["balde", 1], ["machado", 1], ["picareta", 1], ["cuia", 1], ["sem_cenoura", 1]]
+
+## Pega o que está no baú (uma vez só). Devolve false se já pegou.
+func pegar_bau() -> bool:
+	if historia.fatos.has("bau_pego"):
+		return false
+	historia.fatos["bau_pego"] = true
+	for it in KIT_DO_BAU:
+		guardar(it[0], it[1])
+	return true
+
+## Jogo novo: depois do menu inicial passa a historinha de abertura (Esc pula).
+func _abertura_do_jogo() -> void:
+	while hud.tela_inicial_aberta:
+		await get_tree().create_timer(0.4).timeout
+	await get_tree().create_timer(0.6).timeout
+	historia.ver_cena("abertura_jogo")
 
 ## A cuia de chimarrão vem com o Juca. Jogo salvo de antes dela: entra na primeira vaga livre.
 ## Dá um item que o Juca tem um só (ferramenta), se ainda não tem e se cabe.
@@ -1314,6 +1340,11 @@ func _animar_jogador(mv: bool, corre: bool) -> void:
 		if anim_jogador.current_animation != "sentado_cadeira":
 			anim_jogador.play("sentado_cadeira", .2)
 		return
+	if cena.vel_juca > 0.0:   # a cena leva o Juca andando
+		if anim_jogador.current_animation != "andar":
+			anim_jogador.play("andar", .2)
+		anim_jogador.speed_scale = clampf(cena.vel_juca / float(mov.PASSO["andar"]), .55, 2.0)
+		return
 	mov.animar(anim_jogador, minf(.05, get_process_delta_time()))
 
 func _andar(o: Node3D, mv: bool, sp: float = 10.0) -> void:
@@ -1455,7 +1486,7 @@ func _npcs(dt: float, hora: float) -> void:
 				# de dia passeia pela horta e para para cuidar das plantas; de noite dentro de casa
 				o.visible = (hora >= 6.5 and hora < 19 and not historia.fatos.has("mae_foi")) or cena.ativa
 				if cena.ativa:
-					pass   # numa cena a mãe fica onde a cena pôs
+					pass   # numa cena a avó fica onde a cena pôs
 				elif n.t > 0:
 					n.t -= dt
 				else:
@@ -1830,7 +1861,7 @@ func usar() -> void:
 	if porta != "":
 		interiores.entrar(porta)
 		return
-	# bancada do pai e consertos (ponte e construções)
+	# bancada do avô e consertos (ponte e construções)
 	var zn := zona_em(pl.x, pl.z)
 	if not zn.is_empty() and lugares.ativo == "" and interiores.dentro == "":
 		# porteiras da estrada: a Vila e os outros lugares
@@ -2303,7 +2334,7 @@ func _virar_dia(desmaiou: bool, por_cansaco: bool = false) -> void:
 	var acorda := HORA_ACORDA
 	if desmaiou:
 		# o custo do desmaio: acorda tarde, às 9h, e só com metade da energia
-		var quem := "Os vizinhos acharam ele" if historia.fatos.has("mae_foi") else "A mãe achou ele"
+		var quem := "Os vizinhos acharam ele" if historia.fatos.has("mae_foi") else "A avó achou ele"
 		if por_cansaco:
 			linhas.append("O Juca trabalhou até cair de cansaço. %s e levou para casa." % quem)
 		else:

@@ -61,7 +61,7 @@
    "retrato": "medica",
    "falas": [
     "Quem cuida de tanta gente precisa lembrar de cuidar de si. Tu tem dormido, Juca?",
-    "O pai falava de ti toda consulta. Dizia que tu ia voltar. Eu duvidava."
+    "O avô falava de ti toda consulta. Dizia que tu ia voltar. Eu duvidava."
    ]
   },
   {
@@ -863,7 +863,7 @@
    "fala_chuva": "Dia bom de ficar em casa vendo a chuva. O sítio agradece a água.",
    "fala_domingo": "Domingo a gente descansa. Quem sabe uma visita na vila à tarde?",
    "fala_filho": "A {filho} dormiu agora há pouco. Fala baixinho.",
-   "fala_filho_grande": "A {filho} anda atrás dos bichos o dia inteiro. É a cara do pai.",
+   "fala_filho_grande": "A {filho} anda atrás dos bichos o dia inteiro. É a cara do avô.",
    "jeito": {
     "helena": "Se tu te cortar, avisa. Aqui em casa o plantão nunca acaba.",
     "anita": "Hoje à noite eu ensino um passo novo de chula. Não adianta fugir!",

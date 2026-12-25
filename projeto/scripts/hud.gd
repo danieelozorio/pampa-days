@@ -1575,7 +1575,7 @@ func linhas_bichos(aviso_l: Label, atualizar_info: Callable) -> void:
 		atualizar_info.call(), int(ab.PRECO))
 	bt_a.set_meta("bloq", ab.comprados >= ab.MAX)
 	bt_a.disabled = bt_a.get_meta("bloq")
-	# gato do paiol e patos do açude (gato_patos.gd)
+	# gato do avôol e patos do açude (gato_patos.gd)
 	var gp = jogo.gato_patos
 	var sub_g := func() -> String:
 		return "Espanta os ratos do depósito de trato e aceita cafuné · " + ("já mora no paiol" if not gp.gato.is_empty() else "ainda não tem")
@@ -1671,10 +1671,10 @@ func _linha_item(id: String, titulo: String, sub: String, botao: String, acao: C
 		_botoes_preco.append(bb)
 	return bb
 
-# ---------------------------------------------------------------- bancada do pai
+# ---------------------------------------------------------------- bancada do avô
 func abrir_bancada() -> void:
-	_limpar_painel("Bancada do pai")
-	_texto("A serra e o martelo do pai ainda servem: aqui a lenha dos tocos vira tábua para os consertos. Machado e picareta de aço, só com o Germano, na ferraria da vila.", 15)
+	_limpar_painel("Bancada do avô")
+	_texto("A serra e o martelo do avô ainda servem: aqui a lenha dos tocos vira tábua para os consertos. Machado e picareta de aço, só com o Germano, na ferraria da vila.", 15)
 	var aviso_l := _lbl("", 14)
 	aviso_l.add_theme_color_override("font_color", Color("#ffb08a"))
 	aviso_l.visible = false   # só aparece quando há o que dizer (sem vão vazio)
@@ -1701,7 +1701,7 @@ func abrir_conserto(cid: String) -> void:
 	for id in c.custo:
 		var tem: int = jogo.contar(id)
 		var precisa: int = c.custo[id]
-		var onde: String = {"tabua": "Serre lenha na bancada do pai ou compre na caixa de remessa.",
+		var onde: String = {"tabua": "Serre lenha na bancada do avô ou compre na caixa de remessa.",
 			"prego": "Compre na caixa de remessa.", "corda": "Compre na caixa de remessa.",
 			"pedra": "Quebre as pedras da lavoura com a picareta.", "lenha": "Corte os tocos da lavoura com o machado."}.get(id, "")
 		_linha_item(id, "%s: %d de %d" % [Itens.nome(id), mini(tem, precisa), precisa], ("Pronto. " if tem >= precisa else "") + onde, "", Callable())
@@ -1732,7 +1732,7 @@ func abrir_obra(id: String) -> void:
 	for mid in p.custo:
 		var tem: int = jogo.contar(mid)
 		var precisa: int = p.custo[mid]
-		var onde: String = {"tabua": "Serre lenha na bancada do pai ou compre na caixa de remessa.",
+		var onde: String = {"tabua": "Serre lenha na bancada do avô ou compre na caixa de remessa.",
 			"prego": "Compre na caixa de remessa.", "corda": "Compre na caixa de remessa.",
 			"pedra": "Quebre as pedras da lavoura com a picareta."}.get(mid, "")
 		_linha_item(mid, "%s: %d de %d" % [Itens.nome(mid), mini(tem, precisa), precisa], ("Pronto. " if tem >= precisa else "") + onde, "", Callable())

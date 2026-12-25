@@ -235,7 +235,7 @@ def janela_velha(cx, y, cz, rnd, w=.7, h=.85, frente=-1, eixo='x', quebrada=Fals
 
 # ======================================================================= casa
 def casa():
-    """Casa pequena de madeira (7 × 6 com a varanda), onde mora a mãe."""
+    """Casa pequena de madeira (7 × 6 com a varanda), onde mora a avó."""
     novo(); rnd = random.Random(31)
     W = 6.6; hw = W / 2
     YF, YB = -1.3, 3.0          # frente e fundos do corpo
@@ -503,7 +503,7 @@ def estabulo():
         caixa(P['cal_suja'], (w, .12, h), (xx, Y0 - .06, z), bevel=.02)
     caixa(P['escuro'], (.5, .05, .5), (-1.55, Y0 - .02, 1.7), bevel=0, var=0)   # janelinha sem vidro
     uma_agua(X0 - .3, X1 + .3, Y0 - .45, Y1 + .3, FR, FU + .12, [P['velha'], P['velha_sombra'], P['telha_cinza'], P['velha_luz']], rnd, falta=.1, telha=.35, fil=4)
-    # arreio do pai na parede e palanque de amarrar
+    # arreio do avô na parede e palanque de amarrar
     caixa(P['velha_sombra'], (.06, .06, .5), (1.7, Y0 - .1, 1.9), bevel=0)
     cilindro('#5B391A', .22, .07, (1.7, Y0 - .14, 1.55), rot=(90, 0, 0), lados=12)
     caixa(P['madeira_sombra'], (.4, .12, .3), (1.7, Y0 - .17, 1.3), bevel=.03)
@@ -635,11 +635,11 @@ def pecas_soltas():
 
 # =================================================================== casa (kit)
 def casa_kit():
-    """Casa da mãe montada com o Kenney Building Kit (paredes, janelas, porta,
+    """Casa da avó montada com o Kenney Building Kit (paredes, janelas, porta,
     pilares, calha) recolorido: casa caiada com molduras de madeira e porta
     verde desbotada. Telhado de barro próprio, mais calmo que o da v1.
     NIVEL 2: reformada (janelas abertas, porta no prumo, telhado inteiro) e com
-    um puxado da cozinha no lado oeste (atrás da bancada do pai).
+    um puxado da cozinha no lado oeste (atrás da bancada do avô).
     NIVEL 3: além disso, sobrado (segundo andar) e alpendre na frente toda."""
     import kit
     N = NIVEL
@@ -1038,7 +1038,7 @@ def estabulo_kit():
         caixa(P['creme'], (1.2, .05, .08), (xd, Y0 - .13, .55), rot=(0, 37, 0), bevel=.01)
         caixa(P['velha'], (.08, .7, .9), (xd - .55, Y0 - .42, 1.6), bevel=.02, var=.05)
     agua_canal(X0 - .3, X1 + .3, Y0 - .45, FR + .02, Y1 + .3, FU + .14, rnd, fileiras=5, buracos=0 if CONSERTADO else 1)
-    # arreio do pai na parede e palanque de amarrar
+    # arreio do avô na parede e palanque de amarrar
     ck = cor_kaykit()
     kit.peca('rope_bundle_A', (X1 - .5, Y0 - .12, 1.4), 0, ck, fonte='rpg', esc=(.6, .6, .6), rot=(90, 0, 0))
     for xx in (-2.0, -.9):
