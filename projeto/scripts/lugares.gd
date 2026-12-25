@@ -436,7 +436,16 @@ func pessoa(id: String, nome := "") -> Node3D:
 	if not vr0.get("pintada", false):      # óculos e sobrancelhas das pintadas já estão na malha
 		Acessorios.rosto(o, rid)
 	Contorno.tamanho(o, cp[0], cp[1])
-	Contorno.aplicar(o, 1.1)
+	if vr0.get("pintada", false):      # mesmo contorno fino do Juca; o rosto pintado ganha um pouco de brilho próprio (não escurece na sombra)
+		for i in corpo.mesh.get_surface_count():
+			var mf := corpo.mesh.surface_get_material(i) as StandardMaterial3D
+			if mf != null and mf.albedo_texture != null:
+				mf.emission_enabled = true
+				mf.emission_texture = mf.albedo_texture
+				mf.emission_energy_multiplier = .35
+		Contorno.aplicar(o, .6, Color(.22, .15, .11))
+	else:
+		Contorno.aplicar(o, 1.1)
 	var an := o.find_child("AnimationPlayer", true, false) as AnimationPlayer
 	for a in ["parado", "parado_pe", "segurando", "sentado_cadeira", "sentado_chao", "trabalhando", "cavando", "andar"]:
 		if an.has_animation(a):

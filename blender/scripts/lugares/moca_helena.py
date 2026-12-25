@@ -28,7 +28,7 @@ CAMISA = '#ece0c2'
 SAIA = '#2f5d63'
 COSTURA = '#c97b4a'
 AVENTAL = '#f2e9d2'
-CABELO = '#2b1b15'
+CABELO = '#3a2318'
 OURO = '#cfa24a'
 
 # ------------------------------------------------------------------ rosto pintado
@@ -88,7 +88,7 @@ def rosto_textura(arq, S=1024):
         baixo = [(cx + math.cos(math.pi * k / 20) * w * .9, cy + math.sin(math.pi * k / 20) * h * .88) for k in range(21)]
         d.line(baixo, fill=(150, 95, 70, 150), width=int(S * .0035))
         # sobrancelha fina em arco
-        bx, bz = px(lado * .08, 1.19)
+        bx, bz = px(lado * .08, 1.215)
         arco = [(bx + (k / 16 - .5) * S * .1 * 1.0, bz - math.sin(k / 16 * math.pi) * S * .011 + ((k / 16 - .5) * lado * S * .018)) for k in range(17)]
         d.line(arco, fill=(45, 28, 20, 235), width=int(S * .0085), joint='curve')
     # nariz pequeno: sombra de lado e brilho
@@ -98,13 +98,13 @@ def rosto_textura(arq, S=1024):
     d.ellipse([nx - S * .004, ny - S * .026, nx + S * .004, ny - S * .016], fill=(255, 235, 210, 120))
     # boca pequena: sorriso suave, lábio de baixo com brilho
     mx, mz = px(0, .995); lw = S * .07
-    cima = [(mx + (k / 20 - .5) * 2 * lw, mz - S * .005 * math.cos((k / 20 - .5) * math.pi) + ((k / 20 - .5) * 2) ** 2 * S * .004) for k in range(21)]
-    baixo = [(mx + (k / 20 - .5) * 2 * lw * .86, mz + S * .0095 * math.cos((k / 20 - .5) * math.pi) + ((k / 20 - .5) * 2) ** 2 * S * .002 * -1 + S * .0025) for k in range(21)]
-    d.polygon(cima + baixo[::-1], fill=(196, 84, 82, 255))
+    cima = [(mx + (k / 20 - .5) * 2 * lw, mz - S * .006 * math.cos((k / 20 - .5) * math.pi) - ((k / 20 - .5) * 2) ** 2 * S * .012) for k in range(21)]
+    baixo = [(mx + (k / 20 - .5) * 2 * lw * .9, mz + S * .016 * math.cos((k / 20 - .5) * math.pi) - ((k / 20 - .5) * 2) ** 2 * S * .01 + S * .004) for k in range(21)]
+    d.polygon(cima + baixo[::-1], fill=(214, 78, 84, 255))
     d.line(cima, fill=(120, 44, 46, 255), width=int(S * .004), joint='curve')
-    d.ellipse([mx - lw * .3, mz + S * .003, mx + lw * .3, mz + S * .0075], fill=(238, 150, 140, 200))
+    d.ellipse([mx - lw * .35, mz + S * .006, mx + lw * .35, mz + S * .013], fill=(255, 170, 160, 215))
     for lado in (-1, 1):
-        d.line([(mx + lado * lw, mz - S * .001 + S * .004), (mx + lado * (lw + S * .006), mz - S * .004 + S * .001)], fill=(120, 60, 50, 170), width=int(S * .003))
+        d.line([(mx + lado * lw, mz - S * .008), (mx + lado * (lw + S * .007), mz - S * .016)], fill=(120, 60, 50, 170), width=int(S * .003))
     img = img.resize((512, 512), Image.LANCZOS); img.save(arq, quality=92)
     return arq
 
@@ -244,7 +244,8 @@ def bracos(p):
     for lado in (-1, 1):
         pw = lambda q, lado=lado: pesos_braco(q, lado)
         # manga solta até o cotovelo, com punho dobrado
-        tubo(p, [((lado * .16, 0, .795), .058, .056), ((lado * .26, 0, .795), .052), ((lado * .36, 0, .795), .05), ((lado * .43, 0, .795), .054)], CAMISA, pw, lados=16, fecha=False)
+        esfera(p, (lado * .135, 0, .79), (.07, .066, .066), CAMISA, lambda q, lado=lado: pesos_braco(q, lado), seg=14, an=10)
+        tubo(p, [((lado * .11, 0, .795), .066, .064), ((lado * .17, 0, .795), .062, .06), ((lado * .26, 0, .795), .052), ((lado * .36, 0, .795), .05), ((lado * .43, 0, .795), .054)], CAMISA, pw, lados=16, fecha=False)
         tubo(p, [((lado * .43, 0, .795), .058), ((lado * .455, 0, .795), .058)], '#d9cba8', pw, lados=16, fecha=False)
         # antebraço e mão
         tubo(p, [((lado * .45, 0, .795), .036), ((lado * .5, 0, .795), .031), ((lado * .54, 0, .795), .029)], PELE, pw, lados=12, fecha=False)
@@ -289,7 +290,7 @@ def avental(p):
             w_fim = meia(barra + .1); xb = u * w_fim
             zb = z_baixo(xb, w_fim)
             z = lin(topo, zb, j / (nz - 1)); w = meia(z); x = u * w
-            y = frente_corpo(x, z) - .013 - (.004 if z < .665 else 0)
+            y = frente_corpo(x, z) - .02 - (.006 if z < .665 else 0)
             vs.append((x, y, z)); cs.append(hexa(AVENTAL) * (.96 + .04 * math.sin(j * .7 + i * .5)))
     for j in range(nz - 1):
         for i in range(nx - 1): fs.append([j * nx + i, j * nx + i + 1, (j + 1) * nx + i + 1, (j + 1) * nx + i])
@@ -304,7 +305,7 @@ def avental(p):
     for k, (x, y, z) in enumerate(borda):
         a = Vector(borda[min(k + 1, len(borda) - 1)]) - Vector(borda[max(k - 1, 0)]); a.normalize()
         n = Vector((0, 1, 0)).cross(a).normalized() if False else Vector((-a.z, 0, a.x))
-        bv += [(x + n.x * lar, y - .004, z + n.z * lar), (x - n.x * lar, y - .004, z - n.z * lar)]
+        bv += [(x + n.x * lar, y - .006, z + n.z * lar), (x - n.x * lar, y - .006, z - n.z * lar)]
     for k in range(len(borda) - 1): bf.append([k * 2, k * 2 + 1, k * 2 + 3, k * 2 + 2]); bf.append([k * 2 + 2, k * 2 + 3, k * 2 + 1, k * 2])
     p.soma(bv, bf, COSTURA, pes)
     # bolso com borda arredondada, do lado direito do avental
@@ -314,7 +315,7 @@ def avental(p):
         for i in range(N):
             u = i / (N - 1) * 2 - 1; v = j / (N - 1) * 2 - 1
             r = max(0, v - .25) ; fx = u * lw; fz = cz + v * lh - (abs(u) ** 3) * 0 - (r * r) * lh * .5 * (abs(u) ** 2)
-            x = cx + fx; z = fz; y = frente_corpo(x, z) - .02
+            x = cx + fx; z = fz; y = frente_corpo(x, z) - .036
             pv.append((x, y, z)); pc.append(hexa(AVENTAL) * .93)
     for j in range(N - 1):
         for i in range(N - 1): pf.append([j * N + i, j * N + i + 1, (j + 1) * N + i + 1, (j + 1) * N + i])
@@ -325,7 +326,7 @@ def avental(p):
     for k in range(N - 1, -1, -1): ring.append(pv[(N - 1) * N + k])
     for j in range(N - 1, -1, -1): ring.append(pv[j * N])
     bv = []; bf = []
-    for k, (x, y, z) in enumerate(ring): bv += [(x, y - .004, z + .004), (x, y - .004, z - .004)]
+    for k, (x, y, z) in enumerate(ring): bv += [(x, y - .005, z + .005), (x, y - .005, z - .005)]
     for k in range(len(ring) - 1): bf.append([k * 2, k * 2 + 1, k * 2 + 3, k * 2 + 2]); bf.append([k * 2 + 2, k * 2 + 3, k * 2 + 1, k * 2])
     p.soma(bv, bf, COSTURA, pesos_saia)
     # alça de pescoço
@@ -342,24 +343,31 @@ def pernas(p):
                deforma=lambda q, u: Vector((q.x, q.y, max(q.z, -.045))))
 
 def cabelo(p):
-    c = hexa(CABELO)
-    cores = lambda q, u: c * (.8 + .5 * max(0, u.z) ** 2 * (1 if u.y < .3 else .3) + .08 * math.sin(u.x * 6))
-    # calota volumosa, com a linha do cabelo em arco na testa (descobre a testa)
+    c = hexa(CABELO); quente = np.array([1.0, .8, .6])
+    brilho = lambda q, u: np.clip(c * (.85 + .35 * max(0, u.z) ** 2 + .5 * max(0, u.z) ** 3 * max(0, -u.y + .3)) + quente * .05 * max(0, u.z) ** 4, 0, 1)
+    def sulcos(q, u):      # fios: sulcos finos de raiz à ponta
+        a = math.atan2(u.y, u.x); k = 1 + .012 * math.sin(a * 17) * (1 - abs(u.z))
+        return Vector((q.x * k, q.y * k, q.z))
     def corta(cn):
-        return cn.y < -.075 and cn.z < 1.262 + .025 * math.cos(cn.x * 15) + (-.012 if abs(cn.x) > .1 else 0)
-    esfera(p, (0, .03, 1.15), (.205, .205, .21), CABELO, {'head': 1.0}, seg=40, an=22, cores=cores, corta=lambda cn: corta(cn) or cn.z < 1.02)
-    # franja lateral volumosa, varrida para o lado
-    for k, (x, z, rz, giro) in enumerate([(-.15, 1.265, .042, .8), (-.1, 1.29, .045, .6), (-.04, 1.306, .047, .35), (.02, 1.314, .048, .15), (.08, 1.31, .047, -.05), (.13, 1.292, .045, -.35), (.165, 1.262, .042, -.65)]):
-        esfera(p, (x, -.153 + abs(x) * .4, z), (.105, .045, rz), CABELO, {'head': 1.0}, seg=14, an=8,
-               deforma=lambda q, u, g=giro: Vector((q.x * math.cos(g) - q.z * math.sin(g), q.y, q.x * math.sin(g) + q.z * math.cos(g))), cores=lambda q, u: c * (.9 + .25 * u.z))
-    # mechas laterais na frente das orelhas, até o queixo
+        return cn.y < -.075 and cn.z < 1.285 + .02 * math.cos(cn.x * 15)
+    # calota lisa (pouco maior que a cabeça), descobre a testa
+    esfera(p, (0, .028, 1.145), (.198, .198, .205), CABELO, {'head': 1.0}, seg=44, an=26, cores=brilho, deforma=sulcos,
+           corta=lambda cn: corta(cn) or cn.z < 1.07)
+    # franja leve varrida para o lado
+    for k, (x, z, rz, giro) in enumerate([(-.14, 1.275, .036, .85), (-.09, 1.298, .04, .65), (-.03, 1.312, .042, .4), (.03, 1.318, .043, .2), (.09, 1.312, .042, 0), (.14, 1.292, .04, -.35)]):
+        esfera(p, (x, -.15 + abs(x) * .4, z), (.095, .04, rz), CABELO, {'head': 1.0}, seg=14, an=8,
+               deforma=lambda q, u, g=giro: Vector((q.x * math.cos(g) - q.z * math.sin(g), q.y, q.x * math.sin(g) + q.z * math.cos(g))),
+               cores=lambda q, u: np.clip(c * (1.0 + .45 * max(0, u.z)) + quente * .05, 0, 1))
+    # mechas finas junto do rosto (na frente das orelhas), até o queixo
     for l in (-1, 1):
-        tubo(p, [((l * .192, -.01, 1.2), .05, .035), ((l * .205, .0, 1.12), .05, .036), ((l * .2, .01, 1.04), .042, .03), ((l * .188, .0, .98), .032, .024), ((l * .18, -.005, .95), .014, .012)], CABELO,
-             {'head': .85, 'chest': .15}, lados=12, fecha=True, cores=lambda q, k: c * (.95 + .12 * (1 - k)))
-    # volume atrás e coque baixo
-    esfera(p, (0, .115, 1.06), (.175, .1, .215), CABELO, {'head': .8, 'chest': .2}, seg=26, an=16, cores=lambda q, u: c * (.85 + .22 * u.z))
-    esfera(p, (0, .19, .985), (.088, .08, .082), CABELO, {'head': .8, 'chest': .2}, seg=18, an=12, cores=lambda q, u: c * (.9 + .25 * u.z))
-    anel_loft(p, [(.99, .086, .078, 0, .19), (.975, .092, .084, 0, .19)], '#b9503a', {'head': .8, 'chest': .2}, lados=20)   # fita do coque
+        tubo(p, [((l * .176, -.075, 1.2), .022, .016), ((l * .184, -.065, 1.12), .02, .015), ((l * .182, -.055, 1.04), .017, .013), ((l * .176, -.045, .97), .011, .009), ((l * .172, -.042, .935), .004, .004)],
+             CABELO, {'head': .85, 'chest': .15}, lados=8, fecha=True, cores=lambda q, k: np.clip(c * (1.15 - .2 * k) + quente * .04, 0, 1))
+    # volume atrás, mais baixo e justo
+    esfera(p, (0, .1, 1.07), (.15, .09, .19), CABELO, {'head': .85, 'chest': .15}, seg=26, an=16, cores=lambda q, u: c * (.85 + .2 * u.z))
+    # coque alto, bem visível, com fita
+    esfera(p, (0, .09, 1.37), (.1, .095, .088), CABELO, {'head': 1.0}, seg=22, an=14, cores=lambda q, u: np.clip(c * (.9 + .5 * max(0, u.z)) + quente * .05 * max(0, u.z), 0, 1), deforma=sulcos)
+    esfera(p, (0, .09, 1.45), (.03, .03, .022), CABELO, {'head': 1.0}, seg=10, an=6)
+    anel_loft(p, [(1.318, .082, .078, 0, .09), (1.3, .088, .084, 0, .09)], '#c4503a', {'head': 1.0}, lados=22)
 
 def oculos(p):
     ouro = hexa(OURO)
