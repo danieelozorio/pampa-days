@@ -1,7 +1,7 @@
 extends Node
 ## A história do Pampa Days (roteiro em projeto/HISTORIA.md, textos em historia_dados.gd).
 ## Guarda as escolhas do jogador (fatos) e as cenas que já passaram (vistas) no save, e conta as cenas em balão
-## de conversa: ao chegar num lugar, ao falar com alguém, depois do resumo da manhã e na mãe, no sítio.
+## de conversa: ao chegar num lugar, ao falar com alguém, depois do resumo da manhã e na avó, no sítio.
 ## Save antigo abre com tudo vazio: as cenas que ainda cabem passam sozinhas nos dias seguintes.
 
 const D := preload("res://scripts/historia_dados.gd")
@@ -87,6 +87,7 @@ func _livre() -> bool:
 func _passar(c: Dictionary) -> void:
 	vistas[c.id] = jogo.dia
 	_ocupado = true
+	jogo.cena.pulavel = c.id == "abertura_jogo"
 	var passos: Array = D.ENC[c.enc] if c.has("enc") else _abertura() + _passos_no(str(c.no))
 	jogo.cena.rodar(passos, func(): _ocupado = false)
 
@@ -141,7 +142,7 @@ func falar(n: Dictionary) -> bool:
 func na_loja(id: String) -> bool:
 	return tentar("loja", id)
 
-## Fala de luto dos moradores numa festa (uma por festa, por até um ano depois da despedida da mãe); "" se não vale.
+## Fala de luto dos moradores numa festa (uma por festa, por até um ano depois da despedida da avó); "" se não vale.
 func luto_festa(id: String) -> String:
 	if not fatos.has("mae_foi") or not vistas.has("mae_adeus"):
 		return ""
@@ -149,7 +150,7 @@ func luto_festa(id: String) -> String:
 		return ""
 	return String(D.LUTO_FESTA[absi(id.hash()) % D.LUTO_FESTA.size()])
 
-## F na mãe, no sítio: cena nova ou uma fala da estação da vida dela.
+## F na avó, no sítio: cena nova ou uma fala da estação da vida dela.
 func falar_mae() -> void:
 	if tentar("mae"):
 		return
@@ -204,7 +205,7 @@ func _fazer(f: Dictionary) -> void:
 		jogo.hud.aviso(str(f.aviso))
 
 # ---------------------------------------------------------------- lembranças que ficam no sítio
-## Cruzinha de madeira com flores do campo onde o Pingo e a mãe descansam (some e volta com o save).
+## Cruzinha de madeira com flores do campo onde o Pingo e a avó descansam (some e volta com o save).
 const UMBU := Vector2(52.5, 40.0)
 func montar_memoriais() -> void:
 	if jogo == null or not is_inside_tree():

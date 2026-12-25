@@ -40,9 +40,10 @@ const SALAS := {
 			[5.3, 0.0, 7.0, 1.0], [6.2, 1.0, 7.0, 1.6], [4.05, 2.45, 5.75, 3.35],
 			[4.2, 1.85, 4.65, 2.4], [5.9, 2.65, 6.35, 3.15], [6.3, 4.1, 6.95, 4.95], [1.75, 3.95, 2.3, 4.5]],
 		"coisas": [
-			["Cama do Juca", 0.8, 1.3, 1.0, "A cama de quando o Juca era guri. A mãe guardou o cobertor xadrez do avô.", "Dormir e salvar o dia"],
+			["Cama do Juca", 0.8, 1.3, 1.0, "A cama de quando o Juca era guri. A avó guardou o cobertor xadrez do avô.", "Dormir e salvar o dia"],
 			["Fogão a lenha", 6.0, 0.6, 1.1, "O fogão a lenha da família, sempre com a chaleira em cima para o chimarrão.", "Esquentar a água do mate"],
-			["Mesa", 4.9, 2.9, 1.1, "A mesa de pinho do pai. A cuia e a térmica ficam sempre ali.", "Tomar um chimarrão"],
+			["Mesa", 4.9, 2.9, 1.1, "A mesa de pinho do avô. A cuia e a térmica ficam sempre ali.", "Tomar um chimarrão"],
+			["Baú do avô", 0.75, 2.7, 1.0, "O baú de madeira que o avô deixou, com as ferramentas dele.", "Pegar as ferramentas"],
 			["Porta", 3.5, 4.8, 0.8, "A porta que dá para o pátio.", "Sair"],
 		],
 		"descricao": "A sala da casinha: a cama do Juca, o fogão a lenha e a mesa do chimarrão.",
@@ -130,11 +131,11 @@ const SALAS := {
 		"solido": [[0.0, 2.65, 2.6, 2.85], [2.6, 0.0, 2.8, 2.85], [4.5, 0.2, 5.9, 1.2], [4.6, 3.0, 5.9, 3.9], [3.45, 0.0, 4.4, 0.6]],
 		"coisas": [
 			["Baia", 1.3, 1.4, 1.4, "A baia do cavalo, com cama de palha, cocho e o bebedouro.", "O cavalo dorme aqui"],
-			["Arreio do pai", 5.2, 0.7, 1.1, "O arreio do pai, ainda pendurado no cavalete: sela, pelego e as rédeas de couro trançado.", "Lembrança do pai"],
+			["Arreio do avô", 5.2, 0.7, 1.1, "O arreio do avô, ainda pendurado no cavalete: sela, pelego e as rédeas de couro trançado.", "Lembrança do avô"],
 			["Feno", 5.25, 3.45, .9, "Um fardo de feno para o cavalo.", "Comida do cavalo"],
 			["Porta", 3.9, 4.3, 0.7, "A porta que dá para o piquete.", "Sair"],
 		],
-		"descricao": "O estábulo por dentro: a baia do cavalo e o arreio do pai. De noite o cavalo dorme na baia.",
+		"descricao": "O estábulo por dentro: a baia do cavalo e o arreio do avô. De noite o cavalo dorme na baia.",
 		"no_jogo": "Ver o cavalo de noite",
 		"n2": {
 			"w": 11.5, "d": 4.5, "porta": [8.6, 9.6], "baias": 3, "zoom": 1.35,
@@ -142,7 +143,7 @@ const SALAS := {
 				[9.9, 0.2, 11.4, 1.2], [10.3, 3.0, 11.4, 3.9], [8.5, 0.0, 9.5, 0.6]],
 			"coisas": [
 				["Baias", 4.0, 1.4, 2.4, "Três baias, cada uma com cama de palha, cocho e bebedouro: uma para cada cavalo.", "Cada cavalo dorme na sua baia"],
-				["Arreio do pai", 10.6, 0.7, 1.1, "O arreio do pai, ainda pendurado no cavalete: sela, pelego e as rédeas de couro trançado.", "Lembrança do pai"],
+				["Arreio do avô", 10.6, 0.7, 1.1, "O arreio do avô, ainda pendurado no cavalete: sela, pelego e as rédeas de couro trançado.", "Lembrança do avô"],
 				["Feno", 10.85, 3.45, .9, "Um fardo de feno para os cavalos.", "Comida dos cavalos"],
 				["Porta", 9.1, 4.3, 0.7, "A porta que dá para o piquete.", "Sair"],
 			],
@@ -264,6 +265,8 @@ func entrar(id: String, imediato := false) -> void:
 		jogo.pl.f = PI / 2
 		if _noite():
 			_recolher()
+		if id == "casa" and not jogo.historia.fatos.has("bau_pego"):
+			jogo.hud.aviso("O baú do avô, ao pé da cama (à esquerda), guarda as ferramentas. Chegue perto e aperte F.")
 		_parar_juca(), imediato)
 
 func sair(imediato := false) -> void:
@@ -319,7 +322,7 @@ func _trocar(troca: Callable, imediato: bool) -> void:
 		jogo.dormindo = false
 		_trocando = false)
 
-## Depois de dormir: na cama acorda dentro de casa; desmaiado, a mãe leva para a porta.
+## Depois de dormir: na cama acorda dentro de casa; desmaiado, a avó leva para a porta.
 func ao_acordar(desmaiou: bool) -> void:
 	if dentro == "":
 		return
@@ -490,7 +493,7 @@ func hit(x: float, z: float) -> bool:
 func alvo_camera(_a: Vector3) -> Vector3:
 	var s: Dictionary = sala()
 	var o := origem()
-	if dentro == "mina":   # a sala fica mais para baixo e para a direita: o Juca não some atrás do painel do canto
+	if dentro == "mina":   # a sala fica mais para baixo e para a direita: o Juca não some atrás do avônel do canto
 		return Vector3(o.x + s.w / 2.0 - 1.6, 0, o.y + s.d / 2.0 - 1.1)
 	return Vector3(o.x + s.w / 2.0, 0, o.y + s.d / 2.0 - .2)
 
@@ -555,6 +558,13 @@ func usar() -> bool:
 				[["Dormir", func(): jogo.dormir(false)], ["Ainda não", func(): pass]])
 		"Porta":
 			sair()
+		"Baú do avô":
+			if jogo.pegar_bau():
+				Som.tocar("bau_abre", -4.0)
+				jogo.hud.atualizar_barra()
+				jogo.hud.aviso("Do baú do avô: enxada, regador, machado, picareta, a cuia e uma semente de cenoura.")
+			else:
+				jogo.hud.aviso("O baú está vazio. As ferramentas do avô agora são do Juca.")
 		"Caixa de trato":
 			jogo.bichos.pegar_trato(_dados(dentro).cercado)
 		"Fogão a lenha":
@@ -794,7 +804,7 @@ func _montar_casa(s: Node3D) -> void:
 	_cilindro(s, 2.02, 1.65, 4.22, .11, .12, "#5a3a22", .1)
 	_movel(s, "pottedPlant", 6.62, 4.52, 0.0, Vector3.ONE * 2.25)
 	_movel(s, "plantSmall2", 4.25, .14, 0.0, Vector3.ONE * 1.0, 1.0)
-	# poltrona do pai com abajur de pé, no canto da frente (KayKit)
+	# poltrona do avô com abajur de pé, no canto da frente (KayKit)
 	_kaykit(s, "armchair_pillows", .75, 3.95, 90.0, Vector3.ONE * .5)
 	_kaykit(s, "lamp_standing", .4, 4.65, 0.0, Vector3.ONE * .6)
 
@@ -993,7 +1003,7 @@ func _montar_estabulo(s: Node3D) -> void:
 		_cocho(s, bx + .15, .15, bx + 1.0, .55, "#8a6040")
 		_caixa(s, bx + .3, .36, .22, bx + .85, .42, .48, "#d9b85c")
 		_cilindro(s, bx + 2.1, 0, .4, .18, .3, "#8a8f96", .21)
-	# o arreio do pai: cavalete com a sela e o pelego, rédeas penduradas
+	# o arreio do avô: cavalete com a sela e o pelego, rédeas penduradas
 	var ax := w - .8
 	_janela(s, ax - 1.0, 1.4, .7, .5)
 	_caixa(s, ax - .6, .55, .3, ax + .6, .65, 1.1, "#6b4a2e")
