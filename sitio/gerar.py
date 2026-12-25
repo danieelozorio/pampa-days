@@ -396,7 +396,7 @@ for _ in range(220):
         esp('Margens/Pebble_Round_1', x, z, rnd.uniform(.6, 1.1))
     else:
         esp('Vegetacao/Grass_Wispy_Short', x, z, rnd.uniform(1.2, 1.8))
-# horta da mãe: couve, cenoura e tomate em três canteiros
+# horta da avó: couve, cenoura e tomate em três canteiros
 hx, hz, hw, hd = HORTA
 for i, tipo in enumerate(['Lavouras/cabbage', 'Lavouras/crop_carrot', 'Horta/tomato']):
     z = hz + .35 + i * .65
@@ -693,7 +693,7 @@ while z < CANTEIRO[1] + CANTEIRO[3] - 1e-3:
     d.rectangle([x0, ya + PX * .32, x1, ya + PX * .5], fill='#411E0B')
     d.rectangle([x0, ya + PX * .05, x1, ya + PX * .16], fill='#7A4B2E')
     z += .5
-# horta da mãe
+# horta da avó
 x0, y0 = R(HORTA[0], HORTA[1]); x1, y1 = R(HORTA[0] + HORTA[2], HORTA[1] + HORTA[3])
 d.rounded_rectangle([x0, y0, x1, y1], radius=10, fill='#592F1B')
 # chão batido dos currais
@@ -742,17 +742,17 @@ acude = dict(x=ACUDE[0], z=ACUDE[1], rx=ACUDE[2] + .35, rz=ACUDE[3] + .35)
 # ------------------------------------------------------------------ mapa.json
 antigo = json.load(open(os.path.join(PROJ, 'dados/mapa.json')))
 zonas = [
-    ('Casa', (23, 4, 7, 6.2), 'A casinha de madeira onde a mãe mora. O telhado tem telhas quebradas e a varanda está torta, mas é o lar do Juca de novo. As ferramentas velhas do pai ficam no caixote da varanda.', 'Dormir, salvar o dia e pegar as ferramentas'),
-    ('Horta da mãe', HORTA, 'Três canteiros de couve, cenoura e tomate que a mãe ainda consegue cuidar sozinha.', 'Temperos e verduras para receitas'),
+    ('Casa', (23, 4, 7, 6.2), 'A casinha de madeira onde a avó mora. O telhado tem telhas quebradas e a varanda está torta, mas é o lar do Juca de novo. As ferramentas velhas do avô ficam no caixote da varanda.', 'Dormir, salvar o dia e pegar as ferramentas'),
+    ('Horta da avó', HORTA, 'Três canteiros de couve, cenoura e tomate que a avó ainda consegue cuidar sozinha.', 'Temperos e verduras para receitas'),
     ('Poço', (31.5, 9, 1.5, 1.5), 'O poço funciona, mas o balde está furado: enche o regador só pela metade.', 'Encher o regador'),
     ('Casinha do Pingo', (31.2, 5.4, 1.2, 1.2), 'A casinha do Pingo, cachorro da família.', 'Fazer carinho no Pingo'),
-    ('Primeiro canteiro', CANTEIRO, 'Terra arada pelo pai antes de adoecer: 6 × 6 m, que dá 4 sacos de semente (cada saco planta 3 × 3).', 'Arar, plantar, regar e colher'),
+    ('Primeiro canteiro', CANTEIRO, 'Terra arada pelo avô antes de adoecer: 6 × 6 m, que dá 4 sacos de semente (cada saco planta 3 × 3).', 'Arar, plantar, regar e colher'),
     ('Lavoura de cá', (7, 17, 42, 12), 'Tomada pelo capim alto, com tocos e pedras. Limpando tudo, cabem 52 sacos de semente.', 'Limpar o mato e abrir canteiros'),
     ('Galinheiro', (13.5, 4.5, 4.5, 5), 'Casinha sobre pés com a tela rasgada e a portinhola caída. Não tem galinha nenhuma.', 'Consertar: 10 tábuas e 1 rolo de tela'),
     ('Chiqueiro', (5, 5, 6, 5), 'Abrigo de pedra com o telhado caído e o muro derrubado num canto.', 'Consertar com pedras e telhas'),
     ('Celeiro', (35, 3.5, 8, 6), 'O celeiro das vacas e das ovelhas. O portão de correr emperrou e o telhado tem furos. Um joão-de-barro fez ninho no beiral.', 'Consertar para criar vacas e ovelhas'),
     ('Mangueira', MANGUEIRA, 'O curral na frente do celeiro, com tábuas caídas e a porteira no chão.', 'Volta a funcionar junto com o celeiro'),
-    ('Estábulo', (46, 4.5, 5, 4.5), 'Uma baia só, vazia. O arreio do pai ainda está pendurado na parede.', 'Consertar para ter um cavalo'),
+    ('Estábulo', (46, 4.5, 5, 4.5), 'Uma baia só, vazia. O arreio do avô ainda está pendurado na parede.', 'Consertar para ter um cavalo'),
     ('Piquete', PIQUETE, 'O cercadinho do cavalo, tomado pelo mato.', 'Volta a funcionar junto com o estábulo'),
     ('Ponte quebrada', (25.4, 29, 2.2, 5), 'A ponte de madeira perdeu as tábuas do meio e o corrimão. Não dá para passar.', 'Consertar: 12 tábuas e 20 pregos'),
     ('Lavoura de lá', (7, 34, 42, 12), 'Do outro lado do arroio, só capim. Mais 52 sacos de semente quando a ponte voltar.', 'Abre quando consertar a ponte'),

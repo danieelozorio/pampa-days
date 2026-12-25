@@ -292,12 +292,12 @@ func cena_pedido(p: Dictionary, dia_casamento: int) -> Array:
 		{"t": "fala", "nome": "Juca", "quem": "", "texto": "%s... Faz três anos que eu cheguei aqui de mala na mão. Eu não sabia ficar. Tu me ensinaste." % nome.split(" ")[-1]},
 		{"t": "fala", "nome": "", "texto": "Ele abriu a mão. A aliança brilhou na luz da tarde."},
 		{"t": "fala", "nome": nome, "quem": q, "texto": "Juca... eu esperei tanto por isso que já tinha desistido de esperar."},
-		{"t": "fala", "nome": nome, "quem": q, "texto": "Sim. Eu caso contigo. Marca o dia: no sítio, com a vila toda e o teu pai olhando de algum lugar."},
+		{"t": "fala", "nome": nome, "quem": q, "texto": "Sim. Eu caso contigo. Marca o dia: no sítio, com a vila toda e o teu avô olhando de algum lugar."},
 		{"t": "faz", "f": {"aviso": "O casamento será no dia %d, no sítio. Prepare-se para a festa!" % dia_casamento}},
 		{"t": "vinheta", "a": 0.0, "s": 1.0},
 		{"t": "musica", "faixa": ""}]
 
-## A festa: arco de flores, mesas, convidados, música, dança e a última carta do pai.
+## A festa: arco de flores, mesas, convidados, música, dança e a última carta do avô.
 func cena_casamento(p: Dictionary) -> Array:
 	var nome := str(p.nome)
 	var q := str(p.retrato)
@@ -312,7 +312,7 @@ func cena_casamento(p: Dictionary) -> Array:
 		{"t": "camera", "foco": FESTA + Vector2(0, -.4), "zoom": 1.1, "s": 11.0, "espera": false},
 		{"t": "fala", "nome": "", "texto": "O sítio nunca esteve tão cheio. A vila inteira subiu a estrada com bolo, cuca, gaita e flor do campo."},
 		{"t": "fala", "nome": "Padre Anselmo", "quem": "padre", "texto": "Estamos aqui, debaixo deste céu, para ver o Juca e %s dizerem o que o coração já disse faz tempo." % nome},
-		{"t": "fala", "nome": "Padre Anselmo", "quem": "padre", "texto": "O pai dele ajudou a pintar a minha igreja. Hoje eu tenho a honra de abençoar a casa que ele deixou."}]
+		{"t": "fala", "nome": "Padre Anselmo", "quem": "padre", "texto": "O avô dele ajudou a pintar a minha igreja. Hoje eu tenho a honra de abençoar a casa que ele deixou."}]
 	if mae_foi:
 		s.append({"t": "fala", "nome": "", "texto": "Na mesa mais perto, sobre um paninho branco, alguém deixou a cuia da Dona Cida. O vento mexia as flores do arco, como quem ainda estivesse ali."})
 	s += [
