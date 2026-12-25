@@ -708,7 +708,10 @@ func atualizar_barra() -> void:
 		if s.id == "balde":
 			extra = "%d de %d regadas · %s" % [jogo.balde_agua, Itens.BALDE_MAX, extra]
 		elif Itens.NIVEIS.has(s.id) and jogo.nivel_ferr(s.id) >= 2:
-			extra = "Corta qualquer toco ou tora" if s.id == "machado" else "Quebra qualquer pedra, até pedregulho"
+			if s.id == "pa":
+				extra = "Afofa 3 quadrados em linha" if jogo.nivel_ferr("pa") == 2 else "Afofa 3 × 3 quadrados de uma vez"
+			else:
+				extra = "Corta qualquer toco ou tora" if s.id == "machado" else "Quebra qualquer pedra, até pedregulho"
 		lbl_item.text = "%s: %s" % [jogo.nome_item(s.id), extra]
 
 ## Paiol: ícone e quantidade de cada material que o Juca tem.

@@ -1895,7 +1895,8 @@ func usar() -> void:
 				hud.aviso(erro)
 				return
 			_acao("cavando", "Pa", func():
-				roca.arar(q)
+				for v in quadrados_da_pa(q):
+					roca.arar(v)
 				cansar("arar"))
 		"balde":
 			if balde_agua <= 0:
@@ -2068,6 +2069,9 @@ func liberar_tudo() -> String:
 	if nivel_ferr("picareta") < 3:
 		niveis["picareta"] = 3
 		feito.append("picareta reforçada")
+	if nivel_ferr("pa") < 3:
+		niveis["pa"] = 3
+		feito.append("pá reforçada")
 	var novos := 0
 	for tipo in Itens.BICHOS_LOJA:
 		while bichos.quantos(tipo) < bichos.cota(tipo):
@@ -2113,6 +2117,20 @@ func nome_item(id: String) -> String:
 	if Itens.NIVEIS.has(id):
 		return Itens.NIVEIS[id][nivel_ferr(id) - 1]
 	return Itens.nome(id)
+
+## Quadrados que a pá afofa de uma vez: nível 1 só o escolhido, nível 2 três em linha
+## (leste-oeste), nível 3 nove (3 × 3). Pula os que não dá para afofar (fora da lavoura, com obstáculo, já afofados, com planta).
+func quadrados_da_pa(q: Vector2i) -> Array:
+	var nv: int = nivel_ferr("pa")
+	var lista: Array = [q]
+	if nv >= 2:
+		var dzs: Array = [0] if nv == 2 else [-1, 0, 1]
+		for dz in dzs:
+			for dx in [-1, 0, 1]:
+				var v := q + Vector2i(dx, dz)
+				if v != q and not roca.tem_planta(v) and roca.erro_arar(v) == "":
+					lista.append(v)
+	return lista
 
 func nivel_ferr(ferr: String) -> int:
 	return int(niveis.get(ferr, 1))

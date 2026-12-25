@@ -145,13 +145,16 @@ const FERRAMENTAS_LOJA := ["foice", "vara"]
 ## Ferramentas que sobem de nível no ferreiro (a ferraria da Vila: paineis.ferreiro).
 ## Nível 2 quebra as toras grandes e os pedregulhos. Até lá eles ficam na fazenda,
 ## poucos e fora das trilhas, para não trancar o jogador.
-const NIVEIS := {"machado": ["Machado", "Machado de aço"], "picareta": ["Picareta", "Picareta de aço", "Picareta reforçada"]}
+const NIVEIS := {"machado": ["Machado", "Machado de aço"], "picareta": ["Picareta", "Picareta de aço", "Picareta reforçada"],
+	"pa": ["Pá", "Pá de aço", "Pá reforçada"]}
 const MELHORIA := {
 	"machado": {"pilas": 250, "itens": {"pedra": 10, "lenha": 5}},
 	"picareta": {"pilas": 250, "itens": {"lenha": 10, "pedra": 5}},
+	"pa": {"pilas": 200, "itens": {"tabua": 3, "pedra": 8}},   # nível 2: afofa 3 quadrados em linha
 }
-## Nível 3 (só picareta): abre os andares 16 a 20 da mina.
-const MELHORIA_3 := {"picareta": {"pilas": 600, "itens": {"ferro": 10, "carvao": 10, "prata": 4}}}
+## Nível 3: picareta abre os andares 16 a 20 da mina; pá afofa 3 × 3 (nível 2 afofa 3 em linha).
+const MELHORIA_3 := {"picareta": {"pilas": 600, "itens": {"ferro": 10, "carvao": 10, "prata": 4}},
+	"pa": {"pilas": 500, "itens": {"ferro": 8, "carvao": 6}}}   # nível 3: afofa 3 × 3
 
 ## Tocos e pedras da lavoura. nivel 2 só sai com a ferramenta de aço.
 ## golpes: quantos golpes com a ferramenta do mesmo nível (a de aço tira 1 golpe).
