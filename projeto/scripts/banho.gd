@@ -10,8 +10,10 @@ uniform vec4 pele : source_color = vec4(.85, .66, .52, 1.0);
 uniform vec4 traje : source_color = vec4(.1, .35, .8, 1.0);
 uniform float rugo = .85;
 varying flat float reg;
-void vertex() { reg = COLOR.r; }
+varying flat float cort;
+void vertex() { reg = COLOR.r; cort = COLOR.g; }
 void fragment() {
+	if (cort > .5) { discard; }
 	vec3 c = texture(tex, UV).rgb;
 	if (reg > .75) { c = traje.rgb; }
 	else if (reg > .25) { c = pele.rgb; }
@@ -69,7 +71,9 @@ static func vestir(o: Node3D, cor: Color, feminino: bool) -> void:
 			var reg := _regiao(melhor, v[i].y, y_quadril, y_cabeca, feminino)
 			if melhor.begins_with("hand") and uv != null and mao_uv.x < 0.0:
 				mao_uv = uv[i]
-			cores[i] = Color(reg, 0, 0, 1)
+			var raio := Vector2(v[i].x, v[i].z).length()
+			var aba := 1.0 if (melhor == "head" and raio > .28 and v[i].y > y_cabeca + .1) else 0.0      # aba do chapéu some
+			cores[i] = Color(reg, aba, 0, 1)
 		if mt != null and mt.albedo_texture != null and mao_uv.x >= 0.0:
 			var im := mt.albedo_texture.get_image()
 			if im != null:
@@ -96,6 +100,8 @@ static func vestir(o: Node3D, cor: Color, feminino: bool) -> void:
 static func _regiao(osso: String, y: float, y_quadril: float, y_cabeca: float, fem: bool) -> float:
 	if osso == "hips":
 		return 1.0
+	if osso == "head":      # touca de natação: o alto da cabeça (cabelo e copa do chapéu) vira da cor do traje
+		return 1.0 if y > y_cabeca + .27 else 0.0
 	if osso.begins_with("upperleg"):
 		return 1.0 if y > y_quadril - (.06 if fem else .16) else .5
 	if osso == "spine" or osso == "chest":

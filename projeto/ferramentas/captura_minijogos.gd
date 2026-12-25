@@ -95,7 +95,17 @@ func _process(_dt: float) -> bool:
 		10:
 			_foto("2_meio")
 		11:
-			if f.jogo != "presentes":
+			if f.id == "saco":      # quadros seguidos do pulo
+				F._passo(.09)
+				_foto("seq1")
+			elif f.jogo != "presentes":
+				_bot(90.0)
+		12, 13, 14:
+			if f.id == "saco":
+				F._passo(.09)
+				_foto("seq%d" % (((t - 8) % 30) - 10))
+		15:
+			if f.id == "saco":
 				_bot(90.0)
 		16:
 			if f.jogo != "presentes":

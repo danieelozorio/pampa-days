@@ -150,26 +150,26 @@ func barril(pos: Vector3) -> Node3D:
 	var n := Node3D.new()
 	n.position = pos
 	var cm := CylinderMesh.new()
-	cm.top_radius = .29
-	cm.bottom_radius = .29
-	cm.height = 1.15
+	cm.top_radius = .34
+	cm.bottom_radius = .34
+	cm.height = 1.25
 	var tampo := StandardMaterial3D.new()
 	tampo.albedo_color = Color("#9a6a36")
 	tampo.roughness = .9
 	var corpo := MeshInstance3D.new()
 	corpo.mesh = cm
 	corpo.material_override = tampo
-	corpo.position.y = .575
+	corpo.position.y = .625
 	corpo.scale = Vector3(1.0, 1.0, 1.0)
 	n.add_child(corpo)
 	var ferro := StandardMaterial3D.new()
 	ferro.albedo_color = Color("#2d2a28")
 	ferro.metallic = .6
 	ferro.roughness = .5
-	for y in [.18, .575, .97]:
+	for y in [.2, .625, 1.05]:
 		var to := TorusMesh.new()
-		to.inner_radius = .29
-		to.outer_radius = .325
+		to.inner_radius = .34
+		to.outer_radius = .375
 		to.rings = 20
 		to.ring_segments = 6
 		var a := MeshInstance3D.new()
@@ -179,15 +179,35 @@ func barril(pos: Vector3) -> Node3D:
 		n.add_child(a)
 	var topo := MeshInstance3D.new()
 	var dm := CylinderMesh.new()
-	dm.top_radius = .27
-	dm.bottom_radius = .27
+	dm.top_radius = .32
+	dm.bottom_radius = .32
 	dm.height = .03
 	topo.mesh = dm
 	var mt2 := StandardMaterial3D.new()
 	mt2.albedo_color = Color("#b98a52")
 	topo.material_override = mt2
-	topo.position.y = 1.15
+	topo.position.y = 1.25
 	n.add_child(topo)
+	for k in 14:      # tábuas do barril
+		var ta := MeshInstance3D.new()
+		var bx := BoxMesh.new()
+		bx.size = Vector3(.012, 1.2, .02)
+		ta.mesh = bx
+		ta.material_override = ferro
+		var ang := k * TAU / 14.0
+		ta.position = Vector3(cos(ang) * .345, .625, sin(ang) * .345)
+		ta.rotation.y = -ang
+		n.add_child(ta)
+	var feno := MeshInstance3D.new()      # fardo de feno ao lado, para completar o abrigo
+	var fb := BoxMesh.new()
+	fb.size = Vector3(.7, .5, .45)
+	feno.mesh = fb
+	var fm := StandardMaterial3D.new()
+	fm.albedo_color = Color("#d9b857")
+	fm.roughness = 1.0
+	feno.material_override = fm
+	feno.position = Vector3(.62, .25, .05)
+	n.add_child(feno)
 	raiz.add_child(n)
 	return n
 
@@ -204,10 +224,15 @@ const HOMENS := ["peao", "patrao", "ferreiro", "padre", "guarda", "delegado", "p
 
 func morador(id: String, nome := "") -> Node3D:
 	var o: Node3D = jogo.lugares.pessoa(id, nome)
-	if id in HOMENS and jogo.lugares.ALVO.has(id):
-		var corpo := o.get_node_or_null("Juca") as Node3D
-		if corpo != null:
-			corpo.scale *= 1.05 / float(jogo.lugares.ALVO[id])
+	# tamanho medido pelo Juca do próprio minijogo (escala 1,0): todos os modelos têm o mesmo esqueleto,
+	# então a altura é a escala. Vale com ou sem o fator do mapa dentro de lugares.pessoa.
+	var corpo := o.get_node_or_null("Juca") as Node3D
+	if corpo != null and corpo.scale.y > .01:
+		var alvo := float(jogo.lugares.ALVO.get(id, .95))
+		if id in HOMENS:
+			alvo = maxf(alvo, 1.05)
+		alvo *= float(jogo.lugares.VARIANTES.get(nome, {}).get("alt", 1.0))
+		corpo.scale *= alvo / corpo.scale.y
 	raiz.add_child(o)
 	return o
 
@@ -217,6 +242,18 @@ func bicho(nome: String, pelagem := "") -> Node3D:
 	if pelagem != "":
 		jogo.BICHOS.pintar(o, nome.to_lower(), pelagem)
 	return o
+
+## Pelagem do cavalo: multiplica a cor do modelo (baio, alazão, tordilho, preto...).
+func pintar_cavalo(cavalo: Node3D, tom: Color) -> void:
+	for mi in cavalo.find_children("*", "MeshInstance3D", true, false):
+		if mi.name == "SombraContato":
+			continue
+		var base := (mi as MeshInstance3D).mesh.surface_get_material(0) as StandardMaterial3D
+		if base == null:
+			continue
+		var m := base.duplicate() as StandardMaterial3D
+		m.albedo_color = tom
+		(mi as MeshInstance3D).material_override = m
 
 ## Sela de verdade no cavalo: pelego, assento de couro com arção e cantil, barrigueira e estribos.
 ## Fica presa ao osso "corpo" (o eixo da frente do cavalo é +Z do esqueleto), então balança com ele.

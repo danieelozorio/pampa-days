@@ -497,7 +497,7 @@ func _nota_corrida() -> float:
 # ---------------------------------------------------------------- guerra de tomate
 const BARRIS_A := [W * .18, W * .5, W * .82]     # x dos barris do nosso lado
 const BARRIS_B := [W * .26, W * .5, W * .74]     # e do lado deles
-const BARRIL_R := 32.0      # meia largura do barril (px do 2D)
+const BARRIL_R := 38.0      # meia largura do barril (px do 2D)
 const Y_INIMIGO := 130.0
 const Y_NOSSA := H - 60.0
 const Y_BARRIL_A := H - 105.0    # barris do nosso lado
@@ -995,20 +995,20 @@ func _montar_3d(f: Dictionary, tela: Control, mundo: Node) -> void:
 			w.add_child(o)
 			var saco := MeshInstance3D.new()
 			var cm := CylinderMesh.new()
-			cm.top_radius = .27; cm.bottom_radius = .31; cm.height = .8
+			cm.top_radius = .36; cm.bottom_radius = .42; cm.height = .85
 			saco.mesh = cm
 			var mt := StandardMaterial3D.new()
 			mt.albedo_color = Color("#a8814a")
 			mt.roughness = 1.0
 			saco.material_override = mt
-			saco.position = Vector3(0, .4, 0)
+			saco.position = Vector3(0, .425, 0)
 			w.add_child(saco)
 			var faixa := MeshInstance3D.new()
 			var tm := TorusMesh.new()
-			tm.inner_radius = .25; tm.outer_radius = .33
+			tm.inner_radius = .34; tm.outer_radius = .43
 			faixa.mesh = tm
 			faixa.material_override = mt
-			faixa.position = Vector3(0, .8, 0)
+			faixa.position = Vector3(0, .85, 0)
 			w.add_child(faixa)
 			w.position = Vector3(X0, 0, LANES[i])
 			w.rotation.y = 0.0
@@ -1158,12 +1158,12 @@ func _cena_saco(dt: float) -> void:
 		var anda := pos > float(c.ant) + .001 and pos < 100.0
 		var pulo := 0.0
 		if anda:
-			pulo = absf(sin(float(g.t) * 11.0 + i * 1.7)) * .3
+			pulo = absf(sin(float(g.t) * 7.0 + i * 1.7)) * .6
 		c.ant = lerpf(float(c.ant), pos, minf(1.0, dt * 8.0)) if anda else pos
 		if i == 0 and not anda:
 			c.ant = pos
 		# poeira a cada aterrissagem
-		var no_ar := pulo > .12
+		var no_ar := pulo > .2
 		if c.voo and not no_ar:
 			mundo.poeira(Vector3(x, .05, LANES[i]), Color(.8, .72, .52, .7), 6, .9, .5)
 		c.voo = no_ar
@@ -1173,7 +1173,7 @@ func _cena_saco(dt: float) -> void:
 		MUNDO.tocar(c.o, "pular" if (anda or pos >= 100.0) else "parado", 1.0)
 		if pos >= 100.0:
 			MUNDO.tocar(c.o, "comemorar")
-		mundo.pose_saco(c.o, dt, .35 * pulo / .3, pos >= 100.0)
+		mundo.pose_saco(c.o, dt, .45 * pulo / .6, pos >= 100.0)
 		if pos >= 100.0:
 			if not c.fim:
 				c.fim = true
@@ -1250,8 +1250,8 @@ func _desenhar() -> void:
 		c.draw_circle(Vector2(S.x / 2, S.y / 2 - 20), 64, Color(0, 0, 0, .45))
 		_txt(c, Vector2(0, S.y / 2 + 10), str(3 - int(float(g.t) / .8)) if float(g.t) < 2.4 else "VAI!", 90, hud.OURO, S.x, HORIZONTAL_ALIGNMENT_CENTER)
 	elif g.fase == "acabou":
-		c.draw_rect(Rect2(0, S.y / 2 - 64, S.x, 78), Color(0, 0, 0, .55))
-		_txt(c, Vector2(0, S.y / 2 - 2), "Fim!", 64, hud.OURO, S.x, HORIZONTAL_ALIGNMENT_CENTER)
+		c.draw_style_box(jogo.paineis._fundo(Color(.14, .08, .04, .8), hud.OURO), Rect2(S.x / 2 - 60, 62, 120, 44))
+		_txt(c, Vector2(0, 96), "Fim!", 34, hud.OURO, S.x, HORIZONTAL_ALIGNMENT_CENTER)
 
 # ---------------------------------------------------------------- salvar
 func coletar() -> Dictionary:

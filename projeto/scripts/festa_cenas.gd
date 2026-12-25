@@ -178,9 +178,9 @@ static func hud(F: Node, c: Control, S: Vector2) -> String:
 				F._txt(c, Vector2(0, S.y * .36), "PUXA!", 84, F.hud.OURO, S.x, HORIZONTAL_ALIGNMENT_CENTER)
 		"fandango", "chula", "virada":
 			var n: int = int(F.RITMOS[g.f.modo].col)
-			F._chip(c, Vector2(S.x - 280, S.y - 66), "Acertos: %d de %d" % [_acertados(g), (g.notas as Array).size()], 18, false)
+			F._chip(c, Vector2(14, 58), "Acertos: %d de %d" % [_acertados(g), (g.notas as Array).size()], 18, false)
 			ajuda = "Aperte a tecla da coluna quando a bolinha chegar no círculo"
-			_pista(F, c, Rect2(S.x - 280, 76, 260, S.y - 150), String(g.f.modo) == "fogos")
+			_pista(F, c, Rect2(S.x - 200, 80, 176, S.y - 250), String(g.f.modo) == "fogos")
 		"natal":
 			F._chip(c, Vector2(S.x - 14, 14), "Presentes: %d de 3" % int(g.acertos), 20, true)
 	return ajuda
@@ -228,7 +228,8 @@ static func _pista(F: Node, c: Control, r: Rect2, noite: bool) -> void:
 	var cf: Dictionary = F.RITMOS[g.f.modo]
 	var n := int(cf.col)
 	var cw := r.size.x / n
-	var yl := r.end.y - 50.0
+	var yl := r.end.y - 40.0
+	var k := clampf(cw / 74.0, .55, 1.0)      # ícones menores quando as colunas são estreitas
 	c.draw_style_box(F.jogo.paineis._fundo(Color(.06, .04, .1 if noite else .03, .42), F.hud.OURO), r.grow(6))
 	var dirs: Array = {4: [3, 2, 0, 1], 3: [3, 0, 1]}[n]      # 0 cima, 1 direita, 2 baixo, 3 esquerda
 	var perto: Dictionary = {}      # colunas com uma nota chegando: o alvo brilha
@@ -241,10 +242,10 @@ static func _pista(F: Node, c: Control, r: Rect2, noite: bool) -> void:
 		c.draw_rect(Rect2(r.position.x + i * cw + 3, r.position.y, cw - 6, r.size.y), Color(1, 1, 1, .06))
 		var viva: bool = perto.has(i)
 		if viva:
-			c.draw_circle(Vector2(cx, yl), 40, Color(cor, .22))
-		c.draw_circle(Vector2(cx, yl), 30, Color(.05, .03, .02, .55))
-		c.draw_arc(Vector2(cx, yl), 30, 0, TAU, 32, Color(cor, 1.0 if viva else .85), 4, true)
-		_seta(c, Vector2(cx, yl), int(dirs[i]), 15.0, Color(cor, .9 if viva else .55), false)
+			c.draw_circle(Vector2(cx, yl), 40 * k, Color(cor, .22))
+		c.draw_circle(Vector2(cx, yl), 30 * k, Color(.05, .03, .02, .55))
+		c.draw_arc(Vector2(cx, yl), 30 * k, 0, TAU, 32, Color(cor, 1.0 if viva else .85), 4, true)
+		_seta(c, Vector2(cx, yl), int(dirs[i]), 15.0 * k, Color(cor, .9 if viva else .55), false)
 	for nt in g.notas:
 		if int(nt.e) != 0:
 			continue
@@ -252,11 +253,11 @@ static func _pista(F: Node, c: Control, r: Rect2, noite: bool) -> void:
 		if y > r.position.y and y < r.end.y:
 			var p := Vector2(r.position.x + (int(nt.l) + .5) * cw, y)
 			var cn := Color(String(cf.cores[int(nt.l)]))
-			c.draw_circle(p + Vector2(2, 3), 24, Color(0, 0, 0, .28))
-			c.draw_circle(p, 24, cn.darkened(.25))
-			c.draw_circle(p, 21, cn)
-			c.draw_circle(p + Vector2(-5, -7), 12, Color(1, 1, 1, .16))
-			_seta(c, p, int(dirs[int(nt.l)]), 13.0, Color(1, 1, 1, .96), true)
+			c.draw_circle(p + Vector2(2, 3), 24 * k, Color(0, 0, 0, .28))
+			c.draw_circle(p, 24 * k, cn.darkened(.25))
+			c.draw_circle(p, 21 * k, cn)
+			c.draw_circle(p + Vector2(-5, -7) * k, 12 * k, Color(1, 1, 1, .16))
+			_seta(c, p, int(dirs[int(nt.l)]), 13.0 * k, Color(1, 1, 1, .96), true)
 	for q in g.fx:
 		var cor := Color(String(q.cor), 1.0 - float(q.t) / .7)
 		c.draw_arc(Vector2(r.position.x + float(q.x) / W * r.size.x, yl), 28.0 + float(q.t) * 60.0, 0, TAU, 28, cor, 4, true)
@@ -407,6 +408,7 @@ static func _cavalo(F: Node, f: Dictionary, tela: Control, mundo: Node) -> void:
 		var cav: Node3D = mundo.bicho("Cavalo")
 		jogo_preparar(F, cav)
 		mundo.selar(cav, [Color("#efe3c8"), Color("#c0392b"), Color("#2f78d0"), Color("#f2c230")][i])
+		mundo.pintar_cavalo(cav, [Color(1, 1, 1), Color(1.0, .62, .45), Color(.62, .64, .72), Color(.42, .36, .34)][i])      # baio, alazão, tordilho, preto
 		var o: Node3D = _gente(F, mundo, ids[i], "" if i == 0 else String(f.riv[i - 1]), Vector3.ZERO, 0.0)
 		cav.position = Vector3(X0, 0, LANES[i])
 		corr.append({"cav": cav, "o": o, "ant": 0.0, "pd": 0.0, "fim": false})
