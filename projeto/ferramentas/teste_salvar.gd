@@ -50,10 +50,11 @@ func _process(_dt: float) -> bool:
 		for i in 3:
 			m.usar(); _fim_acao()
 		print("pedra some? ", not L.tem(pedra.q), " pedra=", m.contar("pedra"), " energia=", m.energia)
-		# canteiro inicial x19 z17 (6x6, já afofado): rega e planta no meio
+		# antigo canteiro inicial x19 z17 (6x6, agora mato, afofa antes): rega e planta no meio
 		m.pl.x = 20.5; m.pl.z = 16.2; m.pl.f = -PI / 2
 		m._atualizar_cursor()
 		print("quadrado ", m.quadrado_sel)
+		m.escolher(m._vaga_de("pa")); m.usar(); _fim_acao()   # o canteiro não vem mais arado: afofa o quadrado primeiro
 		m.escolher(m._vaga_de("sem_cenoura")); m.usar(); _fim_acao()
 		m.escolher(m._vaga_de("balde")); m.usar(); _fim_acao()
 		print(m.hud.lbl_aviso.text, " | plantas=", m.roca.plantas.size(), " molhado=", m.roca.molhado.size(), " energia=", m.energia)
@@ -63,6 +64,7 @@ func _process(_dt: float) -> bool:
 		m.pilas = 345
 		m.caixa = {"cenoura": 3}
 		m.dia = 3; m.clock_m = 15.0 * 60
+		m.historia.fatos["bau_pego"] = true   # no jogo de verdade o baú já foi aberto (ou o save é antigo)
 		print("salvou: ", m.salvar(), " ", m.ultimo_salvo)
 		antes = _resumo(m)
 		m.queue_free()
