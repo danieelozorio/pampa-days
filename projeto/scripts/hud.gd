@@ -64,6 +64,7 @@ var tw_aviso: Tween
 var painel: PanelContainer
 var p_titulo: Label
 var p_corpo: VBoxContainer
+var p_rodape: VBoxContainer   # botões de resposta: ficam fixos embaixo da janela, fora da rolagem
 var p_rolagem: ScrollContainer
 var painel_aberto := false
 var painel_com_pessoa := false    # conversa ou loja: a câmera chega perto (main.gd)
@@ -290,6 +291,8 @@ func iniciar(j: Node) -> void:
 	p_corpo = VBoxContainer.new(); p_corpo.add_theme_constant_override("separation", 8)
 	p_corpo.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	p_rolagem.add_child(p_corpo)
+	p_rodape = VBoxContainer.new()
+	pv.add_child(p_rodape)
 	painel.visible = false
 	_subir_aviso()
 	# janela mudou de tamanho: ficha e painel voltam a caber na tela
@@ -789,8 +792,12 @@ func aviso(t: String) -> void:
 	if painel_aberto:
 		var izq := 12.0
 		var der := raiz.size.x - 12.0
-		if coluna.visible:
-			izq = coluna.get_rect().end.x + 12.0
+		if coluna.visible:   # a coluna pode ainda não ter o tamanho final: olha o fim de cada caixa dela
+			var fim := coluna.get_global_rect().end.x
+			for cx in coluna.get_children():
+				if cx is Control and (cx as Control).visible:
+					fim = maxf(fim, (cx as Control).get_global_rect().end.x)
+			izq = fim + 12.0
 		if botoes_topo.visible:
 			der = botoes_topo.get_rect().position.x - 12.0
 		if der - izq < 260.0:
@@ -798,12 +805,14 @@ func aviso(t: String) -> void:
 			der = raiz.size.x - 12.0
 			if _compacto():
 				der -= 56.0   # deixa livre o × da janela
-		aviso_cx.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT, Control.PRESET_MODE_MINSIZE, 8)
-		aviso_cx.position = Vector2(izq, 8.0)
-		aviso_cx.custom_minimum_size.x = der - izq
-		aviso_cx.size.x = der - izq
-		aviso_cx.grow_vertical = Control.GROW_DIRECTION_END
+		aviso_cx.set_anchors_preset(Control.PRESET_TOP_LEFT, false)   # âncoras no canto e margens em números: a posição não depende do tamanho anterior
 		aviso_cx.grow_horizontal = Control.GROW_DIRECTION_END
+		aviso_cx.grow_vertical = Control.GROW_DIRECTION_END
+		aviso_cx.custom_minimum_size.x = der - izq
+		aviso_cx.offset_left = izq
+		aviso_cx.offset_top = 8.0
+		aviso_cx.offset_right = der
+		aviso_cx.offset_bottom = 8.0
 		larg_max = der - izq - 36.0
 	else:
 		aviso_cx.custom_minimum_size.x = 0.0
@@ -1184,8 +1193,8 @@ func _fruto(n: Node3D, id: String) -> void:
 # ---------------------------------------------------------------- painéis
 func _limpar_painel(titulo: String) -> void:
 	painel_com_pessoa = false
-	for c in p_corpo.get_children():
-		p_corpo.remove_child(c)
+	for c in p_corpo.get_children() + p_rodape.get_children():
+		c.get_parent().remove_child(c)
 		c.queue_free()
 	p_titulo.text = titulo
 	ilustra.tipo = IlustraUi.tipo_de(titulo)

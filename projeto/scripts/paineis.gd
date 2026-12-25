@@ -17,12 +17,12 @@ func _larg_fala(normal: float, lado_retrato: float) -> float:
 	var sobra: float = hud.raiz.size.x - 2.0 * hud.MARGEM - 28.0 - 18.0 - (lado_retrato + 6.0) - 14.0 - 12.0
 	return maxf(120.0, minf(normal, sobra))
 
-func _linha_botoes() -> HFlowContainer:   # os botões quebram de linha em tela estreita
+func _linha_botoes(fixa := false) -> HFlowContainer:   # os botões quebram de linha em tela estreita; fixa = fica embaixo, sem rolar
 	var hb := HFlowContainer.new()
 	hb.add_theme_constant_override("h_separation", 10)
 	hb.add_theme_constant_override("v_separation", 6)
 	hb.alignment = FlowContainer.ALIGNMENT_END
-	hud.p_corpo.add_child(hb)
+	(hud.p_rodape if fixa else hud.p_corpo).add_child(hb)
 	return hb
 
 func _aviso() -> Label:
@@ -122,7 +122,7 @@ func conversa(id: String, nome: String, fala: String, botoes: Array) -> void:
 	l.custom_minimum_size.x = _larg_fala(420.0, lado)
 	l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	hb.add_child(l)
-	var bt := _linha_botoes()
+	var bt := _linha_botoes(true)
 	for b in botoes:
 		var acao: Callable = b[1]
 		hud._botao(bt, b[0], b[0], func():

@@ -281,9 +281,13 @@ func _ready() -> void:
 		var qc = JavaScriptBridge.eval("new URLSearchParams(location.search).get('cena')")
 		if qc != null and str(qc) != "":
 			get_tree().create_timer(2.0).timeout.connect(func():
-				if str(qc).begins_with("fala:"):   # ?cena=fala:Dra. Helena abre uma conversa comum
+				while hud.tela_inicial_aberta:   # espera sair do menu inicial (Continuar ou Novo jogo)
+					await get_tree().create_timer(0.5).timeout
+				if str(qc).begins_with("fala:"):   # ?cena=fala:medica|Dra. Helena abre uma conversa comum (e um aviso)
 					var par := str(qc).substr(5).split("|")   # ?cena=fala:medica|Dra. Helena
 					atividades._fala(par[0], par[1], "Buenas, Juca! Faz tempo que eu queria conversar contigo sobre o posto e sobre como anda a saúde da tua mãe. Se precisar de algo, é só chamar, tá?", [["Mais uma pergunta, por favor", func(): pass], ["Dar presente", func(): pass]])
+					await get_tree().create_timer(1.0).timeout
+					hud.aviso("O jogo estava pesado neste computador: liguei os gráficos leves. Dá para trocar em Jogo.")
 				else:
 					historia.ver_cena(str(qc)))
 	lugares.retomar(salvo.get("lugar", []))

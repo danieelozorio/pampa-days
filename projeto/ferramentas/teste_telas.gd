@@ -117,6 +117,14 @@ func _conferir(nome: String) -> void:
 				if (bb as Button).get_global_rect().intersects(ar):
 					_ok(false, "%s: o aviso cobre o botão \"%s\" (%s sobre %s)" % [rot, (bb as Button).text, ar, (bb as Button).get_global_rect()])
 
+			_ok(ar.position.x >= -1 and ar.end.x <= tela.end.x + 1, "%s: o aviso passa da tela (%s)" % [rot, ar])
+			if h.coluna.visible:   # nem cobre relógio, pilas e energia
+				for cc in h.coluna.get_children():
+					if cc is Control and (cc as Control).visible:
+						_ok(not ar.intersects((cc as Control).get_global_rect()), "%s: o aviso cobre a coluna do HUD (%s sobre %s)" % [rot, ar, (cc as Control).get_global_rect()])
+			if h.botoes_topo.visible:
+				_ok(not ar.intersects(h.botoes_topo.get_global_rect()), "%s: o aviso cobre os botões do alto" % rot)
+
 func _pecas(no: Node, saida: Array) -> void:
 	for f in no.get_children():
 		if f is Control and (f as Control).visible and (f is TextureRect or f is Label or f is Button or f is PanelContainer):
