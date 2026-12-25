@@ -32,6 +32,30 @@ func _process(_dt: float) -> bool:
 		h.fatos["cavalo_oferta"] = "recusou"
 		h.vistas["valdomiro_visita"] = 8
 		ok(h._achar("falar", "Patrão Valdomiro").get("id", "") == "valdomiro_cavalo", "se recusou, ele repete a oferta no CTG")
+		# recusa, salva, abre o jogo de novo e aceita depois, no CTG
+		var visita: Array = HistoriaCavalo.ENC.valdomiro_visita.filter(func(p): return p.t == "escolha")[0].opcoes
+		h.vistas.erase("valdomiro_visita"); h.fatos.erase("cavalo_oferta")
+		h._fazer(visita[4].passos[0].f)   # "Agora não"
+		h.vistas["valdomiro_visita"] = 8
+		ok(h.fatos.get("cavalo_oferta", "") == "recusou" and not c.meu, "recusou: o cavalo ainda não é dele")
+		var salvo: Dictionary = Salvar.coletar(m)
+		h.fatos.clear(); h.vistas.clear()
+		Salvar.aplicar(m, salvo)
+		ok(h.fatos.get("cavalo_oferta", "") == "recusou" and not c.meu and c.cavalo().is_empty(), "depois de salvar e abrir, a recusa continua e não há cavalo")
+		m.dia = 12
+		var ctg: Dictionary = h._achar("falar", "Patrão Valdomiro")
+		ok(ctg.get("id", "") == "valdomiro_cavalo", "no CTG o Valdomiro oferece de novo")
+		h._fazer(HistoriaDados.NOS.cavalo_preto.faz)
+		ok(c.meu and c.pelagem == "preto" and not c.cavalo().is_empty(), "aceitou no CTG: o preto está no piquete")
+		ok(h._achar("falar", "Patrão Valdomiro").get("id", "") != "valdomiro_cavalo", "depois de aceitar não oferece mais")
+		var salvo2: Dictionary = Salvar.coletar(m)
+		c.meu = false
+		Salvar.aplicar(m, salvo2)
+		ok(c.meu and c.pelagem == "preto", "salvar e abrir mantém o preto")
+		var velho: Dictionary = c.cavalo()
+		(velho.o as Node).queue_free()
+		m.animais.erase(velho)
+		c.meu = false
 		h.fatos.erase("cavalo_oferta")
 		ok(HistoriaCavalo.ENC.valdomiro_visita.filter(func(p): return p.t == "escolha")[0].opcoes.size() == 5, "quatro cavalos e o \"agora não\" para escolher")
 		h._fazer(HistoriaDados.NOS.cavalo_alazao.faz)

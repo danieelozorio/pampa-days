@@ -50,7 +50,7 @@ var _nome: Label
 var _dica: Label
 var _retrato: TextureRect
 var _moldura: PanelContainer
-var _botoes: VBoxContainer
+var _botoes: GridContainer
 var _esperando := false
 var _escolha_fim := -1
 var _escolhas: Array = []
@@ -146,8 +146,9 @@ func _montar_balao() -> void:
 	_texto.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_texto.custom_minimum_size = Vector2(620, 0)
 	vb.add_child(_texto)
-	_botoes = VBoxContainer.new()
-	_botoes.add_theme_constant_override("separation", 10)
+	_botoes = GridContainer.new()   # uma coluna; com 5 ou mais opções, duas (painel mais baixo)
+	_botoes.add_theme_constant_override("h_separation", 10)
+	_botoes.add_theme_constant_override("v_separation", 10)
 	vb.add_child(_botoes)
 	_dica = Label.new()
 	_dica.add_theme_font_size_override("font_size", 16)
@@ -178,6 +179,7 @@ func _botao_grande(rotulo: String, n: int) -> Button:
 	var b := Button.new()
 	b.text = "%d   %s" % [n + 1, rotulo]
 	b.custom_minimum_size = Vector2(0, 62)
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	b.focus_mode = Control.FOCUS_NONE
 	b.add_theme_font_size_override("font_size", 24)
@@ -208,6 +210,7 @@ func balao(nome: String, texto: String, quem := "", opcoes: Array = []) -> int:
 	_dica.text = ""
 	_escolha_fim = -1
 	_escolhas = opcoes
+	_botoes.columns = 2 if opcoes.size() >= 5 else 1
 	_ajustar_largura()
 	_balao.modulate.a = 0.0
 	_balao.visible = true
