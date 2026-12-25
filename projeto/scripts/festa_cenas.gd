@@ -7,7 +7,7 @@ const MUNDO := preload("res://scripts/festa_mundo.gd")
 const W := 640.0
 const H := 340.0
 const X0 := -5.2    # corridas: largada
-const X1 := 4.8     # e chegada
+const X1 := 24.8    # e chegada (30 m de pista; a câmera acompanha)
 const LANES := [2.7, .95, -.8, -2.55]
 const PLATEIA := ["vovo", "padeira", "guri", "gaiteiro", "bolicheiro", "professora", "guria", "peao", "padre", "prenda_azul", "pescador", "prenda_rosa"]
 const POR_NOME := {"Vô Zeca": "vovo", "Dona Neusa": "padeira", "Tio Nestor": "gaiteiro", "Seu Ataliba": "bolicheiro", "Professora Marlene": "professora", "Piazinho": "guri"}
@@ -47,14 +47,30 @@ static func evento(F: Node, nome: String, d: Dictionary) -> void:
 		"jogou_meu":
 			MUNDO.uma_vez(m3.juca, "jogar")
 		"jogou_dele":
-			MUNDO.uma_vez(m3.tio, "jogar")
+			MUNDO.uma_vez(m3.inim[clampi(int(d.get("i", 0)), 0, 2)], "jogar")
+		"jogou_aliado":
+			var xa := float(d.x)
+			var mais: Node3D = m3.alia[0]
+			for al in m3.alia:
+				if absf((al as Node3D).position.x - _x3(xa)) < absf(mais.position.x - _x3(xa)):
+					mais = al
+			MUNDO.uma_vez(mais, "jogar")
+		"bloqueou":
+			mundo.poeira(Vector3(float(d.x), 1.0, float(d.z)), Color(.85, .1, .1, .9), 14, 1.4, .5)
+			_mancha(F, Vector3(float(d.x), .02, float(d.z) + (.45 if float(d.z) > 0.0 else -.45)))
+			F._letreiro("Barril!", bool(d.get("de_mim", false)) == false)
+		"levou_aliado":
+			var al: Node3D = m3.alia[clampi(int(d.i), 0, 1)]
+			mundo.poeira(al.position + Vector3(0, 1.0, 0), Color(.85, .1, .1, .9), 16, 1.8, .6)
 		"acerto":
-			var p: Vector3 = (m3.tio as Node3D).position + Vector3(0, 1.1, 0)
+			var alvo_n: Node3D = m3.inim[clampi(int(d.get("i", 0)), 0, 2)]
+			var p: Vector3 = alvo_n.position + Vector3(0, 1.1, 0)
 			mundo.poeira(p, Color(.85, .1, .1, .9), 22, 2.2, .7)
-			F._letreiro("Acertou!", true)
+			if bool(d.get("meu", true)):
+				F._letreiro("Acertou!", true)
 			m3.vibra = 1.2
-			(m3.tio as Node3D).scale = Vector3.ONE * 1.15
-			(m3.tio as Node3D).create_tween().tween_property(m3.tio, "scale", Vector3.ONE, .3)
+			alvo_n.scale = Vector3.ONE * 1.15
+			alvo_n.create_tween().tween_property(alvo_n, "scale", Vector3.ONE, .3)
 		"levou":
 			var p2: Vector3 = (m3.juca as Node3D).position + Vector3(0, 1.0, 0)
 			mundo.poeira(p2, Color(.85, .1, .1, .9), 22, 2.2, .7)
@@ -133,7 +149,7 @@ static func hud(F: Node, c: Control, S: Vector2) -> String:
 			F._chip(c, Vector2(S.x - 14, 14), "Acertos: %d" % int(g.acertos), 20, true)
 			F._chip(c, Vector2(S.x - 14, 58), "Levou: %d" % int(g.levou), 18, true)
 			F._chip(c, Vector2(S.x - 14, 98), "Faltam %d s" % maxi(0, int(ceil(float(g.dur) - float(g.t)))), 18, true)
-			ajuda = "Mexa com ← e →, jogue o tomate com ESPAÇO e desvie dos dele"
+			ajuda = "3 contra 3: mexa com ← e →, jogue com ESPAÇO. Atrás do barril você se esconde, mas não joga"
 			F._tecla_cap(c, Vector2(cx - 110, by), "←", Input.is_key_pressed(KEY_LEFT) or Input.is_key_pressed(KEY_A))
 			F._tecla_cap(c, Vector2(cx - 40, by), "→", Input.is_key_pressed(KEY_RIGHT) or Input.is_key_pressed(KEY_D))
 			F._tecla_cap(c, Vector2(cx + 80, by), "ESPAÇO", ativa and float(g.cool) <= 0.0, 120.0)
@@ -162,9 +178,9 @@ static func hud(F: Node, c: Control, S: Vector2) -> String:
 				F._txt(c, Vector2(0, S.y * .36), "PUXA!", 84, F.hud.OURO, S.x, HORIZONTAL_ALIGNMENT_CENTER)
 		"fandango", "chula", "virada":
 			var n: int = int(F.RITMOS[g.f.modo].col)
-			F._chip(c, Vector2(S.x - 500, S.y - 56), "Acertos: %d de %d" % [_acertados(g), (g.notas as Array).size()], 18, false)
+			F._chip(c, Vector2(14, 58), "Acertos: %d de %d" % [_acertados(g), (g.notas as Array).size()], 18, false)
 			ajuda = "Aperte a tecla da coluna quando a bolinha chegar no círculo"
-			_pista(F, c, Rect2(S.x - 480, 76, 460, S.y - 140), String(g.f.modo) == "fogos")
+			_pista(F, c, Rect2(S.x - 200, 80, 176, S.y - 250), String(g.f.modo) == "fogos")
 		"natal":
 			F._chip(c, Vector2(S.x - 14, 14), "Presentes: %d de 3" % int(g.acertos), 20, true)
 	return ajuda
@@ -212,27 +228,52 @@ static func _pista(F: Node, c: Control, r: Rect2, noite: bool) -> void:
 	var cf: Dictionary = F.RITMOS[g.f.modo]
 	var n := int(cf.col)
 	var cw := r.size.x / n
-	var yl := r.end.y - 50.0
-	c.draw_style_box(F.jogo.paineis._fundo(Color(.06, .04, .1 if noite else .03, .62), F.hud.OURO), r.grow(6))
-	var rot: Array = {4: ["←", "↓", "↑", "→"], 3: ["←", "↑", "→"]}[n]
+	var yl := r.end.y - 40.0
+	var k := clampf(cw / 74.0, .55, 1.0)      # ícones menores quando as colunas são estreitas
+	c.draw_style_box(F.jogo.paineis._fundo(Color(.06, .04, .1 if noite else .03, .42), F.hud.OURO), r.grow(6))
+	var dirs: Array = {4: [3, 2, 0, 1], 3: [3, 0, 1]}[n]      # 0 cima, 1 direita, 2 baixo, 3 esquerda
+	var perto: Dictionary = {}      # colunas com uma nota chegando: o alvo brilha
+	for nt in g.notas:
+		if int(nt.e) == 0 and absf(float(nt.t) - float(g.t)) < .28:
+			perto[int(nt.l)] = true
 	for i in n:
 		var cx := r.position.x + (i + .5) * cw
+		var cor := Color(String(cf.cores[i]))
 		c.draw_rect(Rect2(r.position.x + i * cw + 3, r.position.y, cw - 6, r.size.y), Color(1, 1, 1, .06))
-		c.draw_circle(Vector2(cx, yl), 28, Color(String(cf.cores[i]), .3))
-		c.draw_arc(Vector2(cx, yl), 28, 0, TAU, 28, Color(String(cf.cores[i])), 4, true)
-		F._txt(c, Vector2(r.position.x + i * cw, r.end.y - 12), rot[i], 26, F.hud.CREME, cw, HORIZONTAL_ALIGNMENT_CENTER)
+		var viva: bool = perto.has(i)
+		if viva:
+			c.draw_circle(Vector2(cx, yl), 40 * k, Color(cor, .22))
+		c.draw_circle(Vector2(cx, yl), 30 * k, Color(.05, .03, .02, .55))
+		c.draw_arc(Vector2(cx, yl), 30 * k, 0, TAU, 32, Color(cor, 1.0 if viva else .85), 4, true)
+		_seta(c, Vector2(cx, yl), int(dirs[i]), 15.0 * k, Color(cor, .9 if viva else .55), false)
 	for nt in g.notas:
 		if int(nt.e) != 0:
 			continue
 		var y: float = yl - (float(nt.t) - float(g.t)) / float(cf.queda) * (yl - r.position.y - 20.0)
 		if y > r.position.y and y < r.end.y:
 			var p := Vector2(r.position.x + (int(nt.l) + .5) * cw, y)
-			c.draw_circle(p, 20, Color(String(cf.cores[int(nt.l)])))
-			c.draw_circle(p + Vector2(-6, -6), 6, Color(1, 1, 1, .6))
+			var cn := Color(String(cf.cores[int(nt.l)]))
+			c.draw_circle(p + Vector2(2, 3), 24 * k, Color(0, 0, 0, .28))
+			c.draw_circle(p, 24 * k, cn.darkened(.25))
+			c.draw_circle(p, 21 * k, cn)
+			c.draw_circle(p + Vector2(-5, -7) * k, 12 * k, Color(1, 1, 1, .16))
+			_seta(c, p, int(dirs[int(nt.l)]), 13.0 * k, Color(1, 1, 1, .96), true)
 	for q in g.fx:
 		var cor := Color(String(q.cor), 1.0 - float(q.t) / .7)
 		c.draw_arc(Vector2(r.position.x + float(q.x) / W * r.size.x, yl), 28.0 + float(q.t) * 60.0, 0, TAU, 28, cor, 4, true)
 	F._txt(c, Vector2(r.position.x, r.position.y - 8), String(g.get("nota_txt", "")), 20, F.hud.OURO, r.size.x, HORIZONTAL_ALIGNMENT_CENTER)
+
+## Seta desenhada (0 cima, 1 direita, 2 baixo, 3 esquerda), cheia ou só o contorno.
+static func _seta(c: Control, p: Vector2, dir: int, s: float, cor: Color, cheia: bool) -> void:
+	var base: Array = [Vector2(0, -s), Vector2(s * .95, 0), Vector2(s * .38, 0), Vector2(s * .38, s * .9), Vector2(-s * .38, s * .9), Vector2(-s * .38, 0), Vector2(-s * .95, 0)]
+	var pts := PackedVector2Array()
+	for q in base:
+		pts.append(p + (q as Vector2).rotated(dir * PI / 2.0))
+	if cheia:
+		c.draw_colored_polygon(pts, cor)
+	else:
+		pts.append(pts[0])
+		c.draw_polyline(pts, cor, 3.0, true)
 
 # ---------------------------------------------------------------- peças comuns
 static func _gente(F: Node, mundo: Node, id: String, nome: String, pos: Vector3, rot: float) -> Node3D:
@@ -240,6 +281,34 @@ static func _gente(F: Node, mundo: Node, id: String, nome: String, pos: Vector3,
 	o.position = pos
 	o.rotation.y = rot
 	return o
+
+## Cenário que se repete ao longo da pista (a câmera acompanha a prova): cercas, bandeirinhas,
+## arquibancadas, árvores e torcida a cada trecho. Devolve a torcida para animar.
+static func decorar(F: Node, mundo: Node, tipo: String) -> Array:
+	var gente: Array = []
+	var k := 0
+	var x := X0 - 2.0
+	while x < X1 + 8.0:
+		if tipo != "agua":
+			for j in 4:
+				mundo.peca("cerca", Vector3(x + j * 3.0, 0, -4.2))
+			mundo.peca("bandeirinhas", Vector3(x + 3.0, 0, -3.9))
+			mundo.peca("arquibancada", Vector3(x + 5.0, 0, -6.6))
+			mundo.peca("araucaria_a" if k % 2 == 0 else "araucaria_b", Vector3(x + 9.0, 0, -8.5 - (k % 3)), k * 55.0)
+		else:
+			mundo.peca("bandeirinhas", Vector3(x + 3.0, 0, -4.4))
+			if k % 2 == 0:
+				mundo.peca("araucaria_a", Vector3(x + 8.0, 0, -8.0))
+		var ids: Array = []
+		for j in 6:
+			ids.append(PLATEIA[(k * 5 + j) % PLATEIA.size()])
+		var ya := .1 if tipo == "agua" else .6
+		if tipo != "agua":
+			mundo.caixa(Vector3(x + 5.5, .3, -5.2), Vector3(12.0, .6, 1.4), Color("#7a5a3a"))   # palanque: a torcida aparece por cima da cerca
+		gente += mundo.plateia(ids, Vector3(x, ya, -5.0 if tipo == "agua" else -5.2), Vector3(x + 11.0, ya, -5.0 if tipo == "agua" else -5.2), -PI / 2.0)
+		k += 1
+		x += 12.0
+	return gente
 
 static func _pistas(F: Node, mundo: Node, terra: float) -> void:
 	for z in [1.82, .08, -1.67]:
@@ -251,24 +320,22 @@ static func _pistas(F: Node, mundo: Node, terra: float) -> void:
 static func _natacao(F: Node, f: Dictionary, tela: Control, mundo: Node) -> void:
 	var m3: Dictionary = F.g.m3
 	mundo.montar(F.jogo, tela, Vector2(W, H), Color("#a89468"), "", -1.4)
-	mundo.camera(Vector3(-.2, 4.9, 11.0), Vector3(-.2, .0, .7), 40.0)
-	mundo.agua(Vector3(0, -.12, 2.0), Vector2(60, 13.4))
-	mundo.caixa(Vector3(0, -.55, -9.2), Vector3(60, 1.3, 8.0), Color("#b8a06a"))
-	mundo.caixa(Vector3(0, -.55, 13.0), Vector3(60, 1.3, 4.0), Color("#b8a06a"))
+	mundo.camera_seguindo(Vector3(-.2, 3.7, 8.4), Vector3(-.2, -.1, .7), 40.0, X0 + 2.0)
+	mundo.agua(Vector3((X0 + X1) / 2, -.12, 2.0), Vector2(120, 13.4))
+	mundo.caixa(Vector3((X0 + X1) / 2, -.55, -9.2), Vector3(120, 1.3, 8.0), Color("#b8a06a"))
+	mundo.caixa(Vector3((X0 + X1) / 2, -.55, 13.0), Vector3(120, 1.3, 4.0), Color("#b8a06a"))
 	for z in [1.82, .08, -1.67]:
-		for k in 24:
+		for k in int((X1 - X0) / .45) + 6:
 			mundo.esfera(Vector3(X0 - .6 + k * .45, -.04, z), .1, Color("#e8584a") if k % 2 == 0 else Color("#fbefd5"))
 	mundo.caixa(Vector3(X0 - .5, .6, 0), Vector3(.12, .12, 6.6), Color("#fbefd5"))
 	for z in [-3.3, 3.3]:
 		mundo.caixa(Vector3(X1 + .6, 1.1, z), Vector3(.14, 2.2, .14), Color("#5a3b22"))
 	mundo.caixa(Vector3(X1 + .6, 2.1, 0), Vector3(.12, .4, 6.6), Color("#e8584a"))
 	mundo.peca("trapiche", Vector3(-8.2, 0, -3.9), 0.0)
-	mundo.peca("farol", Vector3(8.6, 0, -6.4))
+	mundo.peca("farol", Vector3(X1 + 6.0, 0, -6.4))
 	mundo.peca("barco_a", Vector3(-9.5, -.1, -2.6), 20.0)
-	mundo.peca("araucaria_a", Vector3(-11.0, 0, -7.4))
-	mundo.peca("bandeirinhas", Vector3(-3.0, 0, -4.4))
-	mundo.peca("bandeirinhas", Vector3(3.0, 0, -4.4))
-	m3.plateia = mundo.plateia(PLATEIA, Vector3(-6.4, .1, -5.0), Vector3(6.4, .1, -5.0), -PI / 2.0)
+	mundo.peca("barco_b", Vector3(11.0, -.1, 8.0), 80.0)
+	m3.plateia = decorar(F, mundo, "agua")
 	var ids := ["juca", "guarda", "enfermeira", "guarda"]
 	var ids2 := ["juca", "pescador", "enfermeira", "guarda"]
 	var corr: Array = []
@@ -278,9 +345,15 @@ static func _natacao(F: Node, f: Dictionary, tela: Control, mundo: Node) -> void
 		mundo.raiz.add_child(w)
 		o.get_parent().remove_child(o)
 		w.add_child(o)
-		o.position = Vector3(0, -.8, 0)
+		Banho.vestir(o, Color(["#e8584a", "#2f78d0", "#f2c230", "#2fa37a"][i]), ids2[i] == "enfermeira")
+		var apn := o.find_child("AnimationPlayer", true, false) as AnimationPlayer
+		if apn != null:
+			apn.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
+		o.rotation.z = -PI / 2.0      # de bruços: a cabeça vai para a frente
+		o.scale = Vector3.ONE * 1.5   # maiores, para o jogador reconhecer quem é quem na água
+		o.position = Vector3(-1.3, -.18, 0)
 		w.position = Vector3(X0, 0, LANES[i])
-		corr.append({"w": w, "o": o, "ant": 0.0, "sp": 0.0, "fim": false})
+		corr.append({"w": w, "o": o, "ant": 0.0, "sp": 0.0, "fim": false, "fase": float(i)})
 	m3.corr = corr
 
 static func _at_natacao(F: Node, dt: float) -> void:
@@ -305,35 +378,37 @@ static func _at_natacao(F: Node, dt: float) -> void:
 				c.sp = .3
 				mundo.poeira(Vector3(x + .4, .0, LANES[i]), Color(.85, .95, 1.0, .85), 6, 1.5, .5)
 		w.position = Vector3(x, folga, LANES[i])
-		MUNDO.tocar(c.o, "correr" if anda else "parado", .8)
+		if i == 0:
+			mundo.seguir(x + 2.0, dt)
+		MUNDO.tocar(c.o, "parado", 1.0)
+		var apn := (c.o as Node3D).find_child("AnimationPlayer", true, false) as AnimationPlayer
+		if apn != null:
+			apn.advance(dt)
+		c.fase = float(c.fase) + dt * (7.5 if anda else 1.6)
+		Banho.nadar(c.o, F.jogo, float(c.fase))
 		if pos >= 100.0 and not c.fim:
 			c.fim = true
 			m3.vibra = 1.4
 			mundo.fogos(Vector3(x, 2.2, LANES[i]), Color("#ffd36b") if i == 0 else Color("#8fd0ff"))
-			if i == 0:
-				F._letreiro("Chegou!", true)
 
 # ---------------------------------------------------------------- corrida de cavalos (CTG)
 static func _cavalo(F: Node, f: Dictionary, tela: Control, mundo: Node) -> void:
 	var m3: Dictionary = F.g.m3
 	mundo.montar(F.jogo, tela, Vector2(W, H), F._cor_chao(.8))
-	mundo.camera(Vector3(-.2, 4.6, 11.8), Vector3(-.2, .9, .6), 42.0)
+	mundo.camera_seguindo(Vector3(-.2, 3.2, 8.8), Vector3(-.2, 1.2, 0.0), 42.0, X0 + 2.0)
 	_pistas(F, mundo, .8)
-	mundo.peca("galpao_ctg", Vector3(-1.0, 0, -10.0))
-	mundo.peca("arquibancada", Vector3(-1.0, 0, -6.2))
+	mundo.peca("galpao_ctg", Vector3(X0 + 6.0, 0, -12.0))
+	mundo.peca("galpao_ctg", Vector3(X1 - 2.0, 0, -12.0))
 	mundo.peca("mastro_rs", Vector3(X1 + 1.2, 0, -3.6))
 	mundo.peca("mastro_br", Vector3(X1 + 1.2, 0, 3.6))
-	for x in [-7.0, -4.0, -1.0, 2.0, 5.0, 8.0]:
-		mundo.peca("cerca", Vector3(x, 0, -4.2))
-	mundo.peca("araucaria_a", Vector3(-9.0, 0, -6.0))
-	mundo.peca("bandeirinhas", Vector3(-4.0, 0, -3.9))
-	mundo.peca("bandeirinhas", Vector3(2.0, 0, -3.9))
-	m3.plateia = mundo.plateia(PLATEIA, Vector3(-7.4, 0, -5.0), Vector3(7.4, 0, -5.0), -PI / 2.0)
+	m3.plateia = decorar(F, mundo, "grama")
 	var ids := ["juca", "patrao", "peao", "prenda_azul"]
 	var corr: Array = []
 	for i in 4:
 		var cav: Node3D = mundo.bicho("Cavalo")
 		jogo_preparar(F, cav)
+		mundo.selar(cav, [Color("#efe3c8"), Color("#c0392b"), Color("#2f78d0"), Color("#f2c230")][i])
+		mundo.pintar_cavalo(cav, [Color(1, 1, 1), Color(1.0, .62, .45), Color(.62, .64, .72), Color(.42, .36, .34)][i])      # baio, alazão, tordilho, preto
 		var o: Node3D = _gente(F, mundo, ids[i], "" if i == 0 else String(f.riv[i - 1]), Vector3.ZERO, 0.0)
 		cav.position = Vector3(X0, 0, LANES[i])
 		corr.append({"cav": cav, "o": o, "ant": 0.0, "pd": 0.0, "fim": false})
@@ -359,12 +434,13 @@ static func _at_cavalo(F: Node, dt: float) -> void:
 		c.ant = pos
 		var anda: bool = v > .5 and pos < 100.0
 		cav.position = Vector3(x, 0, LANES[i])
+		if i == 0:
+			mundo.seguir(x + 2.0, dt)
 		var gaito := "parado"
 		if anda:
 			gaito = "galope_m" if v > 6.0 or i != 0 else "trote_m"
 		MUNDO.tocar(cav, gaito, clampf(v / 9.0, .5, 2.4) if anda else 1.0)
-		MUNDO.tocar(c.o, "sentado_cadeira")
-		mundo.sentar(c.o, cav)
+		mundo.sentar(c.o, cav, dt, .35 if anda else .05)
 		c.pd = float(c.pd) - dt
 		if anda and float(c.pd) <= 0.0:
 			c.pd = .13
@@ -373,11 +449,9 @@ static func _at_cavalo(F: Node, dt: float) -> void:
 			c.fim = true
 			m3.vibra = 1.5
 			mundo.fogos(Vector3(x, 2.6, LANES[i]), Color("#ffd36b") if i == 0 else Color("#8fd0ff"))
-			if i == 0:
-				F._letreiro("Chegou!", true)
 
 # ---------------------------------------------------------------- guerra de tomate (praça da Vila)
-const TX := 80.0   # pontos do 2D por metro
+const TX := 105.0   # pontos do 2D por metro
 
 static func _x3(x2: float) -> float:
 	return (x2 - W / 2.0) / TX
@@ -385,7 +459,7 @@ static func _x3(x2: float) -> float:
 static func _tomate(F: Node, f: Dictionary, tela: Control, mundo: Node) -> void:
 	var m3: Dictionary = F.g.m3
 	mundo.montar(F.jogo, tela, Vector2(W, H), F._cor_chao(.0))
-	mundo.camera(Vector3(0, 4.9, 10.2), Vector3(0, .9, -.5), 46.0)
+	mundo.camera(Vector3(0, 4.4, 9.2), Vector3(0, .9, -.3), 46.0)
 	mundo.peca("casa_amarela", Vector3(-5.5, 0, -10.0))
 	mundo.peca("igreja", Vector3(3.5, 0, -12.0))
 	mundo.peca("coreto", Vector3(-7.5, 0, -4.8))
@@ -395,8 +469,23 @@ static func _tomate(F: Node, f: Dictionary, tela: Control, mundo: Node) -> void:
 	m3.plateia = mundo.plateia(PLATEIA, Vector3(-9.0, 0, -6.3), Vector3(9.0, 0, -6.3), -PI / 2.0)
 	for lado in [-1.0, 1.0]:
 		mundo.peca("araucaria_b", Vector3(lado * 10.5, 0, -3.0), 30.0)
-	m3.tio = _gente(F, mundo, "gaiteiro", "Tio Nestor", Vector3(0, 0, -3.2), -PI / 2.0)
-	m3.juca = _gente(F, mundo, "juca", "", Vector3(0, 0, 3.4), PI / 2.0)
+	for lado in [[F.BARRIS_A, 1.3], [F.BARRIS_B, -1.3]]:      # abrigos de tipos diferentes, espalhados dos dois lados
+		for k in 3:
+			var px := _x3(float((lado[0] as Array)[k]))
+			var pz: float = float(lado[1]) + (.35 if k == 1 else 0.0) * signf(float(lado[1]))
+			match k:
+				0: mundo.barril(Vector3(px, 0, pz))
+				1: mundo.fardo(Vector3(px, 0, pz), 0.0)
+				_: mundo.caixote(Vector3(px, 0, pz))
+	# 3 contra 3: Tio Nestor e dois amigos do lado de lá; o Juca e dois aliados do lado de cá
+	m3.inim = []
+	for k in 3:
+		m3.inim.append(_gente(F, mundo, ["gaiteiro", "bolicheiro", "pecuarista"][k], "Tio Nestor" if k == 0 else "", Vector3(0, 0, -2.9), -PI / 2.0))
+	m3.tio = m3.inim[0]
+	m3.alia = []
+	for k in 2:
+		m3.alia.append(_gente(F, mundo, ["peao", "prenda_azul"][k], "", Vector3(0, 0, 3.0), PI / 2.0))
+	m3.juca = _gente(F, mundo, "juca", "", Vector3(0, 0, 3.0), PI / 2.0)
 	m3.vermelho = 0.0
 
 static func _tomate_no(F: Node, mundo: Node, id: int, meu: bool) -> Node3D:
@@ -410,6 +499,16 @@ static func _tomate_no(F: Node, mundo: Node, id: int, meu: bool) -> Node3D:
 	m3.nos[id] = n
 	return n
 
+static func _ator_3d(o: Node3D, p: Dictionary, z: float, dt: float) -> void:
+	var nx := _x3(float(p.x))
+	var anda: bool = absf(nx - o.position.x) > .004
+	o.position.x = nx
+	o.position.z = z
+	if bool(p.oculto):
+		MUNDO.tocar(o, "sentado_chao", 1.0)
+	else:
+		MUNDO.tocar(o, "correr" if anda else "parado", 1.1)
+
 static func _at_tomate(F: Node, dt: float) -> void:
 	var m3: Dictionary = F.g.m3
 	var mundo: Node = F.g.mundo
@@ -417,14 +516,16 @@ static func _at_tomate(F: Node, dt: float) -> void:
 	m3.vibra = maxf(0.0, float(m3.vibra) - dt)
 	for o in m3.plateia:
 		MUNDO.tocar(o, "comemorar" if float(m3.vibra) > 0.0 else "acenar", 1.2 if float(m3.vibra) > 0.0 else .8)
-	var tio: Node3D = m3.tio
+	for k in 3:
+		_ator_3d(m3.inim[k], g.inim[k], -2.9, dt)
+	for k in 2:
+		_ator_3d(m3.alia[k], g.alia[k], 3.0, dt)
 	var ju: Node3D = m3.juca
-	var nx := _x3(float(g.ox))
-	MUNDO.tocar(tio, "andar" if absf(nx - tio.position.x) > .01 else "parado", 1.3)
-	tio.rotation.y = -PI / 2.0
-	tio.position.x = nx
 	var nj := _x3(float(g.px))
-	MUNDO.tocar(ju, "correr" if absf(nj - ju.position.x) > .005 else "parado", 1.1)
+	if bool(g.escondido):
+		MUNDO.tocar(ju, "sentado_chao", 1.0)
+	else:
+		MUNDO.tocar(ju, "correr" if absf(nj - ju.position.x) > .005 else "parado", 1.1)
 	ju.position.x = nj
 	var vivos := {}
 	for t in g.tom:
@@ -433,8 +534,8 @@ static func _at_tomate(F: Node, dt: float) -> void:
 		var no: Node3D = _tomate_no(F, mundo, id, bool(t.meu))
 		var u: float = (280.0 - float(t.y)) / 150.0 if bool(t.meu) else (float(t.y) - 130.0) / 150.0
 		u = clampf(u, 0.0, 1.0)
-		var z: float = lerpf(3.0, -3.0, u) if bool(t.meu) else lerpf(-3.0, 3.0, u)
-		no.position = Vector3(_x3(float(t.x)), 1.2 + 1.7 * 4.0 * u * (1.0 - u), z)
+		var z: float = lerpf(2.8, -2.8, u) if bool(t.meu) else lerpf(-2.8, 2.8, u)
+		no.position = Vector3(_x3(float(t.x)), 1.0 + .35 * 4.0 * u * (1.0 - u), z)
 		no.rotation.x += dt * 9.0
 	for id in m3.nos.keys():
 		if not vivos.has(id):
@@ -462,11 +563,11 @@ static func _pinhao(F: Node, f: Dictionary, tela: Control, mundo: Node) -> void:
 	m3.chama = mundo.chama(Vector3(6.2, .3, -1.4), .8)
 	m3.plateia = mundo.plateia(["vovo", "padeira", "guri", "guria", "peao", "prenda_rosa"], Vector3(-7.8, 0, -.4), Vector3(-3.6, 0, -.4), -PI / 2.0 + .3)
 	m3.plateia += mundo.plateia(["gaiteiro", "bolicheiro", "professora", "pescador"], Vector3(3.6, 0, -.4), Vector3(7.4, 0, -.4), -PI / 2.0 - .3)
-	var ju: Node3D = _gente(F, mundo, "juca", "", Vector3(0, 0, 0), -PI / 2.0)
+	var ju: Node3D = _gente(F, mundo, "juca", "", Vector3(0, 0, 0), PI / 2.0)      # de costas, com o cesto erguido
 	m3.juca = ju
 	var cesta := Node3D.new()
 	var cm := CylinderMesh.new()
-	cm.top_radius = .55; cm.bottom_radius = .4; cm.height = .42
+	cm.top_radius = .5; cm.bottom_radius = .36; cm.height = .36
 	var mi := MeshInstance3D.new()
 	mi.mesh = cm
 	var mt := StandardMaterial3D.new()
@@ -476,10 +577,10 @@ static func _pinhao(F: Node, f: Dictionary, tela: Control, mundo: Node) -> void:
 	cesta.add_child(mi)
 	var aro := MeshInstance3D.new()
 	var tm := TorusMesh.new()
-	tm.inner_radius = .5; tm.outer_radius = .6
+	tm.inner_radius = .45; tm.outer_radius = .54
 	aro.mesh = tm
 	aro.material_override = mt
-	aro.position.y = .21
+	aro.position.y = .18
 	cesta.add_child(aro)
 	mundo.raiz.add_child(cesta)
 	m3.cesta = cesta
@@ -521,14 +622,15 @@ static func _at_pinhao(F: Node, dt: float) -> void:
 	var anda: bool = absf(x - ju.position.x) > .01
 	ju.position.x = x
 	MUNDO.tocar(ju, "correr" if anda else "parado", 1.1)
+	mundo.erguer_bracos(ju, dt)
 	m3.pulo = maxf(0.0, float(m3.pulo) - dt)
-	(m3.cesta as Node3D).position = Vector3(x, .9 + float(m3.pulo) * .6, .55)
+	(m3.cesta as Node3D).position = Vector3(x, 1.72 + float(m3.pulo) * .25, 0.0)
 	var vivos := {}
 	for it in g.itens:
 		var id: int = int(it.id)
 		vivos[id] = true
 		var no: Node3D = _no_pinhao(F, mundo, id, bool(it.ouri))
-		var h: float = 6.9 - (float(it.y) + 10.0) / (H + 10.0) * 6.0
+		var h: float = 7.0 - (float(it.y) + 10.0) / (H + 10.0) * 6.0
 		no.position = Vector3((float(it.x) - W / 2.0) / 45.0, h, .5)
 		no.rotation.z += dt * (3.0 if bool(it.ouri) else 5.0)
 	for id in m3.nos.keys():
@@ -590,19 +692,29 @@ static func _at_churrasco(F: Node, dt: float) -> void:
 static func _pesca(F: Node, f: Dictionary, tela: Control, mundo: Node) -> void:
 	var m3: Dictionary = F.g.m3
 	mundo.montar(F.jogo, tela, Vector2(W, H), Color("#a89468"), "", -1.4)
-	mundo.camera(Vector3(-1.5, 3.4, 9.0), Vector3(-.5, .5, -.8), 46.0)
+	mundo.camera(Vector3(-1.0, 3.0, 7.6), Vector3(-.6, .8, -.6), 46.0)
 	mundo.agua(Vector3(0, -.1, -2.0), Vector2(60, 24))
 	mundo.caixa(Vector3(0, -.55, -16.5), Vector3(60, 1.3, 8.0), Color("#b8a06a"))
 	mundo.caixa(Vector3(0, -.55, 6.5), Vector3(60, 1.3, 4.0), Color("#b8a06a"))
-	for k in 5:
-		mundo.peca("trapiche", Vector3(-6.2 + k * 2.0, -.3, .9), 0.0)
+	# trapiche largo de tábuas, com pilares dentro d'água e corrimão do lado do lago
+	var tabua := Color("#8f6d3f")
+	mundo.caixa(Vector3(-1.3, .42, .9), Vector3(11.6, .16, 3.6), tabua)
+	for k in 13:
+		mundo.caixa(Vector3(-6.8 + k * .92, .505, .9), Vector3(.05, .012, 3.6), Color("#5a3f22"))
+	for k in 7:
+		for zz in [-.7, 2.5]:
+			mundo.caixa(Vector3(-6.7 + k * 1.95, -.2, zz), Vector3(.22, 1.4, .22), Color("#5a3b22"))
+	for k in 7:
+		mundo.caixa(Vector3(-6.7 + k * 1.95, .95, -.82), Vector3(.12, 1.0, .12), Color("#5a3b22"))
+	mundo.caixa(Vector3(-.75, 1.4, -.82), Vector3(11.8, .1, .1), Color("#6b4a2a"))
+	mundo.caixa(Vector3(-.75, 1.05, -.82), Vector3(11.8, .07, .07), Color("#6b4a2a"))
 	mundo.peca("casa_pesca", Vector3(-9.0, 0, -4.0))
 	mundo.peca("farol", Vector3(9.0, 0, -10.0))
 	mundo.peca("barco_b", Vector3(5.0, -.1, -3.8), 70.0)
 	mundo.peca("barco_a", Vector3(-6.0, -.1, -7.0), 10.0)
 	mundo.peca("araucaria_a", Vector3(-12.0, 0, -9.0))
 	m3.juca = _gente(F, mundo, "juca", "", Vector3(.8, .5, .9), 0.0)
-	m3.tio = _gente(F, mundo, "pescador", "", Vector3(-1.6, .5, .6), 0.0)
+	m3.tio = _gente(F, mundo, "pescador", "", Vector3(-1.8, .5, .7), 0.0)
 	var boia := Node3D.new()
 	mundo.raiz.add_child(boia)
 	var b1: MeshInstance3D = mundo.esfera(Vector3.ZERO, .17, Color("#d9423a"))
@@ -673,7 +785,7 @@ static func _at_pesca(F: Node, dt: float) -> void:
 static func _danca(F: Node, f: Dictionary, tela: Control, mundo: Node, lugar: String) -> void:
 	var m3: Dictionary = F.g.m3
 	mundo.montar(F.jogo, tela, Vector2(W, H), F._cor_chao(.0 if lugar == "vila" else .6))
-	mundo.camera(Vector3(-2.0, 3.0, 9.4), Vector3(-2.4, 1.1, -.3), 46.0)
+	mundo.camera(Vector3(-1.5, 2.0, 6.0), Vector3(-1.6, 1.0, .6), 46.0)
 	if lugar == "vila":
 		mundo.peca("coreto", Vector3(-5.4, 0, -3.6))
 		mundo.peca("chafariz", Vector3(1.8, 0, -6.4))
@@ -693,8 +805,8 @@ static func _danca(F: Node, f: Dictionary, tela: Control, mundo: Node, lugar: St
 		m3.tio = _gente(F, mundo, "gaiteiro", "Tio Nestor", Vector3(-6.0, 0, -1.4), -PI / 2.0)
 	m3.plateia = mundo.plateia(["vovo", "padeira", "guri", "bolicheiro", "professora", "guria", "padre", "pescador"], Vector3(-8.4, 0, -4.8), Vector3(3.6, 0, -4.8), -PI / 2.0)
 	var par := "prenda_azul" if lugar == "vila" else "prenda_rosa"
-	m3.juca = _gente(F, mundo, "juca", "", Vector3(-3.0, 0, 1.0), -PI / 2.0)
-	m3.par = _gente(F, mundo, par, "Anita" if lugar == "vila" else "", Vector3(-1.6, 0, 1.0), PI / 2.0)
+	m3.juca = _gente(F, mundo, "juca", "", Vector3(-3.0, 0, 1.0), 0.0)
+	m3.par = _gente(F, mundo, par, "Anita" if lugar == "vila" else "", Vector3(-1.6, 0, 1.0), PI)
 	m3.ritmo_t = 0.0
 	m3.giro = 0.0
 
@@ -702,7 +814,7 @@ static func _virada(F: Node, f: Dictionary, tela: Control, mundo: Node) -> void:
 	var m3: Dictionary = F.g.m3
 	mundo.montar(F.jogo, tela, Vector2(W, H), Color("#c8b27c"), "", -1.4)
 	mundo.noite()
-	mundo.camera(Vector3(-2.0, 1.9, 9.4), Vector3(-2.6, 3.6, -3.0), 52.0)
+	mundo.camera(Vector3(-1.2, 1.9, 9.4), Vector3(-.6, 3.6, -3.0), 52.0)
 	mundo.agua(Vector3(0, -.1, -6.0), Vector2(70, 22), Color(.1, .2, .42, .92))
 	mundo.caixa(Vector3(0, -.55, 6.0), Vector3(70, 1.3, 9.0), Color("#a89468"))
 	mundo.caixa(Vector3(0, -.55, -19.0), Vector3(70, 1.3, 6.0), Color("#a89468"))
@@ -718,6 +830,12 @@ static func _virada(F: Node, f: Dictionary, tela: Control, mundo: Node) -> void:
 	lamp.omni_range = 9.0
 	lamp.position = Vector3(-3.0, 2.6, 3.0)
 	mundo.raiz.add_child(lamp)
+	var luz2 := OmniLight3D.new()      # luz quente na frente da torcida, que olha para os fogos de costas para a câmera
+	luz2.light_color = Color("#ffe0b0")
+	luz2.light_energy = 3.0
+	luz2.omni_range = 11.0
+	luz2.position = Vector3(-2.5, 2.4, 7.0)
+	mundo.raiz.add_child(luz2)
 	m3.plateia = mundo.plateia(["vovo", "padeira", "guri", "bolicheiro", "professora", "guria", "padre", "pescador", "gaiteiro", "prenda_rosa"], Vector3(-8.0, 0, 3.4), Vector3(3.0, 0, 3.4), PI / 2.0 + PI * 0.0)
 	m3.juca = _gente(F, mundo, "juca", "", Vector3(-3.0, 0, 4.4), PI / 2.0)
 	m3.ritmo_t = 0.0
@@ -741,11 +859,11 @@ static func _at_danca(F: Node, dt: float) -> void:
 	MUNDO.tocar(m3.tio, "comemorar" if dancando else "parado", 1.0)
 	# o casal gira em torno do meio quando acerta
 	var centro := Vector3(-2.3, 0, 1.0)
-	var a: float = float(m3.giro)
+	var a: float = .5 * sin(float(m3.giro) * .7)      # o par balança de lado: a câmera sempre vê os dois de perfil
 	(m3.juca as Node3D).position = centro + Vector3(cos(a), 0, sin(a)) * .7
 	(m3.par as Node3D).position = centro - Vector3(cos(a), 0, sin(a)) * .7
-	(m3.juca as Node3D).rotation.y = -a - PI / 2.0
-	(m3.par as Node3D).rotation.y = -a + PI / 2.0
+	(m3.juca as Node3D).rotation.y = -a + PI      # de frente um para o outro; a câmera vê o par de lado
+	(m3.par as Node3D).rotation.y = -a
 
 # ---------------------------------------------------------------- ceia de Natal (praça da Vila)
 static func _natal(F: Node, f: Dictionary, tela: Control, mundo: Node) -> void:
