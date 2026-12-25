@@ -816,17 +816,24 @@ func icone(id: String) -> Texture2D:
 	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
 	cam.size = maxf(caixa_a.size.length() * .82, .1)
 	cena.add_child(cam)
-	cam.look_at_from_position(c + Vector3(.55, .7, 1.0).normalized() * 10.0, c)
+	var peca := id.begins_with("decor_")   # peças de decoração: luz mais marcada, para mostrar o volume
+	cam.look_at_from_position(c + (Vector3(.8, .6, 1.0) if peca else Vector3(.55, .7, 1.0)).normalized() * 10.0, c)
 	var sol := DirectionalLight3D.new()
 	cena.add_child(sol)
-	sol.look_at_from_position(c + Vector3(.6, 1.2, .9), c)
-	sol.light_energy = .9
+	sol.look_at_from_position(c + (Vector3(1.4, 1.1, .5) if peca else Vector3(.6, 1.2, .9)), c)
+	sol.light_energy = 1.7 if peca else .9
+	if peca:
+		var luz2 := DirectionalLight3D.new()   # contraluz quente que desenha a borda
+		cena.add_child(luz2)
+		luz2.look_at_from_position(c + Vector3(-1.2, .8, -1.0), c)
+		luz2.light_color = Color("#ffd9a0")
+		luz2.light_energy = .6
 	var amb := WorldEnvironment.new()
 	var env := Environment.new()
 	env.background_mode = Environment.BG_CLEAR_COLOR
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color.WHITE
-	env.ambient_light_energy = .55
+	env.ambient_light_energy = .32 if peca else .55
 	amb.environment = env
 	cena.add_child(amb)
 	icones[id] = vp.get_texture()
