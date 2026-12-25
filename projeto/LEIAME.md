@@ -73,9 +73,9 @@ grade de meio metro com a mesma colisão do teclado (`scripts/clique_mov.gd`); l
 Teste: `ferramentas/teste_clique.gd`; captura com clique de verdade: `ferramentas/captura_clique.gd`.
 
 ## O laço de plantar, colher e vender
-- Pá: afofa 1 quadrado da lavoura (tira o capim do quadrado). Tocos e pedras bloqueiam até serem tirados.
+- Enxada (era a pá; o id interno continua "pa" para o save antigo): afofa 1 quadrado da lavoura (tira o capim do quadrado). Níveis no ferreiro: aço afofa 3 em linha, reforçada 3 × 3. Modelo: blender/scripts/enxada_regador/. Teste: ferramentas/teste_pa.gd. Tocos e pedras bloqueiam até serem tirados.
 - Saco de semente: planta 3 × 3 em volta do quadrado marcado, só em terra afofada e livre. Cenoura 4 dias, milho 6, abóbora 9, tomate 5, morango 5.
-- Balde: rega 1 quadrado, 12 regadas; enche no poço ou na beira do arroio. Só cresce o pé que foi regado no dia (ou com chuva).
+- Regador (era o balde; id interno "balde"): rega 1 quadrado, 12 regadas (níveis no ferreiro: aço rega 3 em linha com 36, reforçado 3 × 3 com 72; Itens.REGADOR_AGUA, MELHORIA/MELHORIA_3; teste_regador.gd). O balde do Gabriel só fica para ordenhar; enche no poço ou na beira do arroio. Só cresce o pé que foi regado no dia (ou com chuva).
 - Pé pronto: F colhe com qualquer item na mão.
 - Fases do pé: semente, crescendo, pronto e, nas que rebrotam, pé colhido (escuro, com cabinhos; no dia antes de dar de novo ganha flor). Cada cultura tem folha e cor próprias (`FOLHAS` em `roca.gd`, shader `planta_vento.gdshader` com balanço ao vento). Mirando um pé aparece o letreiro com os dias que faltam. Milho (rebrota em 3 dias regados) e abóbora (4) rebrotam; cenoura e trigo somem na colheita (`rebrota` em `Itens.CULTURAS`, estágio 3). Teste: `ferramentas/teste_plantio.gd`; captura: `captura_plantas.gd`.
 - Culturas novas: tomate (verão e outono, 5 dias, volta a cada 3) e morango (primavera e outono, 5 dias, volta a cada 2); sementes na loja a 120 e 140 pilas, a geada forte queima os dois. Frutas vêm do kit da Kenney.

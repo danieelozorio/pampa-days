@@ -35,7 +35,6 @@ lib.cilindro(C['metal_sombra'], .108, .02, (.31, 0, 0), rot=(0, P / 2, 0), lados
 lib.cilindro(C['madeira'], .016, .12, (.04, 0, 0), rot=(0, P / 2, 0), lados=8)                # pegada
 lib.cilindro(C['metal'], .01, .16, (.1, 0, .13), rot=(0, 0, 0), lados=6)                      # haste da alça
 lib.cilindro(C['metal'], .01, .16, (.1, 0, -.13), rot=(0, 0, 0), lados=6)
-lib.cilindro(C['metal'], .13, .02, (.34, 0, -.2), rot=(0, P / 2 + .5, 0), lados=3)            # (suporte do bico)
 lib.cilindro(C['metal_luz'], .022, .26, (.24, 0, -.2), rot=(0, P / 2 - .55, 0), lados=8)      # bico comprido
 lib.cilindro(C['metal_sombra'], .045, .03, (.37, 0, -.31), rot=(0, P / 2 - .55, 0), lados=10, r2=.03)  # chuveiro
 sair('Regador')
