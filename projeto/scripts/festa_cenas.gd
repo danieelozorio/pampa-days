@@ -276,7 +276,7 @@ static func _pistas(F: Node, mundo: Node, terra: float) -> void:
 static func _natacao(F: Node, f: Dictionary, tela: Control, mundo: Node) -> void:
 	var m3: Dictionary = F.g.m3
 	mundo.montar(F.jogo, tela, Vector2(W, H), Color("#a89468"), "", -1.4)
-	mundo.camera_seguindo(Vector3(-.2, 4.9, 11.0), Vector3(-.2, .0, .7), 40.0, X0 + 2.0)
+	mundo.camera_seguindo(Vector3(-.2, 3.7, 8.4), Vector3(-.2, -.1, .7), 40.0, X0 + 2.0)
 	mundo.agua(Vector3((X0 + X1) / 2, -.12, 2.0), Vector2(120, 13.4))
 	mundo.caixa(Vector3((X0 + X1) / 2, -.55, -9.2), Vector3(120, 1.3, 8.0), Color("#b8a06a"))
 	mundo.caixa(Vector3((X0 + X1) / 2, -.55, 13.0), Vector3(120, 1.3, 4.0), Color("#b8a06a"))
@@ -301,7 +301,8 @@ static func _natacao(F: Node, f: Dictionary, tela: Control, mundo: Node) -> void
 		mundo.raiz.add_child(w)
 		o.get_parent().remove_child(o)
 		w.add_child(o)
-		o.position = Vector3(0, -.8, 0)
+		o.rotation.z = -PI / 2.0      # de bruços: a cabeça vai para a frente
+		o.position = Vector3(-.9, -.12, 0)
 		w.position = Vector3(X0, 0, LANES[i])
 		corr.append({"w": w, "o": o, "ant": 0.0, "sp": 0.0, "fim": false})
 	m3.corr = corr
@@ -330,7 +331,7 @@ static func _at_natacao(F: Node, dt: float) -> void:
 		w.position = Vector3(x, folga, LANES[i])
 		if i == 0:
 			mundo.seguir(x + 2.0, dt)
-		MUNDO.tocar(c.o, "correr" if anda else "parado", .8)
+		MUNDO.tocar(c.o, "correr" if anda else "parado", 1.3)
 		if pos >= 100.0 and not c.fim:
 			c.fim = true
 			m3.vibra = 1.4
@@ -342,7 +343,7 @@ static func _at_natacao(F: Node, dt: float) -> void:
 static func _cavalo(F: Node, f: Dictionary, tela: Control, mundo: Node) -> void:
 	var m3: Dictionary = F.g.m3
 	mundo.montar(F.jogo, tela, Vector2(W, H), F._cor_chao(.8))
-	mundo.camera_seguindo(Vector3(-.2, 4.2, 11.0), Vector3(-.2, 1.7, 0.0), 42.0, X0 + 2.0)
+	mundo.camera_seguindo(Vector3(-.2, 3.2, 8.8), Vector3(-.2, 1.2, 0.0), 42.0, X0 + 2.0)
 	_pistas(F, mundo, .8)
 	mundo.peca("galpao_ctg", Vector3(X0 + 6.0, 0, -12.0))
 	mundo.peca("galpao_ctg", Vector3(X1 - 2.0, 0, -12.0))

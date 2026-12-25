@@ -864,7 +864,7 @@ func _montar_3d(f: Dictionary, tela: Control, mundo: Node) -> void:
 		m3.xant = XA
 	elif f.id == "saco":
 		mundo.montar(jogo, tela, Vector2(W, H), _cor_chao(.0))
-		mundo.camera_seguindo(Vector3(-.2, 4.9, 11.0), Vector3(-.2, .6, .7), 40.0, X0 + 2.0)
+		mundo.camera_seguindo(Vector3(-.2, 3.8, 8.6), Vector3(-.2, .4, .7), 40.0, X0 + 2.0)
 		mundo.caixa(Vector3(X0 - .5, .015, 0), Vector3(.18, .03, 6.2), Color("#fbefd5"))     # largada
 		for z in [1.82, .08, -1.67]:
 			mundo.caixa(Vector3((X0 + X1) / 2, .012, z), Vector3(X1 - X0 + 1.4, .02, .07), Color(1, 1, 1, .9))   # divisórias

@@ -13,6 +13,7 @@ var sol: DirectionalLight3D
 ## (mesma hora do dia, sol.gd); chao_cor e chao_tex vestem o chão.
 var chao: MeshInstance3D
 var we: WorldEnvironment
+var nuvens: Node3D
 
 func montar(j: Node, pai: Control, tam: Vector2, chao_cor: Color, chao_tex := "", chao_y := 0.0) -> void:
 	jogo = j
@@ -39,10 +40,12 @@ func montar(j: Node, pai: Control, tam: Vector2, chao_cor: Color, chao_tex := ""
 	var o_ceu := jogo.ceu as ProceduralSkyMaterial
 	if o_ceu != null:
 		var pmat := ProceduralSkyMaterial.new()
-		pmat.sky_top_color = o_ceu.sky_top_color
-		pmat.sky_horizon_color = o_ceu.sky_horizon_color
-		pmat.ground_horizon_color = o_ceu.sky_horizon_color
-		pmat.ground_bottom_color = o_ceu.sky_horizon_color.darkened(.1)
+		# de dia o céu do mapa é quase branco aqui: puxa para o azul sem perder a hora (entardecer/noite)
+		var luz := clampf(o_ceu.sky_top_color.v * 1.6, 0.0, 1.0)
+		pmat.sky_top_color = o_ceu.sky_top_color.lerp(Color("#2f78d0"), .55 * luz)
+		pmat.sky_horizon_color = o_ceu.sky_horizon_color.lerp(Color("#a9d0ee"), .5 * luz)
+		pmat.ground_horizon_color = pmat.sky_horizon_color
+		pmat.ground_bottom_color = pmat.sky_horizon_color.darkened(.1)
 		pmat.sky_curve = .18
 		var sk := Sky.new()
 		sk.sky_material = pmat
@@ -70,8 +73,8 @@ func montar(j: Node, pai: Control, tam: Vector2, chao_cor: Color, chao_tex := ""
 		nt.width = 512; nt.height = 512
 		nt.seamless = true
 		var gr := Gradient.new()
-		gr.set_color(0, Color(.78, .78, .78))
-		gr.set_color(1, Color(1.1, 1.1, 1.1))
+		gr.set_color(0, Color(.62, .62, .62))
+		gr.set_color(1, Color(1.2, 1.2, 1.2))
 		nt.color_ramp = gr
 		mt.albedo_texture = nt
 	mt.albedo_color = Color(chao_cor.r * .72, chao_cor.g * .72, chao_cor.b * .72)   # o sol do mapa é forte: cor lisa precisa ser mais escura
@@ -79,19 +82,28 @@ func montar(j: Node, pai: Control, tam: Vector2, chao_cor: Color, chao_tex := ""
 	mt.roughness = 1.0
 	mt.metallic_specular = 0.0
 	mt.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
-	# nuvens baixas e achatadas no horizonte
+	# nuvens: cada uma é um monte de bolas macias de tamanhos diferentes
+	nuvens = Node3D.new()
+	raiz.add_child(nuvens)
 	var nm := StandardMaterial3D.new()
-	nm.albedo_color = Color(1, 1, 1, .85)
+	nm.albedo_color = Color(1, 1, 1, .62)
 	nm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	nm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	for i in 9:
-		var nv := MeshInstance3D.new()
-		var sm := SphereMesh.new()
-		sm.material = nm
-		nv.mesh = sm
-		nv.scale = Vector3(14.0 + (i % 3) * 5.0, 2.2, 5.0)
-		nv.position = Vector3(-90.0 + i * 23.0, 38.0 + (i % 4) * 5.0, -110.0)
-		raiz.add_child(nv)
+	var rn := RandomNumberGenerator.new()
+	rn.seed = 7
+	var sm := SphereMesh.new()
+	sm.material = nm
+	for i in 7:
+		var cx := -100.0 + i * 34.0 + rn.randf_range(-8, 8)
+		var cy := 34.0 + rn.randf_range(0, 14)
+		for k in 6:
+			var nv := MeshInstance3D.new()
+			nv.mesh = sm
+			var r := rn.randf_range(5.0, 11.0)
+			nv.scale = Vector3(r * 1.6, r * .7, r)
+			nv.position = Vector3(cx + rn.randf_range(-12, 12), cy + rn.randf_range(-2, 3), -115.0 + rn.randf_range(-6, 6))
+			nuvens.add_child(nv)
+	_cenario_longe()
 	chao = MeshInstance3D.new()
 	var pm := PlaneMesh.new()
 	pm.size = Vector2(400, 400)
@@ -388,6 +400,7 @@ func caixa(pos: Vector3, tam: Vector3, cor: Color) -> MeshInstance3D:
 ## Noite de céu escuro e lua fria (virada do ano), seja qual for a hora do jogo.
 func noite() -> void:
 	var env := we.environment
+	nuvens.visible = false
 	env.background_mode = Environment.BG_COLOR
 	env.background_color = Color("#0b1233")
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
@@ -397,3 +410,26 @@ func noite() -> void:
 	sol.light_color = Color("#9db4ff")
 	sol.light_energy = .55
 	sol.look_at_from_position(Vector3(4, 8, 5), Vector3(0, 0, 0))
+
+## Morros, mata e casinhas ao longe, para a pista não parecer um palco vazio.
+func _cenario_longe() -> void:
+	var rn := RandomNumberGenerator.new()
+	rn.seed = 11
+	var verdes := [Color("#4f7a34"), Color("#5f8a3c"), Color("#456d2f"), Color("#6a9444")]
+	for i in 14:
+		var a := i * TAU / 14.0 + rn.randf_range(-.1, .1)
+		var mi := MeshInstance3D.new()
+		var sm := SphereMesh.new()
+		mi.mesh = sm
+		var m := StandardMaterial3D.new()
+		m.albedo_color = (verdes[i % 4] as Color).lerp(Color("#9fb7c8"), .35)   # neblina de longe
+		m.roughness = 1.0
+		mi.material_override = m
+		mi.scale = Vector3(rn.randf_range(30, 50), rn.randf_range(7, 15), rn.randf_range(22, 34))
+		mi.position = Vector3(cos(a) * 125.0, -2.0, sin(a) * 125.0 - 20.0)
+		raiz.add_child(mi)
+	var casas := ["casa_amarela", "casa_azul", "casa_rosa", "casa_enxaimel", "cabana"]
+	for i in 7:
+		peca(casas[i % casas.size()], Vector3(-70.0 + i * 24.0 + rn.randf_range(-5, 5), 0, -62.0 + rn.randf_range(-8, 6)), rn.randf_range(-20, 20), 1.3)
+	for i in 26:
+		peca("araucaria_a" if i % 2 == 0 else "araucaria_b", Vector3(-90.0 + i * 7.2 + rn.randf_range(-3, 3), 0, -34.0 - rn.randf_range(0, 22)), rn.randf_range(0, 360), rn.randf_range(1.2, 1.9))
