@@ -5,6 +5,7 @@ config_version=5
 
 config/name="Pampa Days"
 config/description="Jogo de fazenda cozy no pampa gaúcho."
+config/icon="res://assets/icone/icone.png"
 run/main_scene="res://cenas/Main.tscn"
 config/features=PackedStringArray("4.8", "GL Compatibility")
 
