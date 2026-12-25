@@ -372,12 +372,12 @@ func _tocar(g: Dictionary, nome: String) -> void:
 ## Pessoa com o esqueleto e as animações do Juca e a malha própria (blender/scripts/lugares/pessoas.py).
 ## Quem repete o mesmo modelo (os dois guardas) ganha variação: altura, barriga, cor da roupa e um bigode grisalho.
 const VARIANTES := {
-	"Anita": {"alt": 1.0, "barriga": 1.0, "cor": Color(1, 1, 1), "id": "anita", "moca": true, "cabelo": Color(.2, .1, .06), "olhos": Color(.2, .45, .75), "pele": Color(1.0, .96, .94), "sardas": .9, "cabelo_escuro": Color(.5, .27, .14)},
-	"Jandira": {"alt": .96, "larg": .92, "barriga": .95, "cor": Color(1, 1, 1), "id": "jandira", "moca": true, "cabelo": Color(.05, .04, .04), "tex": "res://assets/modelos/pessoas/jandira.jpg", "olhos": Color(.16, .1, .06), "pele": Color(.95, .85, .76), "cabelo_escuro": Color(.1, .08, .07), "lenco": Color(.42, .24, .14)},
-	"Arqueóloga Lígia": {"alt": 1.03, "barriga": 1.0, "cor": Color(1, 1, 1), "id": "ligia", "moca": true, "cabelo": Color(.15, .09, .06), "tex": "res://assets/modelos/pessoas/ligia.jpg", "safari": true, "olhos": Color(.25, .5, .3), "pele": Color(1.0, .93, .86), "cabelo_escuro": Color(.3, .17, .1), "saia": Color(.38, .12, .2)},
-	"Cabo Isadora": {"malha": "guarda", "alt": 1.02, "larg": .86, "barriga": .8, "cor": Color(1, 1, 1), "id": "isadora", "moca": true, "rabo": true, "cabelo": Color(.55, .38, .18), "olhos": Color(.35, .4, .45), "pele": Color(.92, .82, .75), "cabelo_escuro": Color(.55, .4, .22)},
+	"Anita": {"malha": "moca_anita", "pintada": true, "alt": 1.0, "barriga": 1.0, "cor": Color(1, 1, 1), "id": "anita"},
+	"Jandira": {"malha": "moca_jandira", "pintada": true, "alt": 1.0, "barriga": 1.0, "cor": Color(1, 1, 1), "id": "jandira"},
+	"Arqueóloga Lígia": {"malha": "moca_ligia", "pintada": true, "alt": 1.0, "barriga": 1.0, "cor": Color(1, 1, 1), "id": "ligia"},
+	"Cabo Isadora": {"malha": "moca_isadora", "pintada": true, "alt": 1.0, "barriga": 1.0, "cor": Color(1, 1, 1), "id": "isadora"},
 	"Dra. Helena": {"malha": "moca_helena", "pintada": true, "alt": 1.0, "barriga": 1.0, "cor": Color(1, 1, 1), "id": "helena"},
-	"Dona Lúcia": {"alt": .97, "barriga": 1.0, "cor": Color(1, 1, 1), "id": "lucia", "cabelo_escuro": Color(.3, .19, .12), "moca": true, "cabelo": Color(.1, .06, .04), "olhos": Color(.3, .2, .1), "avental": true, "sardas": .6},
+	"Dona Lúcia": {"malha": "moca_lucia", "pintada": true, "alt": 1.0, "barriga": 1.0, "cor": Color(1, 1, 1), "id": "lucia"},
 	"Dona Cida": {"alt": .97, "barriga": 1.1, "cor": Color(1, 1, 1), "id": "dona_cida", "tex": "res://assets/modelos/pessoas/dona_cida.jpg"},
 	"Seu Aparício": {"alt": 1.1, "barriga": .88, "cor": Color(1.12, .93, .85), "bigode": true}}
 func pessoa(id: String, nome := "") -> Node3D:
@@ -442,7 +442,7 @@ func pessoa(id: String, nome := "") -> Node3D:
 			if mf != null and mf.albedo_texture != null:
 				mf.emission_enabled = true
 				mf.emission_texture = mf.albedo_texture
-				mf.emission_energy_multiplier = .35
+				mf.emission_energy_multiplier = .6
 		Contorno.aplicar(o, .6, Color(.22, .15, .11))
 	else:
 		Contorno.aplicar(o, 1.1)
