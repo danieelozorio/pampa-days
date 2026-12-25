@@ -802,6 +802,11 @@ func aviso(t: String) -> void:
 func icone(id: String) -> Texture2D:
 	if icones.has(id):
 		return icones[id]
+	# ícone pintado (Gemini) em assets/icones/<id>.png; sem ele, renderiza o modelo 3D
+	var arq := "res://assets/icones/%s.png" % id
+	if ResourceLoader.exists(arq):
+		icones[id] = load(arq) as Texture2D
+		return icones[id]
 	var vp := SubViewport.new()
 	vp.size = Vector2i(96, 96)
 	vp.transparent_bg = true
@@ -861,7 +866,7 @@ func _modelo_icone(n: Node3D, id: String) -> void:
 		# construção do jeito que vai ficar (o campo do sul usa a ponte de enfeite)
 		var oid := id.substr(5)
 		var glb := "res://assets/modelos/sitio/ponte.glb"
-		if oid != "campo":
+		if oid != "campo" and oid != "irrigacao":
 			var nv: int = mini(jogo.obras.nivel(oid) + 1, Itens.AMPLIACOES[oid].size() + 1)
 			glb = "res://assets/modelos/sitio/%s_n%d.glb" % [oid, nv]
 		var ob := (load(glb) as PackedScene).instantiate() as Node3D
@@ -1099,6 +1104,33 @@ func _fruto(n: Node3D, id: String) -> void:
 			c.scale = Vector3.ONE * 1.2
 			n.add_child(c)
 			jogo.roca.montar_cultura(c, "trigo", 2)
+		"uva":
+			var mi := MeshInstance3D.new()
+			mi.mesh = load("res://assets/malhas/malha_grapes.res")
+			mi.scale = Vector3.ONE * 1.4
+			var mu := (load("res://assets/materiais/mat_bancafeira_apple.tres") as Material).duplicate() as StandardMaterial3D
+			mu.albedo_color = Color(.55, .38, .75)
+			mi.material_override = mu
+			n.add_child(mi)
+		"batata_doce":
+			for k in 2:
+				var mb := MeshInstance3D.new()
+				var sm := SphereMesh.new()
+				sm.radius = .2; sm.height = .4
+				mb.mesh = sm
+				mb.scale = Vector3(1.5, .8, .9)
+				mb.position = Vector3(0, .15 + k * .0, (k - .5) * .3)
+				mb.material_override = _mat(Color("#8d3a8f"))
+				n.add_child(mb)
+		"erva_cancheada":
+			for k in 3:
+				var me := MeshInstance3D.new()
+				var sp := SphereMesh.new()
+				sp.radius = .16; sp.height = .22
+				me.mesh = sp
+				me.position = Vector3((k - 1) * .16, .12 + (k % 2) * .08, 0)
+				me.material_override = _mat(Color("#5f8f3a"))
+				n.add_child(me)
 		"milho", "abobora", "tomate", "morango":
 			var mi := MeshInstance3D.new()
 			mi.mesh = load("res://assets/malhas/malha_%s.res" % {"milho": "corn", "abobora": "pumpkin", "tomate": "tomato", "morango": "strawberry"}[id])
@@ -1391,12 +1423,29 @@ func abrir_loja(aba: String = "sementes") -> void:
 				atualizar_info.call())
 			if btc:
 				btc.disabled = bc != ""
+			linha_irrigacao(aviso_l, atualizar_info)
 	atualizar_info.call()   # já com os botões: apaga quem não tem dinheiro
 	p_corpo.add_child(aviso_l)
 	var hb2 := HBoxContainer.new(); hb2.alignment = BoxContainer.ALIGNMENT_END
 	p_corpo.add_child(hb2)
 	_botao(hb2, "Fechar", "Fechar (Esc)", func(): fechar_painel())
 	_centralizar()
+
+## Irrigação do sítio (aba Obras): próxima etapa, custo e botão de fazer.
+func linha_irrigacao(aviso_l: Label, atualizar_info: Callable) -> void:
+	var ir: Node = jogo.irrigacao
+	var p: Dictionary = ir.proxima()
+	if p.is_empty():
+		_linha_item("obra_irrigacao", "Irrigação", "Pronto: cata-vento e canos regam toda a lavoura.", "", Callable())
+		return
+	var bl: String = ir.bloqueio()
+	var sub := "%s\n%s · %d pilas, %s%s" % [p.texto, p.ganho, int(p.pilas), Itens.lista(p.custo), ("\n" + bl) if bl != "" else ""]
+	var bt := _linha_item("obra_irrigacao", p.nome, sub, "Fazer", func(l: Label):
+		aviso_l.text = ir.fazer()
+		l.text = "Feito."
+		atualizar_info.call())
+	if bt:
+		bt.disabled = bl != ""
 
 ## Peças de decoração à venda (aba Decoração): quanto custa e quantas o jogador tem guardadas.
 func linhas_decoracao(aviso_l: Label, atualizar_info: Callable) -> void:

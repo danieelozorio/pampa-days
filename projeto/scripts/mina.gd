@@ -91,16 +91,29 @@ func coletar() -> Dictionary:
 	return {"fundo": fundo, "andar": andar if jogo.interiores.dentro == "mina" else 0, "pos": pos,
 		"quebradas": quebradas.keys(), "golpes": golpes}
 
-func restaurar(d: Dictionary) -> void:
-	fundo = clampi(int(d.get("fundo", 0)), 0, MAX_ANDAR)
+func restaurar(d) -> void:
+	# save mexido à mão ou de versão torta: tipo errado vira o padrão, sem quebrar
+	if not (d is Dictionary):
+		d = {}
+	var fd = d.get("fundo", 0)
+	fundo = clampi(int(fd) if (fd is int or fd is float) else 0, 0, MAX_ANDAR)
 	quebradas.clear()
-	for k in d.get("quebradas", []):
-		quebradas[str(k)] = true
+	var qb = d.get("quebradas", [])
+	if qb is Array:
+		for k in qb:
+			quebradas[str(k)] = true
 	golpes = {}
-	for k in d.get("golpes", {}):
-		golpes[str(k)] = int(d.golpes[k])
-	andar = clampi(int(d.get("andar", 0)), 0, MAX_ANDAR)
-	pos_salva = d.get("pos", [])
+	var gp = d.get("golpes", {})
+	if gp is Dictionary:
+		for k in gp:
+			if gp[k] is int or gp[k] is float:
+				golpes[str(k)] = int(gp[k])
+	var an = d.get("andar", 0)
+	andar = clampi(int(an) if (an is int or an is float) else 0, 0, MAX_ANDAR)
+	var ps = d.get("pos", [])
+	pos_salva = []
+	if ps is Array and ps.size() >= 3 and Salvar._lista_de(ps.slice(0, 3), 3):
+		pos_salva = ps
 	_cache.clear()
 
 ## Depois de carregar: volta para dentro da mina, no mesmo andar e no mesmo lugar do andar.
