@@ -561,7 +561,7 @@ func usar() -> bool:
 				abrir_bau()
 				Som.tocar("bau_abre", -4.0)
 				jogo.hud.atualizar_barra()
-				jogo.hud.aviso("Do baú do avô: enxada, regador, machado, picareta, a cuia e uma semente de cenoura.")
+				jogo.hud.aviso("Do baú do avô: enxada, regador, machado e uma semente de cenoura.")
 			else:
 				jogo.hud.aviso("O baú está vazio. As ferramentas do avô agora são do Juca.")
 		"Caixa de trato":

@@ -26,14 +26,22 @@ func _process(_d: float) -> bool:
 		var x := -2.4
 		for p in lista:
 			var o: Node3D = (load("res://cenas/personagens/Jogador.tscn") as PackedScene).instantiate() if p[0] == "juca" else m.lugares.pessoa(p[0], p[1])
+			if p[0] == "juca":
+				Contorno.tamanho(o, 1.3)      # como no mapa (main.gd)
 			o.position = Vector3(x, 0, 0)
 			o.rotation.y = 0.0
 			cena.add_child(o)
 			x += 1.6
+		var porta := MeshInstance3D.new()      # batente de 2,0 m (porta típica do kit da Vila)
+		var bm := BoxMesh.new()
+		bm.size = Vector3(.12, 2.0, 1.0)
+		porta.mesh = bm
+		porta.position = Vector3(4.2, 1.0, -.5)
+		cena.add_child(porta)
 		var cam := Camera3D.new()
 		cam.current = true
 		cena.add_child(cam)
-		cam.position = Vector3(0, 1.1, 7.0)
+		cam.position = Vector3(1.0, 1.1, 8.0)
 		cam.look_at(Vector3(0, 1.0, 0))
 		cam.fov = 35
 		m.queue_free()
