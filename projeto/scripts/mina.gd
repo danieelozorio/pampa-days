@@ -135,6 +135,7 @@ func _gerar(a: int) -> Dictionary:
 	rng.seed = a * 7919 + int(jogo.dia) * 104729
 	var fixos: Array = [CHEGADA, ESCADA_CIMA, ESCADA_BAIXO, ELEVADOR, Vector2((PORTA[0] + PORTA[1]) / 2.0, D - 1.2)]
 	var rochas: Array = []
+	var marcos := _marcos(a)
 	var alvo := mini(9 + a, 15)
 	var tent := 0
 	while rochas.size() < alvo and tent < 300:
@@ -147,10 +148,13 @@ func _gerar(a: int) -> Dictionary:
 		for r in rochas:
 			if p.distance_to(Vector2(r.x, r.z)) < 1.5:
 				ok = false
+		for mk in marcos:
+			if absf(p.x - mk.x) < float(mk.hx) + 1.0 and absf(p.y - mk.z) < float(mk.hz) + .95:
+				ok = false
 		if not ok:
 			continue
 		rochas.append({"x": p.x, "z": p.y})
-		if not _alcanca(rochas, fixos, a):
+		if not _alcanca(rochas, fixos, a, marcos):
 			rochas.pop_back()
 	var sorte: Array = SORTE[clampi(a - 1, 0, SORTE.size() - 1)]
 	var solido: Array = []
@@ -176,6 +180,8 @@ func _gerar(a: int) -> Dictionary:
 		else:
 			solido.append([r.x - .55, r.z - .5, r.x + .55, r.z + .5])
 			coisas.append([q.nome, r.x, r.z, 1.0, q.texto, "Quebrar (picareta)", [r.x - .95, r.z - .9, r.x + .95, r.z + .9], "mina:rocha:%d" % i])
+	for mk in marcos:
+		solido.append([mk.x - mk.hx, mk.z - mk.hz, mk.x + mk.hx, mk.z + mk.hz])
 	solido.append([.35, 5.4, 1.8, 7.0])   # o vagonete
 	if a == 1:
 		coisas.append(["Porta", (PORTA[0] + PORTA[1]) / 2.0, D - .2, .9, "A saída da mina: a luz do dia lá fora.", "Sair"])
@@ -192,12 +198,36 @@ func _gerar(a: int) -> Dictionary:
 		acoes["Elevador"] = "mina:elevador"
 	return {"nome": "Mina do Pampa, andar %d" % a, "lugar": "missoes", "w": W, "d": D,
 		"porta": PORTA if a == 1 else [0.0, 0.0], "zoom": .86, "solido": solido,
-		"gente": [], "coisas": coisas, "acoes": acoes, "rochas": rochas, "andar": a,
+		"gente": [], "coisas": coisas, "acoes": acoes, "rochas": rochas, "marcos": marcos, "andar": a,
 		"descricao": "%s, andar %d. Escuro, fresco e cheio de pedra." % [faixa(a), a],
 		"no_jogo": "Quebrar pedra e minério com a picareta"}
 
+## Um marco por faixa (obstáculo grande e fixo, que muda de lugar conforme o andar):
+## ferro = máquina velha e vagão tombado; prata = lago subterrâneo; fundo = cristais gigantes ou fósseis.
+func _marcos(a: int) -> Array:
+	var v := a % 3
+	var l: Array = []
+	if a >= 6 and a <= 10:
+		var m: Vector2 = [Vector2(9.0, 4.0), Vector2(11.5, 6.2), Vector2(6.8, 7.4)][v]
+		var w: Vector2 = [Vector2(6.0, 8.3), Vector2(5.2, 4.3), Vector2(12.6, 4.0)][v]
+		l.append({"tipo": "maquina", "x": m.x, "z": m.y, "hx": 1.0, "hz": .8})
+		l.append({"tipo": "vagao", "x": w.x, "z": w.y, "hx": .8, "hz": .65})
+	elif a >= 11 and a <= 15:
+		var p: Vector2 = [Vector2(9.5, 5.2), Vector2(7.6, 6.0), Vector2(11.4, 4.8)][v]
+		l.append({"tipo": "lago", "x": p.x, "z": p.y, "hx": 1.9, "hz": 1.25})
+	elif a >= 16:
+		if a % 2 == 1:
+			var c1: Vector2 = [Vector2(8.0, 4.4), Vector2(6.5, 6.5), Vector2(11.5, 6.0)][v]
+			var c2: Vector2 = [Vector2(11.2, 6.6), Vector2(10.5, 4.0), Vector2(7.5, 4.2)][v]
+			l.append({"tipo": "cristal_gigante", "x": c1.x, "z": c1.y, "hx": .75, "hz": .65, "cor": "#59d6ff"})
+			l.append({"tipo": "cristal_gigante", "x": c2.x, "z": c2.y, "hx": .75, "hz": .65, "cor": "#c27bff"})
+		else:
+			var f: Vector2 = [Vector2(9.0, 5.0), Vector2(7.5, 6.4), Vector2(11.0, 4.6)][v]
+			l.append({"tipo": "fossil_gigante", "x": f.x, "z": f.y, "hx": 1.7, "hz": .85})
+	return l
+
 ## Dá para ir da chegada até a escada, o elevador e a porta passando entre as rochas?
-func _alcanca(rochas: Array, fixos: Array, a: int) -> bool:
+func _alcanca(rochas: Array, fixos: Array, a: int, marcos: Array = []) -> bool:
 	var nx := int(W * 2)
 	var nz := int(D * 2)
 	var bloq := PackedByteArray()
@@ -209,6 +239,9 @@ func _alcanca(rochas: Array, fixos: Array, a: int) -> bool:
 				if absf(c.x - r.x) < .9 and absf(c.y - r.z) < .85:
 					bloq[j * nx + i] = 1
 					break
+			for mk in marcos:
+				if absf(c.x - mk.x) < float(mk.hx) + .4 and absf(c.y - mk.z) < float(mk.hz) + .4:
+					bloq[j * nx + i] = 1
 	var origem := Vector2i(int(CHEGADA.x * 2), int(CHEGADA.y * 2))
 	var visto := PackedByteArray()
 	visto.resize(nx * nz)
@@ -266,7 +299,7 @@ func _elevador_painel() -> void:
 		var alvo: int = n
 		op.append(["Entrada" if alvo == 1 else "Andar %d" % alvo, func(): ir_para(alvo, true)])
 	op.append(["Ficar aqui", func(): pass])
-	jogo.hud.perguntar("Elevador", "Para onde?", op)
+	jogo.hud.perguntar("Elevador", "Para onde?", op, true)
 
 func _golpear(i: int) -> void:
 	var d := dados()
@@ -540,6 +573,8 @@ static func montar(it: Node, s: Node3D) -> void:
 		it._caixa(s, PORTA[1] + .1, 0, D - .02, PORTA[1] + .35, 2.1, D + .22, "#6b4a2e")
 		it._caixa(s, PORTA[0] - .35, 2.0, D - .02, PORTA[1] + .35, 2.3, D + .22, "#6b4a2e")
 	_trilho_e_vagonete(it, s, pal)
+	for mk in d.marcos:
+		_marco(it, s, mk, pal)
 	var nos := {}
 	for r in d.rochas:
 		var no := _rocha(it, s, r, pal)
@@ -790,35 +825,46 @@ static func _minerio(no: Node3D, r: Dictionary) -> void:
 	_massa(no, base, Vector3.ZERO, Vector3(.64, .8, .58) * r.e, 0.0, true)
 	match v.forma:
 		"cristal":
-			for k in 7:
-				var cr := BoxMesh.new()
-				cr.size = Vector3(.09, .26 + .13 * float(k % 3), .09)
-				cr.material = _vidro(v.cor if k % 3 != 2 else v.cor2, maxf(float(v.brilho), .2))
-				var mi := MeshInstance3D.new()
-				mi.mesh = cr
-				var ang := k * 2.4
-				mi.position = Vector3(cos(ang) * .3, .5 + .08 * (k % 2), sin(ang) * .26)
-				mi.rotation = Vector3(.6 * sin(ang), ang, .6 * cos(ang))
-				mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-				no.add_child(mi)
+			if r.tipo == "cobre":
+				for k in 7:
+					var cr := BoxMesh.new()
+					cr.size = Vector3(.09, .26 + .13 * float(k % 3), .09)
+					cr.material = _vidro(v.cor if k % 3 != 2 else v.cor2, maxf(float(v.brilho), .2))
+					var mi := MeshInstance3D.new()
+					mi.mesh = cr
+					var ang := k * 2.4
+					mi.position = Vector3(cos(ang) * .3, .5 + .08 * (k % 2), sin(ang) * .26)
+					mi.rotation = Vector3(.6 * sin(ang), ang, .6 * cos(ang))
+					mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+					no.add_child(mi)
+			else:
+				# aglomerado de cristais facetados (prisma de 6 lados com ponta), cada um de um tamanho
+				for k in 8:
+					var alt := .34 + .2 * float(k % 3) + .1 * float(k % 2)
+					var mi := MeshInstance3D.new()
+					mi.mesh = _prisma(6, .055 + .022 * float(k % 3), alt * .62, alt * .38)
+					mi.material_override = _mat_cristal(v.cor if k % 3 != 2 else v.cor2, float(v.brilho))
+					var ang := k * 2.4
+					mi.position = Vector3(cos(ang) * (.12 + .05 * (k % 4)), .36 + .05 * float(k % 2), sin(ang) * (.1 + .05 * (k % 3)))
+					mi.rotation = Vector3(.5 * sin(ang), ang, .5 * cos(ang))
+					no.add_child(mi)
 		"veio":
-			for k in 4:   # fios correndo na pedra
-				var vm := BoxMesh.new()
-				vm.size = Vector3(.58, .05, .06)
-				vm.material = _vidro(v.cor if k % 2 == 0 else v.cor2, maxf(float(v.brilho), .2))
-				var mv := MeshInstance3D.new()
-				mv.mesh = vm
-				mv.position = Vector3(0, .24 + .12 * k, .4 - .05 * k)
-				mv.rotation = Vector3(-.15, .35 * k - .5, .3 - .22 * k)
-				mv.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-				no.add_child(mv)
-			for k in 3:   # pepitas no pé da rocha
-				var nm := SphereMesh.new()
-				nm.radius = .06; nm.height = .11
-				nm.material = _vidro(v.cor, maxf(float(v.brilho), .2))
+			# pepitas facetadas e placas de metal presas na pedra, com um brilho fraco da própria cor
+			var pm := _mat_metal(v.cor, float(v.brilho))
+			var pm2 := _mat_metal(v.cor2, float(v.brilho) * .7)
+			for k in 5:
+				var nug := malha_rocha(int(v.sem) + 11 + k, Color.WHITE, .5, .75)
+				var ang := k * 1.9
+				var mn := _massa(no, nug, Vector3(cos(ang) * .3, .24 + .15 * float(k % 3), sin(ang) * .25 + .12), Vector3(.2 + .04 * float(k % 3), .17 + .04 * float(k % 2), .19), ang, true)
+				mn.material_override = pm if k % 2 == 0 else pm2
+			for k in 3:
+				var pl := BoxMesh.new()
+				pl.size = Vector3(.46 - .06 * k, .045, .15)
 				var mp := MeshInstance3D.new()
-				mp.mesh = nm
-				mp.position = Vector3(.45 - .3 * k, .05, .45 + .05 * k)
+				mp.mesh = pl
+				mp.material_override = pm2 if k == 1 else pm
+				mp.position = Vector3(0, .3 + .13 * k, .36 - .04 * k)
+				mp.rotation = Vector3(-.5, .45 * k - .4, .3 - .25 * k)
 				no.add_child(mp)
 		"blocos":
 			var fm := malha_rocha(int(v.sem) + 7, Color(v.cor), .3, .8)
@@ -846,6 +892,151 @@ static func _minerio(no: Node3D, r: Dictionary) -> void:
 			an2.position = Vector3(.04, .5, .46)
 			an2.rotation = an.rotation
 			no.add_child(an2)
+
+## Prisma de lados retos com ponta (cristal): sombreado chato, cada face aparece.
+static func _prisma(lados: int, raio: float, h_corpo: float, h_ponta: float) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var topo := Vector3(0, h_corpo + h_ponta, 0)
+	for i in lados:
+		var a0 := TAU * float(i) / lados
+		var a1 := TAU * float(i + 1) / lados
+		var b0 := Vector3(cos(a0) * raio, 0, sin(a0) * raio)
+		var b1 := Vector3(cos(a1) * raio, 0, sin(a1) * raio)
+		var t0 := Vector3(cos(a0) * raio * .86, h_corpo, sin(a0) * raio * .86)
+		var t1 := Vector3(cos(a1) * raio * .86, h_corpo, sin(a1) * raio * .86)
+		for p in [b0, t1, t0, b0, b1, t1, t0, t1, topo]:
+			st.add_vertex(p)
+	st.generate_normals()
+	return st.commit()
+
+static func _mat_cristal(cor: String, brilho: float) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color(cor).darkened(.25)
+	m.emission_enabled = true
+	m.emission = Color(cor)
+	m.emission_energy_multiplier = maxf(brilho, .6) * .75
+	m.roughness = .12
+	m.metallic = .25
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	return m
+
+static func _mat_metal(cor: String, brilho: float) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color(cor).darkened(.2)
+	m.metallic = .8
+	m.roughness = .34
+	m.emission_enabled = true
+	m.emission = Color(cor).darkened(.35)
+	m.emission_energy_multiplier = .25 + .35 * brilho
+	return m
+
+# ---------------------------------------------------------------- marcos de cada faixa
+static func _marco(it: Node, s: Node3D, mk: Dictionary, pal: Dictionary) -> void:
+	var no := Node3D.new()
+	no.position = Vector3(mk.x, 0, mk.z)
+	s.add_child(no)
+	match mk.tipo:
+		"maquina":
+			it._caixa(no, -.8, 0, -.5, .8, .45, .5, "#5a4a40")
+			var cal: MeshInstance3D = it._cilindro(no, 0, 0, 0, .42, 1.5, "#6d4b36")
+			cal.rotation.z = PI / 2
+			cal.position = Vector3(0, .88, 0)
+			for x in [-.55, 0.0, .55]:
+				var cinta: MeshInstance3D = it._cilindro(no, 0, 0, 0, .44, .07, "#2c2824")
+				cinta.rotation.z = PI / 2
+				cinta.position = Vector3(x, .88, 0)
+			it._cilindro(no, .55, .9, -.05, .12, 1.15, "#3a3330", .09)
+			var roda: MeshInstance3D = it._cilindro(no, 0, 0, 0, .46, .08, "#7a3f26")
+			roda.rotation.x = PI / 2
+			roda.position = Vector3(-.2, .85, .52)
+			for k in 8:
+				var dente: MeshInstance3D = it._caixa(no, -.07, -.07, -.04, .07, .07, .04, "#7a3f26")
+				var ang := TAU * k / 8.0
+				dente.position = Vector3(-.2 + cos(ang) * .5, .85 + sin(ang) * .5, .52)
+				dente.rotation.z = ang
+			it._caixa(no, -.82, .3, -.2, -.6, .62, .2, "#2a2623")
+			var brasa := MeshInstance3D.new()
+			var bm := BoxMesh.new()
+			bm.size = Vector3(.3, .2, .05)
+			bm.material = _vidro("#ff7a20", 1.2)
+			brasa.mesh = bm
+			brasa.position = Vector3(-.2, .25, .52)
+			no.add_child(brasa)
+			it._luz(no, Vector3(-.2, .5, .9), "#ff8a30", 5.0, 40.0, 40.0)
+		"vagao":
+			var corpo := Node3D.new()
+			corpo.rotation = Vector3(0, .5, .95)
+			corpo.position = Vector3(0, .42, 0)
+			no.add_child(corpo)
+			it._caixa(corpo, -.55, 0, -.4, .55, .5, .4, "#3a3531")
+			it._caixa(corpo, -.6, .46, -.44, .6, .56, .44, "#6b5a48")
+			for dz in [-.34, .34]:
+				var rd: MeshInstance3D = it._cilindro(no, 0, 0, 0, .17, .1, "#2a2623")
+				rd.rotation.z = PI / 2
+				rd.position = Vector3(.5, .3, dz)
+			var f := _formas(Color(pal.pedra), 3, .3, .8, 1200)
+			for k in 4:
+				_massa(no, f[k % 3], Vector3(-.7 - .25 * (k % 2), .13, -.4 + .35 * k), Vector3.ONE * (.2 + .03 * k), k * 1.3, true)
+		"lago":
+			var ag := MeshInstance3D.new()
+			var cm := CylinderMesh.new()
+			cm.top_radius = 1.0; cm.bottom_radius = 1.0; cm.height = .03
+			cm.radial_segments = 32
+			var am := StandardMaterial3D.new()
+			am.albedo_color = Color("#2a86a8", .85)
+			am.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			am.roughness = .05
+			am.metallic = .4
+			am.emission_enabled = true
+			am.emission = Color("#2fb6d8")
+			am.emission_energy_multiplier = .55
+			cm.material = am
+			ag.mesh = cm
+			ag.scale = Vector3(float(mk.hx), 1, float(mk.hz))
+			ag.position.y = .06
+			ag.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			no.add_child(ag)
+			var f := _formas(Color(pal.pedra).lightened(.05), 5, .34, .9, 1300)
+			for k in 12:
+				var ang := TAU * k / 12.0
+				_massa(no, f[k % 5], Vector3(cos(ang) * (float(mk.hx) + .1), 0, sin(ang) * (float(mk.hz) + .08)), Vector3(.3, .22 + .06 * float(k % 3), .28), ang * 2.0, true)
+			for k in 4:   # cogumelos que brilham na beira
+				var ang := .9 + 1.5 * k
+				var tronco: MeshInstance3D = it._cilindro(no, cos(ang) * float(mk.hx) * .8, .0, sin(ang) * float(mk.hz) * .8, .03, .2, "#cfe8f0")
+				var chapeu := MeshInstance3D.new()
+				var sm := SphereMesh.new()
+				sm.radius = .1; sm.height = .12
+				sm.material = _vidro("#5fe6ff", 1.6)
+				chapeu.mesh = sm
+				chapeu.position = Vector3(tronco.position.x, .2, tronco.position.z)
+				chapeu.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				no.add_child(chapeu)
+			it._luz(no, Vector3(0, .8, 0), "#58c8e8", 7.0, 70.0, 70.0)
+		"cristal_gigante":
+			var cor: String = mk.cor
+			for q in [[0.0, 0.0, .42, 1.5, .85, .0, .0], [.5, .18, .24, 1.0, .5, .35, -.5], [-.45, -.12, .2, .8, .4, -.4, .45]]:
+				var mi := MeshInstance3D.new()
+				mi.mesh = _prisma(6, q[2], q[3], q[4])
+				mi.material_override = _mat_cristal(cor, 1.6)
+				mi.position = Vector3(q[0], 0, q[1])
+				mi.rotation = Vector3(q[5], q[0] * 4.0, q[6])
+				no.add_child(mi)
+			it._luz(no, Vector3(0, 1.3, .5), cor, 8.0, 80.0, 80.0)
+		"fossil_gigante":
+			var osso := "#d9ceb2"
+			it._caixa(no, -1.6, 0, -.1, 1.6, .1, .1, "#c9bd9f")   # coluna
+			for k in 6:
+				var x := -1.25 + .5 * k
+				var h := .62 + .22 * sin(PI * float(k) / 5.0)
+				for j in 9:   # cada costela é um arco de pedacinhos
+					var ang := PI * float(j) / 8.0
+					var pe := it._caixa(no, -.045, -.1, -.045, .045, .1, .045, osso) as MeshInstance3D
+					pe.position = Vector3(x, .1 + sin(ang) * h, cos(ang) * h * .75)
+					pe.rotation.x = ang
+			var f := _formas(Color("#7a6e5c"), 3, .3, .85, 1400)
+			_massa(no, f[0], Vector3(0, 0, 0), Vector3(3.0, .12, 1.4), 0.0, false)
+			it._luz(no, Vector3(0, 1.4, .8), "#ffe6b0", 5.0, 40.0, 40.0)
 
 static func it_cor(cor: String, rug := .9) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()

@@ -113,7 +113,7 @@ func tentar(quando: String, onde := "") -> bool:
 func ao_chegar(lugar: String) -> void:
 	await get_tree().create_timer(1.4).timeout
 	for i in 4:
-		if lugar != jogo.lugares.ativo:
+		if lugar != jogo.lugares.ativo or jogo.interiores.dentro != "":
 			return
 		if tentar("chegar", lugar):
 			return
