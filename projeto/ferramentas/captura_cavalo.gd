@@ -8,6 +8,7 @@ var lado: Camera3D
 
 func _initialize() -> void:
 	Salvar.apagar()
+	TelaInicial.vista = true
 	var a := OS.get_cmdline_user_args()
 	if a.size() > 0:
 		saida = a[0]

@@ -1187,7 +1187,7 @@ func _process(delta: float) -> void:
 		foco = move_toward(foco, foco_alvo, dt * 1.6)
 		zoom_conversa = 1.0 + .55 * smoothstep(0.0, 1.0, foco)
 		_ajustar_camera()
-	var pitch_alvo := deg_to_rad(cena.pitch_graus) if cena.ativa else PITCH
+	var pitch_alvo := deg_to_rad(cena.pitch_graus) if cena.ativa else (PITCH - .24 if cavalgada.montado else PITCH)
 	if absf(pitch_alvo - pitch) > .0005:
 		pitch = move_toward(pitch, pitch_alvo, dt * .5)
 		_ajustar_camera()
