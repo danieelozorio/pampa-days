@@ -426,6 +426,8 @@ func pessoa(id: String, nome := "") -> Node3D:
 			marcas[k] = vr0[k]
 	if vr0.has("cabelo_escuro"):
 		marcas["cabelo"] = vr0.cabelo_escuro
+	if rid == "professora":
+		marcas["oculos"] = Color(.5, .1, .22)      # óculos do modelo, vinho (cada pessoa com óculos tem cor própria)
 	if not marcas.is_empty() or not vr0.get("pintada", false):      # todos (menos as pintadas) passam pelo sombreador: olhos, sobrancelha e boca legíveis
 		corpo.mesh = Rostos.personalizar(corpo.mesh, marcas)
 	if vr0.get("moca", false) and not vr0.get("pintada", false):
@@ -457,7 +459,7 @@ func pessoa(id: String, nome := "") -> Node3D:
 				mf.emission_energy_multiplier = .6
 		Contorno.aplicar(o, .6, Color(.22, .15, .11))
 	else:
-		Contorno.aplicar(o, 1.1)
+		Contorno.aplicar(o, .6, Color(.22, .15, .11))      # fino e do mesmo tom das pintadas: o grosso manchava o rosto
 	var an := o.find_child("AnimationPlayer", true, false) as AnimationPlayer
 	for a in ["parado", "parado_pe", "segurando", "sentado_cadeira", "sentado_chao", "trabalhando", "cavando", "andar"]:
 		if an.has_animation(a):

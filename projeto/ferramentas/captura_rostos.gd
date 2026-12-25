@@ -4,9 +4,9 @@ extends SceneTree
 var m: Node
 var q := 0
 var saida := "/tmp/rostos"
-var grupos := [["assador", "bolicheiro", "delegado", "ferreiro"], ["gaiteiro", "guarda", "padre", "patrao"], ["peao", "pecuarista", "pescador", "vovo"], ["enfermeira", "erveira", "farmaceutica", "medica"], ["padeira", "professora", "guri", "guria"], ["guia", "prenda_azul", "prenda_rosa", "Dra. Helena"], ["Anita", "Dona Lúcia", "Jandira", "Arqueóloga Lígia"], ["Cabo Isadora"]]
+var grupos := [["assador", "bolicheiro", "delegado"], ["ferreiro", "gaiteiro", "guarda"], ["padre", "patrao", "peao"], ["pecuarista", "pescador", "vovo"], ["enfermeira", "erveira", "farmaceutica"], ["medica", "padeira", "professora"], ["guri", "guria", "guia"], ["prenda_azul", "prenda_rosa", "Dra. Helena"], ["Anita", "Dona Lúcia", "Jandira"], ["Arqueóloga Lígia", "Cabo Isadora"]]
 var gi := 0
-var t0 := 10
+var t0 := 400
 
 func _initialize() -> void:
 	Salvar.apagar()
@@ -17,13 +17,20 @@ func _initialize() -> void:
 	DirAccess.make_dir_recursive_absolute(saida)
 	m = (load("res://cenas/Main.tscn") as PackedScene).instantiate()
 	root.add_child(m)
+	root.size = Vector2i(1920, 1080)
 
 func _process(_dt: float) -> bool:
 	q += 1
-	if q < 10:
+	if q < 400:
+		if m.cena.ativa and m.cena.pulavel and not m.cena.pulando:
+			var ev := InputEventKey.new()
+			ev.keycode = KEY_ESCAPE
+			ev.pressed = true
+			m.cena._input(ev)
+		t0 = 400
 		return false
 	if gi >= grupos.size():
-		quit()
+		_retratos()
 		return false
 	var k := q - t0
 	if k == 1:
@@ -34,7 +41,7 @@ func _process(_dt: float) -> bool:
 			m.lugares.viajar("vila", true)
 	if k == 100:
 		var ids: Array = grupos[gi]
-		var x0: float = float(m.pl.x) - ids.size() * 0.55 + 0.5
+		var x0: float = float(m.pl.x) - ids.size() * 0.55 + 0.45
 		var z0: float = float(m.pl.z) - 1.8
 		for i in ids.size():
 			var nome: String = ids[i]
@@ -49,7 +56,7 @@ func _process(_dt: float) -> bool:
 			var ap := p.find_child("AnimationPlayer", true, false)
 			if ap:
 				ap.play("parado")
-				m.set_zoom(2.4)
+				m.set_zoom(4.2)
 	if k == 170:
 		root.get_texture().get_image().save_png(saida + "/grupo%d.png" % gi)
 		print("ok ", gi)
@@ -59,3 +66,17 @@ func _process(_dt: float) -> bool:
 			if c is Node3D and c.has_meta("tmp"):
 				c.queue_free()
 	return false
+
+var _tex := {}
+var _fase := 0
+func _retratos() -> void:
+	_fase += 1
+	if _fase == 1:
+		for g in grupos:
+			for nome in g:
+				var id: String = {"Dra. Helena": "medica", "Dona Lúcia": "farmaceutica", "Cabo Isadora": "guarda"}.get(nome, "prenda_rosa") if (nome.contains(" ") or nome in ["Anita", "Jandira"]) else nome
+				_tex[nome] = m.paineis.retrato(id, nome if id != nome else "")
+	elif _fase == 40:
+		for nome in _tex:
+			(_tex[nome] as Texture2D).get_image().save_png(saida + "/retrato_%s.png" % nome.replace(" ", "_").replace(".", ""))
+		quit()

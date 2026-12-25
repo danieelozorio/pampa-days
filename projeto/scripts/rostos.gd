@@ -166,6 +166,11 @@ void fragment() {
 	float iris = usar_olho * rosto * (1.0 - smoothstep(.022, .03, length(vec2(abs(rp.x) - .056, rp.y - 1.145))));
 	iris *= step(c0.r, .5) * step(1.25, c0.r / max(c0.b, .02)) * step(.18, s);
 	c = mix(c, olho * (.5 + mx * 1.1), iris);
+	// Pele lisa no rosto: troca as manchas da textura pela cor desfocada (mipmap alto) e dá sombra ao nariz.
+	float pele_rosto = rosto * pele_k * step(abs(rp.x), .15) * step(1.0, rp.y);
+	c = mix(c, textureLod(tex, UV, 3.0).rgb * base * pele, pele_rosto * .9);
+	float nariz = rosto * step(abs(rp.x), .03) * (1.0 - smoothstep(.0, .014, abs(rp.y - 1.09))) * step(.19, rp.z);
+	c = mix(c, c * vec3(.8, .62, .55), nariz * pele_k * .7);
 	// Rosto legível na câmera alta: olho com branco, íris escura e brilho, sobrancelha grossa e boca, pintados pela posição de descanso.
 	vec2 q = vec2(abs(rp.x) - .056, rp.y - 1.145);
 	float pr = rosto * step(abs(rp.x), .13);
@@ -184,7 +189,7 @@ void fragment() {
 	float cb = 1.2 + (bx - .06) * .35;
 	float sob = pr * step(.028, bx) * step(bx, .1) * (1.0 - smoothstep(.007, .012, abs(rp.y - cb)));
 	c = mix(c, usar_cabelo > .5 ? cabelo * .6 : vec3(.17, .1, .06), sob * .95);
-	float bo = pr * pele_k * step(abs(rp.x), .032) * (1.0 - smoothstep(.003, .006, abs(rp.y - (1.032 - rp.x * rp.x * 22.0))));
+	float bo = pr * pele_k * step(abs(rp.x), .032) * (1.0 - smoothstep(.003, .006, abs(rp.y - (1.022 + rp.x * rp.x * 24.0))));
 	c = mix(c, vec3(.45, .17, .15), bo * .9);
 	vec2 gp = vec2(rp.x, rp.y) * 90.0;
 	float cel = hash(floor(gp)) * step(length(fract(gp) - .5), .3);
@@ -224,6 +229,13 @@ static func personalizar(malha: Mesh, op: Dictionary) -> Mesh:
 					if cv[i].get_luminance() > .8 and v[i].y > .3 and v[i].y < .8:
 						cv[i] = Color(.86, .8, .66)
 				ar[Mesh.ARRAY_COLOR] = cv
+			if op.has("oculos") and ar[Mesh.ARRAY_COLOR] != null:             # armação do modelo (marrom escuro, na frente do rosto): troca de cor
+				var co: PackedColorArray = ar[Mesh.ARRAY_COLOR]
+				var ca := Color("#3a2a22")
+				for i in co.size():
+					if v[i].y > 1.08 and v[i].z > .1 and absf(co[i].r - ca.r) + absf(co[i].g - ca.g) + absf(co[i].b - ca.b) < .12:
+						co[i] = op.oculos
+				ar[Mesh.ARRAY_COLOR] = co
 			if op.has("cabelo") and ar[Mesh.ARRAY_COLOR] != null:             # touca branca de cor de vértice: vira cabelo
 				var ch: PackedColorArray = ar[Mesh.ARRAY_COLOR]
 				var hc: Color = op.cabelo

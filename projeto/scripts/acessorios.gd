@@ -8,9 +8,9 @@ const PONCHOS := {"peao": [Color(.72, .12, .1), Color(.15, .1, .08)], "patrao": 
 	"pecuarista": [Color(.45, .3, .15), Color(.8, .7, .5)], "pescador": [Color(.3, .4, .2), Color(.9, .85, .6)],
 	"gaiteiro": [Color(.45, .1, .22), Color(.9, .8, .55)], "guia": [Color(.82, .6, .15), Color(.2, .12, .08)],
 	"vovo": [Color(.55, .4, .7), Color(.95, .9, .95)], "dona_cida": [Color(.55, .08, .12), Color(.95, .85, .6)]}
-## Óculos só em quatro (Helena, de armação dourada, e Dona Lúcia, de verde-água, vêm pintadas no modelo delas): cada um com cor e forma próprias.
-const OCULOS := {"vovo": {"cor": Color(.72, .74, .78), "forma": "redondo"},
-	"professora": {"cor": Color(.45, .1, .2), "forma": "quadrado"}}
+## Óculos postos por cima (id da pessoa -> cor e forma "redondo"/"quadrado"). Hoje ninguém: os de Helena (dourado), Lúcia (verde-água),
+## da farmacêutica (marrom escuro) e da professora (vinho, trocado em Rostos.personalizar) já vêm no modelo.
+const OCULOS := {}
 
 static func _mat(c: Color, rugo := .85, metal := 0.0) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
