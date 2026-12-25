@@ -121,30 +121,26 @@ static func rosto(raiz: Node, id: String) -> void:
 			_prender(esq, "head", to, ouro, Vector3(.055 * lado, 1.18, .225), Basis(Vector3.RIGHT, PI / 2))
 		_prender(esq, "head", _caixa(.03, .008, .008), ouro, Vector3(0, 1.185, .225))
 
-## Adereços do Juca: facão na bainha no quadril direito, cuia de chimarrão no esquerdo e esporas nas botas.
+## Adereços do Juca: facão curto nas costas, cuia de chimarrão no esquerdo e esporas nas botas.
 static func equipar_juca(raiz: Node) -> void:
 	var aco := _mat(Color(.8, .82, .86), .3, .9)
 	var couro := _mat(Color(.55, .26, .1), .6)
 	var osso := _mat(Color(.9, .85, .7), .5)
 	for e in raiz.find_children("*", "Skeleton3D", true, false):
 		var esq := e as Skeleton3D
-		var inclina := Basis(Vector3.BACK, -.35)
-		var dir := Vector3(sin(.35), cos(.35), 0)             # para cima, ao longo do facão (inclinado)
-		var o := Vector3(.215, .44, .13)
-		_prender(esq, "hips", _caixa(.1, .46, .045), couro, o, inclina)                          # bainha
-		_prender(esq, "hips", _caixa(.115, .05, .055), aco, o + dir * .2, inclina)               # boca de metal
-		_prender(esq, "hips", _caixa(.115, .045, .055), aco, o - dir * .23, inclina)             # ponteira
-		_prender(esq, "hips", _caixa(.06, .21, .05), osso, o + dir * .33, inclina)               # cabo
-		_prender(esq, "hips", _caixa(.075, .035, .06), aco, o + dir * .44, inclina)              # pomo
-		_prender(esq, "hips", _caixa(.15, .03, .045), aco, o + dir * .225, inclina)              # guarda-mão
-		for d in [-.1, .0, .1]:
-			_prender(esq, "hips", _caixa(.108, .018, .05), aco, o + dir * d, inclina)         # anéis de prata na bainha
-		for d in [.29, .33, .37]:
-			_prender(esq, "hips", _caixa(.066, .012, .055), couro, o + dir * d, inclina)      # fio enrolado no cabo
-		_prender(esq, "hips", _caixa(.016, .3, .052), _mat(Color(.6, .55, .35), .4, .7), o + Vector3(-cos(.35), sin(.35), 0) * .0 + Vector3(0, 0, .0), inclina)   # friso de latão
-		var cuia := _bola(.085)
-		_prender(esq, "hips", cuia, _mat(Color(.45, .27, .12), .6), Vector3(-.2, .52, .04))
-		_prender(esq, "hips", _caixa(.014, .15, .014), aco, Vector3(-.2, .64, .04))             # bombilha
+		# Facão curto atravessado nas costas, preso ao cinto: silhueta simples (bainha, cabo e guarda).
+		var inclina := Basis(Vector3.BACK, .12)
+		var dir := Vector3(cos(.12), sin(.12), 0)             # ao longo do facão (cabo para o lado direito do Juca)
+		var o := Vector3(0, .63, -.16)
+		_prender(esq, "hips", _caixa(.3, .055, .035), couro, o, inclina)                         # bainha
+		_prender(esq, "hips", _caixa(.03, .065, .042), aco, o - dir * .13, inclina)              # ponteira
+		_prender(esq, "hips", _caixa(.03, .065, .042), aco, o + dir * .12, inclina)              # boca de metal
+		_prender(esq, "hips", _caixa(.13, .04, .035), osso, o + dir * .21, inclina)              # cabo
+		_prender(esq, "hips", _caixa(.02, .1, .045), aco, o + dir * .145, inclina)               # guarda-mão
+		# Cuia de chimarrão pequena, pendurada no quadril esquerdo, sem bombilha comprida.
+		var cuia := _bola(.06)
+		_prender(esq, "hips", cuia, _mat(Color(.45, .27, .12), .6), Vector3(-.2, .5, .04))
+		_prender(esq, "hips", _caixa(.01, .07, .01), aco, Vector3(-.2, .58, .04))                # bombilha
 		for lado in ["l", "r"]:
 			var t := TorusMesh.new()
 			t.inner_radius = .012
