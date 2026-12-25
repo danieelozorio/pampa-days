@@ -51,6 +51,25 @@ func _process(_dt: float) -> bool:
 		_ok(cena.montado(c[2]), "%s: cenário montado" % c[0])
 		_ok(cena.gente_extra(c[2]) >= 6, "%s: gente extra (%d)" % [c[0], cena.gente_extra(c[2])])
 		_ok(cena.musica() == "festa_" + c[0], "%s: música pedida %s" % [c[0], cena.musica()])
+		# movimento: os passeantes andam e quem comemora alterna de gesto
+		var ini: Array = []
+		for g in m.lugares.gente:
+			if g.n.get("festa", false):
+				ini.append([g, Vector2(g.x, g.z)])
+		m.pl.x += 80.0   # Juca longe (os passeantes só param quando ele chega perto)
+		var anda := 0
+		var alterna := 0
+		for q in 600:
+			m.lugares.atualizar(0.1)
+		for par in ini:
+			var g: Dictionary = par[0]
+			if (par[1] as Vector2).distance_to(Vector2(g.x, g.z)) > 1.0:
+				anda += 1
+			if g.n.has("alterna") and int(g.get("k", 0)) > 0:
+				alterna += 1
+		m.pl.x -= 80.0
+		_ok(anda >= 2, "%s: ao menos 2 pessoas da festa andam (%d)" % [c[0], anda])
+		_ok(alterna >= 1 or not c[0] in ["saco", "tomate", "rodeio", "churrasco", "pinhao", "pesca", "natal", "virada", "natacao", "cavalo"], "%s: quem comemora alterna o gesto (%d)" % [c[0], alterna])
 		m.dia = int(c[1]) + 1
 		cena.atualizar()
 		_ok(not cena.montado(c[2]) and cena.musica() == "", "%s: no dia seguinte tudo é desmontado" % c[0])
