@@ -27,6 +27,7 @@ func _process(_dt: float) -> bool:
 				ti._entrar()
 				ti.queue_free()
 				m.hud.tela_inicial_aberta = false
+			m.historia.vistas["missoes_chegada"] = 1
 			m.lugares.viajar("missoes", true)
 			m.dia = 5
 			m.clock_m = 10.0 * 60.0
@@ -37,26 +38,34 @@ func _process(_dt: float) -> bool:
 			_foto("entrada")
 			m.interiores.entrar("mina", true)
 		26:
-			_foto("andar1")
 			M.fundo = 20
-			M.ir_para(5, true, true)
-		38:
-			_foto("andar5")
 			M.ir_para(8, true, true)
-		50:
+		38:
 			_foto("andar8")
 			M.ir_para(13, true, true)
-		62:
+		50:
 			_foto("andar13")
 			M.ir_para(18, true, true)
-		74:
+		62:
 			_foto("andar18")
+			M.ir_para(19, true, true)
+		74:
+			_foto("andar19")
+			M.ir_para(10, true, true)
+		84:
+			_foto("andar10")
+			M.ir_para(5, true, true)
+		92:
+			M._elevador_painel()
+		112:
+			_foto("elevador")
+			m.hud.fechar_painel()
 			M.ir_para(3, true, true)
-		80:
+		118:
 			var o: Vector2 = m.interiores.origem("mina")
 			m.pl.x = o.x + 1.8; m.pl.z = o.y + .9
 			m.alvo = m.interiores.alvo_camera(m.alvo)
-		92:
+		124:
 			_foto("canto")
 			quit()
 	return false

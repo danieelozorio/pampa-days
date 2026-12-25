@@ -95,6 +95,11 @@ func _process(_dt: float) -> bool:
 		M.ir_para(a, true, true)
 		for c in M.dados().coisas:
 			tem[str(c[0])] = true
+	var fixos: Array = [Mina.CHEGADA, Mina.ESCADA_CIMA, Mina.ESCADA_BAIXO, Mina.ELEVADOR, Vector2(9.0, Mina.D - 1.0)]
+	for a in range(6, 21):
+		M.ir_para(a, true, true)
+		var mk: Array = M.dados().marcos
+		_ok(not mk.is_empty() and M._alcanca([], fixos, a, mk), "andar %d: marco no lugar e caminho livre" % a)
 	_ok(tem.size() > 3, "andares fundos têm minérios variados %s" % str(tem.keys()))
 	M.ir_para(1, true, true)  # (o elevador usa a cortina; aqui vai direto)
 	_ok(M.andar == 1, "o elevador do andar 5 volta à entrada")

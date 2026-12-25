@@ -30,8 +30,22 @@ func _draw() -> void:
 	match tipo:
 		"cuia": _cuia()
 		"erva": _erva()
+		"coracao": _coracao()
 		"ferradura": _ferradura(d)
 		_: _quero()
+
+## Coração (janelas dos moradores): dois lóbulos e a ponta, com brilho.
+func _coracao() -> void:
+	var c := Vector2(19, 19)
+	var pts := PackedVector2Array()
+	for i in range(0, 41):
+		var a := TAU * i / 40.0
+		var x := 16.0 * pow(sin(a), 3)
+		var y := -(13.0 * cos(a) - 5.0 * cos(2.0 * a) - 2.0 * cos(3.0 * a) - cos(4.0 * a))
+		pts.append(c + Vector2(x, y) * .95 + Vector2(0, -1))
+	draw_colored_polygon(pts, Color("#d94a64"))
+	draw_polyline(pts + PackedVector2Array([pts[0]]), Color("#ffb3c0", .9), 1.6, true)
+	draw_circle(c + Vector2(-6, -6), 2.4, Color("#ffd3da", .85))
 
 func _cuia() -> void:
 	var c := Vector2(19, 17)
