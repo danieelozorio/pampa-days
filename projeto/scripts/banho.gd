@@ -113,18 +113,18 @@ static func vestir(o: Node3D, cor: Color, feminino: bool) -> void:
 	mi.mesh = nova
 	# touca de natação: meia esfera lisa e justa, da testa à nuca
 	var touca := SphereMesh.new()
-	touca.radius = .24
-	touca.height = .24
+	touca.radius = .21
+	touca.height = .21
 	touca.is_hemisphere = true
 	touca.radial_segments = 24
 	touca.rings = 10
-	Acessorios._prender(esq, "head", touca, Acessorios._mat(cor.lightened(.1), .45), Vector3(0, y_cabeca + .12, -.02))
+	Acessorios._prender(esq, "head", touca, Acessorios._mat(cor.lightened(.1), .45), Vector3(0, y_cabeca + .16, -.015))
 
 ## 0 = fica como está (rosto, mãos), .5 = corpo (a sunga ou o maiô é definida no sombreador pela altura em repouso),
 ## 1 = só pele (braços).
 static func _regiao(osso: String, y: float, y_cabeca: float) -> float:
 	if osso == "head":
-		return .5 if y < y_cabeca + .03 else 0.0      # o pescoço e o lenço viram pele
+		return .5 if y < y_cabeca + .1 else 0.0      # o pescoço e o lenço viram pele
 	if osso.begins_with("upperarm") or osso.begins_with("lowerarm") or osso.begins_with("wrist"):
 		return 1.0
 	if osso.begins_with("hand"):
