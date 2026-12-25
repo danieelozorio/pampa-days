@@ -28,7 +28,9 @@ func _process(_dt: float) -> bool:
 		41: m.paineis.pagina(m.amizade.pessoa("Dra. Helena"))
 		80: _salvar("caderno_helena")
 		81:
-			m.amizade.pontos["anita"] = 1100; m.amizade.pontos["ligia"] = 300; m.amizade.pontos["neusa"] = 450
+			m.dia = 300; m.amizade.par = "anita"; m.amizade.fase = "casado"; m.amizade.casou_dia = 258
+			m.amizade.filhos = [{"nome": "Aurora", "nasceu": 340}]
+			m.amizade.pontos["anita"] = 2000; m.amizade.pontos["ligia"] = 300; m.amizade.pontos["neusa"] = 450
 			m.paineis.moradores()
 		120: _salvar("caderno_moradores")
 		121: quit()

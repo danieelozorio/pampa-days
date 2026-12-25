@@ -162,9 +162,28 @@ func conversar(n: Dictionary) -> void:
 		for aviso in jogo.amizade.conversou(n.nome):
 			jogo.hud.aviso(aviso)
 		bts.append(["Dar presente", func(): jogo.paineis.presente(n)])
+		var A: Amizade = jogo.amizade
+		if p.candidata and A.par == "" and A.coracoes(p.id) >= 4:
+			bts.append(["Pedir em namoro", func(): _fala(n.id, n.nome, A.pedir_namoro(p.id, jogo.dia))])
+		elif p.candidata and A.par == p.id and A.fase == "namoro" and A.pedido_dia == 0:
+			bts.append(["Pedir em casamento", func(): _pedir_casamento(n, p)])
 		fala += "\n\n" + jogo.paineis.coracoes_texto(p)
 	bts.append(["Até mais", func(): pass])
 	jogo.paineis.conversa(n.id, n.nome, fala, bts)
+
+func _pedir_casamento(n: Dictionary, p: Dictionary) -> void:
+	var A: Amizade = jogo.amizade
+	var m := A.motivo_sem_pedido(jogo.dia)
+	if m != "":
+		_fala(n.id, n.nome, "Juca, ainda não. " + m)
+		return
+	var preco: int = int(A.romance().casamento.alianca_pilas)
+	if jogo.pilas < preco:
+		_fala(n.id, n.nome, "(O Juca precisa de %d pilas para a aliança. Faltam %d.)" % [preco, preco - jogo.pilas])
+		return
+	jogo.pilas -= preco
+	A.pedir_casamento(jogo.dia)
+	jogo.familia._rodar(jogo.familia.cena_pedido(p, A.dia_do_casamento()))
 
 ## Fala de uma pessoa com botões (usado pelas atividades).
 func _fala(id: String, nome: String, texto: String, bts: Array = []) -> void:

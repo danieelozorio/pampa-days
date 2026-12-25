@@ -16,6 +16,15 @@ var deu_hoje: Dictionary = {}     ## id -> true (presente do dia já foi dado)
 var semana: Dictionary = {}       ## id -> [número da semana, presentes dados nela]
 var descobertos: Dictionary = {}  ## id -> {item: gosto} o que o Juca já sabe dos gostos (por presente ou dica)
 var dicas_dadas: Dictionary = {}  ## "quem|sobre|item" -> true
+## Namoro, casamento e filhos (regras em "romance" do json).
+var par := ""                     ## id de quem o Juca namora ou com quem casou
+var fase := ""                    ## "", "namoro" ou "casado"
+var desde := 0                    ## dia em que começou o namoro
+var pedido_dia := 0               ## dia do pedido de casamento (0 = ainda não pediu)
+var casou_dia := 0
+var filhos: Array = []            ## {"nome", "nasceu"}
+var anuncio_dia := 0              ## dia em que ela contou que espera filho (0 = nada a caminho)
+var fatos: Array = []             ## acontecimentos ainda não entregues ao roteiro ("namoro:id", "casamento:id", "filho:n")
 
 func _init() -> void:
 	var f := FileAccess.open(ARQUIVO, FileAccess.READ)
@@ -155,6 +164,96 @@ func dica_de(nome: String) -> String:
 		return d.texto
 	return ""
 
+# ---------------------------------------------------------------- namoro, casamento e filhos
+func romance() -> Dictionary:
+	return cfg.get("romance", {})
+
+func _frase(k: String) -> String:
+	return str(romance().frases[k])
+
+## Pode pedir namoro? Devolve "" se sim, ou a fala de recusa.
+func motivo_sem_namoro(id: String, dia: int) -> String:
+	var p := por_id(id)
+	if p.is_empty() or not p.candidata:
+		return "nao"
+	if par != "":
+		return _frase("recusa_ocupado") if par != id else "nao"
+	var r: Dictionary = romance().namoro
+	if coracoes(id) < int(r.coracoes) or dia < int(r.dia_minimo):
+		return _frase("recusa_cedo")
+	return ""
+
+func pedir_namoro(id: String, dia: int) -> String:
+	var m := motivo_sem_namoro(id, dia)
+	if m != "":
+		return m
+	par = id
+	fase = "namoro"
+	desde = dia
+	fatos.append("namoro:" + id)
+	return _frase("pedir_namoro")
+
+## Falta algo para pedir em casamento? "" se pode (o valor da aliança quem cobra é quem chama).
+func motivo_sem_pedido(dia: int) -> String:
+	var r: Dictionary = romance().casamento
+	if fase != "namoro" or pedido_dia > 0:
+		return "nao"
+	if coracoes(par) < int(r.coracoes):
+		return "Ainda falta carisma. Dê mais atenção (%d corações)." % int(r.coracoes)
+	if dia < int(r.dia_minimo):
+		return "Ainda é cedo para casar. Espere o terceiro ano."
+	if dia - desde < int(r.namoro_dias):
+		return "Faz pouco tempo que namoram. Espere mais %d dias." % (int(r.namoro_dias) - (dia - desde))
+	return ""
+
+func pedir_casamento(dia: int) -> String:
+	if motivo_sem_pedido(dia) != "":
+		return ""
+	pedido_dia = dia
+	return _frase("pedir_casamento")
+
+func dia_do_casamento() -> int:
+	return pedido_dia + int(romance().casamento.espera_dias) if pedido_dia > 0 and fase == "namoro" else 0
+
+## "bebê", "criança pequena" ou "criança".
+func fase_filho(f: Dictionary, dia: int) -> String:
+	var idade := dia - int(f.nasceu)
+	var out := "bebê"
+	for fa in romance().filhos.fases:
+		if idade >= int(fa[1]):
+			out = str(fa[0])
+	return out
+
+func resumo_familia(dia: int) -> String:
+	if fase == "" or par == "":
+		return ""
+	var nome: String = por_id(par).nome
+	if fase == "namoro":
+		return "Namorando %s." % nome + (" Casamento no dia %d." % dia_do_casamento() if pedido_dia > 0 else "")
+	var t := "Casado com %s." % nome
+	if filhos.is_empty() and anuncio_dia > 0:
+		t += " Esperando o primeiro filho."
+	for f in filhos:
+		t += " %s (%s)." % [f.nome, fase_filho(f, dia)]
+	return t
+
+## Escolhe o nome do filho que chega (índice de "nomes": 0 menina, 1 menino).
+func nome_filho(sexo: int) -> String:
+	var par_nomes: Array = romance().filhos.nomes[mini(filhos.size(), romance().filhos.nomes.size() - 1)]
+	return str(par_nomes[clampi(sexo, 0, 1)])
+
+## O jogador escolheu o nome do filho n (1 ou 2): 0 menina, 1 menino.
+func nomear(n: int, nome: String, sexo: int) -> void:
+	if n >= 1 and n <= filhos.size():
+		filhos[n - 1].nome = nome
+		filhos[n - 1].sexo = sexo
+
+## O que ficou pendente do roteiro e já pode ser entregue (zera a fila).
+func pegar_fatos() -> Array:
+	var f := fatos.duplicate()
+	fatos.clear()
+	return f
+
 ## Manhã seguinte: libera conversa e presente do dia. Devolve avisos de aniversário (de quem existe no jogo).
 func nova_manha(dia: int) -> Array:
 	falou_hoje.clear()
@@ -163,6 +262,34 @@ func nova_manha(dia: int) -> Array:
 	for p in cfg.get("pessoas", []):
 		if p.get("existe", true) and aniversario(p, dia):
 			linhas.append("Hoje é aniversário de %s. Um presente vale em dobro e mais!" % p.nome)
+	linhas.append_array(_manha_romance(dia))
+	return linhas
+
+func _manha_romance(dia: int) -> Array:
+	var linhas: Array = []
+	if par == "":
+		return linhas
+	var nome: String = por_id(par).nome
+	if fase == "namoro" and pedido_dia > 0 and dia >= dia_do_casamento():
+		fase = "casado"
+		casou_dia = dia
+		fatos.append("casamento:" + par)
+		linhas.append("Hoje o Juca casou com %s! A vila toda veio festejar." % nome)
+	elif fase == "casado":
+		var fr: Dictionary = romance().filhos
+		if anuncio_dia == 0 and filhos.size() < int(fr.max):
+			var base := casou_dia if filhos.is_empty() else int(filhos.back().nasceu)
+			var espera := int(fr.anuncio_apos_dias) if filhos.is_empty() else int(fr.segundo_apos_dias)
+			if dia - base >= espera:
+				anuncio_dia = dia
+				linhas.append("%s contou ao Juca: vem uma criança por aí!" % nome)
+		elif anuncio_dia > 0 and dia - anuncio_dia >= int(fr.chegada_apos_anuncio):
+			var n := filhos.size() + 1
+			var sx := (dia + n) % 2
+			filhos.append({"nome": nome_filho(sx), "nasceu": dia, "sexo": sx})
+			anuncio_dia = 0
+			fatos.append("filho:%d" % n)
+			linhas.append("Chegou %s, filho do Juca e de %s!" % [filhos.back().nome, nome])
 	return linhas
 
 ## Frase de reação ao presente, para a pessoa dizer.
@@ -176,7 +303,8 @@ static func frase(g: String) -> String:
 
 # ---------------------------------------------------------------- salvar
 func coletar() -> Dictionary:
-	return {"pontos": pontos, "falou": falou_hoje.keys(), "deu": deu_hoje.keys(), "semana": semana, "descobertos": descobertos, "dicas": dicas_dadas.keys()}
+	return {"pontos": pontos, "falou": falou_hoje.keys(), "deu": deu_hoje.keys(), "semana": semana, "descobertos": descobertos, "dicas": dicas_dadas.keys(),
+		"romance": {"par": par, "fase": fase, "desde": desde, "pedido": pedido_dia, "casou": casou_dia, "filhos": filhos, "anuncio": anuncio_dia, "fatos": fatos}}
 
 func restaurar(d: Dictionary) -> void:
 	pontos.clear()
@@ -197,6 +325,16 @@ func restaurar(d: Dictionary) -> void:
 				descobertos[str(k)] = {}
 				for it in dc[k]:
 					descobertos[str(k)][str(it)] = str(dc[k][it])
+	var ro = d.get("romance", {})
+	par = ""; fase = ""; desde = 0; pedido_dia = 0; casou_dia = 0; filhos = []; anuncio_dia = 0; fatos = []
+	if ro is Dictionary and not por_id(str(ro.get("par", ""))).is_empty() and str(ro.get("fase", "")) in ["namoro", "casado"]:
+		par = str(ro.par); fase = str(ro.fase)
+		desde = int(ro.get("desde", 0)); pedido_dia = int(ro.get("pedido", 0)); casou_dia = int(ro.get("casou", 0)); anuncio_dia = int(ro.get("anuncio", 0))
+		for f in ro.get("filhos", []):
+			if f is Dictionary:
+				filhos.append({"nome": str(f.get("nome", "")), "nasceu": int(f.get("nasceu", 0)), "sexo": int(f.get("sexo", 0))})
+		for k in ro.get("fatos", []):
+			fatos.append(str(k))
 	dicas_dadas.clear()
 	for k in d.get("dicas", []):
 		dicas_dadas[str(k)] = true

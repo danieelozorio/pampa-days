@@ -169,6 +169,8 @@ func _passos_no(id: String) -> Array:
 func _fazer(f: Dictionary) -> void:
 	for k in f.get("fato", {}):
 		fatos[k] = f.fato[k]
+	if f.has("familia"):
+		jogo.familia.acao(str(f.familia))
 	if f.has("pilas"):
 		jogo.pilas += int(f.pilas)
 	if f.has("item"):
