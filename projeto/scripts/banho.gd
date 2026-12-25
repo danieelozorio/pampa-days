@@ -54,12 +54,15 @@ static func vestir(o: Node3D, cor: Color, feminino: bool) -> void:
 			continue      # peça de roupa sem textura (saia, vestido): sai do banho
 		var a := malha.surface_get_arrays(s)
 		var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+		var nrm: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
 		var bo = a[Mesh.ARRAY_BONES]
 		var w = a[Mesh.ARRAY_WEIGHTS]
 		var uv = a[Mesh.ARRAY_TEX_UV]
 		var k: int = bo.size() / maxi(1, v.size())
 		var cores := PackedColorArray()
 		cores.resize(v.size())
+		var sai := PackedByteArray()
+		sai.resize(v.size())
 		var mao_uv := Vector2(-1, -1)
 		for i in v.size():
 			var melhor := ""
@@ -77,20 +80,14 @@ static func vestir(o: Node3D, cor: Color, feminino: bool) -> void:
 			var raio := Vector2(v[i].x, v[i].z).length()
 			var aba := 1.0 if (melhor == "head" and raio > .28 and v[i].y > y_cabeca + .1) else 0.0      # aba do chapéu some
 			cores[i] = Color(reg, aba, 0, 1)
-			if melhor == "head" and aba < .5 and v[i].y > y_cabeca + .27:      # touca justa: achata o alto da cabeça
-				var q := v[i]
-				var cy := y_cabeca + .27
-				var rr := Vector2(q.x, q.z)
-				if rr.length() > .19:
-					rr = rr.normalized() * .19
-				v[i] = Vector3(rr.x, cy + (q.y - cy) * .55, rr.y)
-		if mt != null and mt.albedo_texture != null and mao_uv.x >= 0.0:
-			var im := mt.albedo_texture.get_image()
-			if im != null:
-				if im.is_compressed():
-					im.decompress()
-				pele = im.get_pixelv(Vector2i(clampi(int(mao_uv.x * im.get_width()), 0, im.get_width() - 1), clampi(int(mao_uv.y * im.get_height()), 0, im.get_height() - 1)))
-		a[Mesh.ARRAY_VERTEX] = v
+			if melhor == "head" and (v[i].y > y_cabeca + .3 or (v[i].z < -.05 and v[i].y > y_cabeca + .12)):
+				sai[i] = 1      # cabelo e copa do chapéu: os triângulos somem e uma touca lisa cobre
+		var ind: PackedInt32Array = a[Mesh.ARRAY_INDEX]
+		var ind2 := PackedInt32Array()
+		for t in range(0, ind.size(), 3):
+			if sai[ind[t]] == 0 and sai[ind[t + 1]] == 0 and sai[ind[t + 2]] == 0:
+				ind2.append(ind[t]); ind2.append(ind[t + 1]); ind2.append(ind[t + 2])
+		a[Mesh.ARRAY_INDEX] = ind2
 		a[Mesh.ARRAY_COLOR] = cores
 		a[Mesh.ARRAY_TANGENT] = null
 		var n := nova.get_surface_count()
@@ -106,13 +103,19 @@ static func vestir(o: Node3D, cor: Color, feminino: bool) -> void:
 		mat.set_shader_parameter("traje", cor)
 		nova.surface_set_material(int(p[0]), mat)
 	mi.mesh = nova
+	# touca de natação: meia esfera lisa e justa, da testa à nuca
+	var touca := SphereMesh.new()
+	touca.radius = .21
+	touca.height = .21
+	touca.is_hemisphere = true
+	touca.radial_segments = 24
+	touca.rings = 10
+	Acessorios._prender(esq, "head", touca, Acessorios._mat(cor.lightened(.1), .45), Vector3(0, y_cabeca + .13, -.02))
 
 ## 0 = fica como está (cabeça, mãos), .5 = pele, 1 = roupa de banho.
 static func _regiao(osso: String, y: float, y_quadril: float, y_cabeca: float, fem: bool) -> float:
 	if osso == "hips":
 		return 1.0
-	if osso == "head":      # touca de natação: o alto da cabeça (cabelo e copa do chapéu) vira da cor do traje
-		return 1.0 if y > y_cabeca + .27 else 0.0
 	if osso.begins_with("upperleg"):
 		return 1.0 if y > y_quadril - (.06 if fem else .16) else .5
 	if osso == "spine" or osso == "chest":

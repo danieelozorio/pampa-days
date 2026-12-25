@@ -169,22 +169,27 @@ static func tex_fibra(base: Color, trama: bool) -> ImageTexture:
 	_tex_cache[chave] = t
 	return t
 
-## Saco de estopa mole: boca larga com borda dobrada, dobras na lateral, até a cintura de quem pula dentro.
+## Saco de estopa de verdade: pano fechado em volta das pernas e do quadril, uns 25% mais largo que o corpo, até
+## a cintura, franzido onde as mãos seguram, com a barra amassada no chão. Sem borda grossa.
 func saco_estopa() -> Node3D:
 	var n := Node3D.new()
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var aneis := 12
-	var seg := 28
-	var alto := .6
+	var aneis := 16
+	var seg := 40
+	var alto := .78
 	var pts: Array = []
 	for k in aneis + 1:
 		var t := float(k) / aneis
 		var linha: Array = []
 		for q in seg + 1:
 			var ang := TAU * q / seg
-			var raio := lerpf(.38, .47, t) * (1.0 + .07 * sin(ang * 6.0 + t * 4.0) * t + .03 * sin(ang * 3.0 - t * 2.0)) + .05 * sin(t * PI)
-			linha.append(Vector3(cos(ang) * raio, t * alto, sin(ang) * raio))
+			var raio := lerpf(.34, .25, pow(t, .8))      # largo no chão, justo na cintura
+			raio *= 1.0 + .05 * sin(ang * 5.0 + t * 3.0) + .035 * sin(ang * 9.0 - t * 5.0)      # dobras do pano
+			raio += .06 * (1.0 - smoothstep(0.0, .22, t)) * (.5 + .5 * sin(ang * 7.0))       # barra amassada no chão
+			raio += .045 * smoothstep(.7, 1.0, t) * sin(ang * 16.0)                                # franzido onde as mãos seguram
+			var y := t * alto + .03 * sin(ang * 4.0) * smoothstep(.75, 1.0, t)
+			linha.append(Vector3(cos(ang) * raio, y, sin(ang) * raio))
 		pts.append(linha)
 	for k in aneis:
 		for q in seg:
@@ -192,10 +197,10 @@ func saco_estopa() -> Node3D:
 			var b: Vector3 = pts[k][q + 1]
 			var c: Vector3 = pts[k + 1][q]
 			var d: Vector3 = pts[k + 1][q + 1]
-			var ua := Vector2(float(q) / seg * 3.0, float(k) / aneis)
-			var ub := Vector2(float(q + 1) / seg * 3.0, float(k) / aneis)
-			var uc := Vector2(float(q) / seg * 3.0, float(k + 1) / aneis)
-			var ud := Vector2(float(q + 1) / seg * 3.0, float(k + 1) / aneis)
+			var ua := Vector2(float(q) / seg * 2.0, float(k) / aneis)
+			var ub := Vector2(float(q + 1) / seg * 2.0, float(k) / aneis)
+			var uc := Vector2(float(q) / seg * 2.0, float(k + 1) / aneis)
+			var ud := Vector2(float(q + 1) / seg * 2.0, float(k + 1) / aneis)
 			for tri in [[a, c, b, ua, uc, ub], [b, c, d, ub, uc, ud]]:
 				for m in 3:
 					st.set_uv(tri[3 + m])
@@ -204,25 +209,11 @@ func saco_estopa() -> Node3D:
 	var mi := MeshInstance3D.new()
 	mi.mesh = st.commit()
 	var mt := StandardMaterial3D.new()
-	mt.albedo_texture = tex_fibra(Color("#b99c62"), true)
+	mt.albedo_texture = tex_fibra(Color("#b59a68"), true)
 	mt.roughness = 1.0
 	mt.cull_mode = BaseMaterial3D.CULL_DISABLED
 	mi.material_override = mt
 	n.add_child(mi)
-	var borda := MeshInstance3D.new()      # a borda enrolada
-	var to := TorusMesh.new()
-	to.inner_radius = .43
-	to.outer_radius = .53
-	to.rings = 28
-	to.ring_segments = 8
-	borda.mesh = to
-	var mb := StandardMaterial3D.new()
-	mb.albedo_texture = tex_fibra(Color("#a58a54"), true)
-	mb.roughness = 1.0
-	borda.material_override = mb
-	borda.position.y = alto
-	borda.scale = Vector3(1.0, .7, 1.0)
-	n.add_child(borda)
 	return n
 
 ## Fardo de palha (retângulo com duas cordas) para abrigo.
@@ -478,8 +469,8 @@ func pose_saco(o: Node3D, dt: float, incl: float, bracos_soltos := false) -> voi
 	for l in ["l", "r"]:
 		var pos := (sj.global_transform * sj.get_bone_global_pose(sj.find_bone("upperarm." + l))).origin
 		var sg: Vector3 = lado * signf((pos - h0).dot(lado))
-		jogo.cavalgada._apontar(sj, "upperarm." + l, "lowerarm." + l, -Vector3.UP * .75 + sg * .22 + fr * .12)
-		jogo.cavalgada._apontar(sj, "lowerarm." + l, "hand." + l, Vector3.UP * .2 + fr * .6 - sg * .6)
+		jogo.cavalgada._apontar(sj, "upperarm." + l, "lowerarm." + l, -Vector3.UP * .95 + sg * .12 + fr * .2)
+		jogo.cavalgada._apontar(sj, "lowerarm." + l, "hand." + l, -Vector3.UP * .75 + fr * .5 - sg * .12)
 
 ## Posição da mão direita de alguém (para prender o laço).
 func mao_direita(o: Node3D) -> Vector3:
