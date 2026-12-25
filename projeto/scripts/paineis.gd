@@ -158,6 +158,7 @@ func presente(n: Dictionary) -> void:
 	var A: Amizade = jogo.amizade
 	var p: Dictionary = A.pessoa(n.nome)
 	hud._limpar_painel("Presente para %s" % n.nome)
+	hud.ilustra.tipo = "coracao"
 	_cabecalho(p)
 	hud._texto("1 presente por dia e 2 por semana (no aniversário, sem limite). Gosto que ainda não se descobriu: dê o presente para ver a reação.", 14)
 	var aviso_l := _aviso()
@@ -194,7 +195,11 @@ func presente(n: Dictionary) -> void:
 func moradores() -> void:
 	var A: Amizade = jogo.amizade
 	hud._limpar_painel("Moradores")
+	hud.ilustra.tipo = "coracao"
 	hud._texto("Uma página para cada pessoa: corações, aniversário e os gostos que o Juca já descobriu. Os vizinhos às vezes dão dicas.", 15)
+	var fam: String = A.resumo_familia(jogo.dia)
+	if fam != "":
+		hud._texto("♥ " + fam, 15)
 	for grupo in [["Para conquistar", true], ["Amigos", false]]:
 		hud._texto(grupo[0], 16)
 		var g := GridContainer.new()
@@ -246,6 +251,7 @@ func _cartao_morador(p: Dictionary) -> Control:
 func pagina(p: Dictionary) -> void:
 	var A: Amizade = jogo.amizade
 	hud._limpar_painel(p.nome)
+	hud.ilustra.tipo = "coracao"
 	_cabecalho(p)
 	for g in ["adora", "gosta", "nao_gosta", "odeia"]:
 		var total: int = (p[g] as Array).size()

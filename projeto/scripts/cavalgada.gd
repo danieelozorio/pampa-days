@@ -11,10 +11,10 @@ const VEL_CORRER := 1.4   # e a corrida 1,4x (8,4 m/s)
 const VEL := 1.5          # (teste e texto)
 ## Sela: onde o quadril do Juca fica em relação ao osso "corpo" do cavalo, seguindo o
 ## sobe e desce dele (m: para cima, para a frente do cavalo).
-const SELA_CIMA := .22
-const SELA_FRENTE := .3
+const SELA_CIMA := .26
+const SELA_FRENTE := .14
 ## O cavalo é um pouco maior que o modelo (vista de cima, o chapéu do Juca cobria quase tudo).
-const ESCALA := 1.3
+const ESCALA := 1.2
 ## Passada: a animação "galope" do cavalo tem passadas curtas (feita para ele andar
 ## devagar no piquete). Montado, cópias com as pernas balançando K vezes mais; a
 ## velocidade da animação acompanha a do chão: velocidade = RENDE * K * velocidade_da_animação
@@ -25,6 +25,7 @@ const GAITOS := {"trote_m": 2.0, "galope_m": 3.0}
 var jogo: Node
 var meu := false
 var montado := false
+var _incl := 0.0   # inclinação do tronco do Juca para a frente (rad), suavizada
 
 func iniciar(j: Node) -> void:
 	jogo = j
@@ -124,6 +125,9 @@ func apear() -> void:
 	if not montado:
 		return
 	montado = false
+	_incl = 0.0
+	if jogo.anim_jogador != null:
+		jogo.anim_jogador.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_IDLE
 	var a := cavalo()
 	if a.is_empty():
 		return
@@ -197,22 +201,76 @@ func atualizar(dt: float) -> void:
 			a.anim.play(nome, .25)
 		a.anim.speed_scale = escala
 		a.anim.advance(dt)   # manual: a pose já vale neste quadro, o quadril não fica um quadro atrás
-	_sentar(a)
+	_sentar(a, dt)
 
 ## Põe o quadril do Juca no ponto da sela (osso "corpo" do cavalo + SELA_*).
-func _sentar(a: Dictionary) -> void:
+func _sentar(a: Dictionary, dt := 0.016) -> void:
 	var j: Node3D = jogo.jogador
 	var sh := a.o.find_child("Skeleton3D", true, false) as Skeleton3D
 	var sj := j.find_child("Skeleton3D", true, false) as Skeleton3D
 	if sh == null or sj == null:
 		j.position.y = a.o.position.y + .35
 		return
+	var ap_j: AnimationPlayer = jogo.anim_jogador
+	if ap_j != null:
+		ap_j.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
+		if ap_j.current_animation != "sentado_cadeira":
+			ap_j.play("sentado_cadeira", .2)
+		ap_j.advance(dt)
 	var osso_c := sh.find_bone("corpo")
 	var osso_q := sj.find_bone("hips")
 	var alvo: Vector3 = (sh.global_transform * sh.get_bone_global_pose(osso_c)).origin
 	alvo += (Vector3.UP * SELA_CIMA + (a.o.global_transform.basis.z).normalized() * SELA_FRENTE) * a.o.scale.x
 	var quadril: Vector3 = (sj.global_transform * sj.get_bone_global_pose(osso_q)).origin
 	j.global_position += alvo - quadril
+	_pose_montada(a, sj, dt)
+
+## Pose de quem cavalga: coxas abertas para os lados e para a frente, canelas penduradas,
+## mãos juntas na frente segurando a rédea e o tronco inclinado para a frente conforme a
+## velocidade (reto parado, bem inclinado no galope).
+func _pose_montada(a: Dictionary, sj: Skeleton3D, dt: float) -> void:
+	var fr: Vector3 = a.o.global_transform.basis.z.normalized()
+	var lado: Vector3 = a.o.global_transform.basis.x.normalized()
+	var alvo_inc := 0.0
+	if jogo.mov.movendo():
+		alvo_inc = .36 if jogo.mov.correndo else .12
+	_incl = lerpf(_incl, alvo_inc, clampf(dt * 5.0, 0.0, 1.0))
+	_apontar(sj, "spine", "chest", Vector3.UP * cos(_incl) + fr * sin(_incl))
+	var quadril := sj.find_bone("hips")
+	var h0 := (sj.global_transform * sj.get_bone_global_pose(quadril)).origin
+	for l in ["l", "r"]:
+		var ul := sj.find_bone("upperleg." + l)
+		var pos := (sj.global_transform * sj.get_bone_global_pose(ul)).origin
+		var sg: Vector3 = lado * signf((pos - h0).dot(lado))
+		if sg == Vector3.ZERO:
+			sg = lado
+		_apontar(sj, "upperleg." + l, "lowerleg." + l, fr * .55 + sg * .5 - Vector3.UP * .6)
+		_apontar(sj, "lowerleg." + l, "foot." + l, -Vector3.UP + sg * .12 - fr * .15)
+		_apontar(sj, "upperarm." + l, "lowerarm." + l, fr * .35 - Vector3.UP * .9 + sg * .12)
+		_apontar(sj, "lowerarm." + l, "hand." + l, fr * .85 - Vector3.UP * .35 - sg * .1)
+
+## Gira o osso (em torno da própria base) até o filho apontar na direção do mundo dada.
+func _apontar(sj: Skeleton3D, osso: String, filho: String, dir_mundo: Vector3) -> void:
+	var i := sj.find_bone(osso)
+	var c := sj.find_bone(filho)
+	if i < 0 or c < 0:
+		return
+	sj.force_update_all_bone_transforms()
+	var gp := sj.get_bone_global_pose(i)
+	var gc := sj.get_bone_global_pose(c)
+	var atual := (gc.origin - gp.origin).normalized()
+	var quer := (sj.global_transform.basis.inverse() * dir_mundo).normalized()
+	if atual.length() < .001 or quer.length() < .001:
+		return
+	var eixo := atual.cross(quer)
+	if eixo.length() < .00001:
+		return
+	var q := Quaternion(eixo.normalized(), atual.angle_to(quer))
+	var nova := (Basis(q) * gp.basis).orthonormalized()
+	var pai := sj.get_bone_parent(i)
+	var base_pai := sj.get_bone_global_pose(pai).basis if pai >= 0 else Basis.IDENTITY
+	sj.set_bone_pose_rotation(i, (base_pai.orthonormalized().inverse() * nova).orthonormalized().get_rotation_quaternion())
+	sj.force_update_all_bone_transforms()
 
 ## De manhã, o cavalo que ficou na rua volta ao piquete.
 func nova_manha() -> void:

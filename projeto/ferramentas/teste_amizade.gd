@@ -100,5 +100,38 @@ func _initialize() -> void:
 		var pq: Dictionary = a.por_id(q.sobre)
 		tudo = tudo and not pq.is_empty() and a.gosto(pq, q.item) != "neutro" and (q.quem as String) != ""
 	_ok(tudo, "toda dica fala de um gosto real")
+	# namoro, casamento e filhos
+	var r := Amizade.new()
+	r.pontos["anita"] = 6 * 200
+	_ok(r.pedir_namoro("anita", 50) != "" and r.fase == "", "namoro só a partir do ano 2")
+	r.pontos["anita"] = 5 * 200
+	_ok(r.pedir_namoro("anita", 120) != "" and r.fase == "", "namoro pede 6 corações")
+	r.pontos["anita"] = 6 * 200
+	r.pedir_namoro("anita", 120)
+	_ok(r.fase == "namoro" and r.par == "anita", "namoro aceito")
+	r.pontos["helena"] = 2000
+	_ok(r.motivo_sem_namoro("helena", 130) != "" and r.fase == "namoro", "só uma pessoa de cada vez")
+	_ok(r.motivo_sem_pedido(130) != "", "casamento: corações e ano 3 faltam")
+	r.pontos["anita"] = 2000
+	_ok(r.motivo_sem_pedido(200) != "", "casamento antes do ano 3 não")
+	_ok(r.motivo_sem_pedido(224) == "", "casamento liberado no ano 3 (namoro há mais de 28 dias)")
+	r.pedir_casamento(230)
+	_ok(r.dia_do_casamento() == 258 and r.fase == "namoro", "casamento marcado para 28 dias depois")
+	for dd2 in range(231, 258):
+		r.nova_manha(dd2)
+	_ok(r.fase == "namoro", "ainda não casou antes do dia")
+	var ls: Array = r.nova_manha(258)
+	_ok(r.fase == "casado" and ls.size() > 0 and r.fatos.has("casamento:anita"), "casou no dia marcado")
+	for dd3 in range(259, 700):
+		r.nova_manha(dd3)
+	_ok(r.filhos.size() == 2, "dois filhos no máximo (%d)" % r.filhos.size())
+	_ok(int(r.filhos[0].nasceu) == 258 + 56 + 28, "1º filho: anúncio 56 dias depois do casamento, chegada 28 depois")
+	_ok(r.fase_filho(r.filhos[0], int(r.filhos[0].nasceu)) == "bebê" and r.fase_filho(r.filhos[0], int(r.filhos[0].nasceu) + 120) == "criança", "o filho cresce")
+	var r2 := Amizade.new()
+	r2.restaurar(r.coletar())
+	_ok(r2.fase == "casado" and r2.par == "anita" and r2.filhos.size() == 2, "romance volta do save")
+	var r3 := Amizade.new()
+	r3.restaurar({"pontos": {"anita": 100}})
+	_ok(r3.fase == "" and r3.par == "", "save antigo abre sem romance")
 	print("FALHAS: %d" % falhas)
 	quit(1 if falhas > 0 else 0)
