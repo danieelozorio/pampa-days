@@ -830,6 +830,12 @@ static func _virada(F: Node, f: Dictionary, tela: Control, mundo: Node) -> void:
 	lamp.omni_range = 9.0
 	lamp.position = Vector3(-3.0, 2.6, 3.0)
 	mundo.raiz.add_child(lamp)
+	var luz2 := OmniLight3D.new()      # luz quente na frente da torcida, que olha para os fogos de costas para a câmera
+	luz2.light_color = Color("#ffe0b0")
+	luz2.light_energy = 3.0
+	luz2.omni_range = 11.0
+	luz2.position = Vector3(-2.5, 2.4, 7.0)
+	mundo.raiz.add_child(luz2)
 	m3.plateia = mundo.plateia(["vovo", "padeira", "guri", "bolicheiro", "professora", "guria", "padre", "pescador", "gaiteiro", "prenda_rosa"], Vector3(-8.0, 0, 3.4), Vector3(3.0, 0, 3.4), PI / 2.0 + PI * 0.0)
 	m3.juca = _gente(F, mundo, "juca", "", Vector3(-3.0, 0, 4.4), PI / 2.0)
 	m3.ritmo_t = 0.0

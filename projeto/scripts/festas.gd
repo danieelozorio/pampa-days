@@ -1208,7 +1208,9 @@ func _hud_3d(c: Control) -> void:
 		a = clampf(3.2 - float(g.t), 0.0, 1.0) if int(g.get("rodada", 0)) == 0 and g.fase == "jogando" else 0.0
 	if ajuda != "" and a > 0.0:
 		var tw: float = hud.fonte_b.get_string_size(ajuda, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x
-		_chip(c, Vector2(S.x / 2 - (tw + 24) / 2, 14), ajuda, 20, false, a)
+		var ay := S.y - 104.0 if g.f.jogo == "ritmo" else 14.0      # nas danças a dica fica embaixo, longe do letreiro
+		var ax := (S.x - 220.0) / 2 if g.f.jogo == "ritmo" else S.x / 2
+		_chip(c, Vector2(ax - (tw + 24) / 2, ay), ajuda, 20, false, a)
 	if g.has("m3") and (g.m3 as Dictionary).has("pop") and (g.m3.pop as Dictionary).has("t"):
 		var p: Dictionary = g.m3.pop
 		var k := 1.0 - float(p.t) / 1.3
