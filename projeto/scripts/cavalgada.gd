@@ -9,7 +9,7 @@ extends Node
 ## e o Juca escolhe a pelagem. Ele só aparece no piquete depois disso.
 const PELAGENS := {
 	"baio": Color(1, 1, 1), "alazao": Color(1.0, .62, .45),
-	"tordilho": Color(.62, .64, .72), "preto": Color(.42, .36, .34)}
+	"tordilho": Color(.95, 1.05, 1.3), "preto": Color(.42, .36, .34)}
 const VEL_ANDAR := 1.5   # montado, o passo normal rende 1,5x (4,2 m/s)
 const VEL_CORRER := 1.4   # e a corrida 1,4x (8,4 m/s)
 const VEL := 1.5          # (teste e texto)

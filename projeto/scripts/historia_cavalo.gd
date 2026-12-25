@@ -14,7 +14,7 @@ const ENC := {
 		{"t": "fala", "nome": _FALA, "quem": "patrao", "texto": "Bom dia, Juca! Passei pra ver o sítio do teu avô. Ouvi dizer que tu consertaste o estábulo."},
 		{"t": "camera", "foco": Vector2(30.0, 17.0), "zoom": 1.45, "s": 1.5},
 		{"t": "fala", "nome": _FALA, "quem": "patrao", "texto": "Baia vazia é tristeza. Trouxe quatro cavalos mansos do CTG: o baio, o alazão, o tordilho e o preto. Leva um, sem pagar nada. É só tratar bem."},
-		{"t": "camera", "foco": Vector2(30.0, 22.9), "zoom": 1.3, "s": 0.8},
+		{"t": "camera", "foco": Vector2(30.0, 25.4), "zoom": 1.0, "s": 0.8},
 		{"t": "escolha", "nome": _FALA, "quem": "patrao", "texto": "Qual deles tu queres?", "opcoes": [
 			{"t": "O baio", "passos": [
 				{"t": "faz", "f": {"acao": "cavalo_baio", "fato": {"cavalo_oferta": "aceitou"}, "aviso": "O baio foi para o piquete. F perto dele para montar."}},
