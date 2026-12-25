@@ -34,7 +34,7 @@ const FESTAS := [
 		"regra": "Braçadas: ← e → um depois do outro. A barra de fôlego cai: aperte Espaço (ou F) para respirar, mas respirar custa meio segundo parado.",
 		"riv": ["Seu Lauro Filho", "Enfermeira Cléo", "Guarda Moacir"], "vel": [10.0, 12.0, 14.0]},
 	{"id": "tomate", "nome": "Guerra de tomate", "est": 0, "dia": 21, "lugar": "vila", "onde": "na praça da Vila", "h": [15, 20], "jogo": "alvo",
-		"regra": "Mexa-se com ← e → (ou A e D) e jogue tomate com Espaço (ou F, ou clique) no Tio Nestor lá em cima. Desvie dos tomates dele!",
+		"regra": "3 contra 3! Mexa-se com ← e → (ou A e D) e jogue tomate com Espaço (ou F, ou clique) no time do Tio Nestor. Os barris seguram qualquer tomate: se esconda atrás de um para não levar, mas saia de lado para poder acertar.",
 		"riv": ["Tio Nestor"]},
 	{"id": "cavalo", "nome": "Corrida de cavalos", "est": 1, "dia": 7, "lugar": "ctg", "onde": "no CTG", "h": [14, 19], "jogo": "corrida", "modo": "galope",
 		"regra": "Cada toque de Espaço (ou F, ou clique) é uma esporeada. Cavalo cansado empaca: poupe a barra de energia e arranque no fim.",
@@ -253,6 +253,12 @@ func _ini_jogo(f: Dictionary) -> void:
 			g.txt.text = "Largada! Pronto..."
 		"alvo":
 			g.px = W / 2; g.ox = W / 2; g.dir = 1.0; g.tom = []; g.cool = 0.0; g.joga = 1.2; g.acertos = 0; g.levou = 0; g.dur = 24.0; g.flash = 0.0
+			# 3 contra 3: o jogador e dois aliados do lado de cá, o Tio Nestor e dois amigos do lado de lá; três barris de cada lado
+			g.barA = BARRIS_A.duplicate()
+			g.barB = BARRIS_B.duplicate()
+			g.alia = [_ator_tomate(W * .22, 0.6), _ator_tomate(W * .78, 1.1)]
+			g.inim = [_ator_tomate(W * .5, .5), _ator_tomate(W * .2, 1.0), _ator_tomate(W * .8, 1.5)]
+			g.pt_a = 0; g.pt_b = 0; g.escondido = false
 			g.txt.text = "Tomates!"
 		"pegar":
 			g.cx = W / 2; g.itens = []; g.next = .6; g.pts = 0; g.furou = 0; g.dur = 24.0; g.flash = 0.0
@@ -443,7 +449,7 @@ func _nota() -> float:
 		"corrida":
 			return _nota_corrida()
 		"alvo":
-			return clampf(int(g.acertos) * 10.0 - int(g.levou) * 8.0, 0, 100)
+			return clampf(int(g.acertos) * 10.0 - int(g.levou) * 7.0, 0, 100)
 		"pegar":
 			return clampf(int(g.pts) * 100.0 / 18.0, 0, 100)
 		"barra":
@@ -489,45 +495,146 @@ func _nota_corrida() -> float:
 	return [100.0, 70.0, 45.0][l]
 
 # ---------------------------------------------------------------- guerra de tomate
-func _passo_alvo(dt: float) -> void:
+const BARRIS_A := [W * .18, W * .5, W * .82]     # x dos barris do nosso lado
+const BARRIS_B := [W * .26, W * .5, W * .74]     # e do lado deles
+const BARRIL_R := 32.0      # meia largura do barril (px do 2D)
+const Y_INIMIGO := 130.0
+const Y_NOSSA := H - 60.0
+const Y_BARRIL_A := H - 105.0    # barris do nosso lado
+const Y_BARRIL_B := 175.0        # barris do lado deles
+
+func _ator_tomate(x: float, atraso: float) -> Dictionary:
+	return {"x": x, "est": "esconde", "t": atraso, "ax": x, "jogou": false, "esp": 0.0, "oculto": false, "mancha": 0.0}
+
+func _barril_perto(x: float, bars: Array) -> float:
+	var m: float = bars[0]
+	for b in bars:
+		if absf(float(b) - x) < absf(m - x):
+			m = float(b)
+	return m
+
+## Um jogador de IA (aliado ou inimigo): esconde atrás do barril mais perto, sai de lado, joga e volta.
+func _ia_tomate(p: Dictionary, dt: float, nosso: bool) -> void:
 	var r := jogo.sorteio as RandomNumberGenerator
+	var bars: Array = g.barA if nosso else g.barB
+	p.t = float(p.t) - dt
+	p.mancha = maxf(0.0, float(p.mancha) - dt)
+	var bx := _barril_perto(float(p.x), bars)
+	if p.est == "esconde":
+		p.ax = bx
+		p.x = move_toward(float(p.x), float(p.ax), 120.0 * dt)
+		if float(p.t) <= 0.0 and absf(float(p.x) - bx) < 5.0:
+			var lado := 1.0 if r.randf() < .5 else -1.0
+			var lado_x := bx + lado * (BARRIL_R + 34.0)
+			if lado_x < 40.0 or lado_x > W - 40.0:
+				lado_x = bx - lado * (BARRIL_R + 34.0)
+			p.ax = lado_x
+			p.est = "ataca"
+			p.jogou = false
+			p.esp = .3
+	else:
+		p.x = move_toward(float(p.x), float(p.ax), 140.0 * dt)
+		if absf(float(p.x) - float(p.ax)) < 4.0:
+			if not bool(p.jogou):
+				p.esp = float(p.esp) - dt
+				if float(p.esp) <= 0.0:
+					p.jogou = true
+					p.esp = .35
+					_jogar_tomate(p, nosso)
+			else:
+				p.esp = float(p.esp) - dt
+				if float(p.esp) <= 0.0:
+					p.est = "esconde"
+					p.t = r.randf_range(.9, 1.7)
+	p.oculto = p.est == "esconde" and absf(float(p.x) - bx) < BARRIL_R
+
+## Um jogador de IA joga: o inimigo mira no Juca (metade das vezes) ou nos aliados; o aliado, em quem está de pé.
+func _jogar_tomate(p: Dictionary, nosso: bool) -> void:
+	var r := jogo.sorteio as RandomNumberGenerator
+	var alvo_x := W / 2.0
+	if nosso:
+		var vivos: Array = []
+		for e in g.inim:
+			if not bool(e.oculto):
+				vivos.append(e)
+		if vivos.is_empty():
+			vivos = g.inim
+		alvo_x = float((vivos[r.randi() % vivos.size()] as Dictionary).x)
+		g.tom.append({"x": p.x, "y": Y_NOSSA - 12.0, "py": Y_NOSSA - 12.0, "vx": (alvo_x - float(p.x)) / .95, "vy": (Y_INIMIGO + 6.0 - (Y_NOSSA - 12.0)) / .95,
+			"meu": true, "de": "a", "id": _novo_id()})
+		_ev("jogou_aliado", {"x": p.x})
+		return
+	var q := r.randf()
+	if q < .5:
+		alvo_x = float(g.px)
+	else:
+		alvo_x = float((g.alia[0] if q < .75 else g.alia[1]).x)
+	g.tom.append({"x": p.x, "y": Y_INIMIGO, "py": Y_INIMIGO, "vx": (alvo_x - float(p.x)) / .95, "vy": (Y_NOSSA - Y_INIMIGO) / .95,
+		"meu": false, "de": "i", "id": _novo_id()})
+	_ev("jogou_dele", {"i": g.inim.find(p)})
+
+func _passo_alvo(dt: float) -> void:
 	g.cool = maxf(0.0, float(g.cool) - dt)
 	g.flash = maxf(0.0, float(g.flash) - dt)
 	if Input.is_key_pressed(KEY_LEFT) or Input.is_key_pressed(KEY_A):
 		g.px = maxf(30.0, float(g.px) - 250.0 * dt)
 	if Input.is_key_pressed(KEY_RIGHT) or Input.is_key_pressed(KEY_D):
 		g.px = minf(W - 30.0, float(g.px) + 250.0 * dt)
-	g.ox += float(g.dir) * 120.0 * dt
-	if float(g.ox) < 50.0 or float(g.ox) > W - 50.0:
-		g.dir = -float(g.dir)
-		g.ox = clampf(float(g.ox), 50.0, W - 50.0)
-	elif r.randf() < dt * .7:
-		g.dir = -float(g.dir)
-	g.joga = float(g.joga) - dt
-	if float(g.joga) <= 0.0:
-		g.joga = r.randf_range(.8, 1.3)
-		var v := Vector2(float(g.px) - float(g.ox), H - 60.0 - 130.0) / .95
-		g.tom.append({"x": g.ox, "y": 130.0, "vx": v.x, "vy": v.y, "meu": false, "id": _novo_id()})
-		_ev("jogou_dele")
+	g.escondido = absf(float(g.px) - _barril_perto(float(g.px), g.barA)) < BARRIL_R - 4.0
+	for a in g.alia:
+		_ia_tomate(a, dt, true)
+	for e in g.inim:
+		_ia_tomate(e, dt, false)
+	g.ox = (g.inim[0] as Dictionary).x
 	for t in (g.tom as Array).duplicate():
+		t.py = t.y
 		t.x += float(t.vx) * dt
 		t.y += float(t.vy) * dt
-		if bool(t.meu) and float(t.y) <= 135.0:
+		# barris: o tomate que passa pela linha de um barril, dentro da largura dele, estoura nele
+		var barrado := false
+		for linha in [[Y_BARRIL_A, g.barA], [Y_BARRIL_B, g.barB]]:
+			var ly: float = linha[0]
+			if (float(t.py) - ly) * (float(t.y) - ly) <= 0.0 and float(t.py) != float(t.y):
+				for b in linha[1]:
+					if absf(float(t.x) - float(b)) < BARRIL_R:
+						barrado = true
+		if barrado:
 			g.tom.erase(t)
-			if absf(float(t.x) - float(g.ox)) < 27.0:
-				g.acertos += 1
-				g.fx.append({"x": g.ox, "y": 50.0, "t": 0.0})
-				_ev("acerto")
+			_ev("bloqueou", {"x": (float(t.x) - W / 2.0) / CENAS.TX, "z": -1.0 if float(t.vy) < 0.0 else 1.0, "de_mim": t.get("de", "") == "j"})
+			continue
+		if bool(t.meu) and float(t.y) <= Y_INIMIGO + 5.0:
+			g.tom.erase(t)
+			var alvo_i := -1
+			for k in g.inim.size():
+				if absf(float((g.inim[k] as Dictionary).x) - float(t.x)) < 27.0:
+					alvo_i = k
+			if alvo_i >= 0:
+				(g.inim[alvo_i] as Dictionary).mancha = 1.0
+				if t.get("de", "j") == "j":
+					g.acertos += 1
+					g.fx.append({"x": g.ox, "y": 50.0, "t": 0.0})
+				g.pt_a += 1
+				_ev("acerto", {"i": alvo_i, "meu": t.get("de", "j") == "j"})
 			else:
-				_ev("caiu", {"x": (float(t.x) - W / 2.0) / CENAS.TX, "z": -3.3})
-		elif not bool(t.meu) and float(t.y) >= H - 60.0:
+				_ev("caiu", {"x": (float(t.x) - W / 2.0) / CENAS.TX, "z": -2.9})
+		elif not bool(t.meu) and float(t.y) >= Y_NOSSA:
 			g.tom.erase(t)
 			if absf(float(t.x) - float(g.px)) < 26.0:
 				g.levou += 1
+				g.pt_b += 1
 				g.flash = .4
 				_ev("levou")
 			else:
-				_ev("caiu", {"x": (float(t.x) - W / 2.0) / CENAS.TX, "z": 3.1})
+				var ia := -1
+				for k in g.alia.size():
+					if absf(float((g.alia[k] as Dictionary).x) - float(t.x)) < 26.0:
+						ia = k
+				if ia >= 0:
+					(g.alia[ia] as Dictionary).mancha = 1.0
+					g.pt_b += 1
+					_ev("levou_aliado", {"i": ia})
+				else:
+					_ev("caiu", {"x": (float(t.x) - W / 2.0) / CENAS.TX, "z": 2.9})
 		elif float(t.y) < -20.0 or float(t.y) > H + 20.0:
 			g.tom.erase(t)
 	for q in (g.fx as Array).duplicate():
@@ -815,7 +922,7 @@ func _montar_3d(f: Dictionary, tela: Control, mundo: Node) -> void:
 		return
 	if f.id == "rodeio":
 		mundo.montar(jogo, tela, Vector2(W, H), _cor_chao(.8))
-		mundo.camera(Vector3(-.4, 3.7, 8.4), Vector3(-.4, .9, -.1), 46.0)
+		mundo.camera(Vector3(-.2, 3.3, 7.6), Vector3(-.2, 1.0, 0.0), 46.0)
 		for x in [-7.5, -4.5, -1.5, 1.5, 4.5, 7.5]:
 			mundo.peca("cerca_rodeio", Vector3(x, 0, -3.6))
 		mundo.peca("arquibancada", Vector3(-3.6, 0, -5.6))
@@ -824,13 +931,15 @@ func _montar_3d(f: Dictionary, tela: Control, mundo: Node) -> void:
 		mundo.peca("araucaria_b", Vector3(9.6, 0, -6.5), 40.0)
 		mundo.peca("bandeirinhas", Vector3(-3.0, 0, -3.3))
 		mundo.peca("bandeirinhas", Vector3(3.0, 0, -3.3))
-		m3.plateia = mundo.plateia(PLATEIA, Vector3(-7.4, 0, -4.4), Vector3(7.4, 0, -4.4), -PI / 2.0)
+		mundo.caixa(Vector3(0, .3, -4.5), Vector3(17.0, .6, 1.4), Color("#7a5a3a"))   # palanque da torcida
+		m3.plateia = mundo.plateia(PLATEIA, Vector3(-7.4, .6, -4.5), Vector3(7.4, .6, -4.5), -PI / 2.0)
 		# o Juca laça montado no cavalo
 		var cav: Node3D = mundo.bicho("Cavalo")
 		cav.position = Vector3(-5.2, 0, 1.0)
 		var ap := cav.find_child("AnimationPlayer", true, false) as AnimationPlayer
 		jogo.cavalgada.preparar(ap)
 		m3.cav = cav
+		mundo.selar(cav)
 		var ju: Node3D = mundo.juca()
 		ju.position = cav.position
 		m3.juca = ju
@@ -838,26 +947,29 @@ func _montar_3d(f: Dictionary, tela: Control, mundo: Node) -> void:
 		vaca.position = Vector3(XA, 0, .9)
 		m3.vaca = vaca
 		m3.zona = mundo.disco(Vector3(0, .02, .9), 1.0, Color(.35, .85, .2, .5))
-		# a corda girando sobre a cabeça: uma argola presa à mão por um fio
+		# a corda girando sobre a cabeça: laço grande e fino preso à mão, inclinado, rodando em volta dela
 		var pivo := Node3D.new()
 		mundo.raiz.add_child(pivo)
+		var mt := StandardMaterial3D.new()
+		mt.albedo_color = Color("#c9a463")
+		mt.roughness = .9
 		var fio := MeshInstance3D.new()
 		var cm := CylinderMesh.new()
-		cm.top_radius = .02; cm.bottom_radius = .02; cm.height = .7
+		cm.top_radius = .018; cm.bottom_radius = .018; cm.height = .65
 		fio.mesh = cm
-		fio.rotation.z = PI / 2.0
-		fio.position = Vector3(.35, 0, 0)
-		var mt := StandardMaterial3D.new()
-		mt.albedo_color = Color("#a98450")
+		fio.rotation.z = PI / 2.0 - .12
+		fio.position = Vector3(.32, .04, 0)
 		fio.material_override = mt
 		pivo.add_child(fio)
 		var arg := MeshInstance3D.new()
 		var tm := TorusMesh.new()
-		tm.inner_radius = .34; tm.outer_radius = .44
+		tm.inner_radius = .56; tm.outer_radius = .6
+		tm.rings = 32; tm.ring_segments = 6
 		arg.mesh = tm
 		arg.material_override = mt
-		arg.position = Vector3(.95, 0, 0)
-		arg.rotation.x = .25
+		arg.position = Vector3(1.22, .12, 0)
+		arg.rotation.x = .3
+		arg.rotation.z = .12
 		pivo.add_child(arg)
 		m3.pivo = pivo
 		m3.dir = 1.0
@@ -954,14 +1066,14 @@ func _cena_rodeio(dt: float) -> void:
 	z.scale = Vector3(larg / 2.0, 1.0, larg / 2.0)
 	(z.material_override as StandardMaterial3D).albedo_color.a = .42 + .12 * sin(float(g.t) * 6.0)
 	# cavalo e Juca em cima: o cavalo bufa de leve, o Juca gira o laço até soltar
-	MUNDO.tocar(cav, "parado")
-	MUNDO.tocar(ju, "sentado_cadeira")
-	mundo.sentar(ju, cav)
-	var pivo: Node3D = m3.pivo
 	var girando: bool = g.fase == "jogando" and float(g.fim_rodada) <= 0.0
+	MUNDO.tocar(cav, "parado")
+	mundo.sentar(ju, cav, dt, .1, girando, float(m3.get("lance", 0.0)) > 0.0)
+	var pivo: Node3D = m3.pivo
 	pivo.visible = girando
-	pivo.position = ju.position + Vector3(.1, 2.35, 0)
-	pivo.rotation.y -= dt * 9.0
+	pivo.position = mundo.mao_direita(ju) + Vector3(0, .08, 0)
+	pivo.rotation.y -= dt * 7.0
+	m3.lance = maxf(0.0, float(m3.get("lance", 0.0)) - dt)
 
 ## O laço sai da mão do Juca e cai na vaca (acerto) ou na frente dela (erro).
 func _laco_3d(acertou: bool) -> void:
@@ -969,32 +1081,52 @@ func _laco_3d(acertou: bool) -> void:
 	var mundo: Node = g.mundo
 	var vaca: Node3D = m3.vaca
 	var ju: Node3D = m3.juca
-	MUNDO.uma_vez(ju, "jogar")
+	m3.lance = .45
 	mundo.poeira(m3.cav.position + Vector3(0, .1, 0), Color(.8, .7, .5, .7), 10, 1.2, .6)
 	if m3.has("anel") and is_instance_valid(m3.anel):
 		(m3.anel as Node).queue_free()
 	var anel := MeshInstance3D.new()
 	var tm := TorusMesh.new()
-	tm.inner_radius = .4; tm.outer_radius = .52
+	tm.inner_radius = .5; tm.outer_radius = .545
+	tm.rings = 32; tm.ring_segments = 6
 	anel.mesh = tm
 	var mt := StandardMaterial3D.new()
-	mt.albedo_color = Color("#a98450")
+	mt.albedo_color = Color("#c9a463")
+	mt.roughness = .9
 	anel.material_override = mt
-	anel.position = ju.position + Vector3(.9, 2.7, 0)
+	anel.position = mundo.mao_direita(ju) + Vector3(.7, .3, 0)
+	anel.rotation.x = .35
 	mundo.raiz.add_child(anel)
 	m3.anel = anel
 	var alvo := Vector3(vaca.position.x, 1.05 if acertou else .06, vaca.position.z)
 	if not acertou:
 		alvo.x -= float(m3.dir) * 1.5
-	var corda: MeshInstance3D = mundo.caixa(anel.position, Vector3(.04, .04, 1.0), Color("#8a6a3a"))
-	anel.tree_exiting.connect(func(): if is_instance_valid(corda): corda.queue_free())
-	var fica := func(_v: float):
-		if is_instance_valid(corda) and is_instance_valid(anel):
-			var de: Vector3 = ju.position + Vector3(.1, 2.35, 0)
-			corda.position = (de + anel.position) * .5
-			corda.look_at_from_position(corda.position, anel.position, Vector3.UP)
-			(corda.mesh as BoxMesh).size = Vector3(.04, .04, maxf(.1, de.distance_to(anel.position)))
-	anel.create_tween().tween_method(fica, 0.0, 1.0, .9)
+	# a corda: segmentos que seguem da mão até o laço, frouxa no começo e esticando
+	var segs: Array = []
+	for k in 14:
+		segs.append(mundo.caixa(anel.position, Vector3(.035, .035, .2), Color("#c9a463")))
+	anel.tree_exiting.connect(func():
+		for sg in segs:
+			if is_instance_valid(sg):
+				sg.queue_free())
+	var fica := func(v: float):
+		if not is_instance_valid(anel):
+			return
+		var de: Vector3 = mundo.mao_direita(ju)
+		var ate: Vector3 = anel.position
+		var folga := lerpf(1.0, .12, clampf(v * 1.6, 0.0, 1.0))
+		var prev := de
+		for k in segs.size():
+			var u := float(k + 1) / segs.size()
+			var p := de.lerp(ate, u) + Vector3.DOWN * folga * 4.0 * u * (1.0 - u)
+			var sg: MeshInstance3D = segs[k]
+			if is_instance_valid(sg) and prev.distance_to(p) > .002:
+				var dir := (p - prev).normalized()
+				var cima := Vector3.UP if absf(dir.y) < .98 else Vector3.RIGHT
+				sg.look_at_from_position((prev + p) * .5, p, cima)
+				(sg.mesh as BoxMesh).size = Vector3(.035, .035, prev.distance_to(p) + .012)
+			prev = p
+	anel.create_tween().tween_method(fica, 0.0, 1.0, 2.0)
 	var tw := anel.create_tween()
 	tw.tween_property(anel, "position", alvo + Vector3(0, 1.4 if acertou else .7, 0), .4).set_trans(Tween.TRANS_SINE)
 	tw.tween_property(anel, "position", alvo, .18)
@@ -1041,12 +1173,12 @@ func _cena_saco(dt: float) -> void:
 		MUNDO.tocar(c.o, "pular" if (anda or pos >= 100.0) else "parado", 1.0)
 		if pos >= 100.0:
 			MUNDO.tocar(c.o, "comemorar")
+		mundo.pose_saco(c.o, dt, .35 * pulo / .3, pos >= 100.0)
+		if pos >= 100.0:
 			if not c.fim:
 				c.fim = true
 				m3.vibra = 1.5
 				mundo.fogos(Vector3(x, 2.0, LANES[i]), Color("#ffd36b") if i == 0 else Color("#8fd0ff"))
-				if i == 0:
-					_letreiro("Chegou!", true)
 
 ## Interface leve por cima da cena 3D: título, tempo, pontos e as teclas escritas na tela.
 func _chip(c: Control, pos: Vector2, texto: String, tam := 18, direita := false, alfa := 1.0) -> void:

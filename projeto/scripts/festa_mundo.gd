@@ -145,6 +145,52 @@ func peca(nome: String, pos: Vector3, rot_y := 0.0, esc := 1.0) -> MeshInstance3
 	raiz.add_child(mi)
 	return mi
 
+## Barril de madeira com aros de ferro (abrigo da guerra de tomate): raio 0,30 m, 1,15 m de altura.
+func barril(pos: Vector3) -> Node3D:
+	var n := Node3D.new()
+	n.position = pos
+	var cm := CylinderMesh.new()
+	cm.top_radius = .29
+	cm.bottom_radius = .29
+	cm.height = 1.15
+	var tampo := StandardMaterial3D.new()
+	tampo.albedo_color = Color("#9a6a36")
+	tampo.roughness = .9
+	var corpo := MeshInstance3D.new()
+	corpo.mesh = cm
+	corpo.material_override = tampo
+	corpo.position.y = .575
+	corpo.scale = Vector3(1.0, 1.0, 1.0)
+	n.add_child(corpo)
+	var ferro := StandardMaterial3D.new()
+	ferro.albedo_color = Color("#2d2a28")
+	ferro.metallic = .6
+	ferro.roughness = .5
+	for y in [.18, .575, .97]:
+		var to := TorusMesh.new()
+		to.inner_radius = .29
+		to.outer_radius = .325
+		to.rings = 20
+		to.ring_segments = 6
+		var a := MeshInstance3D.new()
+		a.mesh = to
+		a.material_override = ferro
+		a.position.y = y
+		n.add_child(a)
+	var topo := MeshInstance3D.new()
+	var dm := CylinderMesh.new()
+	dm.top_radius = .27
+	dm.bottom_radius = .27
+	dm.height = .03
+	topo.mesh = dm
+	var mt2 := StandardMaterial3D.new()
+	mt2.albedo_color = Color("#b98a52")
+	topo.material_override = mt2
+	topo.position.y = 1.15
+	n.add_child(topo)
+	raiz.add_child(n)
+	return n
+
 func juca() -> Node3D:
 	var o: Node3D = jogo._cena("Jogador")
 	Acessorios.equipar_juca(o)
@@ -153,8 +199,15 @@ func juca() -> Node3D:
 	_ciclos(o)
 	return o
 
+## Homens adultos: nos minijogos o Juca é medido sem o 1,3 do mapa, então eles ficam um pouco acima dele (1,05).
+const HOMENS := ["peao", "patrao", "ferreiro", "padre", "guarda", "delegado", "pecuarista", "assador", "bolicheiro", "gaiteiro", "pescador"]
+
 func morador(id: String, nome := "") -> Node3D:
 	var o: Node3D = jogo.lugares.pessoa(id, nome)
+	if id in HOMENS and jogo.lugares.ALVO.has(id):
+		var corpo := o.get_node_or_null("Juca") as Node3D
+		if corpo != null:
+			corpo.scale *= 1.05 / float(jogo.lugares.ALVO[id])
 	raiz.add_child(o)
 	return o
 
@@ -165,20 +218,127 @@ func bicho(nome: String, pelagem := "") -> Node3D:
 		jogo.BICHOS.pintar(o, nome.to_lower(), pelagem)
 	return o
 
-## Põe o Juca (ou outro) na sela do cavalo, no quadril, como cavalgada.gd faz no mapa.
-func sentar(c: Node3D, cavalo: Node3D) -> void:
+## Sela de verdade no cavalo: pelego, assento de couro com arção e cantil, barrigueira e estribos.
+## Fica presa ao osso "corpo" (o eixo da frente do cavalo é +Z do esqueleto), então balança com ele.
+func selar(cavalo: Node3D, cor_pelego := Color("#efe3c8")) -> void:
+	var esq := cavalo.find_child("Skeleton3D", true, false) as Skeleton3D
+	if esq == null or esq.find_bone("corpo") < 0 or esq.get_node_or_null("Ac_corpo") != null:
+		return
+	var couro := Acessorios._mat(Color("#6a3a1c"), .55)
+	var couro_claro := Acessorios._mat(Color("#8a5428"), .55)
+	var metal := Acessorios._mat(Color(.78, .78, .82), .3, .9)
+	var la := Acessorios._mat(cor_pelego, 1.0)
+	var z0 := -.12
+	Acessorios._prender(esq, "corpo", Acessorios._caixa(.46, .05, .74), la, Vector3(0, .9, z0))                 # pelego
+	Acessorios._prender(esq, "corpo", Acessorios._caixa(.5, .03, .78), Acessorios._mat(cor_pelego.darkened(.12), 1.0), Vector3(0, .88, z0))
+	Acessorios._prender(esq, "corpo", Acessorios._caixa(.3, .07, .5), couro, Vector3(0, .96, z0))             # assento
+	Acessorios._prender(esq, "corpo", Acessorios._caixa(.22, .12, .07), couro_claro, Vector3(0, 1.0, z0 + .26))  # arção
+	Acessorios._prender(esq, "corpo", Acessorios._caixa(.28, .15, .07), couro_claro, Vector3(0, 1.02, z0 - .26))  # cantil
+	Acessorios._prender(esq, "corpo", Acessorios._bola(.04), metal, Vector3(0, 1.08, z0 + .26))                   # botão do arção
+	Acessorios._prender(esq, "corpo", Acessorios._caixa(.6, .08, .06), couro, Vector3(0, .5, z0))                # barrigueira
+	for lado in [-1, 1]:
+		Acessorios._prender(esq, "corpo", Acessorios._caixa(.035, .2, .08), couro, Vector3(.26 * lado, .78, z0))   # correia do estribo
+		var to := TorusMesh.new()
+		to.inner_radius = .045
+		to.outer_radius = .075
+		to.rings = 14
+		to.ring_segments = 6
+		Acessorios._prender(esq, "corpo", to, metal, Vector3(.27 * lado, .66, z0), Basis(Vector3.UP, PI / 2))   # estribo
+	var marca := Node3D.new()
+	marca.name = "Ac_corpo"
+	esq.add_child(marca)
+
+## Põe o Juca (ou outro) montado: quadril no assento da sela, coxas abertas para os lados, canelas penduradas,
+## mãos na rédea e o tronco inclinado conforme a velocidade (incl, em radianos). Os ossos são ajustados osso a
+## osso, então a animação do cavaleiro avança aqui mesmo (modo manual), para a pose valer no mesmo quadro.
+## `braco_alto`: o braço direito vai para cima (laço girando).
+func sentar(c: Node3D, cavalo: Node3D, dt := 1.0 / 60.0, incl := 0.0, braco_alto := false, lancando := false) -> void:
 	var sh := cavalo.find_child("Skeleton3D", true, false) as Skeleton3D
 	var sj := c.find_child("Skeleton3D", true, false) as Skeleton3D
 	c.rotation.y = cavalo.rotation.y
+	var ap := c.find_child("AnimationPlayer", true, false) as AnimationPlayer
+	if ap != null:
+		ap.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
+		if ap.current_animation != "sentado_cadeira":
+			ap.play("sentado_cadeira", .2)
+		ap.advance(dt)
 	if sh == null or sj == null:
 		c.position = cavalo.position + Vector3(0, 1.0, 0)
 		return
 	var osso_c := sh.find_bone("corpo")
 	var osso_q := sj.find_bone("hips")
 	var alvo: Vector3 = (sh.global_transform * sh.get_bone_global_pose(osso_c)).origin
-	alvo += Vector3.UP * .22 + cavalo.global_transform.basis.x.normalized() * .45
+	var fr: Vector3 = cavalo.global_transform.basis.x.normalized()
+	alvo += Vector3.UP * .24 + fr * .22
 	var quadril: Vector3 = (sj.global_transform * sj.get_bone_global_pose(osso_q)).origin
 	c.global_position += alvo - quadril
+	var lado: Vector3 = cavalo.global_transform.basis.z.normalized()
+	var cav = jogo.cavalgada
+	cav._apontar(sj, "spine", "chest", Vector3.UP * cos(incl) + fr * sin(incl))
+	var h0 := (sj.global_transform * sj.get_bone_global_pose(osso_q)).origin
+	for l in ["l", "r"]:
+		var ul := sj.find_bone("upperleg." + l)
+		var pos := (sj.global_transform * sj.get_bone_global_pose(ul)).origin
+		var sg: Vector3 = lado * signf((pos - h0).dot(lado))
+		if sg == Vector3.ZERO:
+			sg = lado
+		cav._apontar(sj, "upperleg." + l, "lowerleg." + l, fr * .3 + sg * .85 - Vector3.UP * .45)
+		cav._apontar(sj, "lowerleg." + l, "foot." + l, -Vector3.UP + sg * .1 - fr * .1)
+		if lancando and l == "r":
+			cav._apontar(sj, "upperarm.r", "lowerarm.r", fr * .9 + Vector3.UP * .45 + sg * .1)
+			cav._apontar(sj, "lowerarm.r", "hand.r", fr * 1.0 + Vector3.UP * .3)
+		elif braco_alto and l == "r":
+			cav._apontar(sj, "upperarm.r", "lowerarm.r", Vector3.UP * .85 + sg * .45 + fr * .15)
+			cav._apontar(sj, "lowerarm.r", "hand.r", Vector3.UP * .9 + fr * .25)
+		else:
+			cav._apontar(sj, "upperarm." + l, "lowerarm." + l, fr * .35 - Vector3.UP * .9 + sg * .12)
+			cav._apontar(sj, "lowerarm." + l, "hand." + l, fr * .85 - Vector3.UP * .35 - sg * .1)
+
+## Quem pula de saco: as duas mãos seguram a boca do saco na frente da barriga (nada de braço aberto) e o
+## corpo se inclina para a frente no pulo. `incl` em radianos. A animação avança aqui, em modo manual.
+func pose_saco(o: Node3D, dt: float, incl: float, bracos_soltos := false) -> void:
+	var ap := o.find_child("AnimationPlayer", true, false) as AnimationPlayer
+	if ap != null:
+		ap.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
+		ap.advance(dt)
+	if bracos_soltos:
+		return
+	var sj := o.find_child("Skeleton3D", true, false) as Skeleton3D
+	if sj == null:
+		return
+	var fr: Vector3 = o.global_transform.basis.x.normalized()
+	var lado: Vector3 = o.global_transform.basis.z.normalized()
+	var h0 := (sj.global_transform * sj.get_bone_global_pose(sj.find_bone("hips"))).origin
+	jogo.cavalgada._apontar(sj, "spine", "chest", Vector3.UP * cos(incl) + fr * sin(incl))
+	for l in ["l", "r"]:
+		var pos := (sj.global_transform * sj.get_bone_global_pose(sj.find_bone("upperarm." + l))).origin
+		var sg: Vector3 = lado * signf((pos - h0).dot(lado))
+		jogo.cavalgada._apontar(sj, "upperarm." + l, "lowerarm." + l, -Vector3.UP * .75 + sg * .22 + fr * .12)
+		jogo.cavalgada._apontar(sj, "lowerarm." + l, "hand." + l, Vector3.UP * .2 + fr * .6 - sg * .6)
+
+## Posição da mão direita de alguém (para prender o laço).
+func mao_direita(o: Node3D) -> Vector3:
+	var sj := o.find_child("Skeleton3D", true, false) as Skeleton3D
+	if sj == null:
+		return o.global_position + Vector3(0, 1.8, 0)
+	return (sj.global_transform * sj.get_bone_global_pose(sj.find_bone("hand.r"))).origin
+
+## Os dois braços para o alto (segurando algo acima da cabeça). A animação avança aqui, em modo manual.
+func erguer_bracos(o: Node3D, dt: float) -> void:
+	var ap := o.find_child("AnimationPlayer", true, false) as AnimationPlayer
+	if ap != null:
+		ap.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
+		ap.advance(dt)
+	var sj := o.find_child("Skeleton3D", true, false) as Skeleton3D
+	if sj == null:
+		return
+	var lado: Vector3 = o.global_transform.basis.z.normalized()
+	var h0 := (sj.global_transform * sj.get_bone_global_pose(sj.find_bone("hips"))).origin
+	for l in ["l", "r"]:
+		var pos := (sj.global_transform * sj.get_bone_global_pose(sj.find_bone("upperarm." + l))).origin
+		var sg: Vector3 = lado * signf((pos - h0).dot(lado))
+		jogo.cavalgada._apontar(sj, "upperarm." + l, "lowerarm." + l, Vector3.UP + sg * .42)
+		jogo.cavalgada._apontar(sj, "lowerarm." + l, "hand." + l, Vector3.UP + sg * .12)
 
 ## Quem fica olhando: pessoas em fila, cada uma no seu ritmo de acenar ou torcer.
 func plateia(ids: Array, de: Vector3, ate: Vector3, olha_para: float, anim := "acenar") -> Array:
