@@ -160,10 +160,13 @@ func iniciar(j: Node) -> void:
 	raiz.add_child(bts)
 	_botao_ico(bts, "i_jogo", "Jogo", "Salvar ou começar de novo", func(): abrir_menu_jogo())
 	_botao_ico(bts, "i_calendario", "Calendário", "Calendário e estações (C)", func(): abrir_calendario())
-	_botao_ico(bts, "i_hora", "+3h", "Avançar 3 horas (H)", func(): jogo.avancar_hora())
+	if modo_teste():   # pular o tempo é de bastidor
+		_botao_ico(bts, "i_hora", "+3h", "Avançar 3 horas (H)", func(): jogo.avancar_hora())
 	_botao_ico(bts, "i_mapa", "Mapa", "Mapa (M)", func(): alternar_mapa())
 	var zm := _botao(bts, "−", "Afastar (-)", func(): jogo.set_zoom(jogo.zoom_u / 1.2))
 	var zp := _botao(bts, "+", "Aproximar (+)", func(): jogo.set_zoom(jogo.zoom_u * 1.2))
+	zm.visible = toque   # com mouse o zoom é a roda e as teclas − e +; no celular não há roda, então ficam na tela
+	zp.visible = toque
 	for zb in [zm, zp]:   # sinais grandes: dá para ver de longe qual afasta e qual aproxima
 		zb.custom_minimum_size = Vector2(54, 54)
 		zb.add_theme_font_size_override("font_size", 34)
@@ -1850,7 +1853,7 @@ func abrir_menu_jogo() -> void:
 	var aviso_l := _lbl("", 14)
 	aviso_l.add_theme_color_override("font_color", OURO)
 	p_corpo.add_child(aviso_l)
-	var teclas := _texto("Teclas: andar com clique ou WASD · usar com F ou clique direito · correr com Shift · item com 1 a 0 ou Q · ver área com E · mapa com M · calendário com C · hora com H · metas com N.", 14)
+	var teclas := _texto("Teclas: andar com clique ou WASD · usar com F ou clique direito · correr com Shift · item com 1 a 0 ou Q · ver área com E · mapa com M · calendário com C · caderno com N.", 14)
 	var hb := HFlowContainer.new(); hb.add_theme_constant_override("h_separation", 10); hb.add_theme_constant_override("v_separation", 6); hb.alignment = FlowContainer.ALIGNMENT_END
 	p_corpo.add_child(hb)
 	_botao(hb, "Salvar agora", "Salvar agora", func():
@@ -1863,6 +1866,8 @@ func abrir_menu_jogo() -> void:
 		_botao(hb, "Liberar tudo", "Libera a ponte, as construções, as reformas e os bichos", func():
 			perguntar("Liberar tudo?", "Conserta a ponte e as construções, faz todas as reformas, abre o campo do sul, dá as ferramentas de aço e enche os cercados de bichos, de graça. Fica gravado no jogo salvo; para voltar atrás, só começando de novo.",
 				[["Liberar", func(): aviso(jogo.liberar_tudo())], ["Cancelar", func(): pass]]))
+	_botao(hb, "Afastar", "Afasta a câmera (tecla −, ou a roda do mouse)", func(): jogo.set_zoom(jogo.zoom_u / 1.2))
+	_botao(hb, "Aproximar", "Aproxima a câmera (tecla +, ou a roda do mouse)", func(): jogo.set_zoom(jogo.zoom_u * 1.2))
 	_botao(hb, "Decorar", "Colocar e guardar peças de enfeite (tecla V)", func():
 		fechar_painel()
 		jogo.decoracao.alternar())

@@ -534,7 +534,8 @@ func _unhandled_input(ev: InputEvent) -> void:
 	elif ev.is_action_pressed("caderno"):
 		metas.abrir()
 	elif ev.is_action_pressed("hora"):
-		avancar_hora()
+		if hud.modo_teste():   # pular o tempo é de bastidor
+			avancar_hora()
 	elif ev.is_action_pressed("usar"):
 		usar()
 	elif ev.is_action_pressed("fechar"):

@@ -122,7 +122,7 @@ func _opcoes() -> void:
 		gl.text = "Gráficos: %s · Mouse: %s" % [jogo.graficos.modo, "clicar para andar" if jogo.clique.ligado else "arrastar"]
 	atual.call()
 	coluna.add_child(gl)
-	var tl: Label = hud._lbl("Teclas: andar com clique ou WASD · usar com F ou clique direito · correr com Shift · item com 1 a 0 ou Q · ver área com E · mapa com M · calendário com C · hora com H", 14)
+	var tl: Label = hud._lbl("Teclas: andar com clique ou WASD · usar com F ou clique direito · correr com Shift · item com 1 a 0 ou Q · ver área com E · mapa com M · calendário com C · zoom com a roda do mouse ou − e +", 14)
 	tl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	tl.custom_minimum_size.x = 360
 	tl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
