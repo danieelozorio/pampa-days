@@ -59,7 +59,7 @@ func _fora_da_roca(q: Vector2) -> bool:
 		if q.x > r[0] - 1.5 and q.x < r[0] + r[2] + 1.5 and q.y > r[1] - 1.5 and q.y < r[1] + r[3] + 1.5:
 			return false
 	for z in jogo.mapa.zones:
-		if z.nome in ["Horta da mãe", "Casa", "Galinheiro", "Chiqueiro", "Celeiro", "Estábulo", "Galpão"]:
+		if z.nome in ["Horta da avó", "Casa", "Galinheiro", "Chiqueiro", "Celeiro", "Estábulo", "Galpão"]:
 			var r2: Array = z.ret
 			if q.x > r2[0] - 1.0 and q.x < r2[0] + r2[2] + 1.0 and q.y > r2[1] - 1.0 and q.y < r2[1] + r2[3] + 1.0:
 				return false
