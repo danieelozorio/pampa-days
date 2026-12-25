@@ -35,10 +35,10 @@ func _process(_d: float) -> bool:
 	if n == 8:
 		_ok(m.hud.painel_aberto, "a loja abre")
 		_ok(_foco() == "Sementes", "o foco começa na aba atual (%s)" % _foco())
-		for i in 4:
+		for i in 5:
 			_tecla(KEY_TAB)
 	if n == 14:
-		_ok(_foco() == "Comprar", "depois de 4 Tabs o foco está no primeiro Comprar (%s)" % _foco())
+		_ok(_foco() == "Comprar", "depois de 5 Tabs (uma por aba mais um) o foco está no primeiro Comprar (%s)" % _foco())
 		_tecla(KEY_ENTER)
 	if n == 20:
 		_ok(m.pilas < pilas0, "Enter compra (pilas %d -> %d)" % [pilas0, m.pilas])
@@ -62,7 +62,16 @@ func _process(_d: float) -> bool:
 		m.hud.fechar_painel()
 	if n == 35:
 		_ok(m.hud.botoes_topo.visible and m.hud.caixa_b.visible, "ao fechar, botões de cima e barra voltam")
-	if n == 36:
+	if n == 37:
+		# ajuda de teclas e metas: compactas no jogo
+		m.hud.metas_linhas.visible = false
+		_ok(not m.hud.metas_linhas.visible, "as metas começam recolhidas")
+		m.hud.metas_alternar()
+		_ok(m.hud.metas_linhas.visible, "clicar no título abre as metas")
+		m.hud._tempo_jogo = m.hud.TEMPO_DICA + 1.0
+		m.hud.atualizar([])
+		_ok(not m.hud.dica.visible, "a ajuda de teclas some depois dos primeiros minutos")
+	if n == 38:
 		print("FALHAS: ", falhas)
 		quit(1 if falhas > 0 else 0)
 	return false
