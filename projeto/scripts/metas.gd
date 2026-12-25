@@ -1,5 +1,5 @@
 extends Node
-## Motivos para voltar ao jogo: metas do dia, caderno do pai (cartas que se abrem aos poucos),
+## Motivos para voltar ao jogo: metas do dia, caderno do avô (cartas que se abrem aos poucos),
 ## marcos e álbum de coisas já obtidas. Nada se perde por ficar fora: meta do dia que passou
 ## só deixa de valer, e as cartas e o álbum nunca somem. Tecla N abre o caderno.
 ## O resto do jogo só avisa por jogo.guardar (metas.ganhou); o que dá para ler do estado
@@ -9,12 +9,12 @@ const FESTA_CENA := preload("res://scripts/festa_cena.gd")
 const PEIXES := ["lambari", "jundia", "traira", "tainha", "dourado"]
 const BONUS_REDONDO := 60
 const SEMANA_REDONDA := 250   # a cada 7 dias redondos
-## Cartas do pai: id, título, o que abre, recompensa em pilas, texto e dica da próxima.
+## Cartas do avô: id, título, o que abre, recompensa em pilas, texto e dica da próxima.
 const MARCOS := [
 	{"id": "colheita", "titulo": "A primeira colheita", "pilas": 40, "dica": "colher qualquer coisa da roça",
 		"carta": "Guri, se tu lês isto é porque a terra te deu o primeiro fruto. Não repara se saiu torto, o meu primeiro também saiu. A terra perdoa quem volta no outro dia, e é só isso que ela pede."},
 	{"id": "ponte", "titulo": "A ponte de volta", "pilas": 150, "dica": "consertar a ponte do arroio",
-		"carta": "Levantei aquela ponte no ano em que tu nasceste. Tua mãe atravessou ela contigo no colo, de poncho, debaixo de garoa. Se tá de pé de novo, o sítio inteiro volta a ficar ao teu alcance."},
+		"carta": "Levantei aquela ponte no ano em que tu nasceste. Tua avó atravessou ela contigo no colo, de poncho, debaixo de garoa. Se tá de pé de novo, o sítio inteiro volta a ficar ao teu alcance."},
 	{"id": "galinheiro", "titulo": "Cantoria de madrugada", "pilas": 100, "dica": "consertar o galinheiro",
 		"carta": "Galinha boa é a que sai de manhã e volta sozinha ao entardecer. Cuida do galinheiro que ele cuida do teu café. Ovo mexido com mate amargo, bah, não existe começo de dia melhor."},
 	{"id": "primeiro_peixe", "titulo": "Peixe do arroio", "pilas": 60, "dica": "pescar o primeiro peixe",
@@ -24,7 +24,7 @@ const MARCOS := [
 	{"id": "semana", "titulo": "Uma semana de lida", "pilas": 80, "dica": "completar uma semana no sítio",
 		"carta": "Sete dias seguidos de lida cansam, eu sei. Mas repara como o sítio já tem outra cara. Senta no degrau, toma um mate e olha a roça. Isso aí foi tu que fez."},
 	{"id": "chiqueiro", "titulo": "Casa de porco limpa", "pilas": 100, "dica": "consertar o chiqueiro",
-		"carta": "Porco é mais esperto do que dizem. Dá palha limpa e ele te agradece com cogumelo do mato. Tua mãe nunca acreditou nisso até ver com os próprios olhos."},
+		"carta": "Porco é mais esperto do que dizem. Dá palha limpa e ele te agradece com cogumelo do mato. Tua avó nunca acreditou nisso até ver com os próprios olhos."},
 	{"id": "celeiro", "titulo": "O celeiro de pé", "pilas": 150, "dica": "consertar o celeiro",
 		"carta": "O celeiro foi o primeiro que levantei, antes de ti. Cada tábua tem um dia de serviço meu. Agora tem um dia teu também, e isso é o que faz de um galpão uma querência."},
 	{"id": "vila", "titulo": "Um dia na Vila", "pilas": 80, "dica": "ir até a Vila do Pampa",
@@ -36,11 +36,11 @@ const MARCOS := [
 	{"id": "album", "titulo": "Um sítio cheio de coisas", "pilas": 150, "dica": "juntar 12 coisas diferentes no álbum",
 		"carta": "Um dia fiz a lista de tudo o que o sítio já tinha me dado. Era mais do que eu imaginava. Tu também vais ter uma lista assim, e vai achar graça de cada linha."},
 	{"id": "tudo_consertado", "titulo": "O sítio de pé", "pilas": 400, "dica": "consertar todas as construções",
-		"carta": "Se consertaste tudo, já posso descansar sossegado. Tu não só voltaste, guri: tu ficaste. Tua mãe deve estar orgulhosa, e eu também, onde eu estiver."},
+		"carta": "Se consertaste tudo, já posso descansar sossegado. Tu não só voltaste, guri: tu ficaste. Tua avó deve estar orgulhosa, e eu também, onde eu estiver."},
 	{"id": "ano", "titulo": "Um ano de Pampa Days", "pilas": 500, "dica": "completar um ano no sítio",
 		"carta": "Se passou um ano, já não és o rapaz que chegou de mala na mão. És o dono da querência. Foi uma honra te deixar isto. Agora vai, que a lida não espera."},
 	{"id": "ctg", "titulo": "Noite no CTG", "pilas": 100, "dica": "ir até o CTG",
-		"carta": "Teu avô me levou ao CTG quando eu tinha a tua idade. Entrei de bombacha emprestada e saí de gaita no ombro. Vai lá, guri, o fogo de chão é a melhor escola."},
+		"carta": "Meu pai me levou ao CTG quando eu tinha a tua idade. Entrei de bombacha emprestada e saí de gaita no ombro. Vai lá, guri, o fogo de chão é a melhor escola."},
 	{"id": "mata", "titulo": "Mata da Cascata", "pilas": 100, "dica": "visitar a Mata da Cascata",
 		"carta": "Na mata tem erva, pinhão e silêncio. Respeita o que é do mato e leva só o que precisa. A Iara sabe mais de erva-mate do que qualquer livro."},
 	{"id": "lagoa", "titulo": "Água grande", "pilas": 100, "dica": "visitar a Lagoa dos Barros",
@@ -50,7 +50,7 @@ const MARCOS := [
 	{"id": "leite", "titulo": "Leite da manhã", "pilas": 80, "dica": "recolher o primeiro leite",
 		"carta": "Tirar leite cedinho é conversa com a vaca. Fala baixo, aquece a mão e ela te dá o dobro. Sempre foi assim, guri."},
 	{"id": "la", "titulo": "Lã e tesoura", "pilas": 80, "dica": "tosquiar a primeira ovelha",
-		"carta": "O poncho que tua mãe te tricotou tem lã das nossas ovelhas. Cada novelo guarda um verão. Tosquia com calma que a ovelha sente o tremor da mão."},
+		"carta": "O poncho que tua avó te tricotou tem lã das nossas ovelhas. Cada novelo guarda um verão. Tosquia com calma que a ovelha sente o tremor da mão."},
 	{"id": "dourado", "titulo": "O dourado da lagoa", "pilas": 150, "dica": "pescar um dourado",
 		"carta": "Dourado fisgado é causo pra contar a vida inteira. Se pegaste um, já podes dizer que tens história de pescador. Só não aumenta o tamanho, que o povo da vila confere."},
 	{"id": "casa2", "titulo": "A casa maior", "pilas": 250, "dica": "reformar a casa pela primeira vez",
@@ -68,7 +68,7 @@ const MARCOS := [
 	{"id": "dez_mil", "titulo": "Dez mil pilas", "pilas": 400, "dica": "juntar 10 000 pilas",
 		"carta": "Dez mil é muito dinheiro, mas olha o que o sítio te devolveu antes dele: companhia, rotina, o gosto do mate. Gasta com juízo e com um pouco de alegria."},
 	{"id": "dois_anos", "titulo": "Dois anos de querência", "pilas": 800, "dica": "completar dois anos no sítio",
-		"carta": "Dois anos! Tua mãe já te vê como o homem da casa, e eu como o campeiro que eu queria ter sido. Vai em frente, o campo é teu. Do teu pai, com saudade."},
+		"carta": "Dois anos! Tua avó já te vê como o homem da casa, e eu como o campeiro que eu queria ter sido. Vai em frente, o campo é teu. Do teu avô, com saudade."},
 ]
 
 var jogo: Node
@@ -119,7 +119,7 @@ func _possiveis() -> Array:
 		r.append({"tipo": "lenha", "item": "lenha", "alvo": 3, "pilas": 50, "texto": "Juntar 3 feixes de lenha"})
 		r.append({"tipo": "pedra", "item": "pedra", "alvo": 3, "pilas": 50, "texto": "Juntar 3 pedras"})
 	if jogo.obras.feitos.has("ponte") or jogo.contar("lenha") >= 1:
-		r.append({"tipo": "tabua", "item": "tabua", "alvo": 2, "pilas": 45, "texto": "Serrar 2 tábuas na bancada do pai"})
+		r.append({"tipo": "tabua", "item": "tabua", "alvo": 2, "pilas": 45, "texto": "Serrar 2 tábuas na bancada do avô"})
 	var bichos := _amigos()
 	if bichos > 0:
 		var n := mini(3, bichos)
@@ -280,7 +280,7 @@ func _conferir() -> void:
 		if not marcos.has(mc.id) and _cumpriu(mc.id):
 			marcos[mc.id] = jogo.dia
 			jogo.pilas += int(mc.pilas)
-			_aviso("Nova página no caderno do pai: %s (+%d pilas). Aperte N para ler." % [mc.titulo, mc.pilas])
+			_aviso("Nova página no caderno do avô: %s (+%d pilas). Aperte N para ler." % [mc.titulo, mc.pilas])
 
 func _abrir_o_que_ja_foi() -> void:
 	for v in jogo.mochila:
@@ -372,7 +372,7 @@ func nova_manha() -> Array:
 	linhas.append("Metas de hoje: " + "; ".join(hoje.map(func(m): return m.texto)) + ".")
 	var dica := proxima_dica()
 	if dica != "":
-		linhas.append("Próxima página do caderno do pai: %s." % dica)
+		linhas.append("Próxima página do caderno do avô: %s." % dica)
 	return linhas
 
 func proxima_dica() -> String:
@@ -391,7 +391,7 @@ func abrir() -> void:
 	var fh: Dictionary = festas.de_dia(jogo.dia)
 	if not fh.is_empty():
 		t.append("Hoje tem festa: %s, %s!" % [fh.nome, fh.onde])
-	t.append("Dias redondos: %d · Álbum: %d de %d coisas · Páginas do pai: %d de %d" % [redondos, album.size(), total_album(), marcos.size(), MARCOS.size()])
+	t.append("Dias redondos: %d · Álbum: %d de %d coisas · Páginas do avô: %d de %d" % [redondos, album.size(), total_album(), marcos.size(), MARCOS.size()])
 	var dica := proxima_dica()
 	if dica != "":
 		t.append("Próxima página: %s." % dica)
@@ -399,7 +399,7 @@ func abrir() -> void:
 	jogo.hud.perguntar("Caderno do Juca", "\n".join(t), [
 		["Ver o álbum", func(): abrir_album()],
 		["Moradores", func(): jogo.paineis.moradores()],
-		["Ler o caderno do pai" + (" (%d nova%s)" % [novas, "" if novas == 1 else "s"] if novas > 0 else ""), func(): ler(_primeira_nao_lida())],
+		["Ler o caderno do avô" + (" (%d nova%s)" % [novas, "" if novas == 1 else "s"] if novas > 0 else ""), func(): ler(_primeira_nao_lida())],
 		["Fechar", func(): pass]])
 
 func _nao_lidas() -> int:
@@ -422,7 +422,7 @@ func _primeira_nao_lida() -> int:
 func ler(i: int) -> void:
 	var ab := _abertos()
 	if ab.is_empty():
-		jogo.hud.perguntar("Caderno do pai", "O caderno do pai ainda está fechado. Ele guarda uma carta para cada passo que o Juca der no sítio.\n\nPróxima página: %s." % proxima_dica(), [["Voltar", func(): abrir()]])
+		jogo.hud.perguntar("Caderno do avô", "O caderno do avô ainda está fechado. Ele guarda uma carta para cada passo que o Juca der no sítio.\n\nPróxima página: %s." % proxima_dica(), [["Voltar", func(): abrir()]])
 		return
 	i = clampi(i, 0, ab.size() - 1)
 	var mc: Dictionary = ab[i]
@@ -433,7 +433,7 @@ func ler(i: int) -> void:
 	if i < ab.size() - 1:
 		bt.append(["Próxima", func(): ler(i + 1)])
 	bt.append(["Voltar", func(): abrir()])
-	jogo.hud.perguntar("%s (%d de %d)" % [mc.titulo, i + 1, ab.size()], "“%s”\n\n— Pai" % mc.carta, bt)
+	jogo.hud.perguntar("%s (%d de %d)" % [mc.titulo, i + 1, ab.size()], "“%s”\n\n— Vô" % mc.carta, bt)
 
 # ---------------------------------------------------------------- álbum
 ## Cartões de tudo o que o sítio já deu; o que ainda não veio aparece escuro, com "?".
