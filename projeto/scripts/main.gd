@@ -79,6 +79,7 @@ const OBRAS := preload("res://scripts/obras.gd")
 const IRRIGACAO := preload("res://scripts/irrigacao.gd")
 const DECORACAO := preload("res://scripts/decoracao.gd")
 const GRAFICOS := preload("res://scripts/graficos.gd")
+const PESSOAIS := preload("res://scripts/modelos_pessoais.gd")
 const BICHOS := preload("res://scripts/bichos.gd")
 const FAMILIA := preload("res://scripts/familia.gd")
 const CAVALGADA := preload("res://scripts/cavalgada.gd")
@@ -228,6 +229,10 @@ func _ready() -> void:
 	graficos.name = "Graficos"
 	add_child(graficos)
 	graficos.iniciar(self)
+	var pessoais := PESSOAIS.new()   # modelos do Tripo de uso pessoal, só se existirem em ../modelos_pessoais
+	pessoais.name = "Pessoais"
+	add_child(pessoais)
+	pessoais.iniciar(self)
 	atividades = ATIVIDADES.new()
 	atividades.name = "Atividades"
 	add_child(atividades)
