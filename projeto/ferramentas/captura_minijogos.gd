@@ -85,7 +85,7 @@ func _process(_dt: float) -> bool:
 			_foto("1_comeco")
 		5:
 			if f.jogo == "presentes":
-				for b in m.hud.p_corpo.find_children("*", "Button", true, false):
+				for b in (m.hud.p_corpo.find_children("*", "Button", true, false) + m.hud.p_rodape.find_children("*", "Button", true, false)):
 					(b as Button).pressed.emit()
 					break
 			else:

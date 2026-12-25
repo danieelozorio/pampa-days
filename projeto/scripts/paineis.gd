@@ -12,11 +12,17 @@ func iniciar(j: Node) -> void:
 	hud = j.hud
 
 # ---------------------------------------------------------------- peças das janelas
-func _linha_botoes() -> HBoxContainer:
-	var hb := HBoxContainer.new()
-	hb.add_theme_constant_override("separation", 10)
-	hb.alignment = BoxContainer.ALIGNMENT_END
-	hud.p_corpo.add_child(hb)
+## Largura do texto ao lado de um retrato: a normal, ou menos se a tela é estreita (margem de 12 px nos lados).
+func _larg_fala(normal: float, lado_retrato: float) -> float:
+	var sobra: float = hud.raiz.size.x - 2.0 * hud.MARGEM - 28.0 - 18.0 - (lado_retrato + 6.0) - 14.0 - 12.0
+	return maxf(120.0, minf(normal, sobra))
+
+func _linha_botoes(fixa := false) -> HFlowContainer:   # os botões quebram de linha em tela estreita; fixa = fica embaixo, sem rolar
+	var hb := HFlowContainer.new()
+	hb.add_theme_constant_override("h_separation", 10)
+	hb.add_theme_constant_override("v_separation", 6)
+	hb.alignment = FlowContainer.ALIGNMENT_END
+	(hud.p_rodape if fixa else hud.p_corpo).add_child(hb)
 	return hb
 
 func _aviso() -> Label:
@@ -109,13 +115,14 @@ func conversa(id: String, nome: String, fala: String, botoes: Array) -> void:
 	var hb := HBoxContainer.new()
 	hb.add_theme_constant_override("separation", 14)
 	hud.p_corpo.add_child(hb)
-	_moldura(hb, id, 116)
+	var lado := 84.0 if hud.raiz.size.x < 700.0 else 116.0
+	_moldura(hb, id, lado)
 	var l: Label = hud._lbl(fala, 18)
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	l.custom_minimum_size.x = 420
+	l.custom_minimum_size.x = _larg_fala(420.0, lado)
 	l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	hb.add_child(l)
-	var bt := _linha_botoes()
+	var bt := _linha_botoes(true)
 	for b in botoes:
 		var acao: Callable = b[1]
 		hud._botao(bt, b[0], b[0], func():
@@ -126,8 +133,9 @@ func conversa(id: String, nome: String, fala: String, botoes: Array) -> void:
 ## Põe o painel na parte de baixo da tela, para o jogo aparecer em cima.
 func _embaixo() -> void:
 	await hud._centralizar()
-	if hud.painel_aberto:
-		hud.painel.position.y = maxf(hud.painel.position.y, hud.raiz.size.y - hud.painel.size.y - 24.0)
+	if hud.painel_aberto:   # embaixo, mas acima da barra de itens (que some em tela baixa)
+		var chao: float = hud.raiz.size.y - hud._res_baixo()
+		hud.painel.position.y = maxf(hud.painel.position.y, chao - hud.painel.size.y)
 
 # ---------------------------------------------------------------- amizade e presentes
 ## "♥♥♥♡♡" com os corações cheios e os que faltam.
@@ -305,7 +313,7 @@ func loja(id: String, aba := "") -> void:
 	topo.add_child(vb)
 	var fala: Label = hud._lbl(L.fala, 15)
 	fala.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	fala.custom_minimum_size.x = 360
+	fala.custom_minimum_size.x = _larg_fala(360.0, 84.0)
 	vb.add_child(fala)
 	var saldo: Label = hud._lbl("", 15, true)
 	saldo.add_theme_color_override("font_color", hud.OURO)
@@ -375,7 +383,7 @@ func ferreiro() -> void:
 	_moldura(topo, "ferreiro", 84)
 	var fala: Label = hud._lbl("Aço bom não se gasta. Me traz o material e o dinheiro da brasa que eu faço na hora. Com aço, tora grande e pedregulho saem da tua lavoura.", 15)
 	fala.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	fala.custom_minimum_size.x = 360
+	fala.custom_minimum_size.x = _larg_fala(360.0, 84.0)
 	topo.add_child(fala)
 	var aviso_l := _aviso()
 	for f in Itens.MELHORIA:
