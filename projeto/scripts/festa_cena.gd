@@ -206,11 +206,32 @@ func _montar(lugar: String, festa: String) -> void:
 			var par: Array = [[-1.2, -.7, 0.0], [-.2, -.7, 3.14], [1.0, .7, 0.0], [2.0, .7, 3.14]][dancando % 4]
 			dancando += 1
 			x = float(ce[0]) + par[0]; z = float(ce[1]) + par[1]
-			gente.append(_pessoa(no, o, p, q[0], x, z, par[2], q[3], [], float(f_dia.h[0]) - 1.0, float(f_dia.h[1])))
+			var dc := _pessoa(no, o, p, q[0], x, z, par[2], q[3], [], float(f_dia.h[0]) - 1.0, float(f_dia.h[1]))
+			(dc.n as Dictionary).erase("alterna")   # quem dança na pista não para
+			gente.append(dc)
 			continue
 		if L.hit(o.x + x, o.y + z):
 			continue   # caiu em cima de parede ou cerca: fica de fora
 		gente.append(_pessoa(no, o, p, q[0], x, z, q[4], q[3], rota, float(f_dia.h[0]) - 1.0, float(f_dia.h[1])))
+	# passeantes: dois dão a volta na praça, em sentidos opostos, passando entre as barracas e as fogueiras
+	var cs: Array = cfg.cantos
+	var volta: Array = []
+	for k in 4:
+		var c: Array = cs[k]
+		var d: Array = cfg.centro
+		volta.append([lerpf(c[0], d[0], .22), lerpf(c[1], d[1], .22)])
+	var volta_inv: Array = [volta[2], volta[1], volta[0], volta[3]]
+	for k in 2:
+		var rt: Array = volta if k == 0 else volta_inv
+		var ini: Array = []
+		for j in 4:
+			var cand: Array = rt[(k + j) % 4]
+			if not L.hit(o.x + float(cand[0]), o.y + float(cand[1])):
+				ini = cand
+				break
+		if ini.is_empty():
+			continue
+		gente.append(_pessoa(no, o, p, "guria" if k == 0 else "peao", float(ini[0]), float(ini[1]), 0.0, "andar", rt, float(f_dia.h[0]) - 1.0, float(f_dia.h[1])))
 	_brilho = float(tema.get("brilho", 1.0))
 	var luzes: Array = []
 	_montado[lugar] = {"festa": festa, "nos": nos, "gente": gente, "luzes": luzes}
@@ -286,6 +307,8 @@ func _pessoa(no: Node3D, o: Vector2, p: Dictionary, id: String, x: float, z: flo
 		"falas": ["Que festa boa, Juca! Chega mais, tem de tudo.", "Faz tempo que o povo não se junta assim."]}
 	if not rota.is_empty():
 		n["rota"] = rota
+	elif anim == "comemorar":
+		n["alterna"] = ["comemorar", "parado", "parado", "comemorar"]
 	var g := {"n": n, "o": pe, "anim": an, "x": o.x + x, "z": o.y + z, "f": f, "i": 0, "t": 1.0, "atual": ""}
 	if id == "gaiteiro":
 		L._gaita(pe)

@@ -56,10 +56,11 @@ static func coletar(j: Node) -> Dictionary:
 		"arado": _lista_q(roca.arado), "molhado": _lista_q(roca.molhado), "plantas": plantas,
 		"removidos": removidos, "golpes": golpes,
 		"consertos": j.obras.feitos.keys(),
-		"obras": {"niveis": j.obras.niveis, "campo_sul": j.obras.campo_sul, "potreiro": j.bichos.potreiro_ligado},
+		"obras": {"niveis": j.obras.niveis, "campo_sul": j.obras.campo_sul, "potreiro": j.bichos.potreiro_ligado, "irrigacao": j.irrigacao.coletar()},
 		"bichos": j.bichos.coletar(),
 		"cavalo": j.cavalgada.coletar(),
-		"caes": j.caes.coletar(), "amizade": j.amizade.coletar(),
+		"abelhas": j.abelhas.coletar(),
+		"caes": j.caes.coletar(), "amizade": j.amizade.coletar(), "historia": j.historia.coletar(),
 		"decoracao": j.decoracao.coletar(),
 	}
 
@@ -224,6 +225,9 @@ static func _sanear(d: Dictionary) -> Dictionary:
 		if c is Dictionary and c.get("id") is String and c.get("nome") is String and c.get("cena") is String:
 			caes.append(c)
 	d["caes"] = caes
+	# cavalo: só vale um dicionário com "meu" verdadeiro ou falso (save sem ele = ainda não comprou)
+	var cv = d.get("cavalo", {})
+	d["cavalo"] = {"meu": _bool(cv.get("meu"), false)} if cv is Dictionary else {"meu": false}
 	# lugar (onde o Juca está fora do sítio): nome e três números
 	var lg = d.get("lugar", [])
 	d["lugar"] = lg if (lg is Array and lg.size() >= 4 and lg[0] is String and _lista_de(lg.slice(1, 4), 3)) else []
@@ -244,10 +248,11 @@ static func _sanear(d: Dictionary) -> Dictionary:
 ## Ordem de "mais novo": primeiro o contador, depois a hora (ignorando hora do futuro, de relógio errado).
 static func _posto(d: Dictionary) -> Array:
 	var agora := Time.get_unix_time_from_system()
-	var t := float(d.get("salvo_em", 0))
+	# salvo_em/seq de tipo errado (save mexido à mão) valem 0, em vez de quebrar o ler()
+	var t := float(d.get("salvo_em", 0)) if _num(d.get("salvo_em")) else 0.0
 	if t > agora + 86400.0:
 		t = 0.0
-	return [int(d.get("seq", 0)), t]
+	return [int(d.get("seq", 0)) if _num(d.get("seq")) else 0, t]
 
 static func _melhor_que(a: Dictionary, b: Dictionary) -> bool:
 	if b.is_empty():
@@ -322,11 +327,14 @@ static func aplicar(j: Node, d: Dictionary) -> void:
 	if bool(ob.get("campo_sul", false)):
 		j.obras.abrir_campo_sul()
 	j.bichos.potreiro_ligado = bool(ob.get("potreiro", true))
+	j.irrigacao.restaurar(ob.get("irrigacao", 0))
 	j.limpeza.restaurar(d.removidos, d.golpes)
 	if d.has("bichos"):
 		j.bichos.restaurar(d.bichos)
+	j.historia.restaurar(d.get("historia", {}) if d.get("historia") is Dictionary else {})   # antes dos cães: o Pingo pode ter partido
 	if d.has("cavalo"):
 		j.cavalgada.restaurar(d.cavalo)
+	j.abelhas.restaurar(d.get("abelhas", {}))
 	if d.has("caes"):
 		j.caes.restaurar(d.caes)
 	j.amizade.restaurar(d.get("amizade", {}) if d.get("amizade") is Dictionary else {})

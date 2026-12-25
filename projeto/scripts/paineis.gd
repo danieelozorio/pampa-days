@@ -57,7 +57,7 @@ func retrato(id: String, nome := "") -> Texture2D:
 	vp.transparent_bg = true
 	vp.own_world_3d = true
 	vp.msaa_3d = Viewport.MSAA_4X
-	vp.render_target_update_mode = SubViewport.UPDATE_ONCE
+	vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	add_child(vp)
 	var o: Node3D = jogo.lugares.pessoa(id, nome)
 	vp.add_child(o)
@@ -66,10 +66,10 @@ func retrato(id: String, nome := "") -> Texture2D:
 	an.advance(.2)
 	var alto: float = (o.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D).mesh.get_aabb().end.y
 	var esc: float = (o.get_node("Juca") as Node3D).scale.y      # pessoas têm alturas diferentes
-	var c := Vector3(0, minf(alto, 1.75) * esc - .42 * esc, 0)
+	var c := Vector3(0, minf(alto, 1.75) * esc - .30 * esc, 0)
 	var cam := Camera3D.new()
 	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
-	cam.size = .98 * esc
+	cam.size = .70 * esc
 	vp.add_child(cam)
 	cam.look_at_from_position(c + Vector3(1.0, .12, .42).normalized() * 6.0, c)
 	var sol := DirectionalLight3D.new()
@@ -85,7 +85,17 @@ func retrato(id: String, nome := "") -> Texture2D:
 	amb.environment = env
 	vp.add_child(amb)
 	_retratos[id + nome] = vp.get_texture()
+	_revelar(vp, an)
 	return _retratos[id + nome]
+
+## espera o esqueleto assumir a pose "parado" (senão sai de braços abertos) e só então desenha
+func _revelar(vp: SubViewport, an: AnimationPlayer) -> void:
+	for _i in 3:
+		await get_tree().process_frame
+		if not is_instance_valid(vp):
+			return
+		an.advance(.05)
+	vp.render_target_update_mode = SubViewport.UPDATE_ONCE
 
 func _foto(id: String) -> Texture2D:
 	var c := "res://assets/texturas/lugares/foto_%s.jpg" % id
@@ -148,6 +158,7 @@ func presente(n: Dictionary) -> void:
 	var A: Amizade = jogo.amizade
 	var p: Dictionary = A.pessoa(n.nome)
 	hud._limpar_painel("Presente para %s" % n.nome)
+	hud.ilustra.tipo = "coracao"
 	_cabecalho(p)
 	hud._texto("1 presente por dia e 2 por semana (no aniversário, sem limite). Gosto que ainda não se descobriu: dê o presente para ver a reação.", 14)
 	var aviso_l := _aviso()
@@ -184,7 +195,11 @@ func presente(n: Dictionary) -> void:
 func moradores() -> void:
 	var A: Amizade = jogo.amizade
 	hud._limpar_painel("Moradores")
+	hud.ilustra.tipo = "coracao"
 	hud._texto("Uma página para cada pessoa: corações, aniversário e os gostos que o Juca já descobriu. Os vizinhos às vezes dão dicas.", 15)
+	var fam: String = A.resumo_familia(jogo.dia)
+	if fam != "":
+		hud._texto("♥ " + fam, 15)
 	for grupo in [["Para conquistar", true], ["Amigos", false]]:
 		hud._texto(grupo[0], 16)
 		var g := GridContainer.new()
@@ -236,6 +251,7 @@ func _cartao_morador(p: Dictionary) -> Control:
 func pagina(p: Dictionary) -> void:
 	var A: Amizade = jogo.amizade
 	hud._limpar_painel(p.nome)
+	hud.ilustra.tipo = "coracao"
 	_cabecalho(p)
 	for g in ["adora", "gosta", "nao_gosta", "odeia"]:
 		var total: int = (p[g] as Array).size()
