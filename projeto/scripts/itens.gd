@@ -3,13 +3,13 @@ class_name Itens
 ## Um saco de semente planta 3 × 3 quadrados: 9 pés, uma colheita por pé.
 
 const ITENS := {
-	"pa": {"nome": "Enxada", "tipo": "ferramenta", "dica": "Afofa a terra de 1 quadrado da lavoura"},
-	"balde": {"nome": "Regador", "tipo": "ferramenta", "dica": "Rega 1 quadrado. Encha no poço ou no arroio"},
+	"pa": {"nome": "Enxada", "tipo": "ferramenta", "preco": 80, "dica": "Afofa a terra de 1 quadrado da lavoura"},
+	"balde": {"nome": "Regador", "tipo": "ferramenta", "preco": 60, "dica": "Rega 1 quadrado. Encha no poço ou no arroio"},
 	## Foice e vara de pesca (modelos do Gabriel, 2026-12-14): compra na caixa de remessa, aba Materiais.
 	"foice": {"nome": "Foice", "tipo": "ferramenta", "preco": 400, "dica": "Colhe de uma vez os pés prontos em volta (3 × 3)"},
 	"vara": {"nome": "Vara de pesca", "tipo": "ferramenta", "preco": 200, "dica": "Na beira do arroio ou do açude, aperte F para pescar"},
-	"machado": {"nome": "Machado", "tipo": "ferramenta", "dica": "Corta tocos e troncos e vira lenha. Tora grande só com o machado de aço"},
-	"picareta": {"nome": "Picareta", "tipo": "ferramenta", "dica": "Quebra pedras. Pedregulho só com a picareta de aço"},
+	"machado": {"nome": "Machado", "tipo": "ferramenta", "preco": 100, "dica": "Corta tocos e troncos e vira lenha. Tora grande só com o machado de aço"},
+	"picareta": {"nome": "Picareta", "tipo": "ferramenta", "preco": 120, "dica": "Quebra pedras. Pedregulho só com a picareta de aço"},
 	## Cuia de chimarrão (modelo do Gabriel, 2026-12-14): não gasta, F toma um mate (ver MATE).
 	## Tesoura de tosquia (modelo do Gabriel, 2026-12-14): vem com a primeira ovelha; só ela tira a lã.
 	"tesoura": {"nome": "Tesoura de tosquia", "tipo": "ferramenta", "dica": "Com ela na mão, aperte F na ovelha de lã pronta para tosquiar"},
@@ -140,7 +140,7 @@ const PESCA_TARDE := 1.3   # das 16h às 19h as chances sobem 30%
 const SEMENTES_LOJA := ["sem_cenoura", "sem_milho", "sem_abobora", "sem_tomate", "sem_morango", "sem_batata_doce", "sem_uva", "sem_erva_mate", "sem_trigo"]
 const MATERIAIS_LOJA := ["tabua", "prego", "corda"]
 ## Ferramentas que se compram uma vez (aba Materiais).
-const FERRAMENTAS_LOJA := ["foice", "vara"]
+const FERRAMENTAS_LOJA := ["pa", "balde", "machado", "picareta", "foice", "vara"]   # as quatro primeiras também estão no baú da casa
 
 ## Ferramentas que sobem de nível no ferreiro (a ferraria da Vila: paineis.ferreiro).
 ## Nível 2 quebra as toras grandes e os pedregulhos. Até lá eles ficam na fazenda,

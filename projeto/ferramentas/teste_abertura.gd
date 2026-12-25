@@ -27,5 +27,24 @@ func _initialize() -> void:
 		await process_frame
 		if not m.cena.ativa and i > 5: break
 	_ok(not m.cena.ativa and m.historia.fatos.get("abertura", "") == "vista", "a abertura passa até o fim")
+	# pular a abertura com Esc: a cena termina logo e o Juca fica perto da avó
+	m.historia.vistas.erase("abertura_jogo")
+	m.cena.auto = 0.0
+	_ok(m.historia.ver_cena("abertura_jogo"), "a abertura recomeça (sem pressa)")
+	await create_timer(1.5).timeout
+	var esc := InputEventKey.new()
+	esc.keycode = KEY_ESCAPE
+	esc.pressed = true
+	Input.parse_input_event(esc)
+	var t := 0.0
+	while m.cena.ativa and t < 15.0:
+		await create_timer(.2).timeout
+		t += .2
+	_ok(not m.cena.ativa, "Esc pula a abertura (%.1fs)" % t)
+	_ok(absf(m.pl.x - 29.3) < .3 and m.historia.fatos.get("abertura", "") == "vista" and not m.dormindo, "depois de pular o jogo segue com o Juca perto da avó")
+	m.cena.pulavel = false
+	# loja vende as ferramentas que o baú dá
+	for id in ["pa", "balde", "machado", "picareta"]:
+		_ok(Itens.FERRAMENTAS_LOJA.has(id) and int(Itens.ITENS[id].preco) > 0, "loja vende " + id)
 	print("falhas: ", falhas)
 	quit(1 if falhas > 0 else 0)

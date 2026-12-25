@@ -8,6 +8,7 @@ extends Node
 ##   {"t": "vinheta", "a": 0..1, "s": seg}        bordas escuras, o centro fica claro
 ##   {"t": "camera", "foco": Vector2, "zoom": z, "s": seg}   câmera vai para o ponto (x, z do mundo); foco "juca" segue ele
 ##   {"t": "por", "quem": "juca"|"mae"|"pingo"|"lagoa_mae", "x", "z", "f", "pose": "deitado"|"sentada"|""}
+##   {"t": "anda", "quem": "juca"|"mae", "x", "z", "s": seg, "cam": Vector2 (a câmera acompanha), "espera": false (segue para o próximo passo; {"t":"espera_anda"} espera acabar)}   anda de verdade, com a animação de andar
 ##   {"t": "musica", "faixa": "musica_casa"}      tema calmo que já existe (Som); "" volta ao normal
 ##   {"t": "hora", "h": 19.3}                      acerta o relógio (luz do pôr do sol)
 ##   {"t": "fala", "nome", "texto", "quem"}       balão (quem = retrato: id de pessoa ou "" sem retrato)
@@ -31,6 +32,8 @@ var zoom := 1.0              # a main lê estes dois a cada quadro enquanto ativ
 var foco := Vector2.ZERO
 var pitch_graus := 32.0      # câmera mais baixa nas cenas: vê o rosto de quem está de frente
 var auto := 0.0
+var _andando := 0      # quantos passos "anda" sem espera ainda estão andando
+var vel_juca := 0.0    # > 0 enquanto o passo "anda" leva o Juca: a main toca a animação de andar nessa velocidade (m/s)
 var pulando := false   # Esc pulou a cena: só ficam os passos que arrumam o mundo (faz, por, câmera...)
 var pulavel := false   # a cena aceita Esc para pular (a abertura do jogo)
 var _seguir_juca := false
@@ -353,6 +356,14 @@ func _passo(p: Dictionary) -> void:
 				jogo.lugares.voltar_para_casa()
 		"por":
 			_por(p)
+		"anda":
+			if p.get("espera", true):
+				await _anda(p)
+			else:
+				_anda(p)
+		"espera_anda":
+			while _andando > 0:
+				await get_tree().process_frame
 		"banco":
 			_banco(float(p.x), float(p.z))
 		"musica":
@@ -428,6 +439,59 @@ func _por(p: Dictionary) -> void:
 				var nome := "sentado_cadeira" if str(p.get("pose", "")) == "sentada" else "parado"
 				if an.has_animation(nome):
 					an.play(nome)
+
+## Leva o Juca ou a avó até (x, z) em s segundos, de pé e andando (pernas e giro do corpo).
+func _anda(p: Dictionary) -> void:
+	_andando += 1
+	await _anda_vai(p)
+	_andando -= 1
+
+func _anda_vai(p: Dictionary) -> void:
+	var quem := str(p.quem)
+	var fim := Vector2(float(p.x), float(p.z))
+	var dur := float(p.get("s", 3.0)) if auto <= 0.0 else .05
+	var o: Node3D = null
+	var npc: Dictionary = {}
+	var ini := Vector2.ZERO
+	if quem == "juca":
+		o = jogo.jogador
+		ini = Vector2(jogo.pl.x, jogo.pl.z)
+	else:
+		for n in jogo.npcs:
+			if n.kind == "mae":
+				npc = n
+				o = n.o
+				ini = Vector2(n.x, n.z)
+	if o == null:
+		return
+	var d := fim - ini
+	var f := atan2(-d.y, d.x) if d.length() > .01 else 0.0
+	var an := o.find_child("AnimationPlayer", true, false) as AnimationPlayer
+	if quem == "juca":
+		jogo.pl.f = f
+		vel_juca = d.length() / maxf(dur, .01)
+	elif an != null and an.has_animation("andar"):
+		npc.f = f
+		an.play("andar", .2)
+		an.speed_scale = 1.0
+	if p.has("cam") and auto <= 0.0:
+		var tw := create_tween().set_parallel(true).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		tw.tween_property(self, "foco", p.cam, dur)
+	var t := 0.0
+	while t < dur:
+		await get_tree().process_frame
+		t = minf(dur, t + minf(.05, get_process_delta_time()))
+		var q := ini.lerp(fim, t / dur)
+		if quem == "juca":
+			jogo.pl.x = q.x; jogo.pl.z = q.y
+			jogo.alvo = Vector3(q.x, 0, q.y)
+		else:
+			npc.x = q.x; npc.z = q.y
+			o.position = Vector3(q.x, 0.0, q.y)
+			o.rotation.y = f
+	vel_juca = 0.0
+	if quem != "juca" and an != null and an.has_animation("parado"):
+		an.play("parado", .25)
 
 ## Banquinho de madeira para quem senta ao ar livre.
 func _banco(x: float, z: float) -> void:
