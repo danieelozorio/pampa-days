@@ -473,6 +473,7 @@ func abrir_album() -> void:
 			var q: Label = hud._lbl("×%d" % int(album[id]), 11)
 			q.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			vb.add_child(q)
+	jogo.silvestres.cartoes(hud)
 	var hb := HBoxContainer.new()
 	hb.alignment = BoxContainer.ALIGNMENT_END
 	hud.p_corpo.add_child(hb)
