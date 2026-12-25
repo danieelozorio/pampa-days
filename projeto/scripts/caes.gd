@@ -281,7 +281,7 @@ func nova_manha(dia: int) -> Array:
 	var p := pastor()
 	if p.is_empty() and dia >= DIA_CHEGADA:
 		_criar("pastor", "", "PastorFilhote", {})
-		linhas.append("Um filhote de pastor alemão apareceu no sítio e não quis mais ir embora. A mãe deixou ficar: chegue perto e aperte F para dar um nome a ele.")
+		linhas.append("Um filhote de pastor alemão apareceu no sítio e não quis mais ir embora. A avó deixou ficar: chegue perto e aperte F para dar um nome a ele.")
 	elif not p.is_empty() and p.cena == "PastorFilhote" and int(p.amizade) >= CRESCE:
 		p.cena = "PastorAdulto"
 		_vestir(p)

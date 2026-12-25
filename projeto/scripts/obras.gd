@@ -1,13 +1,13 @@
 extends Node3D
-## Consertar o sítio aos poucos: a ponte e as construções, e a bancada do pai
+## Consertar o sítio aos poucos: a ponte e as construções, e a bancada do avô
 ## (serrar lenha em tábuas). melhorar() fica pronto para o ferreiro da cidade.
 ## Construção consertada troca o modelo largado pelo *_ok.glb (blender/scripts/sitio.py).
 
 const BANCADA_GLB := "res://assets/modelos/conserto/bancada.glb"
 ## Bancada encostada na parede oeste da casa, de frente para o sul.
 const BANCADA := Vector3(20.9, 0, 8.45)
-const ZONA_BANCADA := {"nome": "Bancada do pai", "ret": [19.7, 7.9, 3.0, 1.2],
-	"descricao": "A bancada de trabalho do pai, encostada na casa. Ainda tem a serra, o martelo e o rebolo de afiar.",
+const ZONA_BANCADA := {"nome": "Bancada do avô", "ret": [19.7, 7.9, 3.0, 1.2],
+	"descricao": "A bancada de trabalho do avô, encostada na casa. Ainda tem a serra, o martelo e o rebolo de afiar.",
 	"no_jogo": "Serrar lenha em tábuas"}
 
 var jogo: Node

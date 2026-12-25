@@ -31,6 +31,8 @@ var zoom := 1.0              # a main lê estes dois a cada quadro enquanto ativ
 var foco := Vector2.ZERO
 var pitch_graus := 32.0      # câmera mais baixa nas cenas: vê o rosto de quem está de frente
 var auto := 0.0
+var pulando := false   # Esc pulou a cena: só ficam os passos que arrumam o mundo (faz, por, câmera...)
+var pulavel := false   # a cena aceita Esc para pular (a abertura do jogo)
 var _seguir_juca := false
 var _camada: CanvasLayer
 var _preto: ColorRect
@@ -226,11 +228,17 @@ func balao(nome: String, texto: String, quem := "", opcoes: Array = []) -> int:
 		return -1
 	if opcoes.is_empty():
 		await tw.finished
-		_dica.text = "F, Espaço ou clique para continuar"
+		if pulando:
+			await _fechar_balao()
+			return -1
+		_dica.text = "F, Espaço ou clique para continuar" + ("  ·  Esc pula a abertura" if pulavel else "")
 		await avancou
 		await _fechar_balao()
 		return -1
 	await tw.finished
+	if pulando:
+		await _fechar_balao()
+		return 0
 	for i in opcoes.size():
 		var b := _botao_grande(str(opcoes[i].t), i)
 		b.pressed.connect(func(): _escolher(i))
@@ -258,6 +266,13 @@ func _fechar_balao() -> void:
 	await get_tree().create_timer(.3 if auto <= 0.0 else 0.0).timeout   # pausa entre as falas
 
 func _input(ev: InputEvent) -> void:
+	if ativa and pulavel and not pulando and ev is InputEventKey and ev.pressed and not ev.echo and ev.keycode == KEY_ESCAPE:
+		pulando = true
+		get_viewport().set_input_as_handled()
+		_texto.visible_ratio = 1.0
+		_escolha_fim = 0 if _botoes.get_child_count() > 0 else _escolha_fim
+		avancou.emit()
+		return
 	if not ativa or not _esperando:
 		return
 	var ok := false
@@ -293,6 +308,8 @@ func rodar(passos: Array, ao_fim: Callable = Callable()) -> void:
 	jogo.hud.fechar_painel()
 	jogo.hud.raiz.visible = false      # sem o painel do jogo: só a cena
 	await _executar(passos)
+	pulando = false
+	pulavel = false
 	await _limpar()
 	ativa = false
 	jogo.hud.raiz.visible = true
@@ -302,6 +319,10 @@ func rodar(passos: Array, ao_fim: Callable = Callable()) -> void:
 
 func _executar(passos: Array) -> void:
 	for p in passos:
+		if pulando and not (str(p.t) in ["faz", "sitio", "por", "musica", "hora", "preto", "camera", "vinheta"]):
+			continue
+		if pulando and str(p.t) == "preto" and float(p.a) > 0.5:
+			continue
 		await _passo(p)
 
 func _passo(p: Dictionary) -> void:

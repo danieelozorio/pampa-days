@@ -94,7 +94,7 @@ func _ponto(tipo: String) -> Vector2:
 ## Campo aberto: nem perto de construção nem de lavoura (só gramado).
 func _campo(p: Vector2) -> bool:
 	for r in jogo.mapa.zones:
-		if r.nome in ["Casa", "Galinheiro", "Chiqueiro", "Celeiro", "Estábulo", "Galpão", "Horta da mãe"]:
+		if r.nome in ["Casa", "Galinheiro", "Chiqueiro", "Celeiro", "Estábulo", "Galpão", "Horta da avó"]:
 			var q: Array = r.ret
 			if p.x > q[0] - 3.0 and p.x < q[0] + q[2] + 3.0 and p.y > q[1] - 3.0 and p.y < q[1] + q[3] + 3.0:
 				return false
