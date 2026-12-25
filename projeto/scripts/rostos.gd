@@ -149,6 +149,7 @@ uniform vec3 saia = vec3(0.0);
 uniform float usar_saia = 0.0;
 uniform vec3 lenco = vec3(0.0);
 uniform float usar_lenco = 0.0;
+uniform float suave = 0.0;
 varying vec3 rp;
 float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 void vertex() { rp = vec3((COLOR.r - .5) / 1.5, COLOR.g * 1.5, (COLOR.b - .5) / 1.5); }
@@ -160,7 +161,12 @@ void fragment() {
 	float pele_k = step(.12, s) * (1.0 - step(.5, s)) * step(.55, mx) * step(c.g, c.r) * step(c.b, c.g) * step(.55, c.g / max(c.r, .01)) * (1.0 - step(.86, c.g / max(c.r, .01)));
 	float topo = max(max(step(y_cabelo, rp.y), step(1.0, rp.y) * step(rp.z, .03)), step(1.08, rp.y) * step(rp.z, .12));
 	float kh = usar_cabelo * topo * (1.0 - pele_k) * step(.2, mx);
-	c = mix(c, cabelo * (.5 + .7 * mx), kh);
+	float trancas = step(.14, abs(rp.x)) * step(abs(rp.x), .2) * step(.5, rp.y) * step(rp.y, 1.02) * step(rp.z, .16);
+	float frente = step(.12, rp.z) * step(rp.y, 1.32);
+	float topo_s = topo * (1.0 - frente * pele_k);
+	kh = mix(kh, usar_cabelo * max(topo_s, trancas), suave);
+	c = mix(c, cabelo * (.82 + .25 * sin(rp.x * 60.0 + rp.y * 45.0) * sin(rp.y * 70.0)), kh * suave);
+	c = mix(c, cabelo * (.5 + .7 * mx), kh * (1.0 - suave));
 	c = mix(c, c * pele, pele_k);
 	float rosto = step(.12, rp.z) * step(.84, rp.y) * step(rp.y, 1.25);
 	float iris = usar_olho * rosto * (1.0 - smoothstep(.022, .03, length(vec2(abs(rp.x) - .056, rp.y - 1.145))));
@@ -174,8 +180,9 @@ void fragment() {
 	float fio = .93 + .07 * sin(rp.x * 420.0) * sin(rp.y * 420.0);
 	c = mix(c, vec3(.9, .86, .74) * fio, avental * lig);
 	float sa = usar_saia * step(.17, rp.y) * step(rp.y, .66) * (1.0 - pele_k) * step(.12, rp.y);
+	sa = mix(sa, usar_saia * step(.17, rp.y) * step(rp.y, .66) * step(abs(rp.x), .13 + (.66 - rp.y) * .25) * step(trancas, .5), suave);
 	float lis = .9 + .1 * sin(rp.x * 110.0 + rp.z * 110.0);
-	c = mix(c, saia * lis * (.8 + .5 * mx), sa);
+	c = mix(c, saia * lis * mix(.8 + .5 * mx, .95, suave), sa);
 	float verde = usar_lenco * step(.72, rp.y) * step(c.r * 1.08, c.g) * step(c.b, c.g);
 	c = mix(c, lenco * (.7 + mx * .6), verde);
 	ALBEDO = c;
@@ -240,6 +247,7 @@ static func personalizar(malha: Mesh, op: Dictionary) -> Mesh:
 				sm.set_shader_parameter("olho", Vector3(c.r, c.g, c.b))
 				sm.set_shader_parameter("usar_olho", 1.0)
 			sm.set_shader_parameter("sardas", float(op.get("sardas", 0.0)))
+			sm.set_shader_parameter("suave", float(op.get("suave", 0.0)))
 			sm.set_shader_parameter("avental", 1.0 if op.get("avental", false) else 0.0)
 			if op.has("saia"):
 				var c: Color = op.saia

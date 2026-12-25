@@ -384,7 +384,7 @@ const VARIANTES := {
 	"Cabo Isadora": {"malha": "moca_isadora", "pintada": true, "alt": 1.0, "barriga": 1.0, "cor": Color(1, 1, 1), "id": "isadora"},
 	"Dra. Helena": {"malha": "moca_helena", "pintada": true, "alt": 1.0, "barriga": 1.0, "cor": Color(1, 1, 1), "id": "helena"},
 	"Dona Lúcia": {"malha": "moca_lucia", "pintada": true, "alt": 1.0, "barriga": 1.0, "cor": Color(1, 1, 1), "id": "lucia"},
-	"Dona Cida": {"alt": .97, "barriga": 1.1, "cor": Color(1, 1, 1), "id": "dona_cida", "tex": "res://assets/modelos/pessoas/dona_cida.jpg"},
+	"Dona Cida": {"alt": .97, "barriga": 1.1, "cor": Color(1, 1, 1), "id": "dona_cida", "cabelo_escuro": Color(.34, .2, .12), "suave": 1.0, "saia": Color(.16, .42, .42), "tex": "res://assets/modelos/pessoas/dona_cida.jpg"},
 	"Seu Aparício": {"alt": 1.1, "barriga": .88, "cor": Color(1.12, .93, .85), "bigode": true}}
 func pessoa(id: String, nome := "") -> Node3D:
 	if id == "mae" or id == "dona_cida":      # a Mãe do Juca tem um visual só: no mundo, no retrato e nas cenas
@@ -421,7 +421,7 @@ func pessoa(id: String, nome := "") -> Node3D:
 				mv.albedo_texture = load(vr.tex)
 			corpo.mesh.surface_set_material(i, mv)
 	var marcas := {}      # cabelo, pele, olhos, sardas, avental, saia e lenço de cada moça (sombreador em Rostos.personalizar)
-	for k in ["pele", "olhos", "sardas", "avental", "saia", "lenco"]:
+	for k in ["pele", "olhos", "sardas", "avental", "saia", "lenco", "suave"]:
 		if vr0.has(k):
 			marcas[k] = vr0[k]
 	if vr0.has("cabelo_escuro"):
