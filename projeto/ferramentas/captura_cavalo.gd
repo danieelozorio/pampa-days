@@ -49,8 +49,8 @@ func _process(_dt: float) -> bool:
 			c.usar()
 			# chão aberto: uma faixa livre de 30 m para correr, para o cavalo não parar na cerca
 			var achou := false
-			for z0 in range(6, 70, 2):
-				for x0 in range(2, 40, 2):
+			for z0 in [14, 15, 16]:
+				for x0 in range(18, 24):
 					var livre := true
 					for dx in range(0, 30):
 						if m.hit(float(x0 + dx), float(z0)) or m.hit(float(x0 + dx), float(z0) + .6):
@@ -83,7 +83,14 @@ func _process(_dt: float) -> bool:
 			Input.action_release("direita")
 			Input.action_release("correr")
 			print("pos Juca ", m.pl.x, " ", m.pl.z, " cavalo ", c.cavalo().x)
-		100: quit()
+		95:
+			Input.action_press("direita")
+		96:
+			m.pl.x = 48.6; m.pl.z = 8.6; m.pl.f = -PI / 2
+			m.alvo = Vector3(48.6, 0, 9.5)
+			m.set_zoom(1.0)
+		106: _salvar("7_saindo_do_estabulo")
+		107: quit()
 	if passo >= 12 and passo < 100 and c.montado:
 		_medir(c)
 	if passo > 21 and passo < 100 and passo % 3 == 0 and lado != null and lado.current:

@@ -11,8 +11,8 @@ const VEL_CORRER := 1.4   # e a corrida 1,4x (8,4 m/s)
 const VEL := 1.5          # (teste e texto)
 ## Sela: onde o quadril do Juca fica em relação ao osso "corpo" do cavalo, seguindo o
 ## sobe e desce dele (m: para cima, para a frente do cavalo).
-const SELA_CIMA := .22
-const SELA_FRENTE := .3
+const SELA_CIMA := .26
+const SELA_FRENTE := .14
 ## O cavalo é um pouco maior que o modelo (vista de cima, o chapéu do Juca cobria quase tudo).
 const ESCALA := 1.2
 ## Passada: a animação "galope" do cavalo tem passadas curtas (feita para ele andar
