@@ -444,7 +444,7 @@ func pessoa(id: String, nome := "") -> Node3D:
 	if ALVO.has(id) or id.begins_with("moca_"):
 		Contorno.tamanho(o, 1.0, 1.0)
 		var h0 := _altura_osso(o)
-		var ref := _altura_osso(jogo.jogador) / (jogo.jogador.get_node("Juca") as Node3D).scale.y
+		var ref := _altura_osso(jogo.jogador)      # o Juca como aparece no mapa (com o 1,3 do main.gd)
 		if h0 > .1:
 			cp[0] = float(ALVO.get(id, .95)) * ref / h0 * float(vr.get("alt", 1.0))
 	Contorno.tamanho(o, cp[0], cp[1])
