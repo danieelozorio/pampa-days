@@ -175,7 +175,7 @@ func _fita(pts: Array, perfil: Array, mat: Material, variacao := 0.0) -> MeshIns
 	for i in linhas.size() - 1:
 		for k in perfil.size() - 1:
 			var v: Array = [linhas[i][k], linhas[i][k + 1], linhas[i + 1][k + 1], linhas[i + 1][k]]
-			for idx in [0, 1, 2, 0, 2, 3]:
+			for idx in [0, 2, 1, 0, 3, 2]:
 				var c := 1.0 - rng.randf() * variacao
 				st.set_color(Color(c, c, c))
 				st.set_uv(v[idx][1])

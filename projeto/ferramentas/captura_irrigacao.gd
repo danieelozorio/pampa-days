@@ -26,6 +26,9 @@ func _process(_dt: float) -> bool:
 	passo += 1
 	match passo:
 		3:
+			for c in root.find_children("*", "", true, false):   # sai da tela inicial
+				if c.get_script() != null and str(c.get_script().resource_path).ends_with("tela_inicial.gd"):
+					c._entrar()
 			m.obras.consertar("ponte")
 			m.obras.abrir_campo_sul()
 			# canteiro: terra afofada com milho em duas faixas (perto e longe do arroio)
@@ -36,7 +39,7 @@ func _process(_dt: float) -> bool:
 				for cx in [11, 14, 17, 20]:
 					m.roca.plantar_saco(Vector2i(cx, cz), "milho")
 			m.roca.nova_manha(false)   # amanhecer: tudo seco, só a irrigação rega
-			_pos(16.0, 25.0, 1.0)
+			_pos(16.0, 25.0, 1.8)
 		40: _foto("0_sem_irrigacao")
 		41:
 			m.irrigacao.subir(1)
@@ -45,6 +48,7 @@ func _process(_dt: float) -> bool:
 			m.irrigacao.regar_manha()
 		80: _foto("1_valas")
 		81:
+			_pos(16.0, 22.0, 1.0)
 			m.irrigacao.subir(2)
 			m.roca.nova_manha(false)
 			m.irrigacao.regar_manha()
@@ -56,7 +60,7 @@ func _process(_dt: float) -> bool:
 			m.irrigacao.subir(3)
 			m.roca.nova_manha(false)
 			m.irrigacao.regar_manha()
-			_pos(14.0, 26.0, 1.0)
+			_pos(18.0, 25.0, 1.0)
 		200:
 			_foto("3_cata_vento")
 			quit()
