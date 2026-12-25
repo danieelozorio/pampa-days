@@ -816,17 +816,24 @@ func icone(id: String) -> Texture2D:
 	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
 	cam.size = maxf(caixa_a.size.length() * .82, .1)
 	cena.add_child(cam)
-	cam.look_at_from_position(c + Vector3(.55, .7, 1.0).normalized() * 10.0, c)
+	var peca := id.begins_with("decor_")   # peças de decoração: luz mais marcada, para mostrar o volume
+	cam.look_at_from_position(c + (Vector3(.8, .6, 1.0) if peca else Vector3(.55, .7, 1.0)).normalized() * 10.0, c)
 	var sol := DirectionalLight3D.new()
 	cena.add_child(sol)
-	sol.look_at_from_position(c + Vector3(.6, 1.2, .9), c)
-	sol.light_energy = .9
+	sol.look_at_from_position(c + (Vector3(1.4, 1.1, .5) if peca else Vector3(.6, 1.2, .9)), c)
+	sol.light_energy = 1.7 if peca else .9
+	if peca:
+		var luz2 := DirectionalLight3D.new()   # contraluz quente que desenha a borda
+		cena.add_child(luz2)
+		luz2.look_at_from_position(c + Vector3(-1.2, .8, -1.0), c)
+		luz2.light_color = Color("#ffd9a0")
+		luz2.light_energy = .6
 	var amb := WorldEnvironment.new()
 	var env := Environment.new()
 	env.background_mode = Environment.BG_CLEAR_COLOR
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color.WHITE
-	env.ambient_light_energy = .55
+	env.ambient_light_energy = .32 if peca else .55
 	amb.environment = env
 	cena.add_child(amb)
 	icones[id] = vp.get_texture()
@@ -847,7 +854,7 @@ func _modelo_icone(n: Node3D, id: String) -> void:
 		# construção do jeito que vai ficar (o campo do sul usa a ponte de enfeite)
 		var oid := id.substr(5)
 		var glb := "res://assets/modelos/sitio/ponte.glb"
-		if oid != "campo":
+		if oid != "campo" and oid != "irrigacao":
 			var nv: int = mini(jogo.obras.nivel(oid) + 1, Itens.AMPLIACOES[oid].size() + 1)
 			glb = "res://assets/modelos/sitio/%s_n%d.glb" % [oid, nv]
 		var ob := (load(glb) as PackedScene).instantiate() as Node3D
@@ -1092,6 +1099,33 @@ func _fruto(n: Node3D, id: String) -> void:
 			c.scale = Vector3.ONE * 1.2
 			n.add_child(c)
 			jogo.roca.montar_cultura(c, "trigo", 2)
+		"uva":
+			var mi := MeshInstance3D.new()
+			mi.mesh = load("res://assets/malhas/malha_grapes.res")
+			mi.scale = Vector3.ONE * 1.4
+			var mu := (load("res://assets/materiais/mat_bancafeira_apple.tres") as Material).duplicate() as StandardMaterial3D
+			mu.albedo_color = Color(.55, .38, .75)
+			mi.material_override = mu
+			n.add_child(mi)
+		"batata_doce":
+			for k in 2:
+				var mb := MeshInstance3D.new()
+				var sm := SphereMesh.new()
+				sm.radius = .2; sm.height = .4
+				mb.mesh = sm
+				mb.scale = Vector3(1.5, .8, .9)
+				mb.position = Vector3(0, .15 + k * .0, (k - .5) * .3)
+				mb.material_override = _mat(Color("#8d3a8f"))
+				n.add_child(mb)
+		"erva_cancheada":
+			for k in 3:
+				var me := MeshInstance3D.new()
+				var sp := SphereMesh.new()
+				sp.radius = .16; sp.height = .22
+				me.mesh = sp
+				me.position = Vector3((k - 1) * .16, .12 + (k % 2) * .08, 0)
+				me.material_override = _mat(Color("#5f8f3a"))
+				n.add_child(me)
 		"milho", "abobora", "tomate", "morango":
 			var mi := MeshInstance3D.new()
 			mi.mesh = load("res://assets/malhas/malha_%s.res" % {"milho": "corn", "abobora": "pumpkin", "tomate": "tomato", "morango": "strawberry"}[id])
@@ -1231,10 +1265,14 @@ func fechar_painel() -> void:
 	painel_aberto = false
 	painel_com_pessoa = false
 
-func perguntar(titulo: String, texto: String, botoes: Array) -> void:
+func perguntar(titulo: String, texto: String, botoes: Array, em_coluna := false) -> void:
 	_limpar_painel(titulo)
 	_texto(texto)
-	var hb := HFlowContainer.new(); hb.add_theme_constant_override("h_separation", 10); hb.add_theme_constant_override("v_separation", 6); hb.alignment = FlowContainer.ALIGNMENT_END
+	var hb: Container
+	if em_coluna:   # uma opção por linha (elevador): a altura não depende da largura
+		hb = VBoxContainer.new(); hb.add_theme_constant_override("separation", 6)
+	else:
+		hb = HFlowContainer.new(); hb.add_theme_constant_override("h_separation", 10); hb.add_theme_constant_override("v_separation", 6); hb.alignment = FlowContainer.ALIGNMENT_END
 	p_corpo.add_child(hb)
 	for b in botoes:
 		var acao: Callable = b[1]
@@ -1346,12 +1384,29 @@ func abrir_loja(aba: String = "sementes") -> void:
 				atualizar_info.call())
 			if btc:
 				btc.disabled = bc != ""
+			linha_irrigacao(aviso_l, atualizar_info)
 	atualizar_info.call()   # já com os botões: apaga quem não tem dinheiro
 	p_corpo.add_child(aviso_l)
 	var hb2 := HBoxContainer.new(); hb2.alignment = BoxContainer.ALIGNMENT_END
 	p_corpo.add_child(hb2)
 	_botao(hb2, "Fechar", "Fechar (Esc)", func(): fechar_painel())
 	_centralizar()
+
+## Irrigação do sítio (aba Obras): próxima etapa, custo e botão de fazer.
+func linha_irrigacao(aviso_l: Label, atualizar_info: Callable) -> void:
+	var ir: Node = jogo.irrigacao
+	var p: Dictionary = ir.proxima()
+	if p.is_empty():
+		_linha_item("obra_irrigacao", "Irrigação", "Pronto: cata-vento e canos regam toda a lavoura.", "", Callable())
+		return
+	var bl: String = ir.bloqueio()
+	var sub := "%s\n%s · %d pilas, %s%s" % [p.texto, p.ganho, int(p.pilas), Itens.lista(p.custo), ("\n" + bl) if bl != "" else ""]
+	var bt := _linha_item("obra_irrigacao", p.nome, sub, "Fazer", func(l: Label):
+		aviso_l.text = ir.fazer()
+		l.text = "Feito."
+		atualizar_info.call())
+	if bt:
+		bt.disabled = bl != ""
 
 ## Peças de decoração à venda (aba Decoração): quanto custa e quantas o jogador tem guardadas.
 func linhas_decoracao(aviso_l: Label, atualizar_info: Callable) -> void:
