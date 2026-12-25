@@ -194,7 +194,7 @@ func balao(nome: String, texto: String, quem := "", opcoes: Array = []) -> int:
 	_texto.visible_ratio = 0.0
 	_moldura.visible = quem != ""
 	if quem != "":
-		_retrato.texture = jogo.paineis.retrato(quem)
+		_retrato.texture = jogo.paineis.retrato(quem, nome)
 	for b in _botoes.get_children():
 		b.queue_free()
 	_dica.text = ""

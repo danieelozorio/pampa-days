@@ -206,7 +206,7 @@ Créditos dos modelos: Quaternius Stylized Nature MegaKit e Kenney Nature/Food k
 ## Presentes e amizade (amizade.gd, dados/amizade.json)
 - F numa pessoa com ficha em `amizade.json`: aparece "Dar presente" e os corações dela. Conversa (1 por dia) +4; presente conforme o gosto: adora +60, gosta +30, neutro +8, não gosta −15, odeia −40 (aniversário: ×5). Limite de 1 presente por dia e 2 por semana. Nunca perde pontos por ficar dias sem visitar.
 - 200 pontos = 1 coração. Candidatas (Helena, Anita, Lúcia, Jandira, Lígia, Isadora) vão a 10 corações (jogando normal, uns 280 dias); as comuns, a 5. Cada nível libera uma marca (`liberar`), que o jogo consulta com `jogo.amizade.liberado("marca")`.
-- Isadora entra com o PR das seis moças (retrato `isadora`); depois dele, tire `existe: false` dela em amizade.json. Namoro, casamento e filhos entram nos próximos PRs. Teste: `ferramentas/teste_amizade.gd`. Salvo na chave `amizade` (save antigo abre vazio).
+- Isadora aparece na delegacia a partir do dia 113 (`desde` em amizade.json; regra "ano2" em `salas_lugares.gd`). Helena (hospital) e Lúcia (farmácia) abrem uma conversa antes de consulta/loja (`atividades.BALCAO`); as seis têm `falas` em amizade.json, e os retratos de balão e painéis usam o visual novo. Namoro, casamento e filhos entram nos próximos PRs. Teste: `ferramentas/teste_amizade.gd`. Salvo na chave `amizade` (save antigo abre vazio).
 
 
 ## Metas, festas vestidas e cartas (2026-12-24)

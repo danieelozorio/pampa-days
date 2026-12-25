@@ -1,40 +1,64 @@
 extends SceneTree
-## As seis moças com quem o Juca poderá casar, lado a lado (rostos, cabelo, silhueta e roupa de trabalho).
-## godot --rendering-driver opengl3 --path projeto --resolution 1400x560 --script res://ferramentas/captura_mocas.gd -- [saida]
-const MOCAS := [["medica", "Dra. Helena"], ["prenda_azul", "Anita"], ["farmaceutica", "Dona Lúcia"],
-	["guia", "Jandira"], ["professora", "Arqueóloga Lígia"], ["prenda_azul", "Cabo Isadora"]]
+## Capturas das seis moças casáveis cada uma no seu lugar (com tela: xvfb-run + opengl3).
+## godot --rendering-driver opengl3 --path projeto --script res://ferramentas/captura_mocas.gd -- <pasta>
+var m: Node
+var q := 0
+var saida := "/tmp/capt"
+var tarefas := [
+	{"nome": "helena_hospital", "lugar": "vila", "sala": "hospital"},
+	{"nome": "lucia_farmacia", "lugar": "vila", "sala": "farmacia"},
+	{"nome": "isadora_delegacia", "lugar": "vila", "sala": "delegacia"},
+	{"nome": "anita_ctg", "lugar": "ctg", "quem": "Anita"},
+	{"nome": "jandira_mata", "lugar": "mata", "quem": "Jandira"},
+	{"nome": "ligia_missoes", "lugar": "missoes", "quem": "Arqueóloga Lígia"}]
+var ti := 0
+var t0 := 0
+
 func _initialize() -> void:
 	Salvar.apagar()
-	var m: Node = load("res://cenas/Main.tscn").instantiate()
-	root.add_child(m)
-	await create_timer(.3).timeout
+	TelaInicial.vista = true
 	var a := OS.get_cmdline_user_args()
-	var perto: bool = a.size() > 0 and a[0] == "perto"
-	for i in MOCAS.size():
-		var o: Node3D = m.lugares.pessoa(MOCAS[i][0], MOCAS[i][1])
-		m.add_child(o)
-		o.position = Vector3((i - 2.5) * 1.1, 300, 0)
-		o.rotation.y = -PI / 2
-		var ap := o.find_child("AnimationPlayer", true, false) as AnimationPlayer
-		ap.play("parado")
-	var c := Camera3D.new()
-	m.add_child(c)
-	c.fov = 28
-	if perto:
-		c.look_at_from_position(Vector3(0, 301.3, 4.6), Vector3(0, 301.0, 0))
-		c.fov = 24
-	else:
-		c.look_at_from_position(Vector3(0, 306.5, 6.0), Vector3(0, 300.6, 0.2))
-	c.current = true
-	var l := DirectionalLight3D.new()
-	m.add_child(l)
-	l.rotation_degrees = Vector3(-40, 20, 0)
-	for i in 40:
-		await process_frame
-	m.hud.visible = false
-	for i in 5:
-		await process_frame
-	DirAccess.make_dir_recursive_absolute("D:/Pama days/personagens/capturas/mocas")
-	root.get_texture().get_image().save_png("D:/Pama days/personagens/capturas/mocas/mocas%s.png" % ("_perto" if perto else ""))
-	print("ok mocas")
-	quit()
+	if a.size() > 0:
+		saida = a[0]
+	m = (load("res://cenas/Main.tscn") as PackedScene).instantiate()
+	root.add_child(m)
+
+func _salvar(nome: String) -> void:
+	root.get_texture().get_image().save_png(saida + "/" + nome + ".png")
+	print("ok ", nome)
+
+func _process(_dt: float) -> bool:
+	q += 1
+	if q < 10:
+		return false
+	if ti >= tarefas.size():
+		quit()
+		return false
+	var t: Dictionary = tarefas[ti]
+	var k := q - t0
+	if k == 1:
+		m.historia._ocupado = true   # sem cenas da história por cima da captura
+		m.dia = 200
+		m.clock_m = 11.0 * 60.0
+		if m.interiores.dentro != "":
+			m.interiores.sair(true)
+		if m.lugares.ativo != t.lugar:
+			m.lugares.viajar(t.lugar, true)
+	if k == 99 or k == 160:
+		if m.cena.ativa:
+			m.cena._fechar_balao()
+			m.cena.ativa = false
+	if k == 100:
+		if t.has("sala"):
+			m.interiores.entrar(t.sala, true)
+		else:
+			for g in m.lugares.gente:
+				if str(g.n.nome) == t.quem:
+					m.pl.x = g.x + 1.0; m.pl.z = g.z + 2.0
+					m.alvo = Vector3(g.x + 1.0, 0, g.z + 2.0)
+					m.set_zoom(2.4)
+	if k == 170:
+		_salvar(t.nome)
+		ti += 1
+		t0 = q
+	return false

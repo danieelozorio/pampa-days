@@ -58,7 +58,11 @@
      "texto": "A Dra. Helena ensinou a receita do fortificante."
     }
    ],
-   "retrato": "medica"
+   "retrato": "medica",
+   "falas": [
+    "Quem cuida de tanta gente precisa lembrar de cuidar de si. Tu tem dormido, Juca?",
+    "O pai falava de ti toda consulta. Dizia que tu ia voltar. Eu duvidava."
+   ]
   },
   {
    "id": "anita",
@@ -100,7 +104,11 @@
      "texto": "A Anita tem um traje de prenda para dar."
     }
    ],
-   "retrato": "prenda_azul"
+   "retrato": "prenda_azul",
+   "falas": [
+    "A chula é dança de homem, mas eu ganho de todos.",
+    "Bah, tu dança o xote ou só pisa no pé?"
+   ]
   },
   {
    "id": "lucia",
@@ -141,7 +149,11 @@
      "texto": "A Dona Lúcia ensinou uma receita de chá."
     }
    ],
-   "retrato": "farmaceutica"
+   "retrato": "farmaceutica",
+   "falas": [
+    "Chá de marcela, de guaco, de hortelã... a farmácia cheira a mato bom, né?",
+    "Eu era tímida demais pra balcão. A vila me ensinou a prosear."
+   ]
   },
   {
    "id": "jandira",
@@ -182,7 +194,11 @@
      "texto": "A Jandira ensinou a colher o dobro na mata."
     }
    ],
-   "retrato": "guia"
+   "retrato": "guia",
+   "falas": [
+    "Escuta só: isso é barulho de água caindo no basalto.",
+    "A tia quer que eu fique com a erva. Eu quero ver o mundo. Ou os dois."
+   ]
   },
   {
    "id": "ligia",
@@ -223,7 +239,11 @@
      "texto": "O museu paga o dobro por relíquia, por indicação da Lígia."
     }
    ],
-   "retrato": "professora"
+   "retrato": "professora",
+   "falas": [
+    "Cuidado onde pisa: ainda tem caco de cerâmica por tudo.",
+    "Cada pedra aqui tem uma história que ninguém contou direito."
+   ]
   },
   {
    "id": "isadora",
@@ -264,8 +284,12 @@
      "texto": "A Isadora emprestou um lampião de ronda."
     }
    ],
-   "existe": false,
-   "retrato": "isadora"
+   "retrato": "isadora",
+   "falas": [
+    "Ronda feita, relatório feito. Tu é o único que me dá trabalho de graça.",
+    "Aqui ninguém foge de um bom mate. Nem eu."
+   ],
+   "desde": 113
   },
   {
    "id": "marlene",
