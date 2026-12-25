@@ -380,6 +380,8 @@ func pegar_bau() -> bool:
 
 ## Jogo novo: depois do menu inicial passa a historinha de abertura (Esc pula).
 func _abertura_do_jogo() -> void:
+	if has_meta("sem_abertura"):   # capturas e testes que não querem a historinha
+		return
 	while hud.tela_inicial_aberta:
 		await get_tree().create_timer(0.4).timeout
 	await get_tree().create_timer(0.6).timeout
