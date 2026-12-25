@@ -17,7 +17,8 @@ const TETO_ITEM := 9999       ## quantidade máxima de um item (mochila, materia
 const TETO_PILAS := 99999999
 
 static func _sufixo() -> String:
-	return "_teste" if OS.get_cmdline_args().has("--script") else ""
+	var args := OS.get_cmdline_args() + OS.get_cmdline_user_args()
+	return "_teste" if (args.has("--script") or args.has("--save-teste") or OS.get_environment("PAMPA_SAVE_TESTE") != "") else ""
 static func _arquivo() -> String: return ARQUIVO_BASE + _sufixo() + ".json"
 static func _temp() -> String: return ARQUIVO_BASE + _sufixo() + ".tmp"
 static func _copia() -> String: return ARQUIVO_BASE + _sufixo() + ".bak"
