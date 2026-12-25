@@ -35,6 +35,12 @@ def pintura(P, N, t):
     mist = np.clip((manchas - .35) * 2.2, 0, 1)
     base2 = base * (1 - mist[..., None]) + ruivo * mist[..., None] * (1 - larga[..., None] * .5) + acinz * (larga[..., None] * .35)
     c = base2 * (.62 + .55 * fio[..., None] + .35 * fio2[..., None] * .5 + .15 * larga[..., None])
+    # pelos individuais e tufos: fios finos escuros e claros por cima, para dar relevo
+    fino = ruido(np.stack([x * 30, y * 260, z * 260], -1), 1.0, 11)
+    fino2 = ruido(np.stack([x * 14, y * 160, z * 160], -1), 1.0, 12)
+    c = c * (.62 + .75 * fino[..., None]) * (.8 + .4 * fino2[..., None])
+    tufo = np.clip((ruido(P * 38, 1.0, 13) - .62) * 5, 0, 1)
+    c = c * (1 - tufo[..., None] * .45) + np.array([.78, .58, .36]) * tufo[..., None] * .2
     listra = np.clip(1 - np.abs(y) * 6, 0, 1) * np.clip(N[..., 2], 0, 1)      # faixa escura no meio do dorso
     c = c * (1 - listra[..., None] * .28)
     dorso = np.clip((N[..., 2] + .1) * 1.2, 0, 1)
@@ -47,13 +53,13 @@ def pintura(P, N, t):
     nariz = np.clip((x - .765) * 160, 0, 1) * (z > .31)
     c = c * (1 - nariz[..., None]) + np.array([.10, .07, .06]) * nariz[..., None]
     for s in (1, -1):
-        d = np.sqrt((x - .60) ** 2 + (y - s * .105) ** 2 + (z - .455) ** 2)
-        k0 = np.clip((.040 - d) * 60, 0, 1)
+        d = np.sqrt((x - .60) ** 2 + (y - s * .108) ** 2 + (z - .462) ** 2)
+        k0 = np.clip((.056 - d) * 50, 0, 1)
         c = c * (1 - k0[..., None] * .85) + np.array([.80, .62, .42]) * k0[..., None] * .85     # pálpebra clara
-        k = np.clip((.027 - d) * 90, 0, 1)
+        k = np.clip((.040 - d) * 90, 0, 1)
         c = c * (1 - k[..., None]) + np.array([.03, .02, .02]) * k[..., None]
-        d3 = np.sqrt((x - .612) ** 2 + (y - s * .110) ** 2 + (z - .466) ** 2)
-        k3 = np.clip((.010 - d3) * 250, 0, 1)
+        d3 = np.sqrt((x - .614) ** 2 + (y - s * .114) ** 2 + (z - .478) ** 2)
+        k3 = np.clip((.015 - d3) * 250, 0, 1)
         c = c * (1 - k3[..., None]) + k3[..., None]
         # ouvido por dentro mais escuro
         do = np.sqrt((x - .45) ** 2 + (y - s * .105) ** 2 + (z - .55) ** 2)
@@ -64,7 +70,7 @@ def pintura(P, N, t):
     return c
 
 pasta = saida(); os.makedirs(pasta, exist_ok=True)
-png = pintar(ob, 1024, pintura, os.path.join(pasta, 'capivara_cor.png'))
+png = pintar(ob, 1024, pintura, os.path.join(pasta, 'capivara_cor.png'), ao_forca=.7)
 material_final(ob, png, 'Capivara')
 
 ossos = [('raiz', None, (0, 0, .3), (0, 0, .4)),

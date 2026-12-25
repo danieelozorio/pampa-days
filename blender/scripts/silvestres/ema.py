@@ -6,32 +6,32 @@ from lib import *
 
 limpar()
 b = Blob(.014)
-cor = (.2, 0)
-# corpo: barril alongado, garupa alta e fofa
-b.elipse((-.02, 0, .66), (.40, .21, .23))
-b.elipse((-.22, 0, .70), (.30, .24, .26))        # garupa
-b.elipse((.22, 0, .70), (.26, .17, .20))         # peito
+# corpo menor e alto, em cima de pernas muito compridas
+b.elipse((-.02, 0, .98), (.30, .17, .19))
+b.elipse((-.18, 0, 1.00), (.24, .19, .21))        # garupa
+b.elipse((.16, 0, 1.00), (.20, .14, .16))         # peito
 # penas soltas caindo dos lados e atrás (silhueta desgrenhada)
-for i, (x, y, z, rx, ry, rz, rr) in enumerate([
-        (-.30, .17, .60, .20, .05, .12, 14), (-.30, -.17, .60, .20, .05, .12, -14),
-        (-.05, .20, .58, .22, .05, .11, 8), (-.05, -.20, .58, .22, .05, .11, -8),
-        (-.44, .10, .48, .22, .07, .05, 0), (-.44, -.10, .48, .22, .07, .05, 0), (-.50, 0, .40, .24, .09, .05, 0), (-.36, .17, .42, .20, .06, .05, 0), (-.36, -.17, .42, .20, .06, .05, 0), (-.30, 0, .44, .26, .16, .07, 0),
-        (.12, .17, .62, .16, .04, .10, 5), (.12, -.17, .62, .16, .04, .10, -5)]):
+for (x, y, z, rx, ry, rz, rr) in [
+        (-.24, .14, .90, .16, .04, .10, 14), (-.24, -.14, .90, .16, .04, .10, -14),
+        (-.04, .16, .88, .17, .04, .09, 8), (-.04, -.16, .88, .17, .04, .09, -8),
+        (-.36, .08, .80, .16, .04, .035, 0), (-.36, -.08, .80, .16, .04, .035, 0), (-.40, 0, .72, .17, .045, .04, 0),
+        (-.30, .12, .72, .14, .035, .03, 0), (-.30, -.12, .72, .14, .035, .03, 0), (-.22, 0, .76, .20, .12, .05, 0),
+        (.10, .14, .90, .13, .035, .08, 5), (.10, -.14, .90, .13, .035, .08, -5)]:
     b.elipse((x, y, z), (rx, ry, rz), rot=(rr, 0, 0), rig=3.0)
-# pescoço em S: sobe, curva para trás, depois para a frente
-pts = [(.30, 0, .80), (.39, 0, .98), (.35, 0, 1.12), (.40, 0, 1.25), (.48, 0, 1.33)]
-esp = [.080, .070, .062, .056, .052]
+# pescoço longo em S
+pts = [(.20, 0, 1.08), (.30, 0, 1.30), (.26, 0, 1.50), (.32, 0, 1.68), (.40, 0, 1.80)]
+esp = [.062, .054, .048, .043, .040]
 for i in range(len(pts) - 1):
     b.capsula(pts[i], pts[i + 1], (esp[i] + esp[i + 1]) / 2, rig=3.0)
-b.elipse((.54, 0, 1.37), (.090, .058, .058))      # cabeça
-b.capsula((.60, 0, 1.36), (.70, 0, 1.345), .022, rig=3.0)   # bico curto e achatado
-# pernas: coxa escondida nas penas, joelho, canela longa, pé com dedos
-for s in (1, -1):
-    y = s * .105
-    b.capsula((.02, y, .55), (-.02, y * 1.05, .30), .036, rig=3.0)
-    b.capsula((-.02, y * 1.05, .30), (.05, y * 1.05, .04), .028, rig=3.0)
-    for dy in (-.045, 0, .045):
-        b.capsula((.05, y * 1.05, .035), (.16, y * 1.05 + dy, .02), .016, rig=3.0)
+b.elipse((.46, 0, 1.86), (.085, .056, .056))      # cabeça
+b.capsula((.52, 0, 1.855), (.61, 0, 1.84), .018, rig=3.0)   # bico curto
+# pernas muito compridas: coxa escondida nas penas, joelho, canela, pé com dedos
+for s_ in (1, -1):
+    y = s_ * .095
+    b.capsula((.02, y, .86), (-.01, y * 1.05, .46), .030, rig=3.0)
+    b.capsula((-.01, y * 1.05, .46), (.04, y * 1.05, .04), .022, rig=3.0)
+    for dy in (-.04, 0, .04):
+        b.capsula((.04, y * 1.05, .035), (.14, y * 1.05 + dy, .02), .014, rig=3.0)
 ob = b.malha(7500, 'Ema')
 ob.location = (0, 0, 0)
 uv(ob)
@@ -56,26 +56,26 @@ def pintura(P, N, t):
     dorso = np.clip((N[..., 2] + .1) * 1.3, 0, 1)
     c = c * (1 - dorso[..., None] * .25) + escuro * dorso[..., None] * .25
     c = c + (claro - base) * np.clip(-N[..., 2] * .9 + .1, 0, 1)[..., None] * .6
-    pesc = np.clip((z - .88) / .12, 0, 1) * (x > .25)
+    pesc = np.clip((z - 1.10) / .10, 0, 1) * (x > .12)
     cinza = np.array([.78, .74, .66]) * (.92 + .16 * fio[..., None])
     c = c * (1 - pesc[..., None]) + cinza * pesc[..., None]
-    nuca = pesc * np.clip((.42 - x) * 14, 0, 1) * np.clip(-N[..., 0] + .3, 0, 1)
+    nuca = pesc * np.clip((.34 - x) * 14, 0, 1) * np.clip(-N[..., 0] + .3, 0, 1)
     c = c * (1 - nuca[..., None] * .6) + escuro * nuca[..., None] * .6
-    perna = np.clip((.50 - z) / .1, 0, 1)
+    perna = np.clip((.80 - z) / .08, 0, 1)
     c = c * (1 - perna[..., None]) + pele * (.92 + .16 * fio[..., None]) * perna[..., None]
-    bico = np.clip((x - .62) * 40, 0, 1) * (z > 1.30)
+    bico = np.clip((x - .53) * 40, 0, 1) * (z > 1.78)
     c = c * (1 - bico[..., None]) + np.array([.50, .42, .36]) * bico[..., None]
     for s in (1, -1):
-        d = np.sqrt((x - .565) ** 2 + (y - s * .048) ** 2 + (z - 1.405) ** 2)
-        k = np.clip((.036 - d) * 70, 0, 1)
-        c = c * (1 - k[..., None]) + np.array([.97, .93, .80]) * k[..., None]       # contorno claro do olho
-        k1 = np.clip((.027 - d) * 90, 0, 1)
-        c = c * (1 - k1[..., None]) + np.array([.90, .52, .08]) * k1[..., None]    # íris laranja
-        k2 = np.clip((.016 - d) * 140, 0, 1)
-        c = c * (1 - k2[..., None]) + np.array([.02, .02, .02]) * k2[..., None]    # pupila
-        d3 = np.sqrt((x - .574) ** 2 + (y - s * .052) ** 2 + (z - 1.416) ** 2)
-        k3 = np.clip((.006 - d3) * 300, 0, 1)
-        c = c * (1 - k3[..., None]) + k3[..., None]                                 # brilho
+        d = np.sqrt((x - .455) ** 2 + (y - s * .046) ** 2 + (z - 1.876) ** 2)
+        k = np.clip((.048 - d) * 70, 0, 1)
+        c = c * (1 - k[..., None]) + np.array([.97, .93, .80]) * k[..., None]
+        k1 = np.clip((.036 - d) * 90, 0, 1)
+        c = c * (1 - k1[..., None]) + np.array([.92, .50, .06]) * k1[..., None]
+        k2 = np.clip((.022 - d) * 140, 0, 1)
+        c = c * (1 - k2[..., None]) + np.array([.02, .02, .02]) * k2[..., None]
+        d3 = np.sqrt((x - .466) ** 2 + (y - s * .05) ** 2 + (z - 1.89) ** 2)
+        k3 = np.clip((.009 - d3) * 300, 0, 1)
+        c = c * (1 - k3[..., None]) + k3[..., None]
     return c
 
 pasta = saida(); os.makedirs(pasta, exist_ok=True)
@@ -83,17 +83,17 @@ png = pintar(ob, 1024, pintura, os.path.join(pasta, 'ema_cor.png'))
 material_final(ob, png, 'Ema')
 
 ossos = [
-    ('raiz', None, (0, 0, .5), (0, 0, .6)),
-    ('corpo', 'raiz', (-.3, 0, .66), (.25, 0, .70)),
-    ('pescoco1', 'corpo', (.30, 0, .80), (.38, 0, 1.0)),
-    ('pescoco2', 'pescoco1', (.38, 0, 1.0), (.38, 0, 1.19)),
-    ('cabeca', 'pescoco2', (.38, 0, 1.19), (.72, 0, 1.34)),
+    ('raiz', None, (0, 0, .85), (0, 0, .95)),
+    ('corpo', 'raiz', (-.25, 0, .98), (.20, 0, 1.00)),
+    ('pescoco1', 'corpo', (.20, 0, 1.08), (.30, 0, 1.40)),
+    ('pescoco2', 'pescoco1', (.30, 0, 1.40), (.32, 0, 1.68)),
+    ('cabeca', 'pescoco2', (.32, 0, 1.68), (.60, 0, 1.84)),
 ]
-for lado, s in (('l', 1), ('r', -1)):
-    y = s * .105
-    ossos += [('coxa.' + lado, 'raiz', (.02, y, .56), (-.02, y * 1.05, .30)),
-              ('canela.' + lado, 'coxa.' + lado, (-.02, y * 1.05, .30), (.05, y * 1.05, .05)),
-              ('pe.' + lado, 'canela.' + lado, (.05, y * 1.05, .05), (.17, y * 1.05, .02))]
+for lado, s_ in (('l', 1), ('r', -1)):
+    y = s_ * .095
+    ossos += [('coxa.' + lado, 'raiz', (.02, y, .88), (-.01, y * 1.05, .46)),
+              ('canela.' + lado, 'coxa.' + lado, (-.01, y * 1.05, .46), (.04, y * 1.05, .05)),
+              ('pe.' + lado, 'canela.' + lado, (.04, y * 1.05, .05), (.15, y * 1.05, .02))]
 arm = esqueleto(ob, ossos)
 bpy.context.view_layer.objects.active = arm
 bpy.ops.object.mode_set(mode='POSE')
@@ -107,7 +107,7 @@ def passo_pernas(t, amp, alt):
 
 def parado(t):
     s = math.sin(t * 2 * math.pi)
-    mover(arm, 'corpo', 0, 0, s * .006)
+    mover(arm, 'corpo', 0, 0, s * .008)
     gira(arm, 'pescoco1', 'y', 20 + s * 2.5)     # pescoço inclinado: lê melhor de cima
     gira(arm, 'pescoco2', 'y', 8 - s * 3.5)
     gira(arm, 'cabeca', 'y', s * 2 + (6 if t > .55 and t < .7 else 0))
@@ -137,8 +137,8 @@ animacao(arm, 'andar', 24, andar, 2)
 animacao(arm, 'fugir', 16, fugir, 2)
 animacao(arm, 'alerta', 36, alerta, 4)
 bpy.ops.object.mode_set(mode='OBJECT')
-previa(arm, ob, os.path.join(pasta, 'ema_a.png'), 'parado', 1, ((2.6, -3.2, 1.2), (.2, 0, .75)))
-previa(arm, ob, os.path.join(pasta, 'ema_b.png'), 'andar', 7, ((.8, -3.6, 1.3), (.15, 0, .75)))
-previa(arm, ob, os.path.join(pasta, 'ema_c.png'), 'fugir', 5, ((2.6, -3.2, 1.2), (.2, 0, .75)))
+previa(arm, ob, os.path.join(pasta, 'ema_a.png'), 'parado', 1, ((3.4, -4.2, 1.5), (.2, 0, .95)))
+previa(arm, ob, os.path.join(pasta, 'ema_b.png'), 'andar', 7, ((1.0, -4.6, 1.6), (.15, 0, .95)))
+previa(arm, ob, os.path.join(pasta, 'ema_c.png'), 'fugir', 5, ((3.4, -4.2, 1.5), (.2, 0, .95)))
 exportar(arm, ob, os.path.join(pasta, 'ema.glb'))
 print('feito', len(ob.data.polygons), 'triângulos')

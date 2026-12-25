@@ -23,7 +23,7 @@ const ESPECIES := {
 		"cor": Color("#7d7467"), "horas": [[6.0, 19.0]]},
 }
 ## Tamanho em relação ao natural (a câmera é alta: quero-quero e tatu pedem mais).
-const ESCALA := {"quero_quero": 1.7, "capivara": 1.25, "tatu": 1.9, "ema": 1.6}
+const ESCALA := {"quero_quero": 1.7, "capivara": 1.25, "tatu": 1.9, "ema": 1.3}
 const MAX_TOTAL := 5
 const NASCE_MIN := 17.0
 const NASCE_MAX := 25.0
@@ -564,7 +564,7 @@ func _pata(pai: Node3D, pos: Vector3, r: float, h: float, cor: Color) -> Node3D:
 const MODELOS := {"quero_quero": "res://assets/modelos/animais/silv_quero_quero.glb", "capivara": "res://assets/modelos/animais/silv_capivara.glb",
 	"tatu": "res://assets/modelos/animais/silv_tatu.glb", "ema": "res://assets/modelos/animais/silv_ema.glb"}
 ## velocidade (m/s) em que cada ciclo de andar/correr casa com o chão
-const REF_ANDAR := {"quero_quero": .9, "capivara": .6, "tatu": .4, "ema": 1.0}
+const REF_ANDAR := {"quero_quero": .9, "capivara": .6, "tatu": .4, "ema": 1.3}
 const REF_CORRER := {"quero_quero": 2.6, "capivara": 3.0, "tatu": 2.0, "ema": 6.5}
 
 func _modelo(tipo: String) -> Dictionary:
