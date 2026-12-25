@@ -367,7 +367,7 @@ const VARIANTES := {
 	"Jandira": {"alt": .96, "larg": .92, "barriga": .95, "cor": Color(1, 1, 1), "id": "jandira", "moca": true, "cabelo": Color(.05, .04, .04), "tex": "res://assets/modelos/pessoas/jandira.jpg", "olhos": Color(.16, .1, .06), "pele": Color(.95, .85, .76), "cabelo_escuro": Color(.1, .08, .07), "lenco": Color(.42, .24, .14)},
 	"Arqueóloga Lígia": {"alt": 1.03, "barriga": 1.0, "cor": Color(1, 1, 1), "id": "ligia", "moca": true, "cabelo": Color(.15, .09, .06), "tex": "res://assets/modelos/pessoas/ligia.jpg", "safari": true, "olhos": Color(.25, .5, .3), "pele": Color(1.0, .93, .86), "cabelo_escuro": Color(.3, .17, .1), "saia": Color(.38, .12, .2)},
 	"Cabo Isadora": {"malha": "guarda", "alt": 1.02, "larg": .86, "barriga": .8, "cor": Color(1, 1, 1), "id": "isadora", "moca": true, "rabo": true, "cabelo": Color(.55, .38, .18), "olhos": Color(.35, .4, .45), "pele": Color(.92, .82, .75), "cabelo_escuro": Color(.55, .4, .22)},
-	"Dra. Helena": {"alt": 1.07, "barriga": .95, "cor": Color(1, 1, 1), "id": "helena", "moca": true, "cabelo": Color(.1, .06, .04), "olhos": Color(.15, .3, .22), "pele": Color(.9, .8, .72), "avental": true, "cabelo_escuro": Color(.16, .1, .08)},
+	"Dra. Helena": {"malha": "moca_helena", "pintada": true, "alt": 1.0, "barriga": 1.0, "cor": Color(1, 1, 1), "id": "helena"},
 	"Dona Lúcia": {"alt": .97, "barriga": 1.0, "cor": Color(1, 1, 1), "id": "lucia", "cabelo_escuro": Color(.3, .19, .12), "moca": true, "cabelo": Color(.1, .06, .04), "olhos": Color(.3, .2, .1), "avental": true, "sardas": .6},
 	"Dona Cida": {"alt": .97, "barriga": 1.1, "cor": Color(1, 1, 1), "id": "dona_cida", "tex": "res://assets/modelos/pessoas/dona_cida.jpg"},
 	"Seu Aparício": {"alt": 1.1, "barriga": .88, "cor": Color(1.12, .93, .85), "bigode": true}}
@@ -385,7 +385,7 @@ func pessoa(id: String, nome := "") -> Node3D:
 	corpo.skin = m.skin
 	var vr0: Dictionary = VARIANTES.get(nome, {})
 	var rid: String = vr0.get("id", id)
-	corpo.mesh = Rostos.modelar(m.mesh, m.skin, rid)
+	corpo.mesh = m.mesh if vr0.get("pintada", false) else Rostos.modelar(m.mesh, m.skin, rid)      # rosto pintado: a malha não se deforma
 	for i in corpo.mesh.get_surface_count():
 		var mt := corpo.mesh.surface_get_material(i) as StandardMaterial3D
 		mt.roughness = .85
@@ -413,7 +413,7 @@ func pessoa(id: String, nome := "") -> Node3D:
 		marcas["cabelo"] = vr0.cabelo_escuro
 	if not marcas.is_empty():
 		corpo.mesh = Rostos.personalizar(corpo.mesh, marcas)
-	if vr0.get("moca", false):
+	if vr0.get("moca", false) and not vr0.get("pintada", false):
 		Acessorios.sobrancelhas(o, vr0.get("cabelo", Color(.12, .07, .05)))
 	cp[2] = maxf(cp[2] + .2, 1.4)   # cabeça maior: o rosto aparece no zoom normal (avaliação do PR 87)
 	Vida.instalar(o, true, cp[2], BARRIGA.get(id, 1.0) * float(vr.get("barriga", 1.0)))
@@ -424,7 +424,8 @@ func pessoa(id: String, nome := "") -> Node3D:
 	if vr0.get("safari", false):
 		Acessorios.chapeu_safari(o)
 	Acessorios.vestir(o, rid)
-	Acessorios.rosto(o, rid)
+	if not vr0.get("pintada", false):      # óculos e sobrancelhas das pintadas já estão na malha
+		Acessorios.rosto(o, rid)
 	Contorno.tamanho(o, cp[0], cp[1])
 	Contorno.aplicar(o, 1.1)
 	var an := o.find_child("AnimationPlayer", true, false) as AnimationPlayer

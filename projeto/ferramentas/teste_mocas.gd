@@ -25,13 +25,17 @@ func _initialize() -> void:
 		ids[vr.get("id", "")] = true
 		var tipo := Rostos.TIPOS.get(Rostos.tipo(vr.get("id", "")), {}) as Dictionary
 		rostos[str(tipo)] = true
-		olhos[str(vr.get("olhos", ""))] = true
+		if not vr.get("pintada", false):
+			olhos[str(vr.get("olhos", ""))] = true
 		var corpo := o.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
 		var mat := corpo.mesh.surface_get_material(0)
-		_conferir("%s usa o sombreador de pessoa" % nome, mat is ShaderMaterial)
+		if vr.get("pintada", false):      # modelo próprio com rosto pintado (textura), sem o sombreador
+			_conferir("%s tem rosto pintado em textura" % nome, mat is StandardMaterial3D and (mat as StandardMaterial3D).albedo_texture != null)
+		else:
+			_conferir("%s usa o sombreador de pessoa" % nome, mat is ShaderMaterial)
 		o.free()
 	_conferir("seis ids diferentes", ids.size() == NOMES.size())
 	_conferir("seis rostos diferentes", rostos.size() == NOMES.size())
-	_conferir("seis cores de olho diferentes", olhos.size() == NOMES.size())
+	_conferir("cores de olho diferentes (fora a Helena, de rosto pintado)", olhos.size() == NOMES.size() - 1)
 	print("FALHAS ", falhas)
 	quit(1 if falhas > 0 else 0)
