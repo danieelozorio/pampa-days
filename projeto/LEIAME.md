@@ -148,6 +148,7 @@ Créditos dos modelos: Quaternius Stylized Nature MegaKit e Kenney Nature/Food k
 - Teste: projeto/ferramentas/teste_vida.gd. Captura: ferramentas/captura_vida.gd (saída em capturas/vida/).
 
 ## Cavalo para montar (2026-12-24)
+- Cavalo seu fica 1,2x maior (cavalgada.ESCALA); a sela acompanha a escala. Montado, o Juca abre as pernas dos dois lados, segura a rédea com as duas mãos e inclina o tronco para a frente conforme a velocidade (cavalgada._pose_montada); a câmera desce ~14° e se afasta 18% enquanto monta, para mostrar as pernas do cavalo; a sela fica um pouco mais para trás (SELA_FRENTE .14).
 - scripts/cavalgada.gd: com o estábulo consertado, o cavalo se compra na caixa de remessa (aba Bichos) ou na pecuária da Vila por 2500 pilas. F perto do cavalo monta, F montado desce. Montado, o Juca anda 1,5x mais rápido no passo e 1,4x na corrida (JucaMov.montaria; passos largos "trote_m" e "galope_m" feitos das pernas do galope, velocidade da animação presa à do chão; quadril na sela seguindo o sobe e desce) pelos mesmos caminhos livres (cerca, água e portas valem igual); funciona na estrada e na Vila. Na porta de uma construção o Juca desce sozinho. O cavalo deixado na rua volta ao piquete na manhã seguinte. Guarda "cavalo": {meu} no save (save antigo abre sem ele); Liberar tudo dá o cavalo. Teste: ferramentas/teste_cavalo.gd.
 
 ## Contorno, tamanho e vida dos bichos (2026-12-24)

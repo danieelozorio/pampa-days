@@ -4,6 +4,7 @@ extends Node3D
 ## o quadrado marcado na lavoura e os pequenos movimentos do cenário (água, fumaça, roupas no varal).
 
 const PITCH := deg_to_rad(50.0)
+var dist_montado := 1.0     # a câmera se afasta um pouco enquanto o Juca está montado
 var pitch := PITCH          # nas cenas a câmera desce (cena.pitch_graus) para mostrar o rosto
 const YAW := deg_to_rad(18.0)
 ## Distância da câmera ao alvo. Ortográfica: não muda o tamanho na tela,
@@ -1200,7 +1201,7 @@ func _process(delta: float) -> void:
 		foco = move_toward(foco, foco_alvo, dt * 1.6)
 		zoom_conversa = 1.0 + .55 * smoothstep(0.0, 1.0, foco)
 		_ajustar_camera()
-	var pitch_alvo := deg_to_rad(cena.pitch_graus) if cena.ativa else PITCH
+	var pitch_alvo := deg_to_rad(cena.pitch_graus) if cena.ativa else (PITCH - .24 if cavalgada.montado else PITCH)
 	if absf(pitch_alvo - pitch) > .0005:
 		pitch = move_toward(pitch, pitch_alvo, dt * .5)
 		_ajustar_camera()
@@ -1222,7 +1223,9 @@ func _process(delta: float) -> void:
 	else:
 		alvo.x = MW / 2.0 if hw * 2 >= MW else clampf(alvo.x, hw, MW - hw)
 		alvo.z = MH / 2.0 if hd * 2 >= MH else clampf(alvo.z, hd - 2, MH - hd)
-	cam.position = alvo + Vector3(SY * cos(pitch) * DIST, sin(pitch) * DIST, CY * cos(pitch) * DIST)
+	dist_montado = move_toward(dist_montado, 1.18 if cavalgada.montado else 1.0, dt * .6)
+	var dist := DIST * dist_montado
+	cam.position = alvo + Vector3(SY * cos(pitch) * dist, sin(pitch) * dist, CY * cos(pitch) * dist)
 	cam.look_at(alvo)
 	_transparencia_predios()
 
