@@ -25,17 +25,44 @@ const ITENS := {
 		"dica": "Planta 3 × 3 em terra afofada. Colhe em 6 dias. Primavera e verão"},
 	"sem_abobora": {"nome": "Semente de abóbora", "tipo": "semente", "cultura": "abobora", "preco": 180,
 		"dica": "Planta 3 × 3 em terra afofada. Colhe em 9 dias. Verão e outono"},
+	"sem_tomate": {"nome": "Semente de tomate", "tipo": "semente", "cultura": "tomate", "preco": 120,
+		"dica": "Planta 3 × 3 em terra afofada. Colhe em 5 dias e dá de novo a cada 3. Verão e outono. A geada forte queima"},
+	"sem_morango": {"nome": "Semente de morango", "tipo": "semente", "cultura": "morango", "preco": 140,
+		"dica": "Planta 3 × 3 em terra afofada. Colhe em 5 dias e dá de novo a cada 2. Primavera e outono. A geada forte queima"},
+	"sem_batata_doce": {"nome": "Muda de batata-doce", "tipo": "semente", "cultura": "batata_doce", "preco": 90,
+		"dica": "Planta 3 × 3 em terra afofada. Colhe em 6 dias, de uma vez. Outono e inverno"},
+	"sem_uva": {"nome": "Muda de uva", "tipo": "semente", "cultura": "uva", "preco": 220,
+		"dica": "Planta 3 × 3 em terra afofada, com parreira. Colhe em 8 dias e dá de novo a cada 4. Verão e outono. A geada forte queima"},
+	"sem_erva_mate": {"nome": "Muda de erva-mate", "tipo": "semente", "cultura": "erva_mate", "preco": 160,
+		"dica": "Planta 3 × 3 em terra afofada. Colhe em 9 dias e dá de novo a cada 5. Inverno e primavera. Aguenta a geada"},
 	"sem_trigo": {"nome": "Semente de trigo", "tipo": "semente", "cultura": "trigo", "preco": 70,
 		"dica": "Planta 3 × 3 em terra afofada. Colhe em 5 dias. Outono e inverno"},
 	"cenoura": {"nome": "Cenoura", "um": "1 cenoura", "varios": "%d cenouras", "tipo": "colheita", "venda": 18, "energia": 12, "dica": "Vende na caixa de remessa, ou coma (F) para recuperar energia"},
 	"milho": {"nome": "Milho", "um": "1 espiga de milho", "varios": "%d espigas de milho", "tipo": "colheita", "venda": 30, "energia": 20, "dica": "Vende na caixa de remessa, ou coma (F) para recuperar energia"},
 	"abobora": {"nome": "Abóbora", "um": "1 abóbora", "varios": "%d abóboras", "tipo": "colheita", "venda": 75, "energia": 45, "dica": "Vende na caixa de remessa, ou coma (F) para recuperar energia"},
+	"tomate": {"nome": "Tomate", "um": "1 tomate", "varios": "%d tomates", "tipo": "colheita", "venda": 35, "energia": 15, "dica": "Vende na caixa de remessa, ou coma (F) para recuperar energia"},
+	"morango": {"nome": "Morango", "um": "1 morango", "varios": "%d morangos", "tipo": "colheita", "venda": 24, "energia": 10, "dica": "Vende na caixa de remessa, ou coma (F) para recuperar energia"},
+	"uva": {"nome": "Uva", "um": "1 cacho de uva", "varios": "%d cachos de uva", "tipo": "colheita", "venda": 55, "energia": 14, "dica": "Vende na caixa de remessa, ou coma (F) para recuperar energia"},
+	"batata_doce": {"nome": "Batata-doce", "um": "1 batata-doce", "varios": "%d batatas-doces", "tipo": "colheita", "venda": 32, "energia": 25, "dica": "Vende na caixa de remessa, ou coma (F) para recuperar energia"},
+	"erva_cancheada": {"nome": "Erva-mate cancheada", "um": "1 maço de erva cancheada", "varios": "%d maços de erva cancheada", "tipo": "colheita", "venda": 45, "dica": "Do erval da roça. Vende na caixa de remessa. Não dá para comer"},
 	"trigo": {"nome": "Trigo", "um": "1 feixe de trigo", "varios": "%d feixes de trigo", "tipo": "colheita", "venda": 26, "dica": "Vende na caixa de remessa. Não dá para comer cru"},
 	"trato": {"nome": "Trato", "um": "1 porção de trato", "varios": "%d porções de trato", "tipo": "material", "preco": 40, "lote": 10,
 		"dica": "Ração dos bichos. Vai para o depósito de trato, ao lado do galinheiro. Pacote de 10"},
 	## Porção tirada do depósito (bichos.gd DEPOSITO): vai na mochila até o cocho.
 	"porcao": {"nome": "Porção de trato", "um": "1 porção de trato", "varios": "%d porções de trato", "tipo": "racao",
 		"dica": "Leve até o cocho, dentro da construção, e aperte F: 1 porção por bicho por dia"},
+	## Da mina (mina.gd, andares 1 a 5). Vendem na caixa de remessa.
+	"argila": {"nome": "Argila", "um": "1 torrão de argila", "varios": "%d torrões de argila", "tipo": "produto", "venda": 25, "dica": "Do fundo da mina. Vende na caixa de remessa"},
+	"cobre": {"nome": "Cobre", "um": "1 pedaço de cobre", "varios": "%d pedaços de cobre", "tipo": "produto", "venda": 90, "dica": "Veio de cobre da mina. Vende na caixa de remessa"},
+	## Da mina, andares 6 a 20 (mina.gd). Vendem na caixa de remessa.
+	"ferro": {"nome": "Ferro", "um": "1 barra de minério de ferro", "varios": "%d minérios de ferro", "tipo": "produto", "venda": 60, "dica": "Do veio de ferro da mina. Vende na caixa; o Germano usa para reforçar ferramentas"},
+	"carvao": {"nome": "Carvão", "um": "1 pedaço de carvão", "varios": "%d pedaços de carvão", "tipo": "produto", "venda": 35, "dica": "Carvão de pedra da mina. Vende na caixa; o Germano usa na brasa"},
+	"quartzo": {"nome": "Quartzo", "um": "1 cristal de quartzo", "varios": "%d cristais de quartzo", "tipo": "produto", "venda": 80, "dica": "Cristal claro da mina. Vende na caixa"},
+	"prata": {"nome": "Prata", "um": "1 pedaço de prata", "varios": "%d pedaços de prata", "tipo": "produto", "venda": 160, "dica": "Veio de prata do fundo da mina. Vende na caixa"},
+	"ametista": {"nome": "Ametista", "um": "1 ametista", "varios": "%d ametistas", "tipo": "produto", "venda": 220, "dica": "Geodo roxo da mina. Vende bem na caixa"},
+	"ouro": {"nome": "Ouro", "um": "1 pepita de ouro", "varios": "%d pepitas de ouro", "tipo": "produto", "venda": 350, "dica": "Do fundo da terra. Vende muito bem na caixa"},
+	"opala": {"nome": "Opala", "um": "1 opala", "varios": "%d opalas", "tipo": "produto", "venda": 500, "dica": "Pedra rara do fundo da terra. Vende muito bem na caixa"},
+	"fossil": {"nome": "Fóssil", "um": "1 fóssil", "varios": "%d fósseis", "tipo": "produto", "venda": 280, "dica": "Bicho de pedra de milhões de anos. Vende na caixa"},
 	"ovo": {"nome": "Ovo", "um": "1 ovo", "varios": "%d ovos", "tipo": "produto", "venda": 30, "energia": 10, "dica": "Da galinha. Vende na caixa de remessa, ou coma (F)"},
 	"leite": {"nome": "Leite", "um": "1 garrafa de leite", "varios": "%d garrafas de leite", "tipo": "produto", "venda": 70, "energia": 20, "dica": "Da vaca. Vende na caixa de remessa, ou beba (F)"},
 	"la": {"nome": "Lã", "um": "1 novelo de lã", "varios": "%d novelos de lã", "tipo": "produto", "venda": 180, "dica": "Da ovelha, a cada 3 dias. Vende na caixa de remessa"},
@@ -80,18 +107,25 @@ const BICHOS_LOJA := ["galinha", "porco", "ovelha", "vaca"]
 const CAPACIDADE := {"galinheiro": [5, 10], "chiqueiro": [5, 10], "celeiro": [10, 20], "estabulo": [1, 3]}
 
 ## dias: dias regados até ficar pronta. item: o que a colheita rende.
+## rebrota: se existir, o pé fica de pé sem fruta depois da colheita e dá outra em tantos dias regados;
+## sem rebrota, o pé some de uma vez na colheita.
 ## estacoes: em que estações pega (0 verão, 1 outono, 2 inverno, 3 primavera; ver Calendario).
 ## Na virada da estação, o que não serve mais para a estação nova murcha.
 const CULTURAS := {
 	"cenoura": {"nome": "Cenoura", "dias": 4, "item": "cenoura", "estacoes": [0, 1, 2, 3]},
-	"milho": {"nome": "Milho", "dias": 6, "item": "milho", "estacoes": [3, 0]},
-	"abobora": {"nome": "Abóbora", "dias": 9, "item": "abobora", "estacoes": [0, 1]},
+	"milho": {"nome": "Milho", "dias": 6, "item": "milho", "estacoes": [3, 0], "rebrota": 3},
+	"abobora": {"nome": "Abóbora", "dias": 9, "item": "abobora", "estacoes": [0, 1], "rebrota": 4},
+	"tomate": {"nome": "Tomate", "dias": 5, "item": "tomate", "estacoes": [0, 1], "rebrota": 3},
+	"morango": {"nome": "Morango", "dias": 5, "item": "morango", "estacoes": [3, 1], "rebrota": 2},
+	"batata_doce": {"nome": "Batata-doce", "dias": 6, "item": "batata_doce", "estacoes": [1, 2]},
+	"uva": {"nome": "Uva", "dias": 8, "item": "uva", "estacoes": [0, 1], "rebrota": 4},
+	"erva_mate": {"nome": "Erva-mate", "dias": 9, "item": "erva_cancheada", "estacoes": [2, 3], "rebrota": 5},
 	"trigo": {"nome": "Trigo", "dias": 5, "item": "trigo", "estacoes": [1, 2]},
 }
 
 ## Energia do Juca (cheia = 100). Quanto cada ação gasta.
 ## Colher, encher o balde, vender e andar não gastam.
-const ENERGIA := {"arar": 2, "regar": 1, "plantar": 1, "golpe": 2, "serrar": 1, "conserto": 15, "obra": 25, "trato": 1, "tirar": 1, "pescar": 2, "ceifar": 2}
+const ENERGIA := {"arar": 2, "regar": 1, "plantar": 1, "golpe": 2, "serrar": 1, "conserto": 15, "obra": 25, "trato": 1, "tirar": 1, "pescar": 2, "ceifar": 2, "descer": 3}
 
 ## Chimarrão: cada mate repõe energia; a erva rende uns mates por dia e é trocada ao acordar.
 const MATE := {"energia": 15, "por_dia": 4}
@@ -101,7 +135,7 @@ const MATE := {"energia": 15, "por_dia": 4}
 const PEIXES := [["lambari", .45], ["jundia", .22], ["traira", .08]]
 const PESCA_TARDE := 1.3   # das 16h às 19h as chances sobem 30%
 
-const SEMENTES_LOJA := ["sem_cenoura", "sem_milho", "sem_abobora", "sem_trigo"]
+const SEMENTES_LOJA := ["sem_cenoura", "sem_milho", "sem_abobora", "sem_tomate", "sem_morango", "sem_batata_doce", "sem_uva", "sem_erva_mate", "sem_trigo"]
 const MATERIAIS_LOJA := ["tabua", "prego", "corda"]
 ## Ferramentas que se compram uma vez (aba Materiais).
 const FERRAMENTAS_LOJA := ["foice", "vara"]
@@ -109,11 +143,13 @@ const FERRAMENTAS_LOJA := ["foice", "vara"]
 ## Ferramentas que sobem de nível no ferreiro (a ferraria da Vila: paineis.ferreiro).
 ## Nível 2 quebra as toras grandes e os pedregulhos. Até lá eles ficam na fazenda,
 ## poucos e fora das trilhas, para não trancar o jogador.
-const NIVEIS := {"machado": ["Machado", "Machado de aço"], "picareta": ["Picareta", "Picareta de aço"]}
+const NIVEIS := {"machado": ["Machado", "Machado de aço"], "picareta": ["Picareta", "Picareta de aço", "Picareta reforçada"]}
 const MELHORIA := {
 	"machado": {"pilas": 250, "itens": {"pedra": 10, "lenha": 5}},
 	"picareta": {"pilas": 250, "itens": {"lenha": 10, "pedra": 5}},
 }
+## Nível 3 (só picareta): abre os andares 16 a 20 da mina.
+const MELHORIA_3 := {"picareta": {"pilas": 600, "itens": {"ferro": 10, "carvao": 10, "prata": 4}}}
 
 ## Tocos e pedras da lavoura. nivel 2 só sai com a ferramenta de aço.
 ## golpes: quantos golpes com a ferramenta do mesmo nível (a de aço tira 1 golpe).
