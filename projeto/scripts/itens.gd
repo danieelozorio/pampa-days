@@ -3,8 +3,8 @@ class_name Itens
 ## Um saco de semente planta 3 × 3 quadrados: 9 pés, uma colheita por pé.
 
 const ITENS := {
-	"pa": {"nome": "Pá", "tipo": "ferramenta", "dica": "Afofa a terra de 1 quadrado da lavoura"},
-	"balde": {"nome": "Balde", "tipo": "ferramenta", "dica": "Rega 1 quadrado. Encha no poço ou no arroio"},
+	"pa": {"nome": "Enxada", "tipo": "ferramenta", "dica": "Afofa a terra de 1 quadrado da lavoura"},
+	"balde": {"nome": "Regador", "tipo": "ferramenta", "dica": "Rega 1 quadrado. Encha no poço ou no arroio"},
 	## Foice e vara de pesca (modelos do Gabriel, 2026-12-14): compra na caixa de remessa, aba Materiais.
 	"foice": {"nome": "Foice", "tipo": "ferramenta", "preco": 400, "dica": "Colhe de uma vez os pés prontos em volta (3 × 3)"},
 	"vara": {"nome": "Vara de pesca", "tipo": "ferramenta", "preco": 200, "dica": "Na beira do arroio ou do açude, aperte F para pescar"},
@@ -146,15 +146,18 @@ const FERRAMENTAS_LOJA := ["foice", "vara"]
 ## Nível 2 quebra as toras grandes e os pedregulhos. Até lá eles ficam na fazenda,
 ## poucos e fora das trilhas, para não trancar o jogador.
 const NIVEIS := {"machado": ["Machado", "Machado de aço"], "picareta": ["Picareta", "Picareta de aço", "Picareta reforçada"],
-	"pa": ["Pá", "Pá de aço", "Pá reforçada"]}
+	"pa": ["Enxada", "Enxada de aço", "Enxada reforçada"],
+	"balde": ["Regador", "Regador de aço", "Regador reforçado"]}
 const MELHORIA := {
 	"machado": {"pilas": 250, "itens": {"pedra": 10, "lenha": 5}},
 	"picareta": {"pilas": 250, "itens": {"lenha": 10, "pedra": 5}},
 	"pa": {"pilas": 200, "itens": {"tabua": 3, "pedra": 8}},   # nível 2: afofa 3 quadrados em linha
+	"balde": {"pilas": 200, "itens": {"tabua": 3, "pedra": 8}},   # nível 2: rega 3 quadrados em linha
 }
 ## Nível 3: picareta abre os andares 16 a 20 da mina; pá afofa 3 × 3 (nível 2 afofa 3 em linha).
 const MELHORIA_3 := {"picareta": {"pilas": 600, "itens": {"ferro": 10, "carvao": 10, "prata": 4}},
-	"pa": {"pilas": 500, "itens": {"ferro": 8, "carvao": 6}}}   # nível 3: afofa 3 × 3
+	"pa": {"pilas": 500, "itens": {"ferro": 8, "carvao": 6}},   # nível 3: afofa 3 × 3
+	"balde": {"pilas": 500, "itens": {"ferro": 8, "carvao": 6}}}   # nível 3: rega 3 × 3
 
 ## Tocos e pedras da lavoura. nivel 2 só sai com a ferramenta de aço.
 ## golpes: quantos golpes com a ferramenta do mesmo nível (a de aço tira 1 golpe).
@@ -252,6 +255,8 @@ const CAMPO_SUL := {"nome": "Campo do vizinho", "pilas": 8000,
 	"feito": "O campo do sul é do Juca! A porteira sul está aberta: açude, potreiro e a lavoura nova."}
 
 const BALDE_MAX := 12
+## Água que o regador leva em cada nível (nível 2 e 3 regam mais quadrados por vez).
+const REGADOR_AGUA := [12, 36, 72]
 
 static func nome(id: String) -> String:
 	return ITENS[id].nome if ITENS.has(id) else id

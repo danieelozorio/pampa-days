@@ -1629,8 +1629,11 @@ const TESOURA_GLB := "res://assets/modelos/ferramentas/tesoura.glb"
 const BALDE_GLB := "res://assets/modelos/ferramentas/balde.glb"
 const FOICE_GLB := "res://assets/modelos/ferramentas/foice.glb"
 const VARA_GLB := "res://assets/modelos/ferramentas/vara.glb"
+## Enxada e regador (blender/scripts/enxada_regador/enxada_regador.py). O balde do Gabriel fica só para ordenhar.
+const ENXADA_GLB := "res://assets/modelos/ferramentas/enxada.glb"
+const REGADOR_GLB := "res://assets/modelos/ferramentas/regador.glb"
 ## Modelo de cada item que não vem do kit da KayKit (mão do Juca e ícone da barra).
-const GLB_ITEM := {"cuia": CUIA_GLB, "tesoura": TESOURA_GLB, "balde": BALDE_GLB, "foice": FOICE_GLB, "vara": VARA_GLB}
+const GLB_ITEM := {"cuia": CUIA_GLB, "tesoura": TESOURA_GLB, "pa": ENXADA_GLB, "balde": REGADOR_GLB, "foice": FOICE_GLB, "vara": VARA_GLB}
 var mao_ferr := {}
 ## O osso handslot.r fica no punho, na beira da mão: o cabo vai no eixo da mão fechada (scripts/punho.gd).
 var ENCAIXE := Punho.eixo()
@@ -1659,7 +1662,7 @@ func _preparar_ferramentas() -> void:
 	mao.name = "MaoDireita"
 	mao.bone_name = "handslot.r"
 	esq[0].add_child(mao)
-	for glb in [FERRAMENTAS_GLB, CUIA_GLB, TESOURA_GLB, BALDE_GLB, FOICE_GLB, VARA_GLB]:
+	for glb in [FERRAMENTAS_GLB, CUIA_GLB, TESOURA_GLB, BALDE_GLB, FOICE_GLB, VARA_GLB, ENXADA_GLB, REGADOR_GLB]:
 		var kit := (load(glb) as PackedScene).instantiate()
 		for mi in kit.find_children("*", "MeshInstance3D", true, false):
 			if glb == FERRAMENTAS_GLB and mi.name == "Balde":
@@ -1792,13 +1795,13 @@ func usar() -> void:
 		if acude_gelado and pos.distance_to(POCO) >= 1.8 and Vector2((pl.x - 12.5) / 7.5, (pl.z - 59.5) / 5.5).length() < 1.0:
 			hud.aviso("A geada deixou uma lâmina de gelo no açude. Espere o sol derreter ou encha no arroio.")
 			return
-		if balde_agua >= Itens.BALDE_MAX:
-			hud.aviso("O balde já está cheio.")
+		if balde_agua >= agua_max():
+			hud.aviso("O regador já está cheio.")
 			return
-		_acao("usar_item", "Balde", func():
-			balde_agua = Itens.BALDE_MAX
+		_acao("usar_item", "Regador", func():
+			balde_agua = agua_max()
 			hud.atualizar_barra()
-			hud.aviso("Balde cheio: dá para regar %d quadrados." % Itens.BALDE_MAX))
+			hud.aviso("Regador cheio: dá para regar %d quadrados." % agua_max()))
 		return
 	# cavalo: F montado desce (e entra na porta, se houver); F perto do cavalo seu monta
 	if cavalgada.usar():
@@ -1894,21 +1897,27 @@ func usar() -> void:
 			if erro != "":
 				hud.aviso(erro)
 				return
-			_acao("cavando", "Pa", func():
+			_acao("cavando", "Enxada", func():
 				for v in quadrados_da_pa(q):
 					roca.arar(v)
 				cansar("arar"))
 		"balde":
 			if balde_agua <= 0:
-				hud.aviso("O balde está vazio. Encha no poço ou no arroio.")
+				hud.aviso("O regador está vazio. Encha no poço ou no arroio.")
 			elif not roca.esta_arado(q):
-				hud.aviso("Primeiro afofe a terra com a pá.")
+				hud.aviso("Primeiro afofe a terra com a enxada.")
 			elif roca.esta_molhado(q):
 				hud.aviso("Esta terra já está molhada hoje.")
 			else:
-				_acao("regar", "Balde", func():
-					if roca.regar(q):
-						balde_agua -= 1
+				_acao("regar", "Regador", func():
+					var regou := false
+					for v in quadrados_do_regador(q):
+						if balde_agua <= 0:
+							break
+						if roca.regar(v):
+							balde_agua -= 1
+							regou = true
+					if regou:
 						hud.atualizar_barra()
 						cansar("regar"))
 		_:
@@ -1934,7 +1943,7 @@ func usar() -> void:
 			elif roca.tem_planta(q):
 				hud.aviso(_estado_planta(q))
 			elif not roca.esta_arado(q):
-				hud.aviso("Escolha a pá na barra (tecla 1) para afofar a terra.")
+				hud.aviso("Escolha a enxada na barra (tecla 1) para afofar a terra.")
 			else:
 				hud.aviso("Escolha um saco de semente na barra para plantar aqui.")
 
@@ -2037,7 +2046,9 @@ func melhorar_ferramenta(ferr: String) -> String:
 	if erro == "":
 		_acao("martelar", "Martelo")
 		if ferr == "pa":
-			hud.aviso("Pá reforçada pronta! Afofa 3 × 3 quadrados de uma vez." if nivel_ferr(ferr) >= 3 else "Pá de aço pronta! Afofa 3 quadrados em linha.")
+			hud.aviso("Enxada reforçada pronta! Afofa 3 × 3 quadrados de uma vez." if nivel_ferr(ferr) >= 3 else "Enxada de aço pronta! Afofa 3 quadrados em linha.")
+		elif ferr == "balde":
+			hud.aviso("Regador reforçado pronto! Rega 3 × 3 quadrados de uma vez." if nivel_ferr(ferr) >= 3 else "Regador de aço pronto! Rega 3 quadrados em linha.")
 		elif nivel_ferr(ferr) >= 3:
 			hud.aviso("Picareta reforçada pronta! Dá para descer ao fundo da terra.")
 		else:
@@ -2071,9 +2082,10 @@ func liberar_tudo() -> String:
 	if nivel_ferr("picareta") < 3:
 		niveis["picareta"] = 3
 		feito.append("picareta reforçada")
-	if nivel_ferr("pa") < 3:
-		niveis["pa"] = 3
-		feito.append("pá reforçada")
+	for ferr in ["pa", "balde"]:
+		if nivel_ferr(ferr) < 3:
+			niveis[ferr] = 3
+			feito.append(Itens.NIVEIS[ferr][2].to_lower())
 	var novos := 0
 	for tipo in Itens.BICHOS_LOJA:
 		while bichos.quantos(tipo) < bichos.cota(tipo):
@@ -2123,14 +2135,24 @@ func nome_item(id: String) -> String:
 ## Quadrados que a pá afofa de uma vez: nível 1 só o escolhido, nível 2 três em linha
 ## (leste-oeste), nível 3 nove (3 × 3). Pula os que não dá para afofar (fora da lavoura, com obstáculo, já afofados, com planta).
 func quadrados_da_pa(q: Vector2i) -> Array:
-	var nv: int = nivel_ferr("pa")
+	return _quadrados_do_nivel(q, nivel_ferr("pa"), func(v: Vector2i) -> bool: return not roca.tem_planta(v) and roca.erro_arar(v) == "")
+
+## Quadrados que o regador molha de uma vez (mesmo desenho da enxada): só os já afofados e ainda secos.
+func quadrados_do_regador(q: Vector2i) -> Array:
+	return _quadrados_do_nivel(q, nivel_ferr("balde"), func(v: Vector2i) -> bool: return roca.esta_arado(v) and not roca.esta_molhado(v))
+
+## Água que o regador leva (cresce com o nível).
+func agua_max() -> int:
+	return int(Itens.REGADOR_AGUA[clampi(nivel_ferr("balde"), 1, 3) - 1])
+
+func _quadrados_do_nivel(q: Vector2i, nv: int, vale: Callable) -> Array:
 	var lista: Array = [q]
 	if nv >= 2:
 		var dzs: Array = [0] if nv == 2 else [-1, 0, 1]
 		for dz in dzs:
 			for dx in [-1, 0, 1]:
 				var v := q + Vector2i(dx, dz)
-				if v != q and not roca.tem_planta(v) and roca.erro_arar(v) == "":
+				if v != q and vale.call(v):
 					lista.append(v)
 	return lista
 

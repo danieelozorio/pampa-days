@@ -33,7 +33,7 @@ func _process(_dt: float) -> bool:
 		m.pilas = 1000
 		_ok(m.comprar("foice") == "" and m.comprar("vara") == "" and m.pilas == 1000 - 600, "compra a foice e a vara")
 		_ok(m.comprar("vara") != "" and m.contar("vara") == 1, "não compra uma segunda vara")
-		_ok(m.mao_ferr.has("Foice") and m.mao_ferr.has("Vara") and m.mao_ferr.has("Balde"), "foice, vara e balde vão na mão")
+		_ok(m.mao_ferr.has("Foice") and m.mao_ferr.has("Vara") and m.mao_ferr.has("Balde") and m.mao_ferr.has("Regador") and m.mao_ferr.has("Enxada"), "foice, vara, balde, regador e enxada vão na mão")
 		_ok(m.mao_ferr["Balde"].get_parent().get_child_count() > 0 and m.mao_ferr.keys().count("Balde") == 1, "um balde só (o do Gabriel)")
 		# sorteio da pesca
 		_ok(m.sortear_peixe(0.1, 10.0) == "lambari" and m.sortear_peixe(0.5, 10.0) == "jundia" and m.sortear_peixe(0.70, 10.0) == "traira", "sorteio dos peixes")

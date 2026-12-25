@@ -1,7 +1,7 @@
 extends SceneTree
 ## Juca no jogo de verdade (Main.tscn) com cada item na mão, no gesto que o jogo usa:
 ## xvfb-run -a godot --rendering-driver opengl3 --resolution 600x600 --path projeto --script res://ferramentas/captura_ferramentas.gd -- <pasta> [lado|frente|mao|maos] [Item]
-const GESTOS := [["cavando", "Pa"], ["regar", "Balde"], ["usar_item", "Balde"], ["golpe", "Machado"], ["golpe", "Picareta"],
+const GESTOS := [["cavando", "Enxada"], ["regar", "Regador"], ["usar_item", "Regador"], ["golpe", "Machado"], ["golpe", "Picareta"],
 	["martelar", "Martelo"], ["serrar", "Serrote"], ["usar_item", "Cuia"], ["trabalhando", "Tesoura"],
 	["cortando", "Foice"], ["pescar_esperar", "Vara"]]
 const QUADROS := [.2, .45, .7]
