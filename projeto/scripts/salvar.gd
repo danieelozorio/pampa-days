@@ -247,10 +247,11 @@ static func _sanear(d: Dictionary) -> Dictionary:
 ## Ordem de "mais novo": primeiro o contador, depois a hora (ignorando hora do futuro, de relógio errado).
 static func _posto(d: Dictionary) -> Array:
 	var agora := Time.get_unix_time_from_system()
-	var t := float(d.get("salvo_em", 0))
+	# salvo_em/seq de tipo errado (save mexido à mão) valem 0, em vez de quebrar o ler()
+	var t := float(d.get("salvo_em", 0)) if _num(d.get("salvo_em")) else 0.0
 	if t > agora + 86400.0:
 		t = 0.0
-	return [int(d.get("seq", 0)), t]
+	return [int(d.get("seq", 0)) if _num(d.get("seq")) else 0, t]
 
 static func _melhor_que(a: Dictionary, b: Dictionary) -> bool:
 	if b.is_empty():

@@ -115,6 +115,18 @@ func _process(_dt: float) -> bool:
 			var bom: bool = not m.cavalgada.meu
 			print("cavalo inválido (", lixo, ") vira não comprado: ", bom)
 			ok = ok and bom
+		# dados novos (história, amizade, decoração, atividades/mina) tortos: aplicar sem quebrar
+		for chave in ["historia", "amizade", "decoracao", "atividades", "obras", "bichos", "lugar", "salvo_em", "seq"]:
+			for lixo in ["lixo", 7, [1, 2], {"fatos": "x", "vistas": 5, "pontos": "p", "falou": 3, "deu": "d", "descobertos": [1], "tem": 4, "postos": "q", "mina": "x"}]:
+				var torto: Dictionary = Salvar.coletar(m)
+				torto[chave] = lixo
+				var fb := FileAccess.open(Salvar._arquivo(), FileAccess.WRITE)
+				fb.store_string(JSON.stringify(torto))
+				fb.close()
+				var lt := Salvar.ler()
+				if not lt.is_empty():
+					Salvar.aplicar(m, lt)
 		Salvar.apagar()
+		print("RESULTADO: ", "PASSOU" if ok else "FALHOU")
 		quit(0 if ok else 1)
 	return false
