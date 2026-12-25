@@ -280,7 +280,12 @@ func _ready() -> void:
 	if OS.has_feature("web"):   # ?cena=mae_horta no endereço mostra essa cena da história (para captura)
 		var qc = JavaScriptBridge.eval("new URLSearchParams(location.search).get('cena')")
 		if qc != null and str(qc) != "":
-			get_tree().create_timer(2.0).timeout.connect(func(): historia.ver_cena(str(qc)))
+			get_tree().create_timer(2.0).timeout.connect(func():
+				if str(qc).begins_with("fala:"):   # ?cena=fala:Dra. Helena abre uma conversa comum
+					var par := str(qc).substr(5).split("|")   # ?cena=fala:medica|Dra. Helena
+					atividades._fala(par[0], par[1], "Buenas, Juca! Faz tempo que eu queria conversar contigo sobre o posto e sobre como anda a saúde da tua mãe. Se precisar de algo, é só chamar, tá?", [["Mais uma pergunta, por favor", func(): pass], ["Dar presente", func(): pass]])
+				else:
+					historia.ver_cena(str(qc)))
 	lugares.retomar(salvo.get("lugar", []))
 	atividades.mina.retomar()
 	_hora_salva = int(clock_m / 60.0)

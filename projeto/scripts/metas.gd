@@ -442,7 +442,8 @@ func abrir_album() -> void:
 	hud._limpar_painel("Álbum do sítio (%d de %d)" % [album.size(), total_album()])
 	hud._texto("Cada coisa nova que passa pelas tuas mãos ganha um cartão. Nada some daqui.", 15)
 	var g := GridContainer.new()
-	g.columns = clampi(int((hud.raiz.size.x - 90.0) / 108.0), 3, 5)   # 5 colunas em tela larga, menos no celular em pé
+	var fl: float = hud._tam(12) / 12.0   # o cartão cresce com a letra quando o HUD está encolhido
+	g.columns = clampi(int((hud.raiz.size.x - 90.0) / (100.0 * fl + 8.0)), 2, 5)   # 5 colunas em tela larga, menos no celular em pé
 	g.add_theme_constant_override("h_separation", 8)
 	g.add_theme_constant_override("v_separation", 8)
 	hud.p_corpo.add_child(g)
@@ -452,7 +453,7 @@ func abrir_album() -> void:
 		var tem := album.has(id)
 		var p := PanelContainer.new()
 		p.add_theme_stylebox_override("panel", EstiloUi.caixa("ouro" if tem else "apagado", 0, 0))
-		p.custom_minimum_size = Vector2(100, 112)
+		p.custom_minimum_size = Vector2(100.0 * fl, 112.0)
 		g.add_child(p)
 		var vb := VBoxContainer.new()
 		vb.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -467,7 +468,7 @@ func abrir_album() -> void:
 		var l: Label = hud._lbl(Itens.ITENS[id].nome if tem else "?", 12, tem)
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		l.custom_minimum_size.x = 80
+		l.custom_minimum_size.x = 80.0 * fl
 		vb.add_child(l)
 		if tem:
 			var q: Label = hud._lbl("×%d" % int(album[id]), 11)

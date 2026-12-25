@@ -645,7 +645,7 @@ func _anim_de(d: Dictionary, m: Dictionary, x: float, z: float, dt: float, tipo:
 func cartoes(hud: Node) -> void:
 	hud._texto("Bichos do campo (%d de %d): quem aparece não é de ninguém; é só olhar de longe." % [avistados.size(), ESPECIES.size()], 15)
 	var g := GridContainer.new()
-	g.columns = 4
+	g.columns = clampi(int((hud.raiz.size.x - 90.0) / 158.0), 2, 4)   # menos colunas em tela estreita
 	g.add_theme_constant_override("h_separation", 8)
 	hud.p_corpo.add_child(g)
 	for t in ESPECIES:

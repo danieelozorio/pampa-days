@@ -784,17 +784,35 @@ func aviso(t: String) -> void:
 	if tela_inicial_aberta:   # atrás do menu inicial não: fica guardado até entrar no jogo
 		aviso_pendente = t
 		return
-	# tela baixa ou estreita com janela aberta: o aviso vai para o alto, para não cobrir a janela
-	if painel_aberto and _compacto():
-		aviso_cx.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP, Control.PRESET_MODE_MINSIZE, 8)
+	# com janela aberta o aviso vai para o alto, entre a coluna da esquerda e os botões, e não cobre a janela
+	var larg_max := raiz.size.x - 60.0
+	if painel_aberto:
+		var izq := 12.0
+		var der := raiz.size.x - 12.0
+		if coluna.visible:
+			izq = coluna.get_rect().end.x + 12.0
+		if botoes_topo.visible:
+			der = botoes_topo.get_rect().position.x - 12.0
+		if der - izq < 260.0:
+			izq = 12.0
+			der = raiz.size.x - 12.0
+			if _compacto():
+				der -= 56.0   # deixa livre o × da janela
+		aviso_cx.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT, Control.PRESET_MODE_MINSIZE, 8)
+		aviso_cx.position = Vector2(izq, 8.0)
+		aviso_cx.custom_minimum_size.x = der - izq
+		aviso_cx.size.x = der - izq
 		aviso_cx.grow_vertical = Control.GROW_DIRECTION_END
+		aviso_cx.grow_horizontal = Control.GROW_DIRECTION_END
+		larg_max = der - izq - 36.0
 	else:
+		aviso_cx.custom_minimum_size.x = 0.0
 		aviso_cx.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, 126)
 		aviso_cx.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	aviso_cx.grow_horizontal = Control.GROW_DIRECTION_BOTH
+		aviso_cx.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	lbl_aviso.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	var larg_t := fonte.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x + 4.0
-	lbl_aviso.custom_minimum_size.x = minf(larg_t, raiz.size.x - 60.0)
+	lbl_aviso.custom_minimum_size.x = minf(larg_t, larg_max)
 	lbl_aviso.text = t
 	if tw_aviso:
 		tw_aviso.kill()
@@ -1172,6 +1190,9 @@ func _limpar_painel(titulo: String) -> void:
 	p_titulo.text = titulo
 	ilustra.tipo = IlustraUi.tipo_de(titulo)
 	if not painel.visible:   # janela abre com um fade curto
+		if tw_aviso:   # o aviso que estava na tela some: não fica por cima da janela nova
+			tw_aviso.kill()
+		placa_aviso.modulate.a = 0
 		Som.tocar("painel_abre", -6.0)
 		painel.modulate.a = 0
 		create_tween().tween_property(painel, "modulate:a", 1.0, .15)
