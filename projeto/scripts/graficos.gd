@@ -115,8 +115,6 @@ func _process(dt: float) -> void:
 		if fps < limite:
 			_medindo = false
 			aplicar("leve")
-			if jogo and jogo.hud:
-				jogo.hud.aviso("O jogo estava pesado neste computador: liguei os gráficos leves. Dá para trocar em Jogo.")
 
 ## Acabamento de cinema (só Forward+/Windows): brilho suave nas luzes fortes (bloom),
 ## luz indireta de tela (SSIL, a cor da grama e do telhado respinga nas paredes),
