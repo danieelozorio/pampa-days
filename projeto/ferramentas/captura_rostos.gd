@@ -39,8 +39,8 @@ func _process(_dt: float) -> bool:
 		for i in ids.size():
 			var nome: String = ids[i]
 			var p: Node3D
-			if nome.contains(" "):
-				p = m.lugares.pessoa("prenda_rosa", nome)
+			if nome.contains(" ") or nome in ["Anita", "Jandira"]:
+				p = m.lugares.pessoa({"Dra. Helena": "medica", "Dona Lúcia": "farmaceutica", "Cabo Isadora": "guarda"}.get(nome, "prenda_rosa"), nome)
 			else:
 				p = m.lugares.pessoa(nome)
 			m.lugares.add_child(p); p.set_meta("tmp", true)
