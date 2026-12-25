@@ -386,10 +386,56 @@ func _passo(p: Dictionary) -> void:
 			var r := await balao(str(p.nome), str(p.texto), str(p.get("quem", "")), p.opcoes)
 			if r >= 0 and (p.opcoes[r] as Dictionary).has("passos"):
 				await _executar(p.opcoes[r].passos)
+		"visita":
+			_visita(p)
 		"faz":
 			jogo.historia._fazer(p.f)
 		"espera":
 			await get_tree().create_timer(s if auto <= 0.0 else .05).timeout
+
+## O Patrão Valdomiro chega ao sítio com quatro cavalos, um ao lado do outro (cada um com o nome em cima).
+## {"t": "visita", "on": true} põe todos; {"t": "visita", "on": false} leva embora; "so_patrao": true
+## deixa só o Valdomiro (depois da escolha).
+const VISITA_X := 27.6
+const VISITA_Z := 16.8
+var _visita_nos: Array = []
+func _visita(p: Dictionary) -> void:
+	for o in _visita_nos:
+		if is_instance_valid(o):
+			o.queue_free()
+	_visita_nos.clear()
+	if not p.get("on", true):
+		return
+	var v: Node3D = jogo.lugares.pessoa("patrao", "Patrão Valdomiro")
+	jogo.add_child(v)
+	v.position = Vector3(VISITA_X - 2.3, 0.0, VISITA_Z - .3)
+	v.rotation.y = 0.0
+	v.rotation.y = 0.0
+	_visita_nos.append(v)
+	_temp.append(v)
+	if p.get("so_patrao", false):
+		return
+	var i := 0
+	for nome in jogo.cavalgada.PELAGENS:
+		var c: Node3D = jogo._cena("Cavalo")
+		jogo.add_child(c)
+		c.position = Vector3(VISITA_X + i * 2.1, jogo.altura_chao(VISITA_X + i * 2.1, VISITA_Z), VISITA_Z)
+		c.rotation.y = -PI / 2.0
+		c.scale = Vector3.ONE * jogo.cavalgada.ESCALA
+		jogo.cavalgada.pintar(c, nome)
+		var ap := c.find_child("AnimationPlayer", true, false) as AnimationPlayer
+		if ap and ap.has_animation("parado"):
+			ap.play("parado")
+		var l := Label3D.new()
+		l.text = nome.capitalize().replace("Alazao", "Alazão")
+		l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		l.no_depth_test = true
+		l.font_size = 64; l.pixel_size = .006; l.outline_size = 14
+		l.position = Vector3(0, 1.9, 0)
+		c.add_child(l)
+		_visita_nos.append(c)
+		_temp.append(c)
+		i += 1
 
 func _tween(no: Object, prop: String, alvo: Variant, s: float) -> void:
 	if s <= 0.0 or auto > 0.0:

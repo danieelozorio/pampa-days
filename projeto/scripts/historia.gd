@@ -90,7 +90,7 @@ func _passar(c: Dictionary) -> void:
 	vistas[c.id] = jogo.dia
 	_ocupado = true
 	jogo.cena.pulavel = c.id == "abertura_jogo"
-	var passos: Array = D.ENC[c.enc] if c.has("enc") else _abertura() + _passos_no(str(c.no))
+	var passos: Array = (D.ENC[c.enc] if D.ENC.has(c.enc) else HistoriaCavalo.ENC[c.enc]) if c.has("enc") else _abertura() + _passos_no(str(c.no))
 	jogo.cena.rodar(passos, func(): _ocupado = false)
 
 ## Conversa comum: a câmera chega perto de quem fala.

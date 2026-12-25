@@ -99,11 +99,12 @@ func _criar() -> void:
 		if z.nome == "Piquete":
 			a.b = [z.ret[0], z.ret[1], z.ret[0] + z.ret[2], z.ret[1] + z.ret[3]]
 	jogo.animais.append(a)
-	_pintar(o)
+	pintar(o, pelagem)
 	cavalo()
 
-func _pintar(o: Node3D) -> void:
-	var tom: Color = PELAGENS[pelagem]
+## Veste o modelo do cavalo com a pelagem (também usado na cena em que o Valdomiro mostra os cavalos).
+func pintar(o: Node3D, nome_pelagem: String) -> void:
+	var tom: Color = PELAGENS[nome_pelagem]
 	for mi in o.find_children("*", "MeshInstance3D", true, false):
 		if mi.name == "SombraContato":
 			continue

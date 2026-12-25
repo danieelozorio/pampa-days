@@ -22,15 +22,18 @@ func _process(_dt: float) -> bool:
 		var c: Node = m.cavalgada
 		ok(c.cavalo().is_empty() and not c.meu, "no começo não existe cavalo no piquete")
 		var h: Node = m.historia
-		var cena: Dictionary = h._achar("falar", "Patrão Valdomiro")
-		ok(cena.get("id", "") != "valdomiro_cavalo", "sem o estábulo consertado ninguém oferece")
+		var cena: Dictionary = h._achar("manha", "")
+		ok(cena.get("id", "") != "valdomiro_visita", "sem o estábulo consertado ninguém oferece")
 		m.obras.feitos["estabulo"] = true
 		m.dia = 10
 		h.vistas.clear()
-		cena = h._achar("falar", "Patrão Valdomiro")
-		ok(cena.get("id", "") == "valdomiro_cavalo", "com o estábulo, o Valdomiro oferece o cavalo")
-		var op: Array = HistoriaDados.NOS.cavalo1.opcoes
-		ok(op.size() == 4, "quatro cavalos para escolher")
+		cena = h._achar("manha", "")
+		ok(cena.get("id", "") == "valdomiro_visita", "com o estábulo, o Valdomiro vem oferecer o cavalo de manhã")
+		h.fatos["cavalo_oferta"] = "recusou"
+		h.vistas["valdomiro_visita"] = 8
+		ok(h._achar("falar", "Patrão Valdomiro").get("id", "") == "valdomiro_cavalo", "se recusou, ele repete a oferta no CTG")
+		h.fatos.erase("cavalo_oferta")
+		ok(HistoriaCavalo.ENC.valdomiro_visita.filter(func(p): return p.t == "escolha")[0].opcoes.size() == 5, "quatro cavalos e o \"agora não\" para escolher")
 		h._fazer(HistoriaDados.NOS.cavalo_alazao.faz)
 		ok(c.meu and c.pelagem == "alazao", "escolheu o alazão")
 		var a: Dictionary = c.cavalo()
