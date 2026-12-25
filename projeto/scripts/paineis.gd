@@ -152,7 +152,7 @@ func _cabecalho(p: Dictionary) -> void:
 	var hb := HBoxContainer.new()
 	hb.add_theme_constant_override("separation", 14)
 	hud.p_corpo.add_child(hb)
-	_moldura(hb, p.retrato, 96)
+	_moldura(hb, p.retrato, 96, p.nome)
 	var vb := VBoxContainer.new()
 	vb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	hb.add_child(vb)
@@ -215,7 +215,7 @@ func moradores() -> void:
 		g.add_theme_constant_override("v_separation", 6)
 		hud.p_corpo.add_child(g)
 		for p in A.cfg.pessoas:
-			if p.candidata != grupo[1] or not p.get("existe", true):
+			if p.candidata != grupo[1] or not p.get("existe", true) or int(p.get("desde", 0)) > jogo.dia:
 				continue
 			g.add_child(_cartao_morador(p))
 	hud._botao(_linha_botoes(), "Voltar", "Voltar", func(): jogo.metas.abrir())
@@ -243,7 +243,7 @@ func _cartao_morador(p: Dictionary) -> Control:
 	var hb := CenterContainer.new()
 	hb.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	vb.add_child(hb)
-	_moldura(hb, p.retrato, 56)
+	_moldura(hb, p.retrato, 56, p.nome)
 	var n: Label = hud._lbl(p.nome, 13, true)
 	n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	n.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

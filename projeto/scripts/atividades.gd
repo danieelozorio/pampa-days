@@ -41,7 +41,7 @@ const LOJAS := {
 		"vende": ["cha"], "compra_ids": ["pinhao", "marcela", "erva", "cogumelo"], "taxa": 1.4, "erva_nova": 25},
 }
 ## O que cada pessoa oferece no botão da conversa.
-const ROTULO := {"escola": "Responder a pergunta", "churrasco": "Comer churrasco", "laco": "Tiro de laço", "dancar": "Dançar", "peixaria": "Comprar e vender", "ervas": "Comprar e vender"}
+const ROTULO := {"escola": "Responder a pergunta", "churrasco": "Comer churrasco", "laco": "Tiro de laço", "dancar": "Dançar", "hospital": "Consulta e vacina", "loja:farmacia": "Comprar e vender", "peixaria": "Comprar e vender", "ervas": "Comprar e vender"}
 
 ## Encomendas do mural: [item, mínimo, máximo].
 const PEDIDOS := [["cenoura", 3, 8], ["milho", 3, 6], ["abobora", 1, 3], ["trigo", 3, 7], ["ovo", 2, 5], ["leite", 1, 3], ["la", 1, 1], ["lambari", 2, 4],
@@ -152,7 +152,7 @@ func conversar(n: Dictionary) -> void:
 	var bts: Array = []
 	var ac: String = n.get("acao", "")
 	if ROTULO.has(ac):
-		bts.append([ROTULO[ac], func(): fazer(ac, n.nome)])
+		bts.append([ROTULO[ac], func(): fazer(ac, n.nome, true)])
 	var fala: String = n.falas[i % (n.falas as Array).size()]
 	var p: Dictionary = jogo.amizade.pessoa(n.nome)
 	var dica: String = jogo.amizade.dica_de(n.nome)
@@ -200,7 +200,22 @@ func _pagar(n: int) -> bool:
 	return true
 
 ## Faz a ação de um ponto ou pessoa. Devolve false se o F deve seguir (ex.: vara na água).
-func fazer(ac: String, nome := "") -> bool:
+## Balcões onde a pessoa que atende também conversa (amizade): primeiro a conversa, com o balcão num botão.
+const BALCAO := {"hospital": ["medica", "Dra. Helena"], "loja:farmacia": ["farmaceutica", "Dona Lúcia"]}
+func fazer(ac: String, nome := "", direto := false) -> bool:
+	if not direto and BALCAO.has(ac) and not jogo.cena.ativa:
+		var b: Array = BALCAO[ac]
+		var p: Dictionary = jogo.amizade.pessoa(b[1])
+		if not p.is_empty() and not p.get("falas", []).is_empty():
+			conversar({"id": b[0], "nome": b[1], "falas": p.falas, "acao": ac})
+			return true
+	if ac == "isadora":
+		if jogo.dia < 113:
+			jogo.hud.aviso("A mesa do fundo está vazia. O posto novo ainda não tem cabo.")
+			return true
+		var pi: Dictionary = jogo.amizade.pessoa("Cabo Isadora")
+		conversar({"id": "isadora", "nome": "Cabo Isadora", "falas": pi.falas, "acao": "isadora_nada"})
+		return true
 	if ac.begins_with("mina:"):
 		return mina.agir(ac.substr(5))
 	if ac.begins_with("loja:"):
