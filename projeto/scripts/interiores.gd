@@ -265,8 +265,6 @@ func entrar(id: String, imediato := false) -> void:
 		jogo.pl.f = PI / 2
 		if _noite():
 			_recolher()
-		if id == "casa" and not jogo.historia.fatos.has("bau_pego"):
-			jogo.hud.aviso("O baú do avô, ao pé da cama (à esquerda), guarda as ferramentas. Chegue perto e aperte F.")
 		_parar_juca(), imediato)
 
 func sair(imediato := false) -> void:
@@ -560,9 +558,10 @@ func usar() -> bool:
 			sair()
 		"Baú do avô":
 			if jogo.pegar_bau():
+				abrir_bau()
 				Som.tocar("bau_abre", -4.0)
 				jogo.hud.atualizar_barra()
-				jogo.hud.aviso("Do baú do avô: enxada, regador, machado, picareta, a cuia e uma semente de cenoura.")
+				jogo.hud.aviso("Do baú do avô: enxada, regador, machado e uma semente de cenoura.")
 			else:
 				jogo.hud.aviso("O baú está vazio. As ferramentas do avô agora são do Juca.")
 		"Caixa de trato":
@@ -756,9 +755,7 @@ func _montar_casa(s: Node3D) -> void:
 	_janela(s, 4.6, 1.1, 1.1, .9)
 	# cama (KayKit, coberta vermelha)
 	_kaykit(s, "bed_single_A", .8, 1.25, 0.0, Vector3.ONE * .6)
-	# baú no pé da cama
-	_caixa(s, .3, 0, 2.45, 1.2, .5, 2.95, "#5e3d24")
-	_caixa(s, .28, .5, 2.43, 1.22, .55, 2.97, "#4a2f1b")
+	_bau(s)
 	# retratos em cima da cama (KayKit)
 	_kaykit(s, "pictureframe_medium", .8, .0, 0.0, Vector3.ONE * .6, 1.45, true)
 	_kaykit(s, "pictureframe_small_A", 1.45, .0, 0.0, Vector3.ONE * .5, 1.55, true)
@@ -809,6 +806,40 @@ func _montar_casa(s: Node3D) -> void:
 	_kaykit(s, "lamp_standing", .4, 4.65, 0.0, Vector3.ONE * .6)
 
 ## Chão de tábuas (tons alternados) ou de terra batida com palha espalhada.
+## Baú antigo no pé da cama: corpo de tábuas com cantoneiras e cintas de ferro, tampa que gira na dobradiça
+## de trás, fechadura de latão. Aberto, mostra o forro escuro por dentro.
+var _bau_tampa: Node3D
+func _bau(s: Node3D) -> void:
+	var x0 := .3; var x1 := 1.2; var z0 := 2.45; var z1 := 2.95
+	var madeira := "#6a4428"; var ferro := "#26262a"; var latao := "#c9a24a"
+	_caixa(s, x0, 0.0, z0, x1, .06, z1, "#3a2414")                 # base
+	_caixa(s, x0, .06, z0, x1, .44, z1, madeira)                    # corpo
+	_caixa(s, x0 + .04, .43, z0 + .04, x1 - .04, .45, z1 - .04, "#1b1008")   # forro escuro (aparece com a tampa aberta)
+	for ax in [x0 + .1, x1 - .16]:                                  # cintas de ferro no corpo
+		_caixa(s, ax, .06, z0 - .012, ax + .06, .44, z1 + .012, ferro)
+	for cx in [x0 - .012, x1 - .03]:                                # cantoneiras
+		_caixa(s, cx, 0.0, z0 - .012, cx + .042, .08, z1 + .012, ferro)
+	_caixa(s, (x0 + x1) / 2 - .05, .3, z1, (x0 + x1) / 2 + .05, .42, z1 + .03, latao)   # fechadura de latão
+	# tampa: pivô na dobradiça de trás (z0), arredondada com uma meia-cana de madeira em cima
+	var pivo := Node3D.new()
+	pivo.position = Vector3((x0 + x1) / 2, .45, z0)
+	s.add_child(pivo)
+	var partes: Array = []
+	partes.append(_caixa(s, x0 - .02, .45, z0 - .02, x1 + .02, .56, z1 + .02, madeira))
+	partes.append(_caixa(s, x0 + .04, .56, z0 + .02, x1 - .04, .61, z1 - .02, madeira))
+	for ax in [x0 + .1, x1 - .16]:
+		partes.append(_caixa(s, ax, .45, z0 - .03, ax + .06, .6, z1 + .03, ferro))
+	partes.append(_caixa(s, (x0 + x1) / 2 - .06, .38, z1 + .02, (x0 + x1) / 2 + .06, .5, z1 + .05, latao))   # aba da fechadura
+	for m in partes:
+		(m as Node3D).reparent(pivo)
+	_bau_tampa = pivo
+	pivo.rotation.x = deg_to_rad(-105.0) if jogo != null and jogo.get("historia") != null and jogo.historia.fatos.has("bau_pego") else 0.0
+
+## Abre a tampa do baú (devagar, ou na hora se o jogo acabou de carregar).
+func abrir_bau() -> void:
+	if _bau_tampa != null and is_instance_valid(_bau_tampa):
+		create_tween().tween_property(_bau_tampa, "rotation:x", deg_to_rad(-105.0), .6).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
 func _assoalho(s: Node3D, w: float, d: float, tons: Array) -> void:
 	# as tábuas vêm da textura de madeira (interiores._mat)
 	_caixa(s, 0, -.05, 0, w, 0.0, d, tons[0])

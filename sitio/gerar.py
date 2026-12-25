@@ -267,7 +267,6 @@ def _ret(arr, r, v):
     arr[m] = np.maximum(arr[m], v)
 for r in CA + LA + SUL:
     _ret(M_G, r, .5)
-_ret(M_G, CANTEIRO, 1.0)
 _ret(M_G, HORTA, 1.0)
 M_B = np.zeros_like(GX)
 def _elipse(cx, cz, rx, rz, v):
@@ -639,6 +638,24 @@ for r in SUL:
         else:
             esp3('Misto/Pedra' + rnd3.choice('14'), x, z, rnd3.uniform(.65, .95)); obst.append(('pedra', x, z))
 
+# onde era o canteiro já arado (começo do jogo): agora é mato como o resto da lavoura de cá, sem toco nem pedra
+# (o jogador começa a arar por ali). Sorteio próprio (rnd4): o resto do mapa não muda.
+rnd4 = random.Random(2512)
+def esp4(tipo, x, z, f=1.0):
+    k = kit[tipo]
+    e = k[0]['esc'] * f
+    g = rnd4.uniform(0, 6.28)
+    for n in range(len(k)):
+        por(f'{tipo}#{n}', x, 0, z, g, (e, e, e))
+    moita(tipo, x, z, f)
+for _ in range(int(CANTEIRO[2] * CANTEIRO[3] * 2.2)):
+    x, z = rnd4.uniform(CANTEIRO[0] + .2, CANTEIRO[0] + CANTEIRO[2] - .2), rnd4.uniform(CANTEIRO[1] + .2, CANTEIRO[1] + CANTEIRO[3] - .2)
+    q = rnd4.random()
+    if q < .55: esp4('Vegetacao/Grass_Wispy_Short', x, z, rnd4.uniform(1.6, 2.6))
+    elif q < .8: esp4('Vegetacao/Grass_Common_Short', x, z, rnd4.uniform(1.5, 2.3))
+    elif q < .93: esp4('Vegetacao/Fern_1', x, z, rnd4.uniform(.8, 1.1))
+    else: esp4('Vegetacao/Plant_1_Big', x, z, rnd4.uniform(.8, 1.1))
+
 # ------------------------------------------------------------------ chão (textura, só para o mapa do HUD)
 W, H = MW * PX, MH * PX
 img = Image.new('RGB', (W, H), '#7F9831')
@@ -682,17 +699,6 @@ d.ellipse([(cx - rx * .7) * PX, (cz - rz * .7) * PX, (cx + rx * .7) * PX, (cz + 
 img2 = img.filter(ImageFilter.GaussianBlur(PX * .12))
 img.paste(img2)
 d = ImageDraw.Draw(img)
-# canteiro inicial arado: sulcos de 0,5 m
-x0, y0 = R(CANTEIRO[0], CANTEIRO[1]); x1, y1 = R(CANTEIRO[0] + CANTEIRO[2], CANTEIRO[1] + CANTEIRO[3])
-d.rounded_rectangle([x0 - 4, y0 - 4, x1 + 4, y1 + 4], radius=8, fill='#4A2A16')
-d.rectangle([x0, y0, x1, y1], fill='#6C4127')
-k = 0
-z = CANTEIRO[1]
-while z < CANTEIRO[1] + CANTEIRO[3] - 1e-3:
-    ya = z * PX
-    d.rectangle([x0, ya + PX * .32, x1, ya + PX * .5], fill='#411E0B')
-    d.rectangle([x0, ya + PX * .05, x1, ya + PX * .16], fill='#7A4B2E')
-    z += .5
 # horta da avó
 x0, y0 = R(HORTA[0], HORTA[1]); x1, y1 = R(HORTA[0] + HORTA[2], HORTA[1] + HORTA[3])
 d.rounded_rectangle([x0, y0, x1, y1], radius=10, fill='#592F1B')
@@ -746,7 +752,7 @@ zonas = [
     ('Horta da avó', HORTA, 'Três canteiros de couve, cenoura e tomate que a avó ainda consegue cuidar sozinha.', 'Temperos e verduras para receitas'),
     ('Poço', (31.5, 9, 1.5, 1.5), 'O poço funciona, mas o balde está furado: enche o regador só pela metade.', 'Encher o regador'),
     ('Casinha do Pingo', (31.2, 5.4, 1.2, 1.2), 'A casinha do Pingo, cachorro da família.', 'Fazer carinho no Pingo'),
-    ('Primeiro canteiro', CANTEIRO, 'Terra arada pelo avô antes de adoecer: 6 × 6 m, que dá 4 sacos de semente (cada saco planta 3 × 3).', 'Arar, plantar, regar e colher'),
+    #('Primeiro canteiro', CANTEIRO, 'Terra arada pelo avô antes de adoecer: 6 × 6 m, que dá 4 sacos de semente (cada saco planta 3 × 3).', 'Arar, plantar, regar e colher'),
     ('Lavoura de cá', (7, 17, 42, 12), 'Tomada pelo capim alto, com tocos e pedras. Limpando tudo, cabem 52 sacos de semente.', 'Limpar o mato e abrir canteiros'),
     ('Galinheiro', (13.5, 4.5, 4.5, 5), 'Casinha sobre pés com a tela rasgada e a portinhola caída. Não tem galinha nenhuma.', 'Consertar: 10 tábuas e 1 rolo de tela'),
     ('Chiqueiro', (5, 5, 6, 5), 'Abrigo de pedra com o telhado caído e o muro derrubado num canto.', 'Consertar com pedras e telhas'),
@@ -767,8 +773,7 @@ zonas = [
     ('Potreiro', POTREIRO, 'O potreiro do vizinho, pasto aberto com capim alto e uma árvore de sombra.', 'É do vizinho'),
     ('Lavoura do sul', SUL[0], 'Terra boa tomada pelo capim, com tocos e pedras. Cabem 12 sacos de semente.', 'É do vizinho'),
 ]
-lavouras = [dict(nome='Primeiro canteiro', r=list(CANTEIRO), arado=True, bloqueada=False)] + \
-    [dict(nome='Lavoura de cá', r=list(r), arado=False, bloqueada=False) for r in CA] + \
+lavouras = [dict(nome='Lavoura de cá', r=list(r), arado=False, bloqueada=False) for r in CA] + \
     [dict(nome='Lavoura de lá', r=list(r), arado=False, bloqueada=True) for r in LA] + \
     [dict(nome='Lavoura do sul', r=list(r), arado=False, bloqueada=True) for r in SUL]
 leaf_spots = [[a[0], a[1]] for a in arvores if 3.5 < a[1] < MH and 0 < a[0] < MW][:14] + [[a[0], a[1] + 1.5] for a in arvores if a[1] < 3][::4]
@@ -793,7 +798,7 @@ mapa = {
     'leaves': [dict(color=cores_f[i % 4], idx=i % 4, t=rnd.uniform(0, 9), src=leaf_spots[i % len(leaf_spots)], o=rnd.uniform(0, 6)) for i in range(10)],
     'lamps': [[27.25, 2.05, 9.45]],
     'keys': antigo['keys'], 'sunoff': antigo['sunoff'],
-    'npcs': [dict(n='Mãe', kind='mae', x=21.4, z=13.75, f=-math.pi / 2)],
+    'npcs': [dict(n='Avó', kind='mae', x=21.4, z=13.75, f=-math.pi / 2)],
     'player': dict(x=26.5, z=11.2, f=-math.pi / 2),
     'animals': [dict(type='cavalo', b=[46, 9.5, 52, 13], x=49, z=11.3, w=2.0, ph=0.7, face=3.1416)],
     'flies': [dict(x=21.7, z=12, o=1.3), dict(x=10, z=12.5, o=4.2), dict(x=44, z=15.8, o=2.7), dict(x=52, z=36, o=5.1), dict(x=19.5, z=56.5, o=3.3)],

@@ -8,6 +8,9 @@ extends Node
 ##   {"t": "vinheta", "a": 0..1, "s": seg}        bordas escuras, o centro fica claro
 ##   {"t": "camera", "foco": Vector2, "zoom": z, "s": seg}   câmera vai para o ponto (x, z do mundo); foco "juca" segue ele
 ##   {"t": "por", "quem": "juca"|"mae"|"pingo"|"lagoa_mae", "x", "z", "f", "pose": "deitado"|"sentada"|""}
+##   {"t": "gesto", "quem": "mae"|"juca", "anim": "acenar"|"interagir"|...}   a pessoa faz o gesto e volta a ficar parada
+##   {"t": "mala", "on": true|false}              mala na mão do Juca; false: ele larga a mala no chão onde está
+##   {"t": "luz", "x", "z", "y", "r", "g", "b", "e"}   luz quente temporária (some no fim da cena)
 ##   {"t": "anda", "quem": "juca"|"mae", "x", "z", "s": seg, "cam": Vector2 (a câmera acompanha), "espera": false (segue para o próximo passo; {"t":"espera_anda"} espera acabar)}   anda de verdade, com a animação de andar
 ##   {"t": "musica", "faixa": "musica_casa"}      tema calmo que já existe (Som); "" volta ao normal
 ##   {"t": "hora", "h": 19.3}                      acerta o relógio (luz do pôr do sol)
@@ -356,6 +359,18 @@ func _passo(p: Dictionary) -> void:
 				jogo.lugares.voltar_para_casa()
 		"por":
 			_por(p)
+		"gesto":
+			_gesto(p)
+		"mala":
+			_mala(p)
+		"caes":
+			# esconde (on false) os cães durante a cena: eles não ficam se mexendo sozinhos atrás da câmera
+			for c in jogo.caes.caes:
+				(c.o as Node3D).visible = bool(p.get("on", true))
+				if not bool(p.get("on", true)):
+					_escondidos.append(c.o)
+		"luz":
+			_luz(p)
 		"anda":
 			if p.get("espera", true):
 				await _anda(p)
@@ -439,6 +454,83 @@ func _por(p: Dictionary) -> void:
 				var nome := "sentado_cadeira" if str(p.get("pose", "")) == "sentada" else "parado"
 				if an.has_animation(nome):
 					an.play(nome)
+
+## A pessoa faz um gesto (as animações que os moradores já têm) e volta a ficar parada.
+func _gesto(p: Dictionary) -> void:
+	var o: Node3D = jogo.jogador
+	if str(p.quem) != "juca":
+		for n in jogo.npcs:
+			if n.kind == "mae":
+				o = n.o
+	var an := o.find_child("AnimationPlayer", true, false) as AnimationPlayer
+	var nome := str(p.anim)
+	if an == null or not an.has_animation(nome):
+		return
+	an.get_animation(nome).loop_mode = Animation.LOOP_NONE
+	an.speed_scale = 1.0
+	an.play(nome, .2)
+	if an.has_animation("parado"):
+		an.queue("parado")
+
+var _mala_no: Node3D
+
+## Mala de papelão: na mão do Juca (on) ou largada no chão ao lado dele (off).
+func _mala(p: Dictionary) -> void:
+	if p.get("on", true):
+		var mala := Node3D.new()
+		var corpo := MeshInstance3D.new()
+		var bx := BoxMesh.new()
+		bx.size = Vector3(.44, .32, .12)
+		corpo.mesh = bx
+		var mt := StandardMaterial3D.new()
+		mt.albedo_color = Color("#8a5a32")
+		mt.roughness = .85
+		corpo.material_override = mt
+		mala.add_child(corpo)
+		var faixa := MeshInstance3D.new()
+		var bf := BoxMesh.new()
+		bf.size = Vector3(.05, .27, .11)
+		faixa.mesh = bf
+		var mf := StandardMaterial3D.new()
+		mf.albedo_color = Color("#3a2414")
+		faixa.material_override = mf
+		faixa.position.x = .1
+		mala.add_child(faixa)
+		var alca := MeshInstance3D.new()
+		var ba := BoxMesh.new()
+		ba.size = Vector3(.14, .03, .03)
+		alca.mesh = ba
+		alca.material_override = mf
+		alca.position.y = .15
+		mala.add_child(alca)
+		# pendurada na mão direita (osso "handslot.r", o mesmo das ferramentas): acompanha o braço que balança.
+		# No osso, +X aponta para baixo; o comprimento da mala vai no sentido frente-trás do Juca.
+		var mao := jogo.jogador.find_child("MaoDireita", true, false) as Node3D
+		if mao != null:
+			mao.add_child(mala)
+			var cx := Vector3(0, -1, 1).normalized()
+			var cy := Vector3(-1, 0, 0)
+			mala.transform = Transform3D(Basis(cx, cy, cx.cross(cy)).scaled(Vector3.ONE * .8), Vector3(.2, 0, 0))
+		else:
+			jogo.jogador.add_child(mala)
+			mala.position = Vector3(.05, .24, -.32)
+		_mala_no = mala
+		_temp.append(mala)
+	elif _mala_no != null and is_instance_valid(_mala_no):
+		_mala_no.reparent(jogo)
+		_mala_no.scale = Vector3.ONE
+		_mala_no.position = Vector3(jogo.pl.x + .15, .13, jogo.pl.z + .55)
+		_mala_no.rotation = Vector3(0, .5, 0)
+		_mala_no = null
+
+func _luz(p: Dictionary) -> void:
+	var l := OmniLight3D.new()
+	l.light_color = Color(float(p.get("r", 1.0)), float(p.get("g", .75)), float(p.get("b", .45)))
+	l.light_energy = float(p.get("e", 2.0))
+	l.omni_range = float(p.get("alcance", 6.0))
+	jogo.add_child(l)
+	l.position = Vector3(float(p.x), float(p.get("y", 2.4)), float(p.z))
+	_temp.append(l)
 
 ## Leva o Juca ou a avó até (x, z) em s segundos, de pé e andando (pernas e giro do corpo).
 func _anda(p: Dictionary) -> void:
