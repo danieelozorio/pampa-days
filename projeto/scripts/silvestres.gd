@@ -23,7 +23,7 @@ const ESPECIES := {
 		"cor": Color("#7d7467"), "horas": [[6.0, 19.0]]},
 }
 ## Tamanho em relação ao natural (a câmera é alta: quero-quero e tatu pedem mais).
-const ESCALA := {"quero_quero": 2.2, "capivara": 1.1, "tatu": 1.6, "ema": 1.0}
+const ESCALA := {"quero_quero": 3.0, "capivara": 1.25, "tatu": 1.9, "ema": 1.6}
 const MAX_TOTAL := 5
 const NASCE_MIN := 17.0
 const NASCE_MAX := 25.0
@@ -120,6 +120,7 @@ func atualizar(dt: float, tm: float) -> void:
 			a.estado = "indo"   # sai andando para longe, sem sumir na frente do jogador
 			a.t = 0.0
 		_passo(a, dt, tm, d, jp)
+		_animar(a, dt)
 		if a.get("fim", false) or (a.estado == "indo" and d > SOME):
 			_tirar(i)
 		i -= 1
@@ -491,13 +492,9 @@ func _ema(a: Dictionary, dt: float, tm: float, d: float, jp: Vector2) -> void:
 			a.fase += dt * 12.0
 			_pernas(a, .9, true)
 			m.pescoco.rotation.x = lerpf(m.pescoco.rotation.x, .85, minf(1.0, dt * 4.0))
-			for k in 2:
-				(m.asas[k] as Node3D).rotation.z = (1.0 if k == 0 else -1.0) * (.6 + sin(tm * 14.0 + k) * .25)
 			if a.t <= 0 and d > 14.0:
 				a.estado = "anda"
 				a.t = 3.0
-				for k in 2:
-					(m.asas[k] as Node3D).rotation.z = (.05 if k == 0 else -.05)
 		"indo":
 			var anda3 := _ir(a, _fugir_de(a, jp, 6.0), 1.4, dt)
 			_pernas(a, .5, anda3)
@@ -562,114 +559,86 @@ func _pata(pai: Node3D, pos: Vector3, r: float, h: float, cor: Color) -> Node3D:
 	_parte(pv, _cilindro(r, h), cor, Vector3(0, -h / 2.0, 0))
 	return pv
 
+## Modelos feitos no Blender (blender/scripts/silvestres): uma malha só com textura pintada,
+## esqueleto e animações. Olham para +X no Blender; aqui o "nó" olha para +Z (como os outros).
+const MODELOS := {"quero_quero": "res://assets/modelos/animais/silv_quero_quero.glb", "capivara": "res://assets/modelos/animais/silv_capivara.glb",
+	"tatu": "res://assets/modelos/animais/silv_tatu.glb", "ema": "res://assets/modelos/animais/silv_ema.glb"}
+## velocidade (m/s) em que cada ciclo de andar/correr casa com o chão
+const REF_ANDAR := {"quero_quero": .9, "capivara": .6, "tatu": .4, "ema": 1.0}
+const REF_CORRER := {"quero_quero": 2.6, "capivara": 3.0, "tatu": 2.0, "ema": 6.5}
+
 func _modelo(tipo: String) -> Dictionary:
+	var r := Node3D.new()
+	var cena := (load(MODELOS[tipo]) as PackedScene).instantiate() as Node3D
+	cena.rotation.y = -PI / 2.0
+	r.add_child(cena)
+	var ap := cena.find_child("AnimationPlayer", true, false) as AnimationPlayer
+	if ap != null:
+		for n in ap.get_animation_list():
+			ap.get_animation(n).loop_mode = Animation.LOOP_LINEAR
+		ap.play("parado")
+		ap.seek(rng.randf() * ap.current_animation_length, true)
+	var m := {"no": r, "anim": ap, "patas": [], "asas": [], "cabeca": Node3D.new(), "pescoco": Node3D.new(), "bola_on": false}
+	m["bola"] = func(on: bool) -> void: m.bola_on = on
+	return m
+
+## Escolhe a animação pelo que o bicho está fazendo e pela velocidade com que se move.
+func _animar(a: Dictionary, dt: float) -> void:
+	_anim_de(a, a.m, a.x, a.z, dt, a.tipo, true)
+	for f in a.get("filhotes", []):
+		_anim_de(f, f, f.x, f.z, dt, a.tipo, false)
+
+func _anim_de(d: Dictionary, m: Dictionary, x: float, z: float, dt: float, tipo: String, principal: bool) -> void:
+	var ap: AnimationPlayer = m.anim
+	if ap == null:
+		return
+	var v := Vector2(x - float(d.get("px", x)), z - float(d.get("pz", z))).length() / maxf(dt, .001)
+	d["px"] = x
+	d["pz"] = z
+	d["vel"] = lerpf(float(d.get("vel", 0.0)), v, minf(1.0, dt * 8.0))
+	var vel: float = d.vel
+	var nome := "parado"
+	var esc := 1.0
+	var ref_a: float = REF_ANDAR[tipo]
+	var ref_c: float = REF_CORRER[tipo]
+	if vel > .12:
+		nome = "andar"
+		esc = vel / ref_a
 	match tipo:
-		"quero_quero": return _m_quero()
-		"capivara": return _m_capivara()
-		"tatu": return _m_tatu()
-		_: return _m_ema()
-
-func _m_quero() -> Dictionary:
-	var r := Node3D.new()
-	_parte(r, _esfera(.12), Color("#8c8472"), Vector3(0, .3, 0), Vector3(.9, .85, 1.5))
-	_parte(r, _esfera(.1), Color("#f1ece0"), Vector3(0, .26, .03), Vector3(.9, .75, 1.4))
-	_parte(r, _esfera(.07), Color("#2b2723"), Vector3(0, .35, .1), Vector3(.9, .8, .7))   # peito preto
-	_parte(r, _esfera(.055), Color("#8c8472"), Vector3(0, .43, .17))
-	_parte(r, _caixa(.012, .09, .02), Color("#2b2723"), Vector3(0, .5, .12), Vector3.ONE, Vector3(-.5, 0, 0))   # topete
-	_parte(r, _caixa(.025, .02, .06), Color("#3a3228"), Vector3(0, .42, .23))   # bico
-	_parte(r, _caixa(.1, .02, .16), Color("#2b2723"), Vector3(0, .3, -.22), Vector3.ONE, Vector3(.2, 0, 0))   # cauda
-	var patas := [_pata(r, Vector3(.045, .2, 0), .009, .2, Color("#c55a4a")), _pata(r, Vector3(-.045, .2, 0), .009, .2, Color("#c55a4a"))]
-	var asas := []
-	for lado in [1.0, -1.0]:
-		var pv := Node3D.new()
-		pv.position = Vector3(lado * .1, .33, 0)
-		r.add_child(pv)
-		_parte(pv, _caixa(.2, .015, .14), Color("#7a7260"), Vector3(lado * .1, 0, 0))
-		asas.append(pv)
-	return {"no": r, "patas": patas, "asas": asas}
-
-func _m_capivara() -> Dictionary:
-	var r := Node3D.new()
-	_parte(r, _esfera(.3), Color("#8a6a48"), Vector3(0, .4, 0), Vector3(.95, .8, 1.7))
-	var cab := Node3D.new()
-	cab.position = Vector3(0, .5, .38)
-	r.add_child(cab)
-	_parte(cab, _caixa(.24, .22, .34), Color("#7e603f"), Vector3(0, -.03, .17))
-	_parte(cab, _caixa(.2, .12, .12), Color("#9a7b57"), Vector3(0, -.06, .36))   # focinho
-	_parte(cab, _caixa(.1, .06, .04), Color("#2d2118"), Vector3(0, -.03, .43))   # nariz
-	for lado in [1.0, -1.0]:
-		_parte(cab, _esfera(.03), Color("#6d5236"), Vector3(lado * .11, .1, .06))
-	var patas := []
-	for pos in [Vector3(.16, .26, .3), Vector3(-.16, .26, .3), Vector3(.16, .26, -.3), Vector3(-.16, .26, -.3)]:
-		patas.append(_pata(r, pos, .05, .26, Color("#6d5236")))
-	return {"no": r, "patas": patas, "cabeca": cab}
-
-func _m_tatu() -> Dictionary:
-	var r := Node3D.new()
-	var casco := Node3D.new()
-	casco.position = Vector3(0, .2, 0)
-	r.add_child(casco)
-	_parte(casco, _esfera(.2), Color("#8d8579"), Vector3.ZERO, Vector3(.95, .7, 1.5))
-	for z in [-.1, 0.0, .1]:
-		_parte(casco, _caixa(.3, .035, .03), Color("#6f685d"), Vector3(0, .13 - absf(z) * .3, z))   # cintas
-	var cab := Node3D.new()
-	cab.position = Vector3(0, .17, .3)
-	r.add_child(cab)
-	_parte(cab, _esfera(.07), Color("#b9a998"), Vector3(0, 0, .02), Vector3(.9, .9, 1.2))
-	_parte(cab, _caixa(.04, .04, .1), Color("#c9b9a8"), Vector3(0, -.02, .12))   # focinho
-	for lado in [1.0, -1.0]:
-		_parte(cab, _caixa(.03, .07, .02), Color("#a99a88"), Vector3(lado * .05, .08, 0))   # orelhas
-	var cauda := _parte(r, _cilindro(.025, .3), Color("#a99a88"), Vector3(0, .15, -.4), Vector3.ONE, Vector3(1.3, 0, 0))
-	var patas := []
-	for pos in [Vector3(.1, .12, .17), Vector3(-.1, .12, .17), Vector3(.1, .12, -.17), Vector3(-.1, .12, -.17)]:
-		patas.append(_pata(r, pos, .025, .12, Color("#b9a998")))
-	var bola := func(on: bool) -> void:
-		cab.visible = not on
-		cauda.visible = not on
-		for p in patas:
-			(p as Node3D).visible = not on
-		casco.scale = Vector3(1.1, 1.5, .9) if on else Vector3.ONE
-		casco.position.y = .27 if on else .2
-	return {"no": r, "patas": patas, "cabeca": cab, "bola": bola}
-
-func _m_ema() -> Dictionary:
-	var r := Node3D.new()
-	var corpo := Color("#5e5547")      # corpo escuro
-	var pena := Color("#8a7d68")       # penas soltas, mais claras
-	var pescoco_cor := Color("#d2c2a0") # pescoço e pernas claros: contrastam com o corpo
-	_parte(r, _esfera(.36), corpo, Vector3(0, .9, 0), Vector3(.95, .95, 1.5))
-	_parte(r, _esfera(.26), pena, Vector3(0, 1.0, -.12), Vector3(1.05, .8, 1.1))   # dorso fofo
-	# rabo de penas soltas: leque de tábuas finas atrás
-	for k in 7:
-		var ang := (k - 3) * .22
-		_parte(r, _caixa(.05, .03, .42), pena if k % 2 == 0 else corpo, Vector3(sin(ang) * .3, .95 - absf(k - 3) * .02, -.55 - cos(ang) * .12), Vector3.ONE, Vector3(.35, ang, 0))
-	# pescoço longo, inclinado para a frente (visível de cima); a cabeça vai junto
-	var pesc := Node3D.new()
-	pesc.position = Vector3(0, 1.08, .38)
-	r.add_child(pesc)
-	_parte(pesc, _cilindro(.05, .95), pescoco_cor, Vector3(0, .47, 0))
-	_parte(pesc, _esfera(.075), pescoco_cor, Vector3(0, .98, .03), Vector3(.9, .9, 1.25))
-	_parte(pesc, _caixa(.04, .035, .1), Color("#3d3328"), Vector3(0, .97, .15))   # bico
-	for lado in [1.0, -1.0]:
-		_parte(pesc, _esfera(.016), Color("#16110c"), Vector3(lado * .055, 1.0, .06))   # olhos
-	# pernas compridas, claras, com joelho
-	var patas := []
-	for lado in [1.0, -1.0]:
-		var pv := _pata(r, Vector3(lado * .15, .8, -.02), .034, .8, pescoco_cor)
-		_parte(pv, _esfera(.05), pescoco_cor, Vector3(0, -.42, .02))
-		_parte(pv, _caixa(.1, .03, .16), Color("#b8a880"), Vector3(0, -.8, .05))   # pé
-		patas.append(pv)
-	# asas com penas marcadas: cinco penas em leque de cada lado
-	var asas := []
-	for lado in [1.0, -1.0]:
-		var pv := Node3D.new()
-		pv.position = Vector3(lado * .32, 1.05, .05)
-		r.add_child(pv)
-		for k in 5:
-			var rot := Vector3(0, 0, lado * (.05 + k * .05))
-			_parte(pv, _caixa(.05, .03, .42 - k * .03), pena if k % 2 == 0 else Color("#a89a82"), Vector3(lado * (.03 + k * .035), -.12 - k * .04, -.12 - k * .04), Vector3.ONE, rot)
-		asas.append(pv)
-	return {"no": r, "patas": patas, "pescoco": pesc, "asas": asas}
+		"quero_quero":
+			if principal and float(d.get("alt", 0.0)) > .12:
+				nome = "voar"
+				esc = 1.0
+			elif vel > ref_a * 1.8:
+				nome = "correr"
+				esc = vel / ref_c
+		"capivara":
+			if principal and float(d.get("alt", 0.0)) < -.1:
+				nome = "nadar"
+				esc = 1.0
+			elif vel > ref_a * 2.0:
+				nome = "correr"
+				esc = vel / ref_c
+		"tatu":
+			if principal and bool(m.bola_on):
+				nome = "bola"
+				esc = 1.0
+			elif vel > ref_a * 2.5:
+				nome = "correr"
+				esc = vel / ref_c
+		"ema":
+			if principal and d.get("estado", "") == "foge":
+				nome = "fugir"
+				esc = clampf(vel / ref_c, .6, 1.6)
+			elif principal and d.get("estado", "") == "alerta":
+				nome = "alerta"
+				esc = 1.0
+			elif vel > ref_a * 2.5:
+				nome = "fugir"
+				esc = vel / ref_c
+	if ap.current_animation != nome:
+		ap.play(nome, .2)
+	ap.speed_scale = clampf(esc, .4, 2.6)
 
 # ---------------------------------------------------------------- álbum e save
 ## Cartões dos bichos do campo para o álbum (metas.abrir_album).
