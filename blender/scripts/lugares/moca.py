@@ -236,7 +236,7 @@ def tecido_textura(arq, n=128):
     for k in range(4):   # fios mais claros/escuros isolados, repetem em n
         yy = int(rng.integers(0, n)); fio[yy, :] += rng.uniform(-.18, .18)
     dobra = .06 * np.sin(x * math.tau / n * 2 + np.sin(y * math.tau / n) * 2)
-    v = np.clip(.93 + (fio - .5) * .1 + dobra * .5, 0, 1)
+    v = np.clip(.95 + (fio - .5) * .05, 0, 1)
     img = Image.fromarray((np.stack([v, v, v], -1) * 255).astype('uint8')); img.save(arq); return arq
 
 def avental_textura(arq, pw=256, ph=384):
