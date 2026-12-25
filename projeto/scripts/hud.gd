@@ -840,13 +840,20 @@ func aviso(t: String) -> void:
 
 # ---------------------------------------------------------------- ícones (renderizados uma vez)
 func icone(id: String) -> Texture2D:
-	if icones.has(id):
-		return icones[id]
+	# ferramenta melhorada tem ícone próprio por nível: machado_2, picareta_2, picareta_3
+	var chave := id
+	if Itens.NIVEIS.has(id) and jogo.nivel_ferr(id) > 1:
+		chave = "%s_%d" % [id, jogo.nivel_ferr(id)]
+	if icones.has(chave):
+		return icones[chave]
 	# ícone pintado (Gemini) em assets/icones/<id>.png; sem ele, renderiza o modelo 3D
-	var arq := "res://assets/icones/%s.png" % id
+	var arq := "res://assets/icones/%s.png" % chave
+	if not ResourceLoader.exists(arq):
+		chave = id
+		arq = "res://assets/icones/%s.png" % id
 	if ResourceLoader.exists(arq):
-		icones[id] = load(arq) as Texture2D
-		return icones[id]
+		icones[chave] = load(arq) as Texture2D
+		return icones[chave]
 	var vp := SubViewport.new()
 	vp.size = Vector2i(96, 96)
 	vp.transparent_bg = true
