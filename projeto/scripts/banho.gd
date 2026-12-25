@@ -8,15 +8,21 @@ shader_type spatial;
 uniform sampler2D tex : source_color, filter_linear_mipmap, repeat_enable;
 uniform vec4 pele : source_color = vec4(.85, .66, .52, 1.0);
 uniform vec4 traje : source_color = vec4(.1, .35, .8, 1.0);
+uniform float y0 = .3;
+uniform float y1 = .7;
 uniform float rugo = .85;
 varying flat float reg;
 varying flat float cort;
-void vertex() { reg = COLOR.r; cort = COLOR.g; }
+varying float yr;
+void vertex() { reg = COLOR.r; cort = COLOR.g; yr = COLOR.b * 1.6; }
 void fragment() {
 	if (cort > .5) { discard; }
 	vec3 c = texture(tex, UV).rgb;
-	if (reg > .75) { c = traje.rgb; }
-	else if (reg > .25) { c = pele.rgb; }
+	if (reg > .75) { c = pele.rgb; }
+	else if (reg > .25) {
+		float m = smoothstep(y0 - .004, y0 + .004, yr) * (1.0 - smoothstep(y1 - .004, y1 + .004, yr));
+		c = mix(pele.rgb, traje.rgb, m);
+	}
 	ALBEDO = c;
 	ROUGHNESS = rugo;
 	SPECULAR = .2;
@@ -74,13 +80,13 @@ static func vestir(o: Node3D, cor: Color, feminino: bool) -> void:
 					var bi: int = bo[i * k + q]
 					var ob: int = mi.skin.get_bind_bone(bi)
 					melhor = esq.get_bone_name(ob) if ob >= 0 else String(mi.skin.get_bind_name(bi))
-			var reg := _regiao(melhor, v[i].y, y_quadril, y_cabeca, feminino)
+			var reg := _regiao(melhor, v[i].y, y_cabeca)
 			if melhor.begins_with("hand") and uv != null and mao_uv.x < 0.0:
 				mao_uv = uv[i]
 			var raio := Vector2(v[i].x, v[i].z).length()
 			var aba := 1.0 if (melhor == "head" and raio > .28 and v[i].y > y_cabeca + .1) else 0.0      # aba do chapéu some
-			cores[i] = Color(reg, aba, 0, 1)
-			if melhor == "head" and (v[i].y > y_cabeca + .3 or (v[i].z < -.05 and v[i].y > y_cabeca + .12)):
+			cores[i] = Color(reg, aba, v[i].y / 1.6, 1)
+			if melhor == "head" and v[i].y > y_cabeca + .2:
 				sai[i] = 1      # cabelo e copa do chapéu: os triângulos somem e uma touca lisa cobre
 		var ind: PackedInt32Array = a[Mesh.ARRAY_INDEX]
 		var ind2 := PackedInt32Array()
@@ -101,30 +107,29 @@ static func vestir(o: Node3D, cor: Color, feminino: bool) -> void:
 			mat.set_shader_parameter("tex", base.albedo_texture)
 		mat.set_shader_parameter("pele", pele)
 		mat.set_shader_parameter("traje", cor)
+		mat.set_shader_parameter("y0", (y_quadril - .08) if feminino else (y_quadril - .2))
+		mat.set_shader_parameter("y1", (y_cabeca - .17) if feminino else (y_quadril + .06))
 		nova.surface_set_material(int(p[0]), mat)
 	mi.mesh = nova
 	# touca de natação: meia esfera lisa e justa, da testa à nuca
 	var touca := SphereMesh.new()
-	touca.radius = .21
-	touca.height = .21
+	touca.radius = .24
+	touca.height = .24
 	touca.is_hemisphere = true
 	touca.radial_segments = 24
 	touca.rings = 10
-	Acessorios._prender(esq, "head", touca, Acessorios._mat(cor.lightened(.1), .45), Vector3(0, y_cabeca + .13, -.02))
+	Acessorios._prender(esq, "head", touca, Acessorios._mat(cor.lightened(.1), .45), Vector3(0, y_cabeca + .12, -.02))
 
-## 0 = fica como está (cabeça, mãos), .5 = pele, 1 = roupa de banho.
-static func _regiao(osso: String, y: float, y_quadril: float, y_cabeca: float, fem: bool) -> float:
-	if osso == "hips":
+## 0 = fica como está (rosto, mãos), .5 = corpo (a sunga ou o maiô é definida no sombreador pela altura em repouso),
+## 1 = só pele (braços).
+static func _regiao(osso: String, y: float, y_cabeca: float) -> float:
+	if osso == "head":
+		return .5 if y < y_cabeca + .03 else 0.0      # o pescoço e o lenço viram pele
+	if osso.begins_with("upperarm") or osso.begins_with("lowerarm") or osso.begins_with("wrist"):
 		return 1.0
-	if osso.begins_with("upperleg"):
-		return 1.0 if y > y_quadril - (.06 if fem else .16) else .5
-	if osso == "spine" or osso == "chest":
-		if fem:
-			return 1.0 if y < y_cabeca - .13 else .5
-		return .5
-	if osso.begins_with("upperarm") or osso.begins_with("lowerarm") or osso.begins_with("lowerleg") or osso.begins_with("foot") or osso.begins_with("toes") or osso.begins_with("wrist"):
-		return .5
-	return 0.0
+	if osso.begins_with("hand"):
+		return 0.0
+	return .5
 
 ## Nado crawl: `fase` em radianos (um ciclo = 2π = uma braçada de cada lado). Chamar depois de avançar a
 ## animação parada, a cada quadro. `jogo` é o nó do jogo (para usar o `_apontar` do cavalgada). O corpo está
