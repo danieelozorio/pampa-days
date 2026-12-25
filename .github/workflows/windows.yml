@@ -1,0 +1,44 @@
+# Gera o PampaDays.exe (Windows) sob demanda: Actions → "Gerar versão Windows" → Run workflow.
+# O zip sai em "Artifacts" da execução (jogo + créditos).
+name: Gerar versão Windows
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  GODOT_VERSAO: "4.8"
+
+jobs:
+  windows:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Baixar Godot e o modelo de exportação do Windows
+        run: |
+          V="$GODOT_VERSAO-stable"
+          BASE="https://github.com/godotengine/godot/releases/download/$V"
+          mkdir -p ~/godot
+          curl -sSL -o /tmp/g.zip "$BASE/Godot_v${V}_linux.x86_64.zip"
+          unzip -q /tmp/g.zip -d ~/godot
+          mv ~/godot/Godot_v${V}_linux.x86_64 ~/godot/godot
+          curl -sSL -o /tmp/t.tpz "$BASE/Godot_v${V}_export_templates.tpz"
+          T=~/.local/share/godot/export_templates/${GODOT_VERSAO}.stable
+          mkdir -p "$T"
+          unzip -qj /tmp/t.tpz 'templates/windows_*_x86_64*' templates/version.txt -d "$T"
+
+      - name: Importar e exportar
+        run: |
+          ~/godot/godot --headless --path projeto --import || true
+          mkdir -p build/windows
+          ~/godot/godot --headless --path projeto --export-release Windows ../build/windows/PampaDays.exe
+          test -s build/windows/PampaDays.exe
+          cp CREDITOS.md build/windows/CREDITOS.md
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PampaDays-Windows
+          path: build/windows

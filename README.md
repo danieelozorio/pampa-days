@@ -31,3 +31,6 @@ Créditos e licenças: [CREDITOS.md](CREDITOS.md).
 ## Jogar no navegador
 O jogo fica em **https://danieelozorio.github.io/pampa-days/**. A cada push na `main`, a automação
 `.github/workflows/site.yml` exporta o Godot (web, sem threads) e publica o site sozinha em poucos minutos.
+
+## Versão Windows
+O export já funciona (PampaDays.exe, ~190 MB, pck embutido). Na nuvem: `godot --headless --path projeto --export-release "Windows" ../build/windows/PampaDays.exe`. No GitHub: Actions → "Gerar versão Windows" → Run workflow; o zip fica em Artifacts.
