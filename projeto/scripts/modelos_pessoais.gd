@@ -29,7 +29,16 @@ static func colocar(pai: Node3D, nome: String, x: float, z: float, y: float, alt
 	m.rotation.y = giro
 	m.position = Vector3(x - (caixa.position.x + caixa.size.x * .5) * e, y - caixa.position.y * e, z - (caixa.position.z + caixa.size.z * .5) * e)
 	for n in m.find_children("*", "MeshInstance3D", true, false):
-		(n as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		var mi := n as MeshInstance3D
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		if mi.mesh == null:
+			continue
+		for i in mi.mesh.get_surface_count():   # menos saturado e um pouco mais escuro, para combinar com o sítio
+			var mat := mi.mesh.surface_get_material(i) as StandardMaterial3D
+			if mat != null:
+				var novo := mat.duplicate() as StandardMaterial3D
+				novo.albedo_color = Color(.82, .86, .74)
+				mi.set_surface_override_material(i, novo)
 	pai.add_child(m)
 	return m
 
