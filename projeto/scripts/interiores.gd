@@ -265,6 +265,8 @@ func entrar(id: String, imediato := false) -> void:
 		jogo.pl.f = PI / 2
 		if _noite():
 			_recolher()
+		if id == "casa" and not jogo.historia.fatos.has("bau_pego"):
+			jogo.hud.aviso("O baú do avô, ao pé da cama (à esquerda), guarda as ferramentas. Chegue perto e aperte F.")
 		_parar_juca(), imediato)
 
 func sair(imediato := false) -> void:

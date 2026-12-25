@@ -231,3 +231,4 @@ Créditos dos modelos: Quaternius Stylized Nature MegaKit e Kenney Nature/Food k
 Abra `index.html?cena=<id>` (ex.: `?cena=vila_chegada`). Entre no jogo (Continuar ou Novo jogo): ~2 s depois a cena abre. `?cena=fala:medica|Dra. Helena` abre uma conversa comum com um aviso, para conferir a janela.
 
 - Começo do jogo (2026-12-25): jogo novo começa com a mochila vazia; o kit (enxada, regador, machado, picareta, cuia, 1 semente de cenoura) está no "Baú do avô" na casa (`main.pegar_bau`, uma vez só; saves antigos já contam como pegos). Abertura encenada `abertura_jogo` (historia_dados.gd, Esc pula). Dona Cida agora é a avó do Juca; o sítio era do avô Olavo. Teste: `teste_abertura.gd`.
+- Abertura (2026-12-25, 2ª parte): o Juca chega andando pela trilha e a avó sai de casa (passo `anda` em cena.gd, com `espera_anda`); a loja (aba Materiais) vende enxada, regador, machado e picareta nível 1. Capturas: `captura_abertura.gd`, `captura_bau.gd`.
