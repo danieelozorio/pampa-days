@@ -102,6 +102,7 @@ var obras: Node3D     # bancada do avô, ponte e consertos (obras.gd)
 var graficos: Node    # qualidade dos gráficos: alto ou leve (graficos.gd)
 var bichos: Node3D    # galinhas, porcos, vacas e ovelhas (bichos.gd)
 var cavalgada: Node   # o cavalo do Juca: comprar, montar e descer (cavalgada.gd)
+var vaga_cavalo: Dictionary = {}   # entrada do cavalo no mapa (ele só aparece quando alguém o oferece)
 var interiores: Node3D   # dentro da casa e das construções (interiores.gd)
 const LUGARES := preload("res://scripts/lugares.gd")
 const METAS := preload("res://scripts/metas.gd")
@@ -947,12 +948,18 @@ func _criar_personagens() -> void:
 	boia.visible = false; linha.visible = false
 	var cores_galinha := ["#fbf7ee", "#b8612f", "#c97a3c"]
 	for a in mapa.animals:
+		if a.type == "cavalo":
+			vaga_cavalo = a   # o cavalo só aparece depois que alguém oferece (cavalgada.dar)
+			continue
 		var o := _cena(CENAS_ANIMAIS[a.type])
 		if a.type == "galinha":
 			_pintar(o, Color("#fbf7ee"), Color(cores_galinha[rng.randi() % 3]))
 		add_child(o)
 		o.rotation.y = a.face
-		animais.append({"o": o, "type": a.type, "b": a.b, "x": a.x, "z": a.z, "tx": 0.0, "tz": 0.0, "w": a.w, "ph": a.ph, "face": a.face, "isca": null, "pernas": _pernas(o), "anim": o.find_child("AnimationPlayer", true, false)})
+		animais.append(criar_animal(a, o))
+
+func criar_animal(a: Dictionary, o: Node3D) -> Dictionary:
+	return {"o": o, "type": a.type, "b": a.b, "x": a.x, "z": a.z, "tx": 0.0, "tz": 0.0, "w": a.w, "ph": a.ph, "face": a.face, "isca": null, "pernas": _pernas(o), "anim": o.find_child("AnimationPlayer", true, false)}
 
 ## Troca uma cor do modelo (usado para variar a cor das galinhas).
 func _pintar(o: Node, de: Color, para: Color) -> void:
@@ -2135,7 +2142,7 @@ func liberar_tudo() -> String:
 		gato_patos._criar_pato()
 		feito.append("pato")
 	if not cavalgada.meu:
-		cavalgada.meu = true
+		cavalgada.dar("baio")
 		feito.append("cavalo")
 	if caes.pastor().is_empty():
 		caes._criar("pastor", "", "PastorFilhote", {})

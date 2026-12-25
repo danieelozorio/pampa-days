@@ -49,4 +49,4 @@ O ambiente instala tudo com `preparar_nuvem.sh` (veja o README). Se faltar algo,
 ## Pendências (atualize ao resolver)
 - Casa: os três níveis agora são do kit da Vila (`blender/scripts/lugares/casa_vila.py`); os Hunyuan3D antigos saíram do jogo (scripts em `casas_tripo/` ficam só de referência).
 - Licença do Hunyuan3D-2 (ver `CREDITOS.md`): conferir antes de publicar o jogo.
-- Ainda não existe: comprar cavalo (o estábulo já conta as vagas).
+- Cavalo: vem de presente do Valdomiro (CTG) depois de consertar o estábulo; outros cavalos além do primeiro ainda não.

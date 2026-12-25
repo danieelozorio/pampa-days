@@ -20,13 +20,19 @@ func _process(_dt: float) -> bool:
 	passo += 1
 	if passo == 3:
 		var c: Node = m.cavalgada
-		ok(c.pode_comprar().begins_with("Conserte"), "sem o estábulo consertado não compra")
+		ok(c.cavalo().is_empty() and not c.meu, "no começo não existe cavalo no piquete")
+		var h: Node = m.historia
+		var cena: Dictionary = h._achar("falar", "Patrão Valdomiro")
+		ok(cena.get("id", "") != "valdomiro_cavalo", "sem o estábulo consertado ninguém oferece")
 		m.obras.feitos["estabulo"] = true
-		m.pilas = 100
-		ok(c.pode_comprar().begins_with("Faltam"), "sem pilas não compra")
-		m.pilas = 5000
-		ok(c.comprar().begins_with("O cavalo é seu"), "compra o cavalo")
-		ok(c.meu and m.pilas == 5000 - c.PRECO, "pagou o preço")
+		m.dia = 10
+		h.vistas.clear()
+		cena = h._achar("falar", "Patrão Valdomiro")
+		ok(cena.get("id", "") == "valdomiro_cavalo", "com o estábulo, o Valdomiro oferece o cavalo")
+		var op: Array = HistoriaDados.NOS.cavalo1.opcoes
+		ok(op.size() == 4, "quatro cavalos para escolher")
+		h._fazer(HistoriaDados.NOS.cavalo_alazao.faz)
+		ok(c.meu and c.pelagem == "alazao", "escolheu o alazão")
 		var a: Dictionary = c.cavalo()
 		ok(not a.is_empty(), "o cavalo do estábulo existe")
 		m.pl.x = a.x - .5; m.pl.z = a.z; m.pl.f = 0.0
@@ -50,7 +56,7 @@ func _process(_dt: float) -> bool:
 		ok(c.coletar().meu == true, "coletar guarda o cavalo")
 		c.meu = false
 		c.restaurar({"meu": true})
-		ok(c.meu, "restaurar traz o cavalo")
+		ok(c.meu and c.pelagem == "baio", "restaurar traz o cavalo (save antigo vira baio)")
 		c.restaurar({})
 		ok(not c.meu, "save antigo (sem cavalo) abre")
 		# montar e descer colado em cerca, água, parede: ninguém fica preso

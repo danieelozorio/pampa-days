@@ -26,6 +26,7 @@ const CENAS := [
 	{"id": "lagoa_chegada", "quando": "chegar", "onde": "lagoa", "no": "lagoa1"},
 	{"id": "missoes_chegada", "quando": "chegar", "onde": "missoes", "no": "missoes1"},
 	# ------------------------------------------------ conversas que mudam com o tempo e as escolhas
+	{"id": "valdomiro_cavalo", "quando": "falar", "onde": "Patrão Valdomiro", "no": "cavalo1", "dia_min": 8, "obra": "estabulo"},
 	{"id": "valdomiro_cerca", "quando": "falar", "onde": "Patrão Valdomiro", "no": "cerca1", "dia_min": 30},
 	{"id": "anita_xote", "quando": "falar", "onde": "Anita", "no": "anita1", "depois": {"ctg_chegada": 0}},
 	{"id": "jandira_pinguela", "quando": "falar", "onde": "Jandira", "no": "jandira1", "depois": {"mata_chegada": 0}},
@@ -87,6 +88,16 @@ const NOS := {
 	"lagoa2": {"quem": "vovo", "nome": "Vô Onofre", "texto": "Tua avó gostava do pôr do sol daquele banco. Vinha de carreta com o Olavo e não falava nada, só olhava o céu ficar cor de fogo. Quando tu puderes, traz ela de novo. Faz bem pra quem tem saudade."},
 	"missoes1": {"quem": "guarda", "nome": "Seu Aparício", "texto": "Quarenta anos cuidando destas pedras e só um casal já dormiu aqui dentro com a minha licença: o Olavo e a Cida, depois do casamento. Disseram que era a lua de mel mais barata do Rio Grande.\n\n(sorri) Eu fingi que não vi. Eles fingiram que não sabiam."},
 	# ---------------------------------------------------------------- conversas
+	"cavalo1": {"quem": "patrao", "nome": "Patrão Valdomiro", "texto": "Ouvi dizer que tu consertaste o estábulo do teu avô. Baia vazia é tristeza, Juca. Tenho uns cavalos mansos aqui no CTG que precisam de quem cuide. Leva um, sem pagar nada: é só tratar bem. Qual tu queres?",
+		"opcoes": [
+			{"t": "O baio, claro e manso", "vai": "cavalo_baio"},
+			{"t": "O alazão, de pelo ruivo", "vai": "cavalo_alazao"},
+			{"t": "O tordilho, cinzento", "vai": "cavalo_tordilho"},
+			{"t": "O preto, de crina escura", "vai": "cavalo_preto"}]},
+	"cavalo_baio": {"quem": "patrao", "nome": "Patrão Valdomiro", "texto": "O baio! Manso que nem criança. Já mandei levar pro teu piquete. Aperta F perto dele pra montar.", "faz": {"acao": "cavalo_baio", "aviso": "O baio foi para o piquete. F perto dele para montar."}},
+	"cavalo_alazao": {"quem": "patrao", "nome": "Patrão Valdomiro", "texto": "O alazão! Esse tem fogo no sangue. Já mandei levar pro teu piquete. Aperta F perto dele pra montar.", "faz": {"acao": "cavalo_alazao", "aviso": "O alazão foi para o piquete. F perto dele para montar."}},
+	"cavalo_tordilho": {"quem": "patrao", "nome": "Patrão Valdomiro", "texto": "O tordilho! Cavalo de gaúcho velho, firme na lida. Já mandei levar pro teu piquete. Aperta F perto dele pra montar.", "faz": {"acao": "cavalo_tordilho", "aviso": "O tordilho foi para o piquete. F perto dele para montar."}},
+	"cavalo_preto": {"quem": "patrao", "nome": "Patrão Valdomiro", "texto": "O preto! Um capricho de cavalo. Já mandei levar pro teu piquete. Aperta F perto dele pra montar.", "faz": {"acao": "cavalo_preto", "aviso": "O preto foi para o piquete. F perto dele para montar."}},
 	"cerca1": {"quem": "patrao", "nome": "Patrão Valdomiro", "texto": "Estou numa questão, Juca. O pecuarista da Vila levantou uma cerca dois metros pra dentro da divisa do CTG. Dois metros! Tu que és de fora da briga, o que achas?",
 		"opcoes": [
 			{"t": "A cerca tem que voltar pro lugar", "vai": "cerca_v", "faz": {"fato": {"cerca": "valdomiro"}}},

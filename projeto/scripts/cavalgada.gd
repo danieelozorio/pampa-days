@@ -5,7 +5,11 @@ extends Node
 ## e o cavalo vai junto na estrada e na Vila. Nas portas o Juca desce sozinho. O cavalo
 ## deixado para trás volta ao piquete na manhã seguinte. O modelo é o cavalo do estábulo.
 
-const PRECO := 2500
+## Ninguém vende o cavalo: o Patrão Valdomiro oferece um (historia_dados.gd, "valdomiro_cavalo")
+## e o Juca escolhe a pelagem. Ele só aparece no piquete depois disso.
+const PELAGENS := {
+	"baio": Color(1, 1, 1), "alazao": Color(1.0, .62, .45),
+	"tordilho": Color(.62, .64, .72), "preto": Color(.42, .36, .34)}
 const VEL_ANDAR := 1.5   # montado, o passo normal rende 1,5x (4,2 m/s)
 const VEL_CORRER := 1.4   # e a corrida 1,4x (8,4 m/s)
 const VEL := 1.5          # (teste e texto)
@@ -24,11 +28,14 @@ const GAITOS := {"trote_m": 2.0, "galope_m": 3.0}
 
 var jogo: Node
 var meu := false
+var pelagem := "baio"
+var vaga: Dictionary = {}   # entrada do cavalo no mapa.json (onde e em que piquete ele nasce)
 var montado := false
 var _incl := 0.0   # inclinação do tronco do Juca para a frente (rad), suavizada
 
 func iniciar(j: Node) -> void:
 	jogo = j
+	vaga = j.vaga_cavalo
 
 func fator(correndo: bool) -> float:
 	return VEL_CORRER if correndo else VEL_ANDAR
@@ -73,23 +80,39 @@ func cavalo() -> Dictionary:
 			return a
 	return {}
 
-func pode_comprar() -> String:
-	if meu:
-		return "Você já tem o cavalo."
-	if not jogo.obras.feitos.has("estabulo"):
-		return "Conserte o estábulo primeiro."
-	if jogo.pilas < PRECO:
-		return "Faltam %d pilas." % (PRECO - jogo.pilas)
-	return ""
-
-func comprar() -> String:
-	var erro := pode_comprar()
-	if erro != "":
-		return erro
-	jogo.pilas -= PRECO
+## O cavalo passa a ser do Juca, com a pelagem escolhida, e aparece no piquete.
+func dar(nome_pelagem: String) -> void:
+	if meu or vaga.is_empty():
+		return
+	pelagem = nome_pelagem if PELAGENS.has(nome_pelagem) else "baio"
 	meu = true
-	jogo.salvar()
-	return "O cavalo é seu! Aperte F perto dele para montar e F de novo para descer."
+	_criar()
+
+func _criar() -> void:
+	if vaga.is_empty() or not cavalo().is_empty():
+		return
+	var o: Node3D = jogo._cena("Cavalo")
+	jogo.add_child(o)
+	o.rotation.y = vaga.face
+	var a: Dictionary = jogo.criar_animal(vaga, o)
+	for z in jogo.mapa.zones:   # o piquete pode já ter sido ampliado
+		if z.nome == "Piquete":
+			a.b = [z.ret[0], z.ret[1], z.ret[0] + z.ret[2], z.ret[1] + z.ret[3]]
+	jogo.animais.append(a)
+	_pintar(o)
+	cavalo()
+
+func _pintar(o: Node3D) -> void:
+	var tom: Color = PELAGENS[pelagem]
+	for mi in o.find_children("*", "MeshInstance3D", true, false):
+		if mi.name == "SombraContato":
+			continue
+		var base := (mi as MeshInstance3D).mesh.surface_get_material(0) as StandardMaterial3D
+		if base == null:
+			continue
+		var m := base.duplicate() as StandardMaterial3D
+		m.albedo_color = tom
+		(mi as MeshInstance3D).material_override = m
 
 ## F: montado, desce (e entra na porta, se estiver perto de uma); a pé, monta se o cavalo é seu.
 ## Devolve true se o F foi usado aqui.
@@ -107,9 +130,6 @@ func usar() -> bool:
 	var fz := -sin(float(jogo.pl.f)) * .45
 	if Vector2(a.x - jogo.pl.x - fx, a.z - jogo.pl.z - fz).length() > 1.6:
 		return false
-	if not meu:
-		jogo.hud.aviso("Esse cavalo ainda não é seu. Compre na caixa de remessa (%d pilas, com o estábulo consertado)." % PRECO)
-		return true
 	montar(a)
 	return true
 
@@ -286,7 +306,12 @@ func nova_manha() -> void:
 	a.w = 1.0
 
 func coletar() -> Dictionary:
-	return {"meu": meu}
+	return {"meu": meu, "pelagem": pelagem}
 
 func restaurar(d: Dictionary) -> void:
 	meu = bool(d.get("meu", false))
+	pelagem = str(d.get("pelagem", "baio"))
+	if not PELAGENS.has(pelagem):
+		pelagem = "baio"
+	if meu:
+		_criar()
