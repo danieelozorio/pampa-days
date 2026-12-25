@@ -34,27 +34,48 @@ func _process(_dt: float) -> bool:
 		m.set_zoom(3.6)
 	if passo >= 3 and passo < 200:
 		m.clock_m = 12.0 * 60.0
-	if passo >= 100 and passo < 121:
+	if passo >= 100 and passo < 480:
 		var g0: Dictionary = g.gato
-		m.pl.x = g0.x - 1.6; m.pl.z = g0.z + 1.0; m.pl.f = 0.0
+		if passo < 191 or passo >= 335:
+			m.pl.x = g0.x - 1.8; m.pl.z = g0.z - 0.4
+		elif passo < 330:
+			m.pl.x = g0.x - 1.6; m.pl.z = g0.z + 1.0; m.pl.f = 0.0
 		m.alvo = Vector3(g0.x, 0, g0.z)
-	if passo == 120: _salvar("gato_1_cochilando_de_dia")
-	if passo == 121:
+		g0.t = 99.0
+	if passo == 100:
+		m.set_zoom(4.2)
+		g.gato["x"] = 20.5; g.gato["z"] = 15.0
+		g.gato["estado"] = "cochila"; g.gato["soneca"] = false; g.gato["ult"] = "cochila"
+	if passo == 140: _salvar("gato_1_sentado")
+	if passo == 141:
+		g.gato["soneca"] = true
+	if passo == 190: _salvar("gato_2_cochilando")
+	if passo == 191:
 		m.clock_m = 22.5 * 60.0
-	if passo >= 121 and passo < 300:
+		g.gato["x"] = g.DEPOSITO.x + 1.3; g.gato["z"] = g.DEPOSITO.y + 1.0
+	if passo >= 191 and passo < 330:
 		m.clock_m = 22.5 * 60.0
-		var gg: Dictionary = g.gato
-		m.pl.x = gg.x - 1.6; m.pl.z = gg.z + 1.0; m.pl.f = 0.0
-		m.alvo = Vector3(gg.x, 0, gg.z)
-		if not g.rato.is_empty() and bool(g.rato.vivo) and gg.estado == "caca" and passo > 130:
-			_salvar("gato_2_atras_do_rato")
-			passo = 299
-	if passo == 301:
+		if not g.rato.is_empty() and passo == 195:
+			g.rato.t = 0.0
+		if passo > 200 and not g.rato.is_empty() and bool(g.rato.vivo) and g.gato.estado == "caca" and passo % 5 == 0:
+			_salvar("gato_3_caca_o_rato")
+			passo = 329
+	if passo == 335:
+		m.clock_m = 12.0 * 60.0
+		g.gato["x"] = 20.5; g.gato["z"] = 15.0
+		m.pl.x = 19.7; m.pl.z = 15.0; m.pl.f = 0.0
+		g.gato["estado"] = "cochila"; g.gato["soneca"] = false
+	if passo == 340:
+		g.usar()
+	if passo == 360: _salvar("gato_4_cafune")
+	if passo == 361:
+		passo = 480
+	if passo == 481:
 		m.pl.x = g.ACUDE.x + 1.0; m.pl.z = g.ACUDE.y - 0.5; m.pl.f = PI
 		m.alvo = Vector3(g.ACUDE.x, 0, g.ACUDE.y)
 		m.set_zoom(1.0)
-	if passo >= 301 and passo < 500:
+	if passo >= 481 and passo < 700:
 		m.clock_m = 12.0 * 60.0
-	if passo == 480: _salvar("patos_3_acude_e_ninho")
-	if passo == 481: quit()
+	if passo == 690: _salvar("patos_3_acude_e_ninho")
+	if passo == 691: quit()
 	return false

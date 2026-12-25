@@ -272,17 +272,24 @@ func _gato_passo(dt: float, tm: float) -> void:
 	var y: float = jogo.altura_chao(g.x, g.z)
 	no.position = Vector3(g.x, y, g.z)
 	no.rotation.y = float(g.f)
-	var corpo := no.get_node("Corpo") as Node3D
-	var cauda := no.get_node("Corpo/Cauda") as Node3D
-	var enrolado: bool = g.estado == "cochila"
-	corpo.scale = Vector3(1.0, .72, 1.05) if enrolado else Vector3.ONE
-	corpo.position.y = 0.0 if enrolado else .0
-	(no.get_node("Corpo/Cabeca") as Node3D).position.y = .22 if enrolado else .3
-	cauda.rotation.z = (.4 + sin(tm * 2.0) * .15) if enrolado else (.9 + sin(tm * 4.0) * .1)
-	if g.estado == "caca" or g.estado == "passeia":
-		corpo.position.y = absf(sin(tm * (14.0 if g.estado == "caca" else 7.0))) * .05
+	if g.estado != g.get("ult", ""):
+		g["ult"] = g.estado
+		g["soneca"] = noite or rng.randf() < .5     # de dia ora cochila, ora fica sentado vigiando
+	var nome := "sentado"
+	match g.estado:
+		"cochila":
+			nome = "cochilar" if g.get("soneca", true) else "sentado"
+		"passeia":
+			nome = "andar"
+		"caca":
+			nome = "correr"
+		"pulo":
+			nome = "pulo"
+	var ap := no.get_meta("anim", null) as AnimationPlayer
+	if ap != null and ap.has_animation(nome) and ap.current_animation != nome:
+		ap.play(nome, .25)
 	if g.estado == "pulo":
-		corpo.position.y = sin(clampf(1.0 - float(g.t) / .5, 0.0, 1.0) * PI) * .25
+		(no.get_node("Cena") as Node3D).position.y = sin(clampf(1.0 - float(g.t) / .5, 0.0, 1.0) * PI) * .12
 
 # ---------------------------------------------------------------- rato
 func _rato_passo(dt: float, tm: float) -> void:
@@ -387,34 +394,30 @@ func _cx(pai: Node3D, tam: Vector3, cor: Color, pos: Vector3, rot := Vector3.ZER
 	pai.add_child(mi)
 	return mi
 
-## Gato malhado laranja de peito branco: corpo comprido, cabeça com orelhas, cauda erguida.
+## Gato malhado do Blender (blender/scripts/silvestres/gato.py): orelhas grandes, cauda listrada,
+## animações parado, sentado, cochilar, andar, correr e pulo. Fica de frente para +Z como os outros bichos.
 func _modelo_gato() -> Node3D:
 	var r := Node3D.new()
-	var corpo := Node3D.new()
-	corpo.name = "Corpo"
-	r.add_child(corpo)
-	var lar := Color("#d98a3d")
-	_esf(corpo, .17, lar, Vector3(0, .24, 0), Vector3(1.0, .85, 1.7))
-	_esf(corpo, .12, Color("#f3ead8"), Vector3(.2, .2, 0), Vector3(.8, .9, .8))   # peito
-	var cab := Node3D.new()
-	cab.name = "Cabeca"
-	cab.position = Vector3(.3, .3, 0)
-	corpo.add_child(cab)
-	_esf(cab, .12, lar, Vector3.ZERO)
-	_esf(cab, .05, Color("#f3ead8"), Vector3(.09, -.03, 0), Vector3(1.0, .8, 1.2))   # focinho
-	for lado in [1.0, -1.0]:
-		_cx(cab, Vector3(.05, .09, .04), lar, Vector3(-.01, .12, lado * .08), Vector3(lado * .25, 0, 0))
-		_esf(cab, .018, Color("#2b2118"), Vector3(.1, .03, lado * .05))
-	for lx in [.14, -.16]:
-		for lz in [.07, -.07]:
-			_cx(corpo, Vector3(.06, .2, .06), lar, Vector3(lx, .1, lz))
-	var cauda := Node3D.new()
-	cauda.name = "Cauda"
-	cauda.position = Vector3(-.28, .27, 0)
-	corpo.add_child(cauda)
-	_cx(cauda, Vector3(.05, .34, .05), Color("#b9722f"), Vector3(-.02, .16, 0), Vector3(0, 0, .25))
-	r.scale = Vector3.ONE * 1.5
+	var cena := (load("res://assets/modelos/animais/gato_paiol.glb") as PackedScene).instantiate() as Node3D
+	cena.rotation.y = -PI / 2.0
+	cena.name = "Cena"
+	r.add_child(cena)
+	var ap := _achar_anim(cena)
+	if ap != null:
+		for nome in ap.get_animation_list():
+			(ap.get_animation(nome) as Animation).loop_mode = Animation.LOOP_LINEAR
+		r.set_meta("anim", ap)
+	r.scale = Vector3.ONE * 1.6
 	return r
+
+func _achar_anim(n: Node) -> AnimationPlayer:
+	if n is AnimationPlayer:
+		return n
+	for c in n.get_children():
+		var a := _achar_anim(c)
+		if a != null:
+			return a
+	return null
 
 func _modelo_rato() -> Node3D:
 	var r := Node3D.new()
