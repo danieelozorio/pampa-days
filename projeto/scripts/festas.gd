@@ -190,6 +190,9 @@ func _intro(f: Dictionary) -> void:
 	hud._texto(String(f.regra), 16)
 	var m: String = "Sem fita ainda." if not fitas.has(f.id) else "Sua melhor fita: %s." % MEDALHAS[int(fitas[f.id])]
 	hud._texto("%s Prêmio: %d pilas (participação) até %d (ouro). Tentativas hoje: %d de %d." % [m, PREMIO[0], PREMIO[3], n, TENTATIVAS], 14)
+	var luto: String = jogo.historia.luto_festa(f.id)
+	if luto != "":
+		hud._texto(luto, 14)
 	var hb: Container = jogo.paineis._linha_botoes()
 	if n < TENTATIVAS:
 		hud._botao(hb, "Participar", "Entrar na festa", func(): _comecar(f))

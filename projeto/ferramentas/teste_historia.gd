@@ -110,5 +110,9 @@ func _initialize() -> void:
 	_ok(await _cena("falar", "Dra. Helena"), "Dra. Helena conta do pai")
 	_ok(await _cena("loja", "farmacia"), "Dona Lúcia conversa no balcão")
 	_ok(await _cena("falar", "Delegado Peixoto"), "a cabo Isadora se apresenta")
+	h.vistas["mae_adeus"] = m.dia
+	_ok(h.luto_festa("saco") != "" and h.luto_festa("saco") == h.luto_festa("saco"), "festa logo depois da perda tem fala de luto")
+	m.dia += 200
+	_ok(h.luto_festa("saco") == "", "um ano depois a fala de luto sai")
 	print("\nFALHAS: %d" % falhas)
 	quit(1 if falhas > 0 else 0)
