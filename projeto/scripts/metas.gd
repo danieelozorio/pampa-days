@@ -398,6 +398,7 @@ func abrir() -> void:
 	var novas := _nao_lidas()
 	jogo.hud.perguntar("Caderno do Juca", "\n".join(t), [
 		["Ver o álbum", func(): abrir_album()],
+		["Moradores", func(): jogo.paineis.moradores()],
 		["Ler o caderno do pai" + (" (%d nova%s)" % [novas, "" if novas == 1 else "s"] if novas > 0 else ""), func(): ler(_primeira_nao_lida())],
 		["Fechar", func(): pass]])
 
@@ -472,6 +473,7 @@ func abrir_album() -> void:
 			var q: Label = hud._lbl("×%d" % int(album[id]), 11)
 			q.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			vb.add_child(q)
+	jogo.silvestres.cartoes(hud)
 	var hb := HBoxContainer.new()
 	hb.alignment = BoxContainer.ALIGNMENT_END
 	hud.p_corpo.add_child(hb)

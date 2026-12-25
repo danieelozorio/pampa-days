@@ -36,6 +36,9 @@ func _montar() -> void:
 		{"nome": "menu Jogo", "abrir": func(): h.abrir_menu_jogo()},
 		{"nome": "caderno", "abrir": func(): m.metas.abrir()},
 		{"nome": "álbum", "abrir": func(): m.metas.abrir_album()},
+		{"nome": "moradores", "abrir": func(): m.paineis.moradores()},
+		{"nome": "página do morador", "abrir": func(): m.paineis.pagina(m.amizade.pessoa("Dra. Helena"))},
+		{"nome": "presente", "abrir": func(): m.guardar("cha", 2); m.guardar("pao", 1); m.guardar("ovo", 3); m.paineis.presente({"nome": "Dra. Helena", "id": "medica"})},
 		{"nome": "conserto", "abrir": func(): h.abrir_conserto(Itens.CONSERTOS.keys()[0])},
 		{"nome": "obra", "abrir": func(): h.abrir_obra("galinheiro")},
 		{"nome": "pergunta", "abrir": func(): h.perguntar("Dormir?", "Já está tarde. Quer ir para a cama e começar um novo dia?", [["Sim", func(): pass], ["Ainda não", func(): pass]])},
@@ -86,6 +89,12 @@ func _conferir(nome: String) -> void:
 		else:
 			_ok(r.position.x >= -1 and r.end.x <= tela.end.x + 1 and r.position.y >= -1 and r.end.y <= tela.end.y + 1,
 				"%s: botão \"%s\" fora da tela (%s de %s)" % [rot, texto, r, tela])
+	if tarefa_jogo(nome):   # a barra de itens mostra os ícones e a barra de energia tem enchimento
+		for i in h.vagas.size():
+			var v: Dictionary = h.vagas[i]
+			if m.mochila[i] != null:
+				_ok(v.icone.texture != null and v.icone.size.x > 8.0, "%s: a vaga %d da barra está sem ícone (tamanho %s)" % [rot, i + 1, v.icone.size])
+		_ok(h.barra_energia.size.x > 4.0, "%s: a barra de energia está sem enchimento (%s)" % [rot, h.barra_energia.size])
 	var tin = h.raiz.get_node_or_null("TelaInicial")
 	if tin != null:   # logo, faixa e caixa dos botões também têm que caber
 		var pecas: Array = []
@@ -103,6 +112,9 @@ func _pecas(no: Node, saida: Array) -> void:
 		if f is Control and (f as Control).visible and (f is TextureRect or f is Label or f is Button or f is PanelContainer):
 			saida.append(f)
 		_pecas(f, saida)
+
+func tarefa_jogo(nome: String) -> bool:
+	return nome.begins_with("jogo")
 
 func _fechar() -> void:
 	var h = m.hud

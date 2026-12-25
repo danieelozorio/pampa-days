@@ -44,7 +44,7 @@ func _process(_dt: float) -> bool:
 		_ok(m.obras.proxima(id).is_empty(), "reformado até o fim: %s (nível %d)" % [id, m.obras.nivel(id)])
 	_ok(m.obras.campo_sul, "campo do sul aberto")
 	for f in Itens.MELHORIA:
-		_ok(m.nivel_ferr(f) == 2, "ferramenta de aço: " + f)
+		_ok(m.nivel_ferr(f) == (3 if Itens.MELHORIA_3.has(f) else 2), "ferramenta de aço: " + f)
 	for t in Itens.BICHOS_LOJA:
 		_ok(m.bichos.quantos(t) == m.bichos.cota(t) and m.bichos.quantos(t) > 0 and m.bichos.pode_comprar(t).begins_with("Não cabe"), "%s: %d (%d vagas)" % [t, m.bichos.quantos(t), m.bichos.vagas(t)])
 	_ok(not m.caes.pastor().is_empty(), "filhote de pastor no sítio")

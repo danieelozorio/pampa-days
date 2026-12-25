@@ -28,6 +28,9 @@ var tela_inicial_aberta := false
 var ico_clima: TextureRect
 var marcador_metas: PanelContainer
 var metas_linhas: VBoxContainer
+var btn_metas: Button
+var _metas_resumo := ""
+var _tempo_jogo := 0.0   # segundos jogados (com janela aberta não conta): a ajuda de teclas some depois de um tempo
 var relogio: Label
 var placa_zona: PanelContainer
 var lbl_zona: Label
@@ -39,7 +42,9 @@ var f_texto: Label
 var f_jogo: Label
 var f_rolagem: ScrollContainer   # texto da ficha (rola se a tela for baixa)
 var _dica_reservada := false      # a janela rola e guardou o lugar da dica "role para ver mais"
+var aviso_cx: VBoxContainer       # caixa do aviso: embaixo; em janela baixa com janela aberta, vai para o alto
 var btn_x: Button                 # × no cabeçalho da janela: fecha mesmo com o corpo rolado
+var grade_barra: GridContainer
 var grega: Control                # fita fina sob o título da janela (some em tela baixa)
 var coluna: VBoxContainer       # relógio, paiol e dica de teclas (canto de cima)
 var botoes_topo: HBoxContainer
@@ -70,11 +75,13 @@ var kit_rec: Node3D
 var paiol: HBoxContainer   # lenha, pedra, tábua, prego e corda (não ocupam a barra)
 var barra_energia: ColorRect
 var lbl_energia: Label
-const LARG_ENERGIA := 96.0
+const LARG_ENERGIA := 64.0
 const LARG_FICHA := 540.0
+const TEMPO_DICA := 180.0   # segundos de jogo com a ajuda de teclas na tela
 const DIAS_DICA := 3   # depois disso a ajuda de teclas fica no menu Jogo
 const RESERVA_TOPO := 72.0    # janelas também não cobrem os botões de cima
 const RESERVA_BARRA := 96.0   # mínimo: janelas não cobrem a barra de itens
+const TEXTO_MIN := 13.0       # menor letra, em pixels da tela
 const LARG_MIN := 540.0       # largura lógica mínima: em tela mais estreita o HUD inteiro encolhe
 const MARGEM := 12.0          # folga entre as janelas do HUD e a borda da tela
 
@@ -88,7 +95,9 @@ func iniciar(j: Node) -> void:
 	raiz = Control.new()
 	raiz.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(raiz)
-	raiz.size = get_viewport().get_visible_rect().size   # a escala e o tamanho certo saem de _ajustar_escala()
+	var tela0 := _tela()
+	scale = Vector2.ONE * minf(1.0, tela0.x / LARG_MIN)   # antes das letras: _tam() usa a escala
+	raiz.size = tela0 / scale.x
 	get_viewport().size_changed.connect(_ajustar_escala)
 	var tema := Theme.new()
 	tema.default_font = fonte
@@ -101,15 +110,8 @@ func iniciar(j: Node) -> void:
 	coluna.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	raiz.add_child(coluna)
 	var topo := _placa(coluna)
-	coluna.custom_minimum_size.x = 312   # as três caixas da esquerda com a mesma largura
-	var vb := VBoxContainer.new(); vb.add_theme_constant_override("separation", -6); topo.add_child(vb)
-	var logo := TextureRect.new()
-	logo.texture = load(ICO + "l_pampa_days.png")
-	logo.custom_minimum_size = Vector2(176, 88)
-	logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	logo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	logo.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	vb.add_child(logo)
+	coluna.custom_minimum_size.x = 252   # as caixas da esquerda com a mesma largura (compactas: o jogo é o que aparece)
+	var vb := VBoxContainer.new(); vb.add_theme_constant_override("separation", 0); topo.add_child(vb)
 	var hr := HBoxContainer.new(); hr.add_theme_constant_override("separation", 6); vb.add_child(hr)
 	ico_clima = _ico("i_verao", 24)
 	hr.add_child(ico_clima)
@@ -121,7 +123,8 @@ func iniciar(j: Node) -> void:
 	lbl_pilas.add_theme_color_override("font_color", OURO)
 	hp.add_child(lbl_pilas)
 	# energia: barra verde que amarela e avermelha quando o Juca cansa
-	var he := HBoxContainer.new(); he.add_theme_constant_override("separation", 6); vb.add_child(he)
+	var he := hp   # pilas e energia na mesma linha
+	var esp := Control.new(); esp.custom_minimum_size.x = 8; he.add_child(esp)
 	he.add_child(_ico("i_energia", 22))
 	var fundo := ColorRect.new()
 	fundo.color = BORDA
@@ -158,8 +161,12 @@ func iniciar(j: Node) -> void:
 	_botao_ico(bts, "i_calendario", "Calendário", "Calendário e estações (C)", func(): abrir_calendario())
 	_botao_ico(bts, "i_hora", "+3h", "Avançar 3 horas (H)", func(): jogo.avancar_hora())
 	_botao_ico(bts, "i_mapa", "Mapa", "Mapa (M)", func(): alternar_mapa())
-	_botao_ico(bts, "i_zoom_menos", "", "Afastar (-)", func(): jogo.set_zoom(jogo.zoom_u / 1.2))
-	_botao_ico(bts, "i_zoom_mais", "", "Aproximar (+)", func(): jogo.set_zoom(jogo.zoom_u * 1.2))
+	var zm := _botao(bts, "−", "Afastar (-)", func(): jogo.set_zoom(jogo.zoom_u / 1.2))
+	var zp := _botao(bts, "+", "Aproximar (+)", func(): jogo.set_zoom(jogo.zoom_u * 1.2))
+	for zb in [zm, zp]:   # sinais grandes: dá para ver de longe qual afasta e qual aproxima
+		zb.custom_minimum_size = Vector2(54, 54)
+		zb.add_theme_font_size_override("font_size", 34)
+		zb.add_theme_color_override("font_color", OURO)
 	# dica de teclas
 	dica = _placa(coluna)
 	var dl := _lbl("Andar: clique ou WASD · Usar: F ou clique direito\nCorrer: Shift · Item: 1 a 0 ou Q · Ver área: E\nMapa: M · Calendário: C · Hora: H", 13)
@@ -168,8 +175,15 @@ func iniciar(j: Node) -> void:
 	# metas do dia: marcador pequeno e fixo, ligado aos dados quando as metas entrarem
 	marcador_metas = _placa(coluna, 3)
 	var mv := VBoxContainer.new(); mv.add_theme_constant_override("separation", -4); marcador_metas.add_child(mv)
-	mv.add_child(_lbl_t("Metas do dia", 13))
+	btn_metas = _botao(mv, "Metas do dia  +", "Mostrar ou esconder as metas do dia", func(): metas_alternar())
+	btn_metas.flat = true
+	btn_metas.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	btn_metas.custom_minimum_size = Vector2(0, 30)
+	btn_metas.add_theme_font_size_override("font_size", _tam(14))
+	btn_metas.set_meta("tam", 14)
+	btn_metas.add_theme_color_override("font_color", OURO)
 	metas_linhas = VBoxContainer.new(); metas_linhas.add_theme_constant_override("separation", -4); mv.add_child(metas_linhas)
+	metas_linhas.visible = false   # começa recolhida: só o título
 	marcador_metas.visible = false
 	# ficha da área
 	ficha = _placa(raiz, 12)
@@ -308,9 +322,20 @@ func _lbl(t: String, tam: int, negrito: bool = false) -> Label:
 	var l := Label.new()
 	l.text = t
 	l.add_theme_font_override("font", fonte_b if negrito else fonte)
-	l.add_theme_font_size_override("font_size", tam)
+	l.add_theme_font_size_override("font_size", _tam(tam))
+	l.set_meta("tam", tam)   # tamanho "de projeto": _refazer_fontes() recalcula quando a escala muda
 	l.add_theme_color_override("font_color", CREME)
 	return l
+
+func _refazer_fontes(no: Node) -> void:
+	if no is Control and no.has_meta("tam"):
+		(no as Control).add_theme_font_size_override("font_size", _tam(int(no.get_meta("tam"))))
+	for f in no.get_children():
+		_refazer_fontes(f)
+
+## Tamanho de letra com piso: com o HUD encolhido (celular em pé) nenhum texto passa de ~13 px na tela.
+func _tam(t: int) -> int:
+	return maxi(t, ceili(TEXTO_MIN / maxf(scale.x, 0.1)))
 
 const ICO := "res://assets/interface/"
 
@@ -328,8 +353,8 @@ func _ico(nome: String, lado: float) -> TextureRect:
 func _botao_ico(pai: Control, nome: String, t: String, dica_txt: String, acao: Callable) -> Button:
 	var b := _botao(pai, t, dica_txt, acao)
 	b.icon = load(ICO + nome + ".png")
-	b.add_theme_constant_override("icon_max_width", 30)
-	b.custom_minimum_size = Vector2(54, 54)
+	b.add_theme_constant_override("icon_max_width", 36)
+	b.custom_minimum_size = Vector2(58, 58)
 	b.add_theme_constant_override("h_separation", 6)
 	return b
 
@@ -345,7 +370,8 @@ func _botao(pai: Control, t: String, dica_txt: String, acao: Callable) -> Button
 	b.focus_mode = Control.FOCUS_NONE
 	b.custom_minimum_size = Vector2(44, 44)
 	b.add_theme_font_override("font", fonte_b)
-	b.add_theme_font_size_override("font_size", 16)
+	b.add_theme_font_size_override("font_size", _tam(16))
+	b.set_meta("tam", 16)
 	for c in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
 		b.add_theme_color_override(c, CREME)
 	b.add_theme_stylebox_override("normal", EstiloUi.caixa("claro", 14, 2))
@@ -380,7 +406,7 @@ func _tween_escala(c: Control, alvo: float, dur: float) -> void:
 	tw.tween_property(c, "scale", Vector2(alvo, alvo), dur)
 
 func atualizar(zona: Array) -> void:
-	dica.visible = not toque and jogo.dia <= DIAS_DICA   # a ajuda de teclas só nos primeiros dias
+	dica.visible = not toque and raiz.size.x >= 700.0 and raiz.size.y >= 640.0 and jogo.dia <= DIAS_DICA and _tempo_jogo < TEMPO_DICA   # a ajuda de teclas só nos primeiros minutos
 	var cm: float = jogo.clock_m
 	var hh := int(floor(cm / 60)) % 24
 	var mm := int(floor(fmod(cm, 60) / 10)) * 10
@@ -564,7 +590,7 @@ func _desenhar_mapa_lugar() -> void:
 	c.draw_texture_rect(_foto_mapa, Rect2(o, Vector2(W, H)), false)
 	var nomes: Array = []
 	for p in l.portas:
-		nomes.append([SalasLugares.SALAS[p.id].nome, p.x, p.z - 2.2])
+		nomes.append([SalasLugares.SALAS.get(p.id, Mina.INFO).nome, p.x, p.z - 2.2])
 	for q in l.coisas:
 		if q.acao != "" or l.portas.is_empty():
 			nomes.append([q.nome, q.x, q.z])
@@ -610,8 +636,10 @@ func _criar_barra() -> void:
 	caixa_b.add_child(lbl_item)
 	var barra := _placa(caixa_b, 4)
 	barra.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	var hb := HBoxContainer.new(); hb.add_theme_constant_override("separation", 4); barra.add_child(hb)
-	var tam := 50 if toque else 56
+	var hb := GridContainer.new(); hb.add_theme_constant_override("h_separation", 4); hb.add_theme_constant_override("v_separation", 4); barra.add_child(hb)
+	grade_barra = hb
+	hb.columns = 10 if raiz.size.x >= 700.0 else 5   # celular em pé: duas fileiras de 5, ícones maiores
+	var tam := 56 if toque else 60
 	for i in jogo.mochila.size():
 		var pv := Panel.new()
 		pv.custom_minimum_size = Vector2(tam, tam)
@@ -620,7 +648,7 @@ func _criar_barra() -> void:
 		hb.add_child(pv)
 		var ic := TextureRect.new()
 		ic.set_anchors_preset(Control.PRESET_FULL_RECT)
-		ic.offset_left = 5; ic.offset_top = 5; ic.offset_right = -5; ic.offset_bottom = -5
+		ic.offset_left = 3; ic.offset_top = 3; ic.offset_right = -3; ic.offset_bottom = -3
 		ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -707,6 +735,7 @@ func _subir_aviso() -> void:
 	cx.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, 126)
 	cx.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	cx.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	aviso_cx = cx
 	placa_aviso.get_parent().remove_child(placa_aviso)
 	cx.add_child(placa_aviso)
 	raiz.add_child(cx)
@@ -732,12 +761,37 @@ func definir_metas(linhas: Array) -> void:
 		var t := _lbl(("✔ " if l[1] else "• ") + l[0], 14)
 		t.add_theme_color_override("font_color", Color("#9fd68a") if l[1] else CREME)
 		metas_linhas.add_child(t)
+	var feitas := 0
+	for l in linhas:
+		if l[1]: feitas += 1
+	_metas_resumo = "%d/%d" % [feitas, linhas.size()]
+	_metas_texto()
 	marcador_metas.visible = not linhas.is_empty()
+
+func metas_alternar() -> void:
+	metas_linhas.visible = not metas_linhas.visible
+	_metas_texto()
+	marcador_metas.reset_size()
+
+func _metas_texto() -> void:
+	btn_metas.text = "Metas do dia  %s  %s" % [_metas_resumo, "−" if metas_linhas.visible else "+"]
+
+func _process(delta: float) -> void:
+	if jogo != null and not painel_aberto:
+		_tempo_jogo += delta
 
 func aviso(t: String) -> void:
 	if tela_inicial_aberta:   # atrás do menu inicial não: fica guardado até entrar no jogo
 		aviso_pendente = t
 		return
+	# tela baixa ou estreita com janela aberta: o aviso vai para o alto, para não cobrir a janela
+	if painel_aberto and _compacto():
+		aviso_cx.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP, Control.PRESET_MODE_MINSIZE, 8)
+		aviso_cx.grow_vertical = Control.GROW_DIRECTION_END
+	else:
+		aviso_cx.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, 126)
+		aviso_cx.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	aviso_cx.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	lbl_aviso.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	var larg_t := fonte.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x + 4.0
 	lbl_aviso.custom_minimum_size.x = minf(larg_t, raiz.size.x - 60.0)
@@ -757,6 +811,11 @@ func aviso(t: String) -> void:
 # ---------------------------------------------------------------- ícones (renderizados uma vez)
 func icone(id: String) -> Texture2D:
 	if icones.has(id):
+		return icones[id]
+	# ícone pintado (Gemini) em assets/icones/<id>.png; sem ele, renderiza o modelo 3D
+	var arq := "res://assets/icones/%s.png" % id
+	if ResourceLoader.exists(arq):
+		icones[id] = load(arq) as Texture2D
 		return icones[id]
 	var vp := SubViewport.new()
 	vp.size = Vector2i(96, 96)
@@ -786,17 +845,24 @@ func icone(id: String) -> Texture2D:
 	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
 	cam.size = maxf(caixa_a.size.length() * .82, .1)
 	cena.add_child(cam)
-	cam.look_at_from_position(c + Vector3(.55, .7, 1.0).normalized() * 10.0, c)
+	var peca := id.begins_with("decor_")   # peças de decoração: luz mais marcada, para mostrar o volume
+	cam.look_at_from_position(c + (Vector3(.8, .6, 1.0) if peca else Vector3(.55, .7, 1.0)).normalized() * 10.0, c)
 	var sol := DirectionalLight3D.new()
 	cena.add_child(sol)
-	sol.look_at_from_position(c + Vector3(.6, 1.2, .9), c)
-	sol.light_energy = .9
+	sol.look_at_from_position(c + (Vector3(1.4, 1.1, .5) if peca else Vector3(.6, 1.2, .9)), c)
+	sol.light_energy = 1.7 if peca else .9
+	if peca:
+		var luz2 := DirectionalLight3D.new()   # contraluz quente que desenha a borda
+		cena.add_child(luz2)
+		luz2.look_at_from_position(c + Vector3(-1.2, .8, -1.0), c)
+		luz2.light_color = Color("#ffd9a0")
+		luz2.light_energy = .6
 	var amb := WorldEnvironment.new()
 	var env := Environment.new()
 	env.background_mode = Environment.BG_CLEAR_COLOR
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color.WHITE
-	env.ambient_light_energy = .55
+	env.ambient_light_energy = .32 if peca else .55
 	amb.environment = env
 	cena.add_child(amb)
 	icones[id] = vp.get_texture()
@@ -816,11 +882,14 @@ func _modelo_icone(n: Node3D, id: String) -> void:
 		o.rotation.y = -.5
 		n.add_child(o)
 		return
+	if id.begins_with("decor_"):
+		jogo.decoracao._modelo(id.substr(6), n, 0.0, 0.0, -30.0, "fora")
+		return
 	if id.begins_with("obra_"):
 		# construção do jeito que vai ficar (o campo do sul usa a ponte de enfeite)
 		var oid := id.substr(5)
 		var glb := "res://assets/modelos/sitio/ponte.glb"
-		if oid != "campo":
+		if oid != "campo" and oid != "irrigacao":
 			var nv: int = mini(jogo.obras.nivel(oid) + 1, Itens.AMPLIACOES[oid].size() + 1)
 			glb = "res://assets/modelos/sitio/%s_n%d.glb" % [oid, nv]
 		var ob := (load(glb) as PackedScene).instantiate() as Node3D
@@ -928,6 +997,21 @@ func _saco(n: Node3D, cor: Color, cor_boca: Color) -> void:
 func _produto(n: Node3D, id: String) -> void:
 	var esf := SphereMesh.new(); esf.radius = .5; esf.height = 1.0
 	match id:
+		"ferro", "carvao", "quartzo", "prata", "ametista", "ouro", "opala", "fossil":
+			var cs: Array = {"ferro": ["#5a3b32", "#9aa6b8"], "carvao": ["#1c1b20", "#4a4c5a"], "quartzo": ["#8a8580", "#f2f0ea"], "prata": ["#454851", "#e2e6ee"],
+				"ametista": ["#4a4252", "#a45be8"], "ouro": ["#3d352c", "#ffc21a"], "opala": ["#6a6672", "#9ff0e0"], "fossil": ["#6f6658", "#e0d6bf"]}[id]
+			_peca(n, esf, Color(cs[0]), Vector3(0, .2, 0), Vector3(.85, .42, .66))
+			for k in 3:
+				var cr := BoxMesh.new(); cr.size = Vector3(.16, .42, .16)
+				_peca(n, cr, Color(cs[1]), Vector3(-.2 + k * .2, .42, .02 * k), Vector3.ONE, Vector3(.1 * k, k, -.3 + .3 * k))
+		"argila":
+			_peca(n, esf, Color("#b46f4c"), Vector3(0, .22, 0), Vector3(.85, .46, .7))
+			_peca(n, esf, Color("#c9825c"), Vector3(.14, .38, .04), Vector3(.4, .22, .36))
+		"cobre":
+			_peca(n, esf, Color("#5d544d"), Vector3(0, .2, 0), Vector3(.8, .4, .62))
+			for k in 3:
+				var cr := BoxMesh.new(); cr.size = Vector3(.14, .4, .14)
+				_peca(n, cr, Color("#d9803f") if k != 1 else Color("#4fb596"), Vector3(-.18 + k * .18, .42, .02 * k), Vector3.ONE, Vector3(.1 * k, k, -.3 + .3 * k))
 		"ovo":
 			_peca(n, esf, Color("#f1e2c4"), Vector3(0, .3, 0), Vector3(.42, .56, .42))
 		"leite":
@@ -1052,9 +1136,38 @@ func _fruto(n: Node3D, id: String) -> void:
 			c.scale = Vector3.ONE * 1.2
 			n.add_child(c)
 			jogo.roca.montar_cultura(c, "trigo", 2)
-		"milho", "abobora":
+		"uva":
 			var mi := MeshInstance3D.new()
-			mi.mesh = load("res://assets/malhas/malha_%s.res" % ("corn" if id == "milho" else "pumpkin"))
+			mi.mesh = load("res://assets/malhas/malha_grapes.res")
+			mi.scale = Vector3.ONE * 1.4
+			var mu := (load("res://assets/materiais/mat_bancafeira_apple.tres") as Material).duplicate() as StandardMaterial3D
+			mu.albedo_color = Color(.55, .38, .75)
+			mi.material_override = mu
+			n.add_child(mi)
+		"batata_doce":
+			for k in 2:
+				var mb := MeshInstance3D.new()
+				var sm := SphereMesh.new()
+				sm.radius = .2; sm.height = .4
+				mb.mesh = sm
+				mb.scale = Vector3(1.5, .8, .9)
+				mb.position = Vector3(0, .15 + k * .0, (k - .5) * .3)
+				mb.material_override = _mat(Color("#8d3a8f"))
+				n.add_child(mb)
+		"erva_cancheada":
+			for k in 3:
+				var me := MeshInstance3D.new()
+				var sp := SphereMesh.new()
+				sp.radius = .16; sp.height = .22
+				me.mesh = sp
+				me.position = Vector3((k - 1) * .16, .12 + (k % 2) * .08, 0)
+				me.material_override = _mat(Color("#5f8f3a"))
+				n.add_child(me)
+		"milho", "abobora", "tomate", "morango":
+			var mi := MeshInstance3D.new()
+			mi.mesh = load("res://assets/malhas/malha_%s.res" % {"milho": "corn", "abobora": "pumpkin", "tomate": "tomato", "morango": "strawberry"}[id])
+			if id == "tomate" or id == "morango":
+				mi.scale = Vector3.ONE * 2.2
 			mi.material_override = load("res://assets/materiais/mat_bancafeira_apple.tres")
 			n.add_child(mi)
 
@@ -1087,29 +1200,59 @@ func _compacto() -> bool:
 
 ## Tela estreita (celular em pé): o HUD todo encolhe para caber em LARG_MIN de largura lógica,
 ## e os botões de cima perdem o texto para caberem numa linha só.
+## Tamanho da janela; sem janela de verdade (testes sem tela, 64x64) vale o tamanho do projeto.
+func _tela() -> Vector2:
+	var t := get_viewport().get_visible_rect().size
+	return t if t.x >= 300.0 else Vector2(1280, 720)
+
 func _ajustar_escala() -> void:
 	if raiz == null:
 		return
-	var tela := get_viewport().get_visible_rect().size
+	var tela := _tela()
 	var esc := minf(1.0, tela.x / LARG_MIN)
 	scale = Vector2(esc, esc)
 	raiz.position = Vector2.ZERO
 	raiz.size = tela / esc
+	_refazer_fontes(raiz)
 	var estreito := raiz.size.x < 700.0
 	for b in botoes_topo.get_children():
 		if not b.has_meta("texto"):
 			b.set_meta("texto", b.text)
-		b.text = "" if estreito else b.get_meta("texto")
+		if b.icon != null:   # só os que têm ícone perdem o texto (− e + continuam)
+			b.text = "" if estreito else b.get_meta("texto")
+	_reduzir_depois()
 	coluna.position.y = 12.0 + (62.0 if estreito else 0.0)   # embaixo dos botões, não por cima
 	_ajustar_vagas()
 	_encaixar_topo()
 	if painel_aberto:
 		_centralizar()
 
+## O que cresceu com letras maiores encolhe de volta, um quadro depois (os mínimos só se atualizam no quadro seguinte).
+func _reduzir_depois() -> void:
+	for i in 3:   # os mínimos se atualizam aos poucos, de baixo para cima
+		await get_tree().process_frame
+		for f in raiz.get_children():
+			if f != painel and f != tela_mapa and f != cortina:   # a janela e o mapa têm o próprio ajuste
+				_reduzir(f)
+		_reduzir_so_filhos(painel)
+	_encaixar_topo()
+
+func _reduzir_so_filhos(no: Node) -> void:   # o painel mesmo é arrumado por _centralizar()
+	for f in no.get_children():
+		_reduzir(f)
+
+func _reduzir(no: Node) -> void:   # de dentro para fora, para cada caixa achar o seu tamanho mínimo novo
+	for f in no.get_children():
+		_reduzir(f)
+	if no is Container:   # só as caixas que se arrumam sozinhas (barra de energia, vagas e ícones têm tamanho próprio)
+		(no as Container).reset_size()
+
 func _ajustar_vagas() -> void:
 	if vagas.is_empty():
 		return
-	var tam := clampf(floorf((raiz.size.x - 56.0) / vagas.size()) - 4.0, 36.0, 50.0 if toque else 56.0)
+	grade_barra.columns = 10 if raiz.size.x >= 700.0 else 5
+	var por_fileira := grade_barra.columns
+	var tam := clampf(floorf((raiz.size.x - 56.0) / por_fileira) - 4.0, 36.0, 60.0 if por_fileira == 5 else (56.0 if toque else 60.0))
 	for v in vagas:
 		v.painel.custom_minimum_size = Vector2(tam, tam)
 		v.painel.size = Vector2(tam, tam)
@@ -1122,7 +1265,11 @@ func _res_topo() -> float:
 func _res_baixo() -> float:
 	return MARGEM if _compacto() else _reserva_barra()
 
+var _gen_centralizar := 0
+
 func _centralizar() -> void:
+	_gen_centralizar += 1
+	var gen := _gen_centralizar
 	if not tela_inicial_aberta:
 		botoes_topo.visible = not _compacto()
 		caixa_b.visible = not _compacto()
@@ -1136,10 +1283,12 @@ func _centralizar() -> void:
 	_dica_reservada = false
 	painel.reset_size()
 	await get_tree().process_frame
+	if gen != _gen_centralizar:
+		return   # outra chamada mais nova já está arrumando a janela
 	var conteudo := p_corpo.get_combined_minimum_size().y
 	p_rolagem.custom_minimum_size.y = conteudo
 	painel.reset_size()
-	var sobra := (raiz.size.y - _res_topo() - MARGEM - _res_baixo()) - painel.get_combined_minimum_size().y
+	var sobra := (raiz.size.y - _res_topo() - MARGEM - _res_baixo()) - painel.get_combined_minimum_size().y - 2.0
 	if sobra < 0:
 		_dica_reservada = true
 		# vai rolar: já guarda o lugar da dica "role para ver mais"
@@ -1148,6 +1297,8 @@ func _centralizar() -> void:
 	var area := Vector2(raiz.size.x, raiz.size.y - _res_topo() - _res_baixo())
 	painel.position = Vector2((raiz.size.x - painel.size.x) / 2, _res_topo() + (area.y - painel.size.y) / 2).max(Vector2(MARGEM, _res_topo()))
 	await get_tree().process_frame
+	if gen != _gen_centralizar:
+		return
 	_ver_dica_rolar()
 	_focar_primeiro(painel)
 
@@ -1189,10 +1340,14 @@ func fechar_painel() -> void:
 	painel_aberto = false
 	painel_com_pessoa = false
 
-func perguntar(titulo: String, texto: String, botoes: Array) -> void:
+func perguntar(titulo: String, texto: String, botoes: Array, em_coluna := false) -> void:
 	_limpar_painel(titulo)
 	_texto(texto)
-	var hb := HFlowContainer.new(); hb.add_theme_constant_override("h_separation", 10); hb.add_theme_constant_override("v_separation", 6); hb.alignment = FlowContainer.ALIGNMENT_END
+	var hb: Container
+	if em_coluna:   # uma opção por linha (elevador): a altura não depende da largura
+		hb = VBoxContainer.new(); hb.add_theme_constant_override("separation", 6)
+	else:
+		hb = HFlowContainer.new(); hb.add_theme_constant_override("h_separation", 10); hb.add_theme_constant_override("v_separation", 6); hb.alignment = FlowContainer.ALIGNMENT_END
 	p_corpo.add_child(hb)
 	for b in botoes:
 		var acao: Callable = b[1]
@@ -1232,9 +1387,9 @@ func pedir_nome(titulo: String, texto: String, ok: Callable) -> void:
 func abrir_loja(aba: String = "sementes") -> void:
 	_limpar_painel("Caixa de remessa")
 	_botoes_preco.clear()
-	var abas := HBoxContainer.new(); abas.add_theme_constant_override("separation", 8)
+	var abas := HFlowContainer.new(); abas.add_theme_constant_override("h_separation", 8); abas.add_theme_constant_override("v_separation", 6)   # as abas quebram de linha em tela estreita
 	p_corpo.add_child(abas)
-	for x in [["sementes", "Sementes"], ["materiais", "Materiais"], ["bichos", "Bichos"], ["obras", "Obras"]]:
+	for x in [["sementes", "Sementes"], ["materiais", "Materiais"], ["bichos", "Bichos"], ["obras", "Obras"], ["decoracao", "Decoração"]]:
 		var bt := _botao(abas, x[1], x[1], func(): abrir_loja(x[0]))
 		if x[0] == aba:
 			bt.add_theme_stylebox_override("normal", EstiloUi.caixa("vermelho", 14, 2))
@@ -1275,6 +1430,8 @@ func abrir_loja(aba: String = "sementes") -> void:
 		"bichos":
 			linhas_bichos(aviso_l, atualizar_info)
 			_linha_lote("trato", aviso_l, atualizar_info)
+		"decoracao":
+			linhas_decoracao(aviso_l, atualizar_info)
 		"obras":
 			# reformas: o pedido é feito na própria construção (F), aqui só a lista
 			for id in Itens.OBRAS_LOJA:
@@ -1302,12 +1459,39 @@ func abrir_loja(aba: String = "sementes") -> void:
 				atualizar_info.call())
 			if btc:
 				btc.disabled = bc != ""
+			linha_irrigacao(aviso_l, atualizar_info)
 	atualizar_info.call()   # já com os botões: apaga quem não tem dinheiro
 	p_corpo.add_child(aviso_l)
 	var hb2 := HBoxContainer.new(); hb2.alignment = BoxContainer.ALIGNMENT_END
 	p_corpo.add_child(hb2)
 	_botao(hb2, "Fechar", "Fechar (Esc)", func(): fechar_painel())
 	_centralizar()
+
+## Irrigação do sítio (aba Obras): próxima etapa, custo e botão de fazer.
+func linha_irrigacao(aviso_l: Label, atualizar_info: Callable) -> void:
+	var ir: Node = jogo.irrigacao
+	var p: Dictionary = ir.proxima()
+	if p.is_empty():
+		_linha_item("obra_irrigacao", "Irrigação", "Pronto: cata-vento e canos regam toda a lavoura.", "", Callable())
+		return
+	var bl: String = ir.bloqueio()
+	var sub := "%s\n%s · %d pilas, %s%s" % [p.texto, p.ganho, int(p.pilas), Itens.lista(p.custo), ("\n" + bl) if bl != "" else ""]
+	var bt := _linha_item("obra_irrigacao", p.nome, sub, "Fazer", func(l: Label):
+		aviso_l.text = ir.fazer()
+		l.text = "Feito."
+		atualizar_info.call())
+	if bt:
+		bt.disabled = bl != ""
+
+## Peças de decoração à venda (aba Decoração): quanto custa e quantas o jogador tem guardadas.
+func linhas_decoracao(aviso_l: Label, atualizar_info: Callable) -> void:
+	_texto("Compre as peças aqui e aperte V (ou Jogo → Decorar) para colocar na casa e no pátio.", 14)
+	for id in jogo.decoracao.ORDEM:
+		var c: Dictionary = jogo.decoracao.CATALOGO[id]
+		var onde: String = {"casa": "casa", "fora": "pátio", "ambos": "casa e pátio"}[c.onde]
+		_linha_item("decor_" + id, c.nome, "%d pilas · %s · você tem %d" % [int(c.preco), onde, jogo.decoracao.quantas(id)], "Comprar", func(l: Label):
+			aviso_l.text = jogo.decoracao.comprar(id)
+			atualizar_info.call())
 
 ## Bichos à venda (caixa de remessa e pecuária da Vila).
 func linhas_bichos(aviso_l: Label, atualizar_info: Callable) -> void:
@@ -1634,6 +1818,9 @@ func abrir_menu_jogo() -> void:
 	_botao(hb, "Liberar tudo", "Libera a ponte, as construções, as reformas e os bichos", func():
 		perguntar("Liberar tudo?", "Conserta a ponte e as construções, faz todas as reformas, abre o campo do sul, dá as ferramentas de aço e enche os cercados de bichos, de graça. Fica gravado no jogo salvo; para voltar atrás, só começando de novo.",
 			[["Liberar", func(): aviso(jogo.liberar_tudo())], ["Cancelar", func(): pass]]))
+	_botao(hb, "Decorar", "Colocar e guardar peças de enfeite (tecla V)", func():
+		fechar_painel()
+		jogo.decoracao.alternar())
 	_botao(hb, "Fechar", "Fechar (Esc)", func(): fechar_painel())
 	# ver as construções reformadas, sem reformar (só a aparência)
 	var tn := _texto("Ver as construções: mostra a casa e as outras construções em cada nível de reforma, sem gastar nada e sem mudar o jogo salvo.")
