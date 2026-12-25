@@ -236,6 +236,9 @@ func arar(q: Vector2i) -> void:
 				tr.basis = tr.basis.scaled(Vector3(1, .3, 1))
 				mm.set_instance_transform(c[1], tr)
 	_afofar(q)
+	if jogo.irrigacao != null and jogo.irrigacao.cobre(q):
+		molhado[q] = true
+		_pintar_tile(q)
 
 func _afofar(q: Vector2i) -> void:
 	arado[q] = true
