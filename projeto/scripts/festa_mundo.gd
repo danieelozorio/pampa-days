@@ -1,0 +1,340 @@
+extends Node
+## Cenário 3D pequeno dos minijogos das festas (festas.gd): um SubViewport com mundo próprio,
+## câmera, sol, céu, chão e os modelos do jogo (Juca, moradores, bichos, peças da Vila e do CTG).
+## festas.gd só move os objetos; as regras e a nota continuam lá.
+
+var jogo: Node
+var vp: SubViewport
+var raiz: Node3D
+var cam: Camera3D
+var sol: DirectionalLight3D
+
+## Monta o viewport (tamanho em pixels) dentro de pai. O céu, a luz e o ambiente são cópia dos do mapa
+## (mesma hora do dia, sol.gd); chao_cor e chao_tex vestem o chão.
+var chao: MeshInstance3D
+var we: WorldEnvironment
+
+func montar(j: Node, pai: Control, tam: Vector2, chao_cor: Color, chao_tex := "", chao_y := 0.0) -> void:
+	jogo = j
+	var cont := SubViewportContainer.new()
+	cont.stretch = true
+	cont.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pai.add_child(cont)
+	# acompanha o tamanho da tela de jogo
+	var ajustar := func(): cont.size = pai.size if pai.size.x > 10.0 else tam
+	ajustar.call()
+	pai.resized.connect(ajustar)
+	vp = SubViewport.new()
+	vp.size = Vector2i(tam)
+	vp.own_world_3d = true
+	vp.msaa_3d = Viewport.MSAA_4X
+	vp.handle_input_locally = false
+	cont.add_child(vp)
+	raiz = Node3D.new()
+	vp.add_child(raiz)
+	we = WorldEnvironment.new()
+	we.environment = jogo.amb.environment.duplicate(true)
+	raiz.add_child(we)
+	sol = jogo.sol_luz.duplicate() as DirectionalLight3D
+	sol.shadow_enabled = true
+	sol.directional_shadow_max_distance = 40.0
+	raiz.add_child(sol)
+	sol.look_at_from_position(Vector3(-5, 9, 6), Vector3(0, 0, 0))
+	cam = Camera3D.new()
+	cam.fov = 42.0
+	cam.far = 200.0
+	raiz.add_child(cam)
+	var mt := StandardMaterial3D.new()
+	if chao_tex != "":
+		mt.albedo_texture = load(chao_tex)
+	mt.albedo_color = Color(chao_cor.r * .72, chao_cor.g * .72, chao_cor.b * .72)   # o sol do mapa é forte: cor lisa precisa ser mais escura
+	mt.uv1_scale = Vector3(30, 30, 1)
+	mt.roughness = 1.0
+	mt.metallic_specular = 0.0
+	mt.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	chao = MeshInstance3D.new()
+	var pm := PlaneMesh.new()
+	pm.size = Vector2(90, 90)
+	chao.mesh = pm
+	chao.material_override = mt
+	chao.position.y = chao_y
+	raiz.add_child(chao)
+
+func camera(de: Vector3, para: Vector3, fov := 42.0) -> void:
+	cam.fov = fov
+	cam.look_at_from_position(de, para)
+
+## Peça da Vila/CTG pelo nome do .glb (mesmos materiais do mapa).
+func peca(nome: String, pos: Vector3, rot_y := 0.0, esc := 1.0) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	mi.mesh = jogo.lugares._malha_glb(nome)
+	mi.position = pos
+	mi.rotation.y = deg_to_rad(rot_y)
+	mi.scale = Vector3.ONE * esc
+	raiz.add_child(mi)
+	return mi
+
+func juca() -> Node3D:
+	var o: Node3D = jogo._cena("Jogador")
+	Acessorios.equipar_juca(o)
+	Rostos.aplicar(o.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D, "juca")
+	raiz.add_child(o)
+	_ciclos(o)
+	return o
+
+func morador(id: String, nome := "") -> Node3D:
+	var o: Node3D = jogo.lugares.pessoa(id, nome)
+	raiz.add_child(o)
+	return o
+
+func bicho(nome: String, pelagem := "") -> Node3D:
+	var o: Node3D = jogo._cena(nome)
+	raiz.add_child(o)
+	if pelagem != "":
+		jogo.BICHOS.pintar(o, nome.to_lower(), pelagem)
+	return o
+
+## Põe o Juca (ou outro) na sela do cavalo, no quadril, como cavalgada.gd faz no mapa.
+func sentar(c: Node3D, cavalo: Node3D) -> void:
+	var sh := cavalo.find_child("Skeleton3D", true, false) as Skeleton3D
+	var sj := c.find_child("Skeleton3D", true, false) as Skeleton3D
+	c.rotation.y = cavalo.rotation.y
+	if sh == null or sj == null:
+		c.position = cavalo.position + Vector3(0, 1.0, 0)
+		return
+	var osso_c := sh.find_bone("corpo")
+	var osso_q := sj.find_bone("hips")
+	var alvo: Vector3 = (sh.global_transform * sh.get_bone_global_pose(osso_c)).origin
+	alvo += Vector3.UP * .22 + cavalo.global_transform.basis.x.normalized() * .45
+	var quadril: Vector3 = (sj.global_transform * sj.get_bone_global_pose(osso_q)).origin
+	c.global_position += alvo - quadril
+
+## Quem fica olhando: pessoas em fila, cada uma no seu ritmo de acenar ou torcer.
+func plateia(ids: Array, de: Vector3, ate: Vector3, olha_para: float, anim := "acenar") -> Array:
+	var r: Array = []
+	for i in ids.size():
+		var o := morador(String(ids[i]))
+		o.position = de.lerp(ate, (i + .5) / ids.size())
+		o.rotation.y = olha_para
+		tocar(o, anim, .8 + .15 * (i % 4))
+		var an := o.find_child("AnimationPlayer", true, false) as AnimationPlayer
+		if an != null and an.current_animation != "":
+			an.seek(float(i) * .37, true)
+		r.append(o)
+	return r
+
+func _sumir(n: Node, seg: float) -> void:
+	get_tree().create_timer(seg).timeout.connect(func(): if is_instance_valid(n): n.queue_free())
+
+## Sopro de poeira (ou outro efeito, com outra cor) que some sozinho.
+func poeira(pos: Vector3, cor := Color(.85, .78, .6, .8), n := 12, forca := 1.2, vida := .6) -> void:
+	var p := CPUParticles3D.new()
+	p.one_shot = true
+	p.emitting = true
+	p.amount = n
+	p.lifetime = vida
+	p.explosiveness = 1.0
+	p.direction = Vector3.UP
+	p.spread = 70.0
+	p.initial_velocity_min = forca * .5
+	p.initial_velocity_max = forca
+	p.gravity = Vector3(0, -2.0, 0)
+	var sm := SphereMesh.new()
+	sm.radius = .06; sm.height = .12
+	var m := StandardMaterial3D.new()
+	m.albedo_color = cor
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	sm.material = m
+	p.mesh = sm
+	var cv := Curve.new()
+	cv.add_point(Vector2(0, 1)); cv.add_point(Vector2(1, 0))
+	p.scale_amount_curve = cv
+	p.position = pos
+	raiz.add_child(p)
+	_sumir(p, vida + .4)
+
+## Fogo de artifício no céu: raios que abrem e caem.
+func fogos(pos: Vector3, cor: Color, tam := .08) -> void:
+	var p := CPUParticles3D.new()
+	p.one_shot = true
+	p.emitting = true
+	p.amount = 90
+	p.lifetime = 1.6
+	p.explosiveness = 1.0
+	p.direction = Vector3.UP
+	p.spread = 180.0
+	p.initial_velocity_min = 3.0
+	p.initial_velocity_max = 5.5
+	p.gravity = Vector3(0, -2.2, 0)
+	var sm := SphereMesh.new()
+	sm.radius = tam; sm.height = tam * 2.0
+	var m := StandardMaterial3D.new()
+	m.albedo_color = cor
+	m.emission_enabled = true
+	m.emission = cor
+	m.emission_energy_multiplier = 3.0
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	sm.material = m
+	p.mesh = sm
+	var cv := Curve.new()
+	cv.add_point(Vector2(0, 1)); cv.add_point(Vector2(1, .1))
+	p.scale_amount_curve = cv
+	p.position = pos
+	raiz.add_child(p)
+	var l := OmniLight3D.new()
+	l.light_color = cor
+	l.light_energy = 3.0
+	l.omni_range = 14.0
+	l.position = pos
+	raiz.add_child(l)
+	var tw := l.create_tween()
+	tw.tween_property(l, "light_energy", 0.0, 1.2)
+	_sumir(p, 2.2)
+	_sumir(l, 2.2)
+
+## Chama de fogueira: partículas laranjas que sobem.
+func chama(pos: Vector3, tam := 1.0) -> CPUParticles3D:
+	var p := CPUParticles3D.new()
+	p.amount = int(30 * tam)
+	p.lifetime = .8
+	p.direction = Vector3.UP
+	p.spread = 14.0
+	p.initial_velocity_min = .8 * tam
+	p.initial_velocity_max = 1.6 * tam
+	p.gravity = Vector3(0, 1.2, 0)
+	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	p.emission_sphere_radius = .22 * tam
+	var sm := SphereMesh.new()
+	sm.radius = .1 * tam; sm.height = .2 * tam
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color("#ff9a2a")
+	m.emission_enabled = true
+	m.emission = Color("#ff6a1c")
+	m.emission_energy_multiplier = 2.0
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	sm.material = m
+	p.mesh = sm
+	var cv := Curve.new()
+	cv.add_point(Vector2(0, 1)); cv.add_point(Vector2(1, 0))
+	p.scale_amount_curve = cv
+	p.position = pos
+	raiz.add_child(p)
+	return p
+
+## Água com transparência.
+func agua(centro: Vector3, tam: Vector2, cor := Color(.25, .52, .72, .82)) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	var pm := PlaneMesh.new()
+	pm.size = tam
+	mi.mesh = pm
+	var m := StandardMaterial3D.new()
+	m.albedo_texture = load("res://assets/texturas/agua.png")
+	m.albedo_color = cor
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.roughness = .12
+	m.uv1_scale = Vector3(10, 6, 1)
+	mi.material_override = m
+	mi.position = centro
+	raiz.add_child(mi)
+	return mi
+
+func esfera(pos: Vector3, raio: float, cor: Color, brilho := 0.0) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	var sm := SphereMesh.new()
+	sm.radius = raio; sm.height = raio * 2.0
+	mi.mesh = sm
+	var m := StandardMaterial3D.new()
+	m.albedo_color = cor
+	m.roughness = .7
+	if brilho > 0.0:
+		m.emission_enabled = true
+		m.emission = cor
+		m.emission_energy_multiplier = brilho
+	mi.material_override = m
+	mi.position = pos
+	raiz.add_child(mi)
+	return mi
+
+func cone(pos: Vector3, raio: float, alto: float, cor: Color) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	var cm := CylinderMesh.new()
+	cm.top_radius = 0.0; cm.bottom_radius = raio; cm.height = alto
+	mi.mesh = cm
+	var m := StandardMaterial3D.new()
+	m.albedo_color = cor
+	m.roughness = .9
+	mi.material_override = m
+	mi.position = pos
+	raiz.add_child(mi)
+	return mi
+
+func _ciclos(o: Node3D) -> void:
+	var an := o.find_child("AnimationPlayer", true, false) as AnimationPlayer
+	if an == null:
+		return
+	for a in ["parado", "andar", "correr", "pular", "comemorar"]:
+		if an.has_animation(a):
+			an.get_animation(a).loop_mode = Animation.LOOP_LINEAR
+
+## Toca a animação (se mudou) com a velocidade pedida.
+static func tocar(o: Node3D, nome: String, vel := 1.0) -> void:
+	var an := o.find_child("AnimationPlayer", true, false) as AnimationPlayer
+	if an == null or not an.has_animation(nome):
+		return
+	if an.current_animation != nome:
+		an.play(nome, .15)
+	an.speed_scale = vel
+
+## Uma vez só (jogar o laço, comemorar), depois volta para "parado".
+static func uma_vez(o: Node3D, nome: String) -> void:
+	var an := o.find_child("AnimationPlayer", true, false) as AnimationPlayer
+	if an == null or not an.has_animation(nome):
+		return
+	an.get_animation(nome).loop_mode = Animation.LOOP_NONE
+	an.speed_scale = 1.0
+	an.play(nome, .1)
+	await an.animation_finished
+	if is_instance_valid(an) and an.has_animation("parado"):
+		an.play("parado", .2)
+
+## Disco achatado no chão (zona do laço, linha de largada).
+func disco(pos: Vector3, raio: float, cor: Color) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	var cm := CylinderMesh.new()
+	cm.top_radius = raio; cm.bottom_radius = raio; cm.height = .03
+	mi.mesh = cm
+	var m := StandardMaterial3D.new()
+	m.albedo_color = cor
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mi.material_override = m
+	mi.position = pos
+	raiz.add_child(mi)
+	return mi
+
+func caixa(pos: Vector3, tam: Vector3, cor: Color) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = tam
+	mi.mesh = bm
+	var m := StandardMaterial3D.new()
+	m.albedo_color = cor
+	m.roughness = .9
+	mi.material_override = m
+	mi.position = pos
+	raiz.add_child(mi)
+	return mi
+
+## Noite de céu escuro e lua fria (virada do ano), seja qual for a hora do jogo.
+func noite() -> void:
+	var env := we.environment
+	env.background_mode = Environment.BG_COLOR
+	env.background_color = Color("#0b1233")
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color("#4a5c9a")
+	env.ambient_light_energy = 1.1
+	env.fog_enabled = false
+	sol.light_color = Color("#9db4ff")
+	sol.light_energy = .55
+	sol.look_at_from_position(Vector3(4, 8, 5), Vector3(0, 0, 0))

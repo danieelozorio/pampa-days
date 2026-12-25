@@ -29,6 +29,12 @@ const ITENS := {
 		"dica": "Planta 3 × 3 em terra afofada. Colhe em 5 dias e dá de novo a cada 3. Verão e outono. A geada forte queima"},
 	"sem_morango": {"nome": "Semente de morango", "tipo": "semente", "cultura": "morango", "preco": 140,
 		"dica": "Planta 3 × 3 em terra afofada. Colhe em 5 dias e dá de novo a cada 2. Primavera e outono. A geada forte queima"},
+	"sem_batata_doce": {"nome": "Muda de batata-doce", "tipo": "semente", "cultura": "batata_doce", "preco": 90,
+		"dica": "Planta 3 × 3 em terra afofada. Colhe em 6 dias, de uma vez. Outono e inverno"},
+	"sem_uva": {"nome": "Muda de uva", "tipo": "semente", "cultura": "uva", "preco": 220,
+		"dica": "Planta 3 × 3 em terra afofada, com parreira. Colhe em 8 dias e dá de novo a cada 4. Verão e outono. A geada forte queima"},
+	"sem_erva_mate": {"nome": "Muda de erva-mate", "tipo": "semente", "cultura": "erva_mate", "preco": 160,
+		"dica": "Planta 3 × 3 em terra afofada. Colhe em 9 dias e dá de novo a cada 5. Inverno e primavera. Aguenta a geada"},
 	"sem_trigo": {"nome": "Semente de trigo", "tipo": "semente", "cultura": "trigo", "preco": 70,
 		"dica": "Planta 3 × 3 em terra afofada. Colhe em 5 dias. Outono e inverno"},
 	"cenoura": {"nome": "Cenoura", "um": "1 cenoura", "varios": "%d cenouras", "tipo": "colheita", "venda": 18, "energia": 12, "dica": "Vende na caixa de remessa, ou coma (F) para recuperar energia"},
@@ -36,6 +42,9 @@ const ITENS := {
 	"abobora": {"nome": "Abóbora", "um": "1 abóbora", "varios": "%d abóboras", "tipo": "colheita", "venda": 75, "energia": 45, "dica": "Vende na caixa de remessa, ou coma (F) para recuperar energia"},
 	"tomate": {"nome": "Tomate", "um": "1 tomate", "varios": "%d tomates", "tipo": "colheita", "venda": 35, "energia": 15, "dica": "Vende na caixa de remessa, ou coma (F) para recuperar energia"},
 	"morango": {"nome": "Morango", "um": "1 morango", "varios": "%d morangos", "tipo": "colheita", "venda": 24, "energia": 10, "dica": "Vende na caixa de remessa, ou coma (F) para recuperar energia"},
+	"uva": {"nome": "Uva", "um": "1 cacho de uva", "varios": "%d cachos de uva", "tipo": "colheita", "venda": 55, "energia": 14, "dica": "Vende na caixa de remessa, ou coma (F) para recuperar energia"},
+	"batata_doce": {"nome": "Batata-doce", "um": "1 batata-doce", "varios": "%d batatas-doces", "tipo": "colheita", "venda": 32, "energia": 25, "dica": "Vende na caixa de remessa, ou coma (F) para recuperar energia"},
+	"erva_cancheada": {"nome": "Erva-mate cancheada", "um": "1 maço de erva cancheada", "varios": "%d maços de erva cancheada", "tipo": "colheita", "venda": 45, "dica": "Do erval da roça. Vende na caixa de remessa. Não dá para comer"},
 	"trigo": {"nome": "Trigo", "um": "1 feixe de trigo", "varios": "%d feixes de trigo", "tipo": "colheita", "venda": 26, "dica": "Vende na caixa de remessa. Não dá para comer cru"},
 	"trato": {"nome": "Trato", "um": "1 porção de trato", "varios": "%d porções de trato", "tipo": "material", "preco": 40, "lote": 10,
 		"dica": "Ração dos bichos. Vai para o depósito de trato, ao lado do galinheiro. Pacote de 10"},
@@ -108,6 +117,9 @@ const CULTURAS := {
 	"abobora": {"nome": "Abóbora", "dias": 9, "item": "abobora", "estacoes": [0, 1], "rebrota": 4},
 	"tomate": {"nome": "Tomate", "dias": 5, "item": "tomate", "estacoes": [0, 1], "rebrota": 3},
 	"morango": {"nome": "Morango", "dias": 5, "item": "morango", "estacoes": [3, 1], "rebrota": 2},
+	"batata_doce": {"nome": "Batata-doce", "dias": 6, "item": "batata_doce", "estacoes": [1, 2]},
+	"uva": {"nome": "Uva", "dias": 8, "item": "uva", "estacoes": [0, 1], "rebrota": 4},
+	"erva_mate": {"nome": "Erva-mate", "dias": 9, "item": "erva_cancheada", "estacoes": [2, 3], "rebrota": 5},
 	"trigo": {"nome": "Trigo", "dias": 5, "item": "trigo", "estacoes": [1, 2]},
 }
 
@@ -123,7 +135,7 @@ const MATE := {"energia": 15, "por_dia": 4}
 const PEIXES := [["lambari", .45], ["jundia", .22], ["traira", .08]]
 const PESCA_TARDE := 1.3   # das 16h às 19h as chances sobem 30%
 
-const SEMENTES_LOJA := ["sem_cenoura", "sem_milho", "sem_abobora", "sem_tomate", "sem_morango", "sem_trigo"]
+const SEMENTES_LOJA := ["sem_cenoura", "sem_milho", "sem_abobora", "sem_tomate", "sem_morango", "sem_batata_doce", "sem_uva", "sem_erva_mate", "sem_trigo"]
 const MATERIAIS_LOJA := ["tabua", "prego", "corda"]
 ## Ferramentas que se compram uma vez (aba Materiais).
 const FERRAMENTAS_LOJA := ["foice", "vara"]
