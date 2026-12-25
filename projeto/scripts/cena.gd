@@ -380,6 +380,8 @@ func _por(p: Dictionary) -> void:
 						if an != null and an.has_animation("sentado_cadeira"):
 							an.play("sentado_cadeira")
 							(n.o as Node3D).position.y = .12
+		"esposa":
+			jogo.familia.por(p)
 		"pingo":
 			for c in jogo.caes.caes:
 				if c.id == "pingo":

@@ -816,17 +816,24 @@ func icone(id: String) -> Texture2D:
 	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
 	cam.size = maxf(caixa_a.size.length() * .82, .1)
 	cena.add_child(cam)
-	cam.look_at_from_position(c + Vector3(.55, .7, 1.0).normalized() * 10.0, c)
+	var peca := id.begins_with("decor_")   # peças de decoração: luz mais marcada, para mostrar o volume
+	cam.look_at_from_position(c + (Vector3(.8, .6, 1.0) if peca else Vector3(.55, .7, 1.0)).normalized() * 10.0, c)
 	var sol := DirectionalLight3D.new()
 	cena.add_child(sol)
-	sol.look_at_from_position(c + Vector3(.6, 1.2, .9), c)
-	sol.light_energy = .9
+	sol.look_at_from_position(c + (Vector3(1.4, 1.1, .5) if peca else Vector3(.6, 1.2, .9)), c)
+	sol.light_energy = 1.7 if peca else .9
+	if peca:
+		var luz2 := DirectionalLight3D.new()   # contraluz quente que desenha a borda
+		cena.add_child(luz2)
+		luz2.look_at_from_position(c + Vector3(-1.2, .8, -1.0), c)
+		luz2.light_color = Color("#ffd9a0")
+		luz2.light_energy = .6
 	var amb := WorldEnvironment.new()
 	var env := Environment.new()
 	env.background_mode = Environment.BG_CLEAR_COLOR
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color.WHITE
-	env.ambient_light_energy = .55
+	env.ambient_light_energy = .32 if peca else .55
 	amb.environment = env
 	cena.add_child(amb)
 	icones[id] = vp.get_texture()
@@ -988,6 +995,13 @@ func _produto(n: Node3D, id: String) -> void:
 			_peca(n, anel, Color("#d9ccb0"), Vector3(0, .3, 0), Vector3.ONE, Vector3(-.4, .8, 1.2))
 			var fio := CylinderMesh.new(); fio.top_radius = .02; fio.bottom_radius = .02; fio.height = .35
 			_peca(n, fio, Color("#e7dcc4"), Vector3(.3, .06, .1), Vector3.ONE, Vector3(0, 0, 1.3))
+		"mel":
+			var pote := CylinderMesh.new(); pote.top_radius = .17; pote.bottom_radius = .17; pote.height = .36
+			_peca(n, pote, Color("#e0952a"), Vector3(0, .18, 0))
+			var tp := CylinderMesh.new(); tp.top_radius = .18; tp.bottom_radius = .18; tp.height = .08
+			_peca(n, tp, Color("#7a5a38"), Vector3(0, .4, 0))
+			var rot2 := CylinderMesh.new(); rot2.top_radius = .172; rot2.bottom_radius = .172; rot2.height = .14
+			_peca(n, rot2, Color("#f3e7c4"), Vector3(0, .18, 0))
 		"cogumelo":
 			var pe := CylinderMesh.new(); pe.top_radius = .08; pe.bottom_radius = .11; pe.height = .3
 			_peca(n, pe, Color("#efe4cc"), Vector3(0, .15, 0))
@@ -1251,10 +1265,14 @@ func fechar_painel() -> void:
 	painel_aberto = false
 	painel_com_pessoa = false
 
-func perguntar(titulo: String, texto: String, botoes: Array) -> void:
+func perguntar(titulo: String, texto: String, botoes: Array, em_coluna := false) -> void:
 	_limpar_painel(titulo)
 	_texto(texto)
-	var hb := HFlowContainer.new(); hb.add_theme_constant_override("h_separation", 10); hb.add_theme_constant_override("v_separation", 6); hb.alignment = FlowContainer.ALIGNMENT_END
+	var hb: Container
+	if em_coluna:   # uma opção por linha (elevador): a altura não depende da largura
+		hb = VBoxContainer.new(); hb.add_theme_constant_override("separation", 6)
+	else:
+		hb = HFlowContainer.new(); hb.add_theme_constant_override("h_separation", 10); hb.add_theme_constant_override("v_separation", 6); hb.alignment = FlowContainer.ALIGNMENT_END
 	p_corpo.add_child(hb)
 	for b in botoes:
 		var acao: Callable = b[1]
@@ -1427,6 +1445,17 @@ func linhas_bichos(aviso_l: Label, atualizar_info: Callable) -> void:
 		atualizar_info.call(), int(cav.PRECO))
 	bt_c.set_meta("bloq", cav.meu or not jogo.obras.feitos.has("estabulo"))
 	bt_c.disabled = bt_c.get_meta("bloq")
+	# a colmeia (abelhas.gd): até 3, dão mel conforme as flores e a estação
+	var ab = jogo.abelhas
+	var sub_a := func() -> String:
+		var e: String = ab.pode_comprar()
+		return "Dá mel todo dia, menos no inverno · tem %d de %d" % [ab.comprados, ab.MAX] + ("\n" + e if e != "" and not e.begins_with("Faltam") else "")
+	var bt_a := _linha_item("mel", "Colmeia", sub_a.call(), "Comprar", func(l: Label):
+		aviso_l.text = ab.comprar()
+		l.text = sub_a.call()
+		atualizar_info.call(), int(ab.PRECO))
+	bt_a.set_meta("bloq", ab.comprados >= ab.MAX)
+	bt_a.disabled = bt_a.get_meta("bloq")
 
 ## Linha de material vendido em lote (tábua, prego, corda, trato).
 func _linha_lote(id: String, aviso_l: Label, atualizar_info: Callable) -> void:
