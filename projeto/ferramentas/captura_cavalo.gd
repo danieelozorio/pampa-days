@@ -105,7 +105,7 @@ func _medir(c: Node) -> void:
 	var lombo: Vector3 = (sh.global_transform * sh.get_bone_global_pose(sh.find_bone("corpo"))).origin
 	var quadril: Vector3 = (sj.global_transform * sj.get_bone_global_pose(sj.find_bone("hips"))).origin
 	var fase := "parado" if passo < 21 else ("andando" if passo < 43 else ("andando_rapido" if passo < 80 else "galopando"))
-	var folga: float = quadril.y - lombo.y - float(c.SELA_CIMA)   # 0 = quadril exatamente na sela
+	var folga: float = quadril.y - lombo.y - float(c.SELA_CIMA) * a.o.scale.x   # 0 = quadril exatamente na sela
 	var r: Array = _med.get(fase, [9.0, -9.0, 9.0, -9.0, 9.0, -9.0])
 	r[0] = minf(r[0], folga); r[1] = maxf(r[1], folga)
 	r[2] = minf(r[2], lombo.y); r[3] = maxf(r[3], lombo.y)

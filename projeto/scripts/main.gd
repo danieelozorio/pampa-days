@@ -61,6 +61,7 @@ var fumacas: Array = []
 var folhas: Array = []
 var abelhas: Node3D     # abelhas.gd: colmeias, mel e abelhas voando entre as flores
 var borboletas: Node3D   # borboletas.gd: monarcas entre as flores, por estação e hora
+var silvestres: Node3D   # silvestres.gd: quero-quero, capivara, tatu e ema, só perto da câmera
 var roupas: Array = []
 var boia: Node3D
 var linha: Node3D
@@ -82,6 +83,7 @@ const FAMILIA := preload("res://scripts/familia.gd")
 const CAVALGADA := preload("res://scripts/cavalgada.gd")
 const CAES := preload("res://scripts/caes.gd")
 const BORBOLETAS := preload("res://scripts/borboletas.gd")
+const SILVESTRES := preload("res://scripts/silvestres.gd")
 const ABELHAS := preload("res://scripts/abelhas.gd")
 const INTERIORES := preload("res://scripts/interiores.gd")
 const PORTA_CASA := Vector2(26.5, 10.3)
@@ -918,6 +920,10 @@ func _criar_efeitos() -> void:
 	borboletas.name = "Borboletas"
 	add_child(borboletas)
 	borboletas.iniciar(self)
+	silvestres = SILVESTRES.new()
+	silvestres.name = "Silvestres"
+	add_child(silvestres)
+	silvestres.iniciar(self)
 	abelhas = ABELHAS.new()
 	abelhas.name = "Abelhas"
 	add_child(abelhas)
@@ -1191,6 +1197,7 @@ func _process(delta: float) -> void:
 		l.sp.position = Vector3(l.src[0] + sin(l.t * 1.4 + l.o) * .5 + q * 1.6, .05 + 3.3 * (1 - q) * (1 - q * .15), l.src[1] + .3 + q * .5)
 		l.sp.modulate.a = (1 - q) / .15 if q > .85 else minf(1, l.t * 2)
 	borboletas.atualizar(dt, tm)
+	silvestres.atualizar(dt, tm)
 	abelhas.atualizar(dt, tm)
 	_atualizar_cursor()
 	if chuva_fx.emitting:
