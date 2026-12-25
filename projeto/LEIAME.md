@@ -55,6 +55,7 @@ Renderizador: Compatibility (roda no navegador e no editor web).
 - ferramentas/importar_prototipo.gd: conversor usado uma vez para trazer o mapa do three.js.
 - Nitidez das texturas: `python3 ferramentas/nitidez.py` (de dentro de projeto/) afia madeira, pedra, plantas, bichos e as casas, liga os mipmaps e guarda a cobertura das folhas de longe; parte sempre do original guardado no git (ferramentas/nitidez.json), então dá para rodar de novo com `--forca 1.5`, `--so tabuas,Leaves` ou `--desfazer`. Textura nova ou regerada: ponha em RECEITAS e rode. scripts/nitidez.gd (autoload) liga o filtro anisotrópico em todo material 3D, os dos .glb também. Comparar: ferramentas/captura_nitidez.gd (xvfb, sempre no gráfico alto).
 - Gráficos leves (scripts/graficos.gd, menu Jogo): sem MSAA, cena a 75%, sombra simples, metade do capim e sem filtro anisotrópico (2,6x mais leve que o alto no navegador). Sem escolha salva, liga sozinho se os primeiros segundos ficarem abaixo de 40 qps ou se o jogo cair abaixo de 25 depois. Medir: ferramentas/medir_desempenho.gd.
+- Desempenho: capim, flores, árvores, horta e cercas vêm em pedaços de 14 m (frustum), o chão em 16 pedaços (`_chao_em_pedacos`) e `mesh_lod_threshold = 3` (na câmera ortogonal o LOD das malhas nunca baixava com o padrão 1).
 
 ## Controles
 WASD ou setas: andar · Shift: correr · F: usar · 1 a 0 (ou Q/Tab): escolher item · E: ver área · M: mapa · H: +3 horas · + e −: zoom.
