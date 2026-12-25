@@ -4,6 +4,7 @@ extends Node3D
 ## o quadrado marcado na lavoura e os pequenos movimentos do cenário (água, fumaça, roupas no varal).
 
 const PITCH := deg_to_rad(50.0)
+var pitch := PITCH          # nas cenas a câmera desce (cena.pitch_graus) para mostrar o rosto
 const YAW := deg_to_rad(18.0)
 ## Distância da câmera ao alvo. Ortográfica: não muda o tamanho na tela,
 ## mas quanto mais perto, mais justa a caixa da sombra (e mais nítida).
@@ -71,6 +72,7 @@ var quadrado_sel := Vector2i(-1, -1)
 const ROCA := preload("res://scripts/roca.gd")
 const LIMPEZA := preload("res://scripts/limpeza.gd")
 const OBRAS := preload("res://scripts/obras.gd")
+const DECORACAO := preload("res://scripts/decoracao.gd")
 const GRAFICOS := preload("res://scripts/graficos.gd")
 const BICHOS := preload("res://scripts/bichos.gd")
 const CAVALGADA := preload("res://scripts/cavalgada.gd")
@@ -85,6 +87,7 @@ const HORA_DESMAIO := 26.0 * 60.0   # 2h da madrugada do dia seguinte
 const VAGAS := 10
 var roca: Node3D
 var limpeza: Node3D   # tocos e pedras da lavoura (limpeza.gd)
+var decoracao: Node3D   # peças de enfeite da casa e do pátio (decoracao.gd)
 var obras: Node3D     # bancada do pai, ponte e consertos (obras.gd)
 var graficos: Node    # qualidade dos gráficos: alto ou leve (graficos.gd)
 var bichos: Node3D    # galinhas, porcos, vacas e ovelhas (bichos.gd)
@@ -92,10 +95,14 @@ var cavalgada: Node   # o cavalo do Juca: comprar, montar e descer (cavalgada.gd
 var interiores: Node3D   # dentro da casa e das construções (interiores.gd)
 const LUGARES := preload("res://scripts/lugares.gd")
 const METAS := preload("res://scripts/metas.gd")
+const HISTORIA := preload("res://scripts/historia.gd")
+const CENA := preload("res://scripts/cena.gd")
 const ATIVIDADES := preload("res://scripts/atividades.gd")
 const PAINEIS := preload("res://scripts/paineis.gd")
 var lugares: Node3D      # Vila, CTG, mata, lagoa e Missões (lugares.gd)
 var atividades: Node     # lojas, encomendas, delegado, laço, baile... (atividades.gd)
+var cena: Node           # base de cena: gente, câmera, vinheta, música e falas (cena.gd)
+var historia: Node       # escolhas e cenas da história (historia.gd, roteiro em HISTORIA.md)
 var metas: Node          # metas do dia, caderno do pai e álbum (metas.gd, tecla N)
 var paineis: Node        # as janelas dos lugares (paineis.gd)
 var clique: Node      # andar clicando com o mouse, opção do menu Jogo (clique_mov.gd)
@@ -195,6 +202,10 @@ func _ready() -> void:
 	interiores.name = "Interiores"
 	add_child(interiores)
 	interiores.iniciar(self)
+	decoracao = DECORACAO.new()
+	decoracao.name = "Decoracao"
+	add_child(decoracao)
+	decoracao.iniciar(self)
 	graficos = GRAFICOS.new()
 	graficos.name = "Graficos"
 	add_child(graficos)
@@ -212,6 +223,14 @@ func _ready() -> void:
 	metas.name = "Metas"
 	add_child(metas)
 	metas.iniciar(self)
+	historia = HISTORIA.new()
+	historia.name = "Historia"
+	add_child(historia)
+	historia.iniciar(self)
+	cena = CENA.new()
+	cena.name = "Cena"
+	add_child(cena)
+	cena.iniciar(self)
 	paineis = PAINEIS.new()
 	paineis.name = "Paineis"
 	add_child(paineis)
@@ -494,7 +513,7 @@ func _ajustar_camera() -> void:
 		cam.size = 26.0 / (zoom_u * zoom_conversa)
 	# a sombra cobre só o que a câmera vê: de um pouco antes do chão mais próximo
 	# (topo das árvores e casas) até o chão mais distante
-	var prof := _meia_altura() / tan(PITCH)
+	var prof := _meia_altura() / tan(pitch)
 	cam.near = maxf(1.0, DIST - prof - 10.0)
 	sol_luz.directional_shadow_max_distance = DIST + prof + 5.0
 
@@ -1166,19 +1185,30 @@ func _process(delta: float) -> void:
 	# câmera e sol seguem o jogador
 	# conversa e loja: a câmera chega perto (zoom e ponto entre o Juca e a pessoa) para o rosto aparecer; solta no fim
 	var foco_alvo := 1.0 if (hud.painel_aberto and hud.painel_com_pessoa) else 0.0
-	if absf(foco_alvo - foco) > .002:
+	if cena.ativa:
+		# numa cena a câmera é da cena (cena.gd): ponto e zoom próprios
+		if absf(zoom_conversa - cena.zoom) > .001:
+			zoom_conversa = cena.zoom
+			_ajustar_camera()
+	elif absf(foco_alvo - foco) > .002:
 		foco = move_toward(foco, foco_alvo, dt * 1.6)
 		zoom_conversa = 1.0 + .55 * smoothstep(0.0, 1.0, foco)
 		_ajustar_camera()
+	var pitch_alvo := deg_to_rad(cena.pitch_graus) if cena.ativa else PITCH
+	if absf(pitch_alvo - pitch) > .0005:
+		pitch = move_toward(pitch, pitch_alvo, dt * .5)
+		_ajustar_camera()
 	var seguir := Vector2(pl.x, pl.z)
-	if foco > 0.0:
+	if cena.ativa:
+		seguir = cena.foco
+	elif foco > 0.0:
 		var p := _pessoa_perto()
 		if p != Vector2.INF:
 			seguir = seguir.lerp(p, .5 * smoothstep(0.0, 1.0, foco))
 	alvo.x += (seguir.x - alvo.x) * minf(1, dt * 6)
 	alvo.z += (seguir.y - alvo.z) * minf(1, dt * 6)
 	var hw := _meia_largura()
-	var hd := _meia_altura() / sin(PITCH)
+	var hd := _meia_altura() / sin(pitch)
 	if interiores.dentro != "":
 		alvo = interiores.alvo_camera(alvo)
 	elif lugares.ativo != "":
@@ -1186,7 +1216,7 @@ func _process(delta: float) -> void:
 	else:
 		alvo.x = MW / 2.0 if hw * 2 >= MW else clampf(alvo.x, hw, MW - hw)
 		alvo.z = MH / 2.0 if hd * 2 >= MH else clampf(alvo.z, hd - 2, MH - hd)
-	cam.position = alvo + Vector3(SY * cos(PITCH) * DIST, sin(PITCH) * DIST, CY * cos(PITCH) * DIST)
+	cam.position = alvo + Vector3(SY * cos(pitch) * DIST, sin(pitch) * DIST, CY * cos(pitch) * DIST)
 	cam.look_at(alvo)
 	_transparencia_predios()
 
@@ -1345,8 +1375,10 @@ func _npcs(dt: float, hora: float) -> void:
 		match n.kind:
 			"mae":
 				# de dia passeia pela horta e para para cuidar das plantas; de noite dentro de casa
-				o.visible = hora >= 6.5 and hora < 19
-				if n.t > 0:
+				o.visible = (hora >= 6.5 and hora < 19 and not historia.fatos.has("mae_foi")) or cena.ativa
+				if cena.ativa:
+					pass   # numa cena a mãe fica onde a cena pôs
+				elif n.t > 0:
 					n.t -= dt
 				else:
 					var s: Vector2 = MAE_PARADAS[n.i]
@@ -1637,6 +1669,11 @@ func usar() -> void:
 		return
 	if interiores.dentro == "" and lugares.ativo != "" and lugares.usar():
 		return
+	if interiores.dentro == "" and lugares.ativo == "":
+		for n in npcs:
+			if n.kind == "mae" and n.o.visible and Vector2(n.x - pl.x, n.z - pl.z).length() < 1.8:
+				historia.falar_mae()
+				return
 	if id == "cuia":
 		tomar_mate()
 		return
@@ -1966,6 +2003,7 @@ func liberar_tudo() -> String:
 		if dar(it):
 			feito.append(Itens.nome(it).to_lower())
 	feito.append_array(atividades.liberar())
+	decoracao.dar_amostra()
 	energia = ENERGIA_MAX
 	hud.atualizar_barra()
 	salvar()
@@ -2126,10 +2164,11 @@ func _virar_dia(desmaiou: bool, por_cansaco: bool = false) -> void:
 	var acorda := HORA_ACORDA
 	if desmaiou:
 		# o custo do desmaio: acorda tarde, às 9h, e só com metade da energia
+		var quem := "Os vizinhos acharam ele" if historia.fatos.has("mae_foi") else "A mãe achou ele"
 		if por_cansaco:
-			linhas.append("O Juca trabalhou até cair de cansaço. A mãe achou ele e levou para casa.")
+			linhas.append("O Juca trabalhou até cair de cansaço. %s e levou para casa." % quem)
 		else:
-			linhas.append("O Juca ficou na rua até as 2h e caiu no sono. A mãe ajudou ele a chegar em casa.")
+			linhas.append("O Juca ficou na rua até as 2h e caiu no sono. %s e ajudou a chegar em casa." % quem)
 		linhas.append("Acordou só às 9h, ainda moído: metade da energia.")
 		energia = ENERGIA_MAX * .5
 		acorda = HORA_ACORDA_DESMAIO
@@ -2209,7 +2248,9 @@ func _virar_dia(desmaiou: bool, por_cansaco: bool = false) -> void:
 	dormindo = false
 	salvar()   # o dia novo fica salvo antes do resumo da manhã
 	dormindo = true
-	hud.resumo_manha(linhas, func(): dormindo = false)
+	hud.resumo_manha(linhas, func():
+		dormindo = false
+		historia.depois_do_resumo())
 
 func estacao() -> String:
 	return Calendario.estacao(dia)
