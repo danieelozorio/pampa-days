@@ -35,7 +35,13 @@ O jogo carrega esses arquivos de `modelos_pessoais/` (raiz do repositório, no `
 
 ## Fonte
 Baloo 2 — Ek Type, SIL Open Font License 1.1 (projeto/assets/fontes/OFL.txt).
+Rye — Sorkin Type Co, SIL Open Font License 1.1 (projeto/assets/fontes/OFL-Rye.txt); só nos títulos.
 
+## Ícones e logotipo da interface
+Os 14 ícones (`projeto/assets/interface/i_*.png`) e o logotipo (`l_pampa_days.png`) foram gerados no Gemini (Google) a pedido do Daniel, para uso neste jogo pessoal, e recortados com fundo transparente. Couro, costura, rebites e a grega são desenhados em código (`projeto/scripts/estilo_ui.gd`).
+
+## Ícones dos itens (`projeto/assets/icones/`)
+Pintados com o Gemini (modelo gemini-3-pro-image, "Nano Banana Pro"), gerados via ElevenLabs em 2026-12-24 e recortados do fundo magenta. Prompt: ícones de jogo de fazenda aconchegante, pintados à mão, contorno marrom. Uso no jogo, sem fins comerciais.
 ## Som e música (projeto/assets/som)
 - Efeitos gravados (passos, enxada, machado, martelo, colher, semear, portas, baús, moedas, botões, painéis, erro, comemorar): Kenney (kenney.nl) — Impact Sounds, Interface Sounds e RPG Audio, CC0. Mapa em `som/importar_kenney.py`.
 - Música da manhã: "Apple Cider", Zane Little Music, CC0 (opengameart.org/content/apple-cider).

@@ -55,6 +55,7 @@ var ceu: ProceduralSkyMaterial
 var env: Environment
 var preench: OmniLight3D
 var k_luz := 1.0
+var subterraneo := false   # dentro da mina: o sol e o céu quase não chegam
 var abafado := false   # Juca dentro de uma sala (interiores.gd): o sol não faz sombra
 var k_amb := 1.0
 ## Nascer e pôr do sol de hoje (Calendario.nascer_por). A tabela CORES é escrita para
@@ -167,7 +168,7 @@ func atualizar(hora: float, alvo: Vector3, chuva: bool) -> void:
 	energia = k[2] * f
 	direcao = direcao_em(h)
 	luz.light_color = cor_sol
-	luz.light_energy = energia * k_luz * ganho_sol
+	luz.light_energy = energia * k_luz * ganho_sol * (.55 if subterraneo else 1.0)
 	luz.shadow_opacity = k[7]
 	luz.visible = energia > 0.01
 	luz.shadow_enabled = not abafado
@@ -177,7 +178,7 @@ func atualizar(hora: float, alvo: Vector3, chuva: bool) -> void:
 	ceu.ground_bottom_color = k[5]
 	ceu.ground_horizon_color = k[5]
 	env.ambient_light_color = (k[3] as Color).lerp(k[5], .35)
-	env.ambient_light_energy = k[6] * ganho_amb
+	env.ambient_light_energy = k[6] * ganho_amb * (.55 if subterraneo else 1.0)
 	noite = 1.0 if (h < 5.8 or h > 19.2) else ((6.8 - h) if h < 6.8 else ((h - 18.4) / .8 if h > 18.4 else 0.0))
 	noite = minf(1.0, noite)
 	if chuva:
@@ -193,4 +194,4 @@ func atualizar(hora: float, alvo: Vector3, chuva: bool) -> void:
 	if not (h >= NASCE and h < POE):
 		baixo = 0.0
 	preench.light_color = Color("#ffe2c0").lerp(Color("#b8c8ff"), noite)
-	preench.light_energy = (.35 + .9 * baixo + 1.3 * noite) * k_luz * 4.0
+	preench.light_energy = (.35 + .9 * baixo + 1.3 * noite) * k_luz * 4.0 * (.9 if subterraneo else 1.0)

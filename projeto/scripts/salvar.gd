@@ -56,9 +56,14 @@ static func coletar(j: Node) -> Dictionary:
 		"arado": _lista_q(roca.arado), "molhado": _lista_q(roca.molhado), "plantas": plantas,
 		"removidos": removidos, "golpes": golpes,
 		"consertos": j.obras.feitos.keys(),
-		"obras": {"niveis": j.obras.niveis, "campo_sul": j.obras.campo_sul, "potreiro": j.bichos.potreiro_ligado},
+		"obras": {"niveis": j.obras.niveis, "campo_sul": j.obras.campo_sul, "potreiro": j.bichos.potreiro_ligado, "irrigacao": j.irrigacao.coletar()},
 		"bichos": j.bichos.coletar(),
-		"caes": j.caes.coletar(),
+		"silvestres": j.silvestres.coletar(),
+		"cavalo": j.cavalgada.coletar(),
+		"abelhas": j.abelhas.coletar(),
+		"gato_patos": j.gato_patos.coletar(),
+		"caes": j.caes.coletar(), "amizade": j.amizade.coletar(), "historia": j.historia.coletar(),
+		"decoracao": j.decoracao.coletar(),
 	}
 
 static func _lista_q(d: Dictionary) -> Array:
@@ -196,7 +201,12 @@ static func _sanear(d: Dictionary) -> Dictionary:
 	for id in nv:
 		if _num(nv[id]):
 			nv_ok[str(id)] = int(nv[id])
-	d["obras"] = {"niveis": nv_ok, "campo_sul": _bool(ob.get("campo_sul"), false), "potreiro": _bool(ob.get("potreiro"), true)}
+	d["obras"] = {"niveis": nv_ok, "campo_sul": _bool(ob.get("campo_sul"), false), "potreiro": _bool(ob.get("potreiro"), true),
+		"irrigacao": clampi(int(ob.get("irrigacao")), 0, 9) if _num(ob.get("irrigacao")) else 0}   # sem isto a irrigação sumia a cada carregar
+	# bichos do campo, abelhas, gato e patos: só valem como dicionário (o resto vira "sem nada")
+	for k in ["silvestres", "abelhas", "gato_patos"]:
+		if not (d.get(k) is Dictionary):
+			d[k] = {}
 	# bichos
 	var bi: Dictionary = d.get("bichos", {}) if d.get("bichos") is Dictionary else {}
 	var lista: Array = []
@@ -222,6 +232,9 @@ static func _sanear(d: Dictionary) -> Dictionary:
 		if c is Dictionary and c.get("id") is String and c.get("nome") is String and c.get("cena") is String:
 			caes.append(c)
 	d["caes"] = caes
+	# cavalo: só vale um dicionário com "meu" verdadeiro ou falso (save sem ele = ainda não comprou)
+	var cv = d.get("cavalo", {})
+	d["cavalo"] = {"meu": _bool(cv.get("meu"), false)} if cv is Dictionary else {"meu": false}
 	# lugar (onde o Juca está fora do sítio): nome e três números
 	var lg = d.get("lugar", [])
 	d["lugar"] = lg if (lg is Array and lg.size() >= 4 and lg[0] is String and _lista_de(lg.slice(1, 4), 3)) else []
@@ -242,10 +255,11 @@ static func _sanear(d: Dictionary) -> Dictionary:
 ## Ordem de "mais novo": primeiro o contador, depois a hora (ignorando hora do futuro, de relógio errado).
 static func _posto(d: Dictionary) -> Array:
 	var agora := Time.get_unix_time_from_system()
-	var t := float(d.get("salvo_em", 0))
+	# salvo_em/seq de tipo errado (save mexido à mão) valem 0, em vez de quebrar o ler()
+	var t := float(d.get("salvo_em", 0)) if _num(d.get("salvo_em")) else 0.0
 	if t > agora + 86400.0:
 		t = 0.0
-	return [int(d.get("seq", 0)), t]
+	return [int(d.get("seq", 0)) if _num(d.get("seq")) else 0, t]
 
 static func _melhor_que(a: Dictionary, b: Dictionary) -> bool:
 	if b.is_empty():
@@ -320,12 +334,21 @@ static func aplicar(j: Node, d: Dictionary) -> void:
 	if bool(ob.get("campo_sul", false)):
 		j.obras.abrir_campo_sul()
 	j.bichos.potreiro_ligado = bool(ob.get("potreiro", true))
+	j.irrigacao.restaurar(ob.get("irrigacao", 0))
 	j.limpeza.restaurar(d.removidos, d.golpes)
 	if d.has("bichos"):
 		j.bichos.restaurar(d.bichos)
+	j.historia.restaurar(d.get("historia", {}) if d.get("historia") is Dictionary else {})   # antes dos cães: o Pingo pode ter partido
+	j.silvestres.restaurar(d.get("silvestres", {}))
+	if d.has("cavalo"):
+		j.cavalgada.restaurar(d.cavalo)
+	j.abelhas.restaurar(d.get("abelhas", {}))
+	j.gato_patos.restaurar(d.get("gato_patos", {}))
 	if d.has("caes"):
 		j.caes.restaurar(d.caes)
+	j.amizade.restaurar(d.get("amizade", {}) if d.get("amizade") is Dictionary else {})
 	j.atividades.restaurar(d.get("atividades", {}))
+	j.decoracao.restaurar(d.get("decoracao", {}))
 	var roca: Node = j.roca
 	for a in d.arado:
 		var q := Vector2i(int(a[0]), int(a[1]))

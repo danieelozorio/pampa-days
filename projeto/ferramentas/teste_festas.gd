@@ -18,7 +18,13 @@ func _ok(c: bool, txt: String) -> void:
 		falhas += 1
 
 func _botao(txt: String) -> bool:
-	for b in m.hud.p_corpo.find_children("*", "Button", true, false):
+	var raizes: Array = [m.hud.p_corpo, m.hud.p_rodape]
+	if F != null and F.g.has("tela") and is_instance_valid(F.g.tela):
+		raizes.append(F.g.tela)
+	var todos: Array = []
+	for r in raizes:
+		todos.append_array((r as Node).find_children("*", "Button", true, false))
+	for b in todos:
 		if (b as Button).text.begins_with(txt) and not b.is_queued_for_deletion():
 			(b as Button).pressed.emit()
 			return true
@@ -36,6 +42,7 @@ func _process(_dt: float) -> bool:
 		_calendario()
 		_largadas()
 		_jogos()
+		_desistir_e_tempo()
 		_salvar()
 		print("FALHAS: %d" % falhas)
 		quit(1 if falhas > 0 else 0)
@@ -232,6 +239,46 @@ func _jogos() -> void:
 	_ok(m.hud.painel_aberto and not _botao("Participar"), "sem tentativas: não deixa participar de novo")
 	m.hud.fechar_painel()
 	m.lugares.voltar_para_casa()
+
+func _desistir_e_tempo() -> void:
+	var f: Dictionary = F.de_dia(7)
+	m.dia = 7
+	F._tent_dia = 0
+	var p0: int = m.pilas
+	var e0: float = m.energia
+	F._comecar(f)   # Esc na contagem
+	m.hud.fechar_painel()
+	F._process(.05)
+	_ok(F.g.is_empty() and m.pilas == p0 and is_equal_approx(m.energia, e0), "Esc na contagem: sem prêmio nem energia")
+	F._comecar(f)   # botão Desistir no meio
+	F.g.fase = "jogando"
+	F._passo(.5)
+	var bt3d: bool = F.g.has("tela") and (F.g.tela as Node).find_children("*", "Button", true, false).size() > 0
+	if bt3d:
+		((F.g.tela as Node).find_children("*", "Button", true, false)[0] as Button).pressed.emit()   # jogo em 3D: botão na tela cheia
+	_ok((bt3d or _botao("Desistir")) and F.g.is_empty() and m.pilas == p0, "Desistir no meio: sem prêmio")
+	for q in F.FESTAS:
+		if q.id == "natal":
+			_jogar(q)
+	_ok(_botao("Desistir") and F.g.is_empty() and m.pilas == p0, "Natal tem Desistir e não paga")
+	for q in F.FESTAS:
+		if q.id == "natal":
+			_jogar(q)
+	F._process(F.TEMPO_PRESENTE + 1.0)
+	_ok(int(F.g.rodada) == 1, "Natal: passou o tempo, vai para o próximo")
+	F._desistir()
+	for q in F.FESTAS:
+		if q.id == "rodeio":
+			_jogar(q)
+	var s := 0.0
+	while F.g.fase != "acabou" and s < 100.0:
+		F._passo(.1)
+		s += .1
+	_ok(F.g.fase == "acabou" and float(F.g.nota) == 0.0, "rodeio parado termina sozinho (%d s)" % int(s))
+	F._process(.05)
+	_ok(true, "terminar sem erro de g vazio")
+	F.g = {}
+	m.hud.fechar_painel()
 
 func _salvar() -> void:
 	F.fitas = {"saco": 3, "pesca": 1}
