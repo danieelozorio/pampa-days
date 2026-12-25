@@ -195,9 +195,9 @@ func _lojas() -> void:
 
 func _coisas_do_dia() -> void:
 	m.energia = 20.0
-	A.fazer("hospital")
+	A.fazer("hospital", "", true)
 	_ok(_botao("Consulta") and m.energia == m.ENERGIA_MAX, "consulta enche a energia")
-	A.fazer("hospital")
+	A.fazer("hospital", "", true)
 	_ok(_botao("Vacina") and is_equal_approx(A.esforco(), .8), "vacina cansa menos")
 	A.fazer("encomendas")
 	_ok(A.encomendas.size() == 3, "três encomendas no mural")
