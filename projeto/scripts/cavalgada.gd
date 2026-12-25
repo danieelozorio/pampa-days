@@ -60,9 +60,9 @@ func preparar(ap: AnimationPlayer) -> void:
 				continue
 			var q0: Quaternion = ref.track_get_key_value(rt, 0)
 			for ki in an.track_get_key_count(ti):
-				var dq: Quaternion = q0.inverse() * (an.track_get_key_value(ti, ki) as Quaternion)
+				var dq: Quaternion = (q0.inverse() * (an.track_get_key_value(ti, ki) as Quaternion)).normalized()
 				var ang := dq.get_angle()
-				var eixo := dq.get_axis() if ang > .0001 else Vector3.UP
+				var eixo := dq.get_axis().normalized() if ang > .0001 else Vector3.UP
 				an.track_set_key_value(ti, ki, q0 * Quaternion(eixo, ang * k))
 		lib.add_animation(nome, an)
 

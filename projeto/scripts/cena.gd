@@ -363,6 +363,12 @@ func _passo(p: Dictionary) -> void:
 			_gesto(p)
 		"mala":
 			_mala(p)
+		"caes":
+			# esconde (on false) os cães durante a cena: eles não ficam se mexendo sozinhos atrás da câmera
+			for c in jogo.caes.caes:
+				(c.o as Node3D).visible = bool(p.get("on", true))
+				if not bool(p.get("on", true)):
+					_escondidos.append(c.o)
 		"luz":
 			_luz(p)
 		"anda":
@@ -543,12 +549,22 @@ func _mala(p: Dictionary) -> void:
 		alca.material_override = mf
 		alca.position.y = .15
 		mala.add_child(alca)
-		jogo.jogador.add_child(mala)
-		mala.position = Vector3(.05, .24, -.32)
+		# pendurada na mão direita (osso "handslot.r", o mesmo das ferramentas): acompanha o braço que balança.
+		# No osso, +X aponta para baixo; o comprimento da mala vai no sentido frente-trás do Juca.
+		var mao := jogo.jogador.find_child("MaoDireita", true, false) as Node3D
+		if mao != null:
+			mao.add_child(mala)
+			var cx := Vector3(0, -1, 1).normalized()
+			var cy := Vector3(-1, 0, 0)
+			mala.transform = Transform3D(Basis(cx, cy, cx.cross(cy)).scaled(Vector3.ONE * .8), Vector3(.2, 0, 0))
+		else:
+			jogo.jogador.add_child(mala)
+			mala.position = Vector3(.05, .24, -.32)
 		_mala_no = mala
 		_temp.append(mala)
 	elif _mala_no != null and is_instance_valid(_mala_no):
 		_mala_no.reparent(jogo)
+		_mala_no.scale = Vector3.ONE
 		_mala_no.position = Vector3(jogo.pl.x + .15, .13, jogo.pl.z + .55)
 		_mala_no.rotation = Vector3(0, .5, 0)
 		_mala_no = null

@@ -13,7 +13,7 @@ const ITENS := {
 	## Cuia de chimarrão (modelo do Gabriel, 2026-12-14): não gasta, F toma um mate (ver MATE).
 	## Tesoura de tosquia (modelo do Gabriel, 2026-12-14): vem com a primeira ovelha; só ela tira a lã.
 	"tesoura": {"nome": "Tesoura de tosquia", "tipo": "ferramenta", "dica": "Com ela na mão, aperte F na ovelha de lã pronta para tosquiar"},
-	"cuia": {"nome": "Cuia de chimarrão", "tipo": "ferramenta", "dica": "Aperte F para tomar um mate: +15 de energia. Rende 4 mates por dia, depois a erva lava"},
+	"cuia": {"nome": "Cuia de chimarrão", "tipo": "ferramenta", "preco": 60, "dica": "Aperte F para tomar um mate: +15 de energia. Rende 4 mates por dia, depois a erva lava"},
 	"lenha": {"nome": "Lenha", "um": "1 feixe de lenha", "varios": "%d feixes de lenha", "tipo": "material", "dica": "Vem dos tocos. Na bancada vira tábua"},
 	"pedra": {"nome": "Pedra", "um": "1 pedra", "varios": "%d pedras", "tipo": "material", "dica": "Vem das pedras da lavoura. Serve para consertar"},
 	"tabua": {"nome": "Tábua", "um": "1 tábua", "varios": "%d tábuas", "tipo": "material", "preco": 25, "lote": 1, "dica": "Serve para consertar. Serre lenha na bancada ou compre"},
@@ -140,7 +140,7 @@ const PESCA_TARDE := 1.3   # das 16h às 19h as chances sobem 30%
 const SEMENTES_LOJA := ["sem_cenoura", "sem_milho", "sem_abobora", "sem_tomate", "sem_morango", "sem_batata_doce", "sem_uva", "sem_erva_mate", "sem_trigo"]
 const MATERIAIS_LOJA := ["tabua", "prego", "corda"]
 ## Ferramentas que se compram uma vez (aba Materiais).
-const FERRAMENTAS_LOJA := ["pa", "balde", "machado", "picareta", "foice", "vara"]   # as quatro primeiras também estão no baú da casa
+const FERRAMENTAS_LOJA := ["pa", "balde", "machado", "picareta", "cuia", "foice", "vara"]   # enxada, regador e machado também vêm no baú da casa
 
 ## Ferramentas que sobem de nível no ferreiro (a ferraria da Vila: paineis.ferreiro).
 ## Nível 2 quebra as toras grandes e os pedregulhos. Até lá eles ficam na fazenda,
