@@ -12,6 +12,7 @@ var sol: DirectionalLight3D
 ## Monta o viewport (tamanho em pixels) dentro de pai. O céu, a luz e o ambiente são cópia dos do mapa
 ## (mesma hora do dia, sol.gd); chao_cor e chao_tex vestem o chão.
 var chao: MeshInstance3D
+var we: WorldEnvironment
 
 func montar(j: Node, pai: Control, tam: Vector2, chao_cor: Color, chao_tex := "res://assets/texturas/grama_detalhe.png", chao_y := 0.0) -> void:
 	jogo = j
@@ -31,7 +32,7 @@ func montar(j: Node, pai: Control, tam: Vector2, chao_cor: Color, chao_tex := "r
 	cont.add_child(vp)
 	raiz = Node3D.new()
 	vp.add_child(raiz)
-	var we := WorldEnvironment.new()
+	we = WorldEnvironment.new()
 	we.environment = jogo.amb.environment.duplicate(true)
 	raiz.add_child(we)
 	sol = jogo.sol_luz.duplicate() as DirectionalLight3D
@@ -44,7 +45,8 @@ func montar(j: Node, pai: Control, tam: Vector2, chao_cor: Color, chao_tex := "r
 	cam.far = 200.0
 	raiz.add_child(cam)
 	var mt := StandardMaterial3D.new()
-	mt.albedo_texture = load(chao_tex)
+	if chao_tex != "":
+		mt.albedo_texture = load(chao_tex)
 	mt.albedo_color = chao_cor
 	mt.uv1_scale = Vector3(30, 30, 1)
 	mt.roughness = 1.0
@@ -165,7 +167,7 @@ func fogos(pos: Vector3, cor: Color) -> void:
 	p.initial_velocity_max = 5.5
 	p.gravity = Vector3(0, -2.2, 0)
 	var sm := SphereMesh.new()
-	sm.radius = .08; sm.height = .16
+	sm.radius = .15; sm.height = .3
 	var m := StandardMaterial3D.new()
 	m.albedo_color = cor
 	m.emission_enabled = true
@@ -220,14 +222,14 @@ func chama(pos: Vector3, tam := 1.0) -> CPUParticles3D:
 	return p
 
 ## Água com transparência.
-func agua(centro: Vector3, tam: Vector2) -> MeshInstance3D:
+func agua(centro: Vector3, tam: Vector2, cor := Color(.25, .52, .72, .82)) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
 	var pm := PlaneMesh.new()
 	pm.size = tam
 	mi.mesh = pm
 	var m := StandardMaterial3D.new()
 	m.albedo_texture = load("res://assets/texturas/agua.png")
-	m.albedo_color = Color(.55, .78, .9, .72)
+	m.albedo_color = cor
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	m.roughness = .12
 	m.uv1_scale = Vector3(10, 6, 1)
@@ -322,3 +324,16 @@ func caixa(pos: Vector3, tam: Vector3, cor: Color) -> MeshInstance3D:
 	mi.position = pos
 	raiz.add_child(mi)
 	return mi
+
+## Noite de céu escuro e lua fria (virada do ano), seja qual for a hora do jogo.
+func noite() -> void:
+	var env := we.environment
+	env.background_mode = Environment.BG_COLOR
+	env.background_color = Color("#0b1233")
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color("#4a5c9a")
+	env.ambient_light_energy = 1.1
+	env.fog_enabled = false
+	sol.light_color = Color("#9db4ff")
+	sol.light_energy = .55
+	sol.look_at_from_position(Vector3(4, 8, 5), Vector3(0, 0, 0))

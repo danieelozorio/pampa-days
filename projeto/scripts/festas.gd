@@ -15,7 +15,7 @@ var _pago := {}        # id -> pilas já pagos hoje (a 2ª tentativa só paga a 
 var g := {}            # o jogo que está rolando
 
 const MUNDO := preload("res://scripts/festa_mundo.gd")
-const COM_3D := ["rodeio", "saco"]   # jogos já montados como cena 3D (festa_mundo.gd)
+const CENAS := preload("res://scripts/festa_cenas.gd")   # cenários dos outros dez jogos
 const TENTATIVAS := 2
 const TEMPO_PRESENTE := 30.0   # segundos para escolher cada presente
 const TEMPO_ARMADA := 12.0     # segundos para soltar o laço
@@ -204,48 +204,38 @@ func _comecar(f: Dictionary) -> void:
 	var txt: Label = hud._texto("", 18)
 	txt.custom_minimum_size.x = W
 	g = {"f": f, "t": 0.0, "fase": "contagem", "txt": txt, "no": null, "nota": -1.0, "fx": []}
+	# todo jogo é uma cena 3D em tela quase cheia, sem o painel de madeira em volta;
+	# em cima vai só a interface leve (título, tempo, pontos e as teclas)
+	hud.painel.visible = false
+	var tela := Control.new()
+	hud.raiz.add_child(tela)
+	tela.set_anchors_preset(Control.PRESET_FULL_RECT)
+	tela.offset_left = 20; tela.offset_top = 20; tela.offset_right = -20; tela.offset_bottom = -20
+	var mundo := MUNDO.new()
+	tela.add_child(mundo)
+	g.mundo = mundo
+	g.tela = tela
+	g.m3 = {}
+	_montar_3d(f, tela, mundo)
+	var c := Control.new()
+	c.mouse_filter = Control.MOUSE_FILTER_STOP
+	tela.add_child(c)
+	c.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	c.draw.connect(_desenhar)
+	c.gui_input.connect(_mouse)
+	g.no = c
+	var b := Button.new()
+	b.text = "Desistir (Esc)"
+	b.focus_mode = Control.FOCUS_NONE
+	b.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	b.offset_left = -170; b.offset_top = -50; b.offset_right = -12; b.offset_bottom = -12
+	b.pressed.connect(func(): _desistir())
+	tela.add_child(b)
 	if f.jogo == "presentes":
 		g.fase = "jogando"
 		_ini_presentes()
 	else:
-		var tela := Control.new()   # a cena 3D (se tiver) fica embaixo e o desenho leve da interface em cima
-		var c := Control.new()
-		c.mouse_filter = Control.MOUSE_FILTER_STOP
-		if f.id in COM_3D:
-			# jogo em 3D: ocupa quase a tela toda, sem o painel de madeira em volta
-			hud.painel.visible = false
-			hud.raiz.add_child(tela)
-			tela.set_anchors_preset(Control.PRESET_FULL_RECT)
-			tela.offset_left = 20; tela.offset_top = 20; tela.offset_right = -20; tela.offset_bottom = -20
-			c.set_anchors_preset(Control.PRESET_FULL_RECT)
-			var mundo := MUNDO.new()
-			tela.add_child(mundo)
-			g.mundo = mundo
-			g.tela = tela
-			g.m3 = {}
-			_montar_3d(f, tela, mundo)
-		else:
-			tela.custom_minimum_size = Vector2(W, H)
-			hud.p_corpo.add_child(tela)
-			c.custom_minimum_size = Vector2(W, H)
-			c.size = Vector2(W, H)
-		tela.add_child(c)
-		c.draw.connect(_desenhar)
-		c.gui_input.connect(_mouse)
-		g.no = c
 		_ini_jogo(f)
-		if f.id in COM_3D:
-			var b := Button.new()
-			b.text = "Desistir (Esc)"
-			b.focus_mode = Control.FOCUS_NONE
-			b.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-			b.offset_left = -170; b.offset_top = -50; b.offset_right = -12; b.offset_bottom = -12
-			b.pressed.connect(func(): _desistir())
-			tela.add_child(b)
-			return
-		var hb: HBoxContainer = jogo.paineis._linha_botoes()
-		hud._botao(hb, "Desistir", "Sair da festa sem prêmio", func(): _desistir())
-	jogo.paineis._embaixo()
 
 func _ini_jogo(f: Dictionary) -> void:
 	var r := jogo.sorteio as RandomNumberGenerator
@@ -297,8 +287,9 @@ func _tecla(k: String) -> void:
 		"alvo":
 			if k == "acao" and float(g.cool) <= 0.0:
 				g.cool = .45
-				g.tom.append({"x": g.px, "y": H - 70.0, "vx": 0.0, "vy": -500.0, "meu": true})
+				g.tom.append({"x": g.px, "y": H - 70.0, "vx": 0.0, "vy": -500.0, "meu": true, "id": _novo_id()})
 				jogo._acao("jogar", "")
+				_ev("jogou_meu")
 		"barra":
 			if k == "acao":
 				_soltar_barra()
@@ -333,7 +324,7 @@ func _mouse(ev: InputEvent) -> void:
 	if g.is_empty():
 		return
 	if ev is InputEventMouseMotion and g.f.jogo == "pegar":
-		g.cx = clampf((ev as InputEventMouseMotion).position.x, 35, W - 35)
+		g.cx = clampf((ev as InputEventMouseMotion).position.x / _tam(g.no).x * W, 35, W - 35)
 	if ev is InputEventMouseButton and (ev as InputEventMouseButton).pressed and (ev as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
 		match g.f.jogo:
 			"corrida":
@@ -343,7 +334,8 @@ func _mouse(ev: InputEvent) -> void:
 					_tecla("esq" if int(g.esp) == 0 else "dir")
 			"ritmo":
 				var col := int(RITMOS[g.f.modo].col)
-				var l := clampi(int((ev as InputEventMouseButton).position.x / (W / col)), 0, col - 1)
+				var pr: Rect2 = g.get("pista", Rect2(0, 0, W, H))
+				var l := clampi(int(((ev as InputEventMouseButton).position.x - pr.position.x) / (pr.size.x / col)), 0, col - 1)
 				_tecla(TECLAS_COL[col][l])
 			_:
 				_tecla("acao")
@@ -379,6 +371,9 @@ func _process(dt: float) -> void:
 		g.tr = float(g.tr) + dt
 		if float(g.tr) > TEMPO_PRESENTE:
 			_responder_presente(false, "Passou o tempo e o amigo secreto ficou sem presente.")
+		if not g.is_empty():
+			_atualizar_3d(dt)
+			(g.no as Control).queue_redraw()
 		return
 	if not hud.painel_aberto or not is_instance_valid(g.no) or not (g.no as Node).is_inside_tree():
 		if g.fase == "acabou":
@@ -509,7 +504,8 @@ func _passo_alvo(dt: float) -> void:
 	if float(g.joga) <= 0.0:
 		g.joga = r.randf_range(.8, 1.3)
 		var v := Vector2(float(g.px) - float(g.ox), H - 60.0 - 130.0) / .95
-		g.tom.append({"x": g.ox, "y": 130.0, "vx": v.x, "vy": v.y, "meu": false})
+		g.tom.append({"x": g.ox, "y": 130.0, "vx": v.x, "vy": v.y, "meu": false, "id": _novo_id()})
+		_ev("jogou_dele")
 	for t in (g.tom as Array).duplicate():
 		t.x += float(t.vx) * dt
 		t.y += float(t.vy) * dt
@@ -518,11 +514,17 @@ func _passo_alvo(dt: float) -> void:
 			if absf(float(t.x) - float(g.ox)) < 27.0:
 				g.acertos += 1
 				g.fx.append({"x": g.ox, "y": 50.0, "t": 0.0})
+				_ev("acerto")
+			else:
+				_ev("caiu", {"x": (float(t.x) - W / 2.0) / CENAS.TX, "z": -3.3})
 		elif not bool(t.meu) and float(t.y) >= H - 60.0:
 			g.tom.erase(t)
 			if absf(float(t.x) - float(g.px)) < 26.0:
 				g.levou += 1
 				g.flash = .4
+				_ev("levou")
+			else:
+				_ev("caiu", {"x": (float(t.x) - W / 2.0) / CENAS.TX, "z": 3.1})
 		elif float(t.y) < -20.0 or float(t.y) > H + 20.0:
 			g.tom.erase(t)
 	for q in (g.fx as Array).duplicate():
@@ -544,7 +546,7 @@ func _passo_pegar(dt: float) -> void:
 	g.next = float(g.next) - dt
 	if float(g.next) <= 0.0 and float(g.t) < float(g.dur) - 2.0:
 		g.next = r.randf_range(.4, .7)
-		g.itens.append({"x": r.randf_range(30, W - 30), "y": -10.0, "v": r.randf_range(130, 200), "ouri": r.randf() < .3})
+		g.itens.append({"x": r.randf_range(30, W - 30), "y": -10.0, "v": r.randf_range(130, 200), "ouri": r.randf() < .3, "id": _novo_id()})
 	for it in (g.itens as Array).duplicate():
 		it.y += float(it.v) * dt
 		if float(it.y) >= H - 62.0 and float(it.y) < H - 30.0 and absf(float(it.x) - float(g.cx)) < 40.0:
@@ -553,8 +555,10 @@ func _passo_pegar(dt: float) -> void:
 				g.pts = maxi(0, int(g.pts) - 2)
 				g.furou += 1
 				g.flash = .4
+				_ev("furou", {"x": (float(it.x) - W / 2.0) / 45.0})
 			else:
 				g.pts += 1
+				_ev("pegou", {"x": (float(it.x) - W / 2.0) / 45.0})
 		elif float(it.y) > H:
 			g.itens.erase(it)
 	(g.txt as Label).text = "Pinhões: %d. Faltam %d s." % [g.pts, maxi(0, int(ceil(float(g.dur) - float(g.t))))]
@@ -644,6 +648,10 @@ func _soltar_barra() -> void:
 	g.acertos += ponto
 	if g.has("mundo") and g.f.id == "rodeio":
 		_laco_3d(ponto > 0.0)
+	elif g.f.modo == "esquenta":
+		_ev("tirou", {"ok": ponto > 0.0})
+	elif g.f.modo == "reacao":
+		_ev("pescou", {"ok": ponto > 0.0, "msg": String(g.txt.text)})
 	(g.marcas as Array).append(ponto > 0.0)
 	g.estado = "fim"
 	g.fim_rodada = 1.0
@@ -665,12 +673,14 @@ func _bater(col: int) -> void:
 	g.soma += 1.0 if d <= .08 else .6
 	g.nota_txt = "Perfeito!" if d <= .08 else "Bom!"
 	(g.fx as Array).append({"x": (col + .5) * W / int(c.col), "y": H - 64.0, "t": 0.0, "cor": c.cores[col]})
+	_ev("bateu", {"col": col, "cor": c.cores[col], "perfeito": d <= .08})
 
 func _passo_ritmo(dt: float) -> void:
 	var feitas := 0
 	for n in g.notas:
 		if int(n.e) == 0 and float(g.t) - float(n.t) > .18:
 			n.e = 2
+			_ev("perdeu")
 		feitas += 1 if int(n.e) != 0 else 0
 	for q in (g.fx as Array).duplicate():
 		q.t += dt
@@ -696,22 +706,32 @@ func _ini_presentes() -> void:
 func _pergunta_presente() -> void:
 	var r := jogo.sorteio as RandomNumberGenerator
 	var p: Dictionary = PRESENTES[g.ordem[g.rodada]]
-	hud._limpar_painel(g.f.nome)
-	var cena := Control.new()
-	cena.custom_minimum_size = Vector2(W, 190)
-	hud.p_corpo.add_child(cena)
-	cena.draw.connect(func(): _desenho_natal(cena))
-	hud._texto("Amigo secreto %d de 3. Tirei %s.\n%s\nO que eu dou de presente?" % [int(g.rodada) + 1, p.quem, p.pista], 16)
+	if g.has("ui") and is_instance_valid(g.ui):
+		(g.ui as Node).queue_free()
+	var caixa := PanelContainer.new()
+	caixa.add_theme_stylebox_override("panel", jogo.paineis._fundo(Color(.14, .08, .04, .86), hud.OURO))
+	var mg := MarginContainer.new()
+	for k in ["left", "right", "top", "bottom"]:
+		mg.add_theme_constant_override("margin_" + k, 14)
+	caixa.add_child(mg)
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 8)
+	mg.add_child(vb)
+	var l: Label = hud._lbl("Amigo secreto %d de 3. Tirei %s.\n%s\nO que eu dou de presente?" % [int(g.rodada) + 1, p.quem, p.pista], 18)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.custom_minimum_size.x = 620
+	vb.add_child(l)
 	var opc: Array = [[p.certo, true], [p.erro[0], false], [p.erro[1], false]]
 	for i in range(2, 0, -1):
 		var j := r.randi_range(0, i)
 		var t = opc[i]; opc[i] = opc[j]; opc[j] = t
 	for o in opc:
 		var certo: bool = o[1]
-		hud._botao(hud.p_corpo, o[0], "Dar de presente", func(): _responder_presente(certo, "%s adorou! Chorou até." % p.quem if certo else "%s agradeceu com educação... e guardou no fundo do armário." % p.quem))
-	var hb: HBoxContainer = jogo.paineis._linha_botoes()
-	hud._botao(hb, "Desistir", "Sair da ceia sem prêmio", func(): _desistir())
-	jogo.paineis._embaixo()
+		hud._botao(vb, o[0], "Dar de presente", func(): _responder_presente(certo, "%s adorou! Chorou até." % p.quem if certo else "%s agradeceu com educação... e guardou no fundo do armário." % p.quem))
+	g.tela.add_child(caixa)
+	caixa.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, 18)
+	g.ui = caixa
+	CENAS.natal_vizinho(self, String(p.quem))
 
 func _responder_presente(certo: bool, msg: String) -> void:
 	if g.is_empty():
@@ -726,59 +746,19 @@ func _responder_presente(certo: bool, msg: String) -> void:
 	else:
 		_pergunta_presente()
 
-## A sala da ceia: janela com neve, árvore com luzes, mesa posta e o vizinho tirado no amigo secreto.
-func _desenho_natal(c: Control) -> void:
-	if g.is_empty() or not g.has("ordem"):
-		return
-	c.draw_rect(Rect2(0, 0, W, 190), Color("#3a2416"))
-	c.draw_rect(Rect2(0, 0, W, 120), Color("#7a4a2c"))
-	for k in 16:
-		c.draw_rect(Rect2(k * 40, 0, 2, 120), Color(0, 0, 0, .15))
-	c.draw_rect(Rect2(220, 14, 150, 86), Color("#2e1c10"))
-	c.draw_rect(Rect2(226, 20, 138, 74), Color("#16224a"))
-	for k in 18:
-		c.draw_circle(Vector2(232 + fmod(k * 37.0, 126), 26 + fmod(k * 23.0, 62)), 1.8, Color(1, 1, 1, .85))
-	c.draw_line(Vector2(295, 20), Vector2(295, 94), Color("#2e1c10"), 3)
-	# árvore de Natal
-	for k in 3:
-		var y := 40.0 + k * 34.0
-		c.draw_colored_polygon(PackedVector2Array([Vector2(70 - 44 + k * 8, y + 50), Vector2(70 + 44 - k * 8, y + 50), Vector2(70, y - 8)]), Color("#2d6a35").lightened(k * .06))
-	c.draw_rect(Rect2(64, 150, 12, 16), Color("#5a3b22"))
-	c.draw_colored_polygon(PackedVector2Array([Vector2(70, 2), Vector2(76, 16), Vector2(64, 16)]), Color("#ffd36b"))
-	var luzes := [Vector2(70, 36), Vector2(52, 66), Vector2(88, 70), Vector2(40, 102), Vector2(70, 98), Vector2(100, 104), Vector2(58, 130), Vector2(84, 132)]
-	for i in luzes.size():
-		c.draw_circle(luzes[i], 4.5, [Color("#e8584a"), Color("#ffd36b"), Color("#5bc0de")][i % 3])
-	# presentes debaixo da árvore: um a cada acerto
-	for i in int(g.acertos):
-		var b := Vector2(112 + i * 30, 158)
-		c.draw_rect(Rect2(b, Vector2(24, 20)), [Color("#c9473a"), Color("#4f8fc9"), Color("#e8b73a")][i % 3])
-		c.draw_rect(Rect2(b + Vector2(10, 0), Vector2(4, 20)), Color("#fbefd5"))
-	# mesa posta
-	c.draw_rect(Rect2(170, 128, 450, 12), Color("#fbefd5"))
-	c.draw_rect(Rect2(176, 140, 438, 44), Color("#8a5a32"))
-	for x in [200.0, 300.0, 400.0, 500.0, 580.0]:
-		c.draw_circle(Vector2(x, 126), 11, Color("#fbefd5"))
-		c.draw_arc(Vector2(x, 126), 11, 0, TAU, 16, Color("#bba98c"), 2)
-	c.draw_circle(Vector2(350, 118), 18, Color("#b5683a"))   # o peru
-	c.draw_circle(Vector2(350, 108), 7, Color("#d9a066"))
-	c.draw_rect(Rect2(440, 104, 30, 22), Color("#e8c26a"))   # panetone
-	c.draw_rect(Rect2(438, 124, 34, 4), Color("#fbefd5"))
-	c.draw_rect(Rect2(540, 98, 8, 28), Color("#c9473a"))      # vela
-	c.draw_circle(Vector2(544, 94), 5, Color("#ffd36b"))
-	# o vizinho tirado
-	var quem: String = PRESENTES[g.ordem[g.rodada]].quem
-	var pos := Vector2(560, 92)
-	c.draw_circle(pos + Vector2(0, -26), 14, Color("#e0b27e"))
-	c.draw_rect(Rect2(pos + Vector2(-14, -12), Vector2(28, 36)), [Color("#7a2c24"), Color("#2a5d8a"), Color("#4f9a5a")][int(g.rodada) % 3])
-	c.draw_rect(Rect2(pos + Vector2(-17, -43), Vector2(34, 8)), Color("#c9473a"))   # gorro de Natal
-	c.draw_circle(pos + Vector2(17, -40), 4, Color("#fbefd5"))
-	_txt(c, Vector2(430, 38), quem, 18, hud.OURO, 190, HORIZONTAL_ALIGNMENT_RIGHT)
-	_txt(c, Vector2(176, 180), "Amigo secreto %d de 3" % (int(g.rodada) + 1), 15)
-
 func _nota_presentes() -> float:
 	return clampf(float(g.acertos) / 3.0 * 100.0, 0, 100)
 
 # ---------------------------------------------------------------- resultado e prêmio
+## Aviso para a cena 3D (acertou, errou, bateu...). Não muda regra nenhuma.
+func _ev(nome: String, d := {}) -> void:
+	if not g.is_empty() and g.has("mundo"):
+		CENAS.evento(self, nome, d)
+
+func _novo_id() -> int:
+	g.seq = int(g.get("seq", 0)) + 1
+	return g.seq
+
 ## Tira a tela cheia dos jogos em 3D.
 func _soltar_tela() -> void:
 	if g.has("tela") and is_instance_valid(g.tela):
@@ -826,6 +806,10 @@ func _montar_3d(f: Dictionary, tela: Control, mundo: Node) -> void:
 	m3.pop = {}
 	m3.poeira = 0.0
 	m3.vibra = 0.0
+	m3.plateia = []
+	if not (f.id in ["rodeio", "saco"]):
+		CENAS.montar(self, f, tela, mundo)
+		return
 	if f.id == "rodeio":
 		mundo.montar(jogo, tela, Vector2(W, H), _cor_chao(.8))
 		mundo.camera(Vector3(-.4, 3.7, 8.4), Vector3(-.4, .9, -.1), 46.0)
@@ -933,10 +917,13 @@ func _atualizar_3d(dt: float) -> void:
 		m3.pop.t = float(m3.pop.t) - dt
 		if float(m3.pop.t) <= 0.0:
 			m3.pop = {}
-	if g.f.id == "rodeio":
-		_cena_rodeio(dt)
-	elif g.f.id == "saco":
-		_cena_saco(dt)
+	match String(g.f.id):
+		"rodeio":
+			_cena_rodeio(dt)
+		"saco":
+			_cena_saco(dt)
+		_:
+			CENAS.atualizar(self, dt)
 
 ## Letreiro que sobe e some no meio da tela ("Laçou!", "Passou raspando...").
 func _letreiro(texto: String, ok: bool) -> void:
@@ -1091,6 +1078,8 @@ func _hud_3d(c: Control) -> void:
 			ajuda = "Alterne as teclas para pular de saco"
 			_tecla_cap(c, Vector2(S.x / 2 - 40, S.y - 44), "←", int(g.esp) == 0 and ativa)
 			_tecla_cap(c, Vector2(S.x / 2 + 40, S.y - 44), "→", int(g.esp) == 1 and ativa)
+		_:
+			ajuda = CENAS.hud(self, c, S)
 	# a dica fica no alto e some depois da contagem
 	var a := 1.0
 	if g.fase != "contagem":
@@ -1113,255 +1102,18 @@ func _txt(c: Control, p: Vector2, s: String, tam := 16, cor := Color("#fbefd5"),
 	c.draw_string(hud.fonte_b, p + Vector2(1, 1), s, al, larg, tam, Color(0, 0, 0, .55))
 	c.draw_string(hud.fonte_b, p, s, al, larg, tam, cor)
 
-## Sombra no chão, corpo e cabeça: o jogador e os rivais.
-func _boneco(c: Control, p: Vector2, cor: Color, esc := 1.0, chapeu := true) -> void:
-	c.draw_set_transform(p + Vector2(0, 17 * esc), 0, Vector2(1, .35))
-	c.draw_circle(Vector2.ZERO, 14 * esc, Color(0, 0, 0, .3))
-	c.draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
-	c.draw_rect(Rect2(p + Vector2(-8, -3) * esc, Vector2(16, 20) * esc), cor)
-	c.draw_circle(p + Vector2(0, -10) * esc, 8 * esc, Color("#e0b27e"))
-	if chapeu:
-		c.draw_rect(Rect2(p + Vector2(-12, -17) * esc, Vector2(24, 4) * esc), Color("#4a3320"))
-		c.draw_rect(Rect2(p + Vector2(-7, -23) * esc, Vector2(14, 7) * esc), Color("#4a3320"))
-
-func _bandeirinhas(c: Control, y: float) -> void:
-	var cores := [Color("#e8584a"), Color("#f2c14e"), Color("#7fb069"), Color("#5bc0de")]
-	c.draw_line(Vector2(0, y), Vector2(W, y + 8), Color("#2e1c10"), 2)
-	for k in 16:
-		var x := 20.0 + k * 38.0
-		var yy := y + x / W * 8.0
-		c.draw_colored_polygon(PackedVector2Array([Vector2(x - 8, yy), Vector2(x + 8, yy), Vector2(x, yy + 18)]), cores[k % 4])
-
-func _arvore(c: Control, p: Vector2, esc := 1.0, cor := Color("#3f6b2c")) -> void:
-	c.draw_rect(Rect2(p + Vector2(-4, 0) * esc, Vector2(8, 28) * esc), Color("#5a3b22"))
-	c.draw_circle(p + Vector2(0, -6) * esc, 22 * esc, cor)
-	c.draw_circle(p + Vector2(-14, 6) * esc, 16 * esc, cor.darkened(.1))
-	c.draw_circle(p + Vector2(14, 6) * esc, 16 * esc, cor.lightened(.08))
-
 func _desenhar() -> void:
 	if g.is_empty() or not is_instance_valid(g.no):
 		return
 	var c: Control = g.no
-	if g.has("mundo"):
-		_hud_3d(c)
-		var S := _tam(c)
-		if g.fase == "contagem":
-			c.draw_circle(Vector2(S.x / 2, S.y / 2 - 20), 64, Color(0, 0, 0, .45))
-			_txt(c, Vector2(0, S.y / 2 + 10), str(3 - int(float(g.t) / .8)) if float(g.t) < 2.4 else "VAI!", 90, hud.OURO, S.x, HORIZONTAL_ALIGNMENT_CENTER)
-		elif g.fase == "acabou":
-			c.draw_rect(Rect2(0, S.y / 2 - 64, S.x, 78), Color(0, 0, 0, .55))
-			_txt(c, Vector2(0, S.y / 2 - 2), "Fim!", 64, hud.OURO, S.x, HORIZONTAL_ALIGNMENT_CENTER)
-		return
-	match g.f.jogo:
-		"corrida":
-			_desenho_corrida(c)
-		"alvo":
-			_desenho_alvo(c)
-		"pegar":
-			_desenho_pegar(c)
-		"barra":
-			_desenho_barra(c)
-		"ritmo":
-			_desenho_ritmo(c)
-	c.draw_rect(Rect2(0, 0, W, H), hud.LUZ_MADEIRA, false, 4)
+	_hud_3d(c)
+	var S := _tam(c)
 	if g.fase == "contagem":
-		c.draw_circle(Vector2(W / 2, H / 2), 54, Color(0, 0, 0, .45))
-		_txt(c, Vector2(0, H / 2 + 26), str(3 - int(float(g.t) / .8)) if float(g.t) < 2.4 else "VAI!", 80, hud.OURO, W, HORIZONTAL_ALIGNMENT_CENTER)
+		c.draw_circle(Vector2(S.x / 2, S.y / 2 - 20), 64, Color(0, 0, 0, .45))
+		_txt(c, Vector2(0, S.y / 2 + 10), str(3 - int(float(g.t) / .8)) if float(g.t) < 2.4 else "VAI!", 90, hud.OURO, S.x, HORIZONTAL_ALIGNMENT_CENTER)
 	elif g.fase == "acabou":
-		c.draw_rect(Rect2(0, H / 2 - 44, W, 78), Color(0, 0, 0, .55))
-		_txt(c, Vector2(0, H / 2 + 20), "Fim!", 64, hud.OURO, W, HORIZONTAL_ALIGNMENT_CENTER)
-
-func _desenho_corrida(c: Control) -> void:
-	var modo: String = g.f.modo
-	var fundo: Color = {"saco": Color("#a8935a"), "natacao": Color("#3f87a6"), "galope": Color("#6f9a45")}[modo]
-	c.draw_rect(Rect2(0, 0, W, H), fundo)
-	var nomes: Array = ["Juca"] + g.f.riv
-	var cores := [Color("#e8584a"), Color("#f2c14e"), Color("#4f9a5a"), Color("#8a6bc2")]
-	var x0 := 120.0
-	var comp := 440.0
-	var alt := (H - 30.0) / 4.0
-	_bandeirinhas(c, 2)
-	for i in 4:
-		var y := 26.0 + i * alt
-		c.draw_rect(Rect2(0, y, W, alt - 3), fundo.lightened(.06 if i % 2 == 0 else -.04))
-		if modo == "natacao":
-			for k in 16:
-				var xx := fmod(k * 40.0 + float(g.t) * 25.0, W)
-				c.draw_arc(Vector2(xx, y + alt - 12), 8, PI + .4, TAU - .4, 8, fundo.lightened(.35), 2)
-			for k in 12:
-				c.draw_circle(Vector2(x0 + k * 40, y), 4, Color("#f2c14e") if k % 2 == 0 else Color("#e8584a"))
-		var x := minf(x0 + float(g.pos[i]) / 100.0 * comp, x0 + comp)
-		var pe := Vector2(x, y + alt * .5)
-		if modo == "saco":
-			c.draw_rect(Rect2(pe + Vector2(-13, 2), Vector2(26, 22)), Color("#8a6a3a"))
-			c.draw_rect(Rect2(pe + Vector2(-13, 2), Vector2(26, 4)), Color("#5a3b22"))
-			pe.y -= absf(sin(float(g.t) * 14.0 + i)) * 6.0 if float(g.t) > 0 else 0.0
-		if modo == "galope":
-			c.draw_rect(Rect2(pe + Vector2(-26, 2), Vector2(50, 18)), Color("#5a3b22"))
-			c.draw_rect(Rect2(pe + Vector2(18, -8), Vector2(12, 16)), Color("#5a3b22"))
-			for lx in [-22, -8, 8, 20]:
-				c.draw_rect(Rect2(pe + Vector2(lx, 18), Vector2(4, 12)), Color("#3a2616"))
-			pe.y -= 12
-		if modo == "natacao":
-			c.draw_circle(pe + Vector2(0, 6), 9, Color("#e0b27e"))
-			c.draw_rect(Rect2(pe + Vector2(-9, 2), Vector2(18, 4)), cores[i])
-			c.draw_arc(pe + Vector2(-10, 12), 8, 0, PI, 8, Color(1, 1, 1, .8), 2)
-		else:
-			_boneco(c, pe + Vector2(0, -2), cores[i], .9)
-		_txt(c, Vector2(8, y + alt * .5 + 6), String(nomes[i]).left(14), 16, hud.OURO if i == 0 else hud.CREME)
-	c.draw_rect(Rect2(x0 + comp + 26, 26, 8, H - 26), Color("#fbefd5"))
-	for k in 8:
-		c.draw_rect(Rect2(x0 + comp + 34, 26 + k * 38, 8, 19), Color("#2e1c10"))
-	if modo == "natacao" or modo == "galope":
-		var v: float = g.folego if modo == "natacao" else g.est
-		c.draw_rect(Rect2(8, H - 22, 200, 14), Color("#2e1c10"))
-		c.draw_rect(Rect2(10, H - 20, 196 * v, 10), Color("#7fd7ff") if modo == "natacao" else Color("#f2c14e"))
-		_txt(c, Vector2(216, H - 10), "fôlego (Espaço)" if modo == "natacao" else "energia do cavalo", 14)
-
-func _desenho_alvo(c: Control) -> void:
-	c.draw_rect(Rect2(0, 0, W, H), Color("#8aa35a"))
-	c.draw_rect(Rect2(0, 0, W, 60), Color("#bcd8e8"))
-	for x in [60.0, 190.0, 330.0, 470.0, 590.0]:
-		_arvore(c, Vector2(x, 44), 1.0)
-	for k in 16:
-		c.draw_rect(Rect2(k * 42 + 2, 70, 6, 24), Color("#7a5a30"))
-	c.draw_rect(Rect2(0, 76, W, 5), Color("#9a7a48"))
-	c.draw_rect(Rect2(0, H - 60, W, 60), Color("#7a9249"))
-	var ox: float = g.ox
-	_boneco(c, Vector2(ox, 122), Color("#2a5d8a"), 1.5)
-	_txt(c, Vector2(ox - 42, 168), "Tio Nestor", 15)
-	var px: float = g.px
-	_boneco(c, Vector2(px, H - 44), Color("#d9423a") if float(g.flash) > 0.0 else Color("#7a2c24"), 1.5)
-	_txt(c, Vector2(px - 18, H - 8), "Juca", 15)
-	for t in g.tom:
-		c.draw_circle(Vector2(float(t.x), float(t.y)), 10, Color("#d9301f"))
-		c.draw_circle(Vector2(float(t.x) - 3, float(t.y) - 3), 3, Color("#f08a7e"))
-		c.draw_rect(Rect2(float(t.x) - 3, float(t.y) - 12, 6, 3), Color("#3f7a2c"))
-	for q in g.fx:
-		c.draw_circle(Vector2(float(q.x), float(q.y) + 70), 14 + float(q.t) * 70, Color(.85, .1, .1, .6 - float(q.t)))
-
-func _desenho_pegar(c: Control) -> void:
-	c.draw_rect(Rect2(0, 0, W, H), Color("#5c8a40"))
-	c.draw_rect(Rect2(0, H - 60, W, 60), Color("#7a6a3a"))
-	for x in [70.0, 210.0, 350.0, 490.0, 600.0]:
-		c.draw_rect(Rect2(x - 7, 0, 14, 90), Color("#4a3320"))
-		c.draw_colored_polygon(PackedVector2Array([Vector2(x - 60, 40), Vector2(x, 0), Vector2(x + 60, 40)]), Color("#2d5a2a"))
-		c.draw_colored_polygon(PackedVector2Array([Vector2(x - 48, 22), Vector2(x, -22), Vector2(x + 48, 22)]), Color("#2d5a2a").lightened(.08))
-	for it in g.itens:
-		var p := Vector2(float(it.x), float(it.y))
-		if bool(it.ouri):
-			c.draw_circle(p, 14, Color("#3a2a1c"))
-			for k in 10:
-				c.draw_line(p, p + Vector2.from_angle(k * TAU / 10) * 21, Color("#7b5a38"), 2)
-		else:
-			c.draw_circle(p, 10, Color("#7a4a26"))
-			c.draw_circle(p + Vector2(-3, -4), 3, Color("#c28d5a"))
-	var cx: float = g.cx
-	var cor := Color("#d9423a") if float(g.flash) > 0.0 else Color("#c99a5a")
-	c.draw_rect(Rect2(cx - 42, H - 56, 84, 36), cor)
-	for k in 4:
-		c.draw_line(Vector2(cx - 42 + k * 28, H - 56), Vector2(cx - 42 + k * 28, H - 20), cor.darkened(.35), 2)
-	c.draw_rect(Rect2(cx - 48, H - 62, 96, 8), cor.darkened(.25))
-	_boneco(c, Vector2(cx, H - 22), Color("#7a2c24"), .8)
-
-func _desenho_barra(c: Control) -> void:
-	var modo: String = g.f.modo
-	if modo == "vaivem":
-		c.draw_rect(Rect2(0, 0, W, H), Color("#b89b66"))
-		c.draw_rect(Rect2(0, 0, W, 70), Color("#8a6a3a"))
-		for k in 14:
-			c.draw_rect(Rect2(k * 48 + 6, 20, 8, 50), Color("#5a3b22"))
-		c.draw_rect(Rect2(0, 32, W, 6), Color("#6b4a2a"))
-		c.draw_rect(Rect2(0, 52, W, 6), Color("#6b4a2a"))
-		_bandeirinhas(c, 2)
-	elif modo == "esquenta":
-		c.draw_rect(Rect2(0, 0, W, H), Color("#5a2f18"))
-		c.draw_rect(Rect2(0, 190, W, 70), Color("#2a1810"))
-	else:
-		c.draw_rect(Rect2(0, 0, W, 120), Color("#bcd8e8"))
-		c.draw_rect(Rect2(0, 120, W, H - 120), Color("#4f93b3"))
-		for k in 10:
-			c.draw_arc(Vector2(30 + k * 62, 150 + (k % 3) * 28), 12, PI + .3, TAU - .3, 8, Color(1, 1, 1, .35), 2)
-	var marcas: Array = g.marcas
-	for k in int(g.n):
-		var p := Vector2(W / 2 + (k - (int(g.n) - 1) / 2.0) * 36, H - 26)
-		c.draw_circle(p, 11, Color("#6fae3e") if (k < marcas.size() and marcas[k]) else (Color("#b5523a") if k < marcas.size() else Color(0, 0, 0, .35)))
-		c.draw_arc(p, 11, 0, TAU, 24, hud.OURO, 2, true)
-	if modo == "reacao":
-		var fisgou: bool = g.estado == "fisgou"
-		var y := 170.0 + (36.0 if fisgou else sin(float(g.t) * 3.0) * 5.0)
-		c.draw_line(Vector2(W / 2 + 90, 30), Vector2(W / 2, y), Color("#fbefd5"), 2)
-		c.draw_circle(Vector2(W / 2, y), 11, Color("#d9423a"))
-		c.draw_rect(Rect2(W / 2 - 11, y - 1, 22, 11), Color("#fbefd5"))
-		c.draw_arc(Vector2(W / 2, 205 + (36 if fisgou else 0)), 26 + (sin(float(g.t) * 8) * 6 if fisgou else 0), 0, TAU, 20, Color(1, 1, 1, .5), 3)
-		_boneco(c, Vector2(W / 2 + 100, 60), Color("#2a5d8a"), 1.4)
-		if fisgou:
-			_txt(c, Vector2(0, 96), "PUXA!", 64, hud.OURO, W, HORIZONTAL_ALIGNMENT_CENTER)
-		return
-	var x0 := 40.0
-	var w := W - 80.0
-	var by := 130.0
-	c.draw_style_box(jogo.paineis._fundo(hud.BORDA, hud.LUZ_MADEIRA), Rect2(x0 - 6, by - 6, w + 12, 56))
-	if modo == "esquenta":
-		for i in 40:
-			var t := i / 40.0
-			c.draw_rect(Rect2(x0 + t * w, by, w / 40 + 1, 44), Color("#e88f8f").lerp(Color("#8a4a28"), clampf(t * 1.6, 0, 1)).lerp(Color("#1c1410"), clampf((t - .75) * 4, 0, 1)))
-		_txt(c, Vector2(x0, by + 72), "cru", 15)
-		_txt(c, Vector2(x0 + w - 56, by + 72), "carvão", 15)
-		for k in 9:
-			var chama := 10.0 + sin(float(g.t) * 12.0 + k) * 5.0
-			c.draw_colored_polygon(PackedVector2Array([Vector2(36 + k * 68, 250), Vector2(54 + k * 68, 250), Vector2(45 + k * 68, 232 - chama)]), Color("#f2711c"))
-	else:
-		c.draw_rect(Rect2(x0, by, w, 44), Color("#2e1c10"))
-	var a: float = g.alvo
-	var l: float = g.larg
-	c.draw_rect(Rect2(x0 + (a - l / 2) * w, by, l * w, 44), Color("#6fae3e", .92))
-	c.draw_rect(Rect2(x0 + (a - l / 6) * w, by, l / 3 * w, 44), Color("#a5dc62"))
-	var mx := x0 + clampf(_pos_barra(), 0, 1) * w
-	c.draw_rect(Rect2(mx - 3, by - 14, 6, 72), hud.CREME)
-	c.draw_colored_polygon(PackedVector2Array([Vector2(mx - 9, by - 22), Vector2(mx + 9, by - 22), Vector2(mx, by - 10)]), hud.OURO)
-
-func _desenho_ritmo(c: Control) -> void:
-	var cf: Dictionary = RITMOS[g.f.modo]
-	var n := int(cf.col)
-	var cw := W / n
-	var noite: bool = g.f.modo == "fogos"
-	var ylinha := H - 64.0
-	if noite:
-		c.draw_rect(Rect2(0, 0, W, H), Color("#0c1230"))
-		for k in 40:
-			c.draw_circle(Vector2(fmod(k * 97.0, W), fmod(k * 53.0, H - 90)), 1.3, Color(1, 1, 1, .6))
-		c.draw_rect(Rect2(0, H - 52, W, 52), Color("#16224a"))
-	else:
-		c.draw_rect(Rect2(0, 0, W, H), Color("#3a2416"))
-		for k in 10:
-			c.draw_rect(Rect2(0, k * 36, W, 2), Color(0, 0, 0, .18))
-		_bandeirinhas(c, 2)
-	for i in n:
-		c.draw_rect(Rect2(i * cw + 3, 24, cw - 6, H - 24), Color(1, 1, 1, .06))
-		var rot: Array = {4: ["←", "↓", "↑", "→"], 3: ["←", "↑", "→"]}[n]
-		c.draw_circle(Vector2((i + .5) * cw, ylinha), 28, Color(String(cf.cores[i]), .3))
-		c.draw_arc(Vector2((i + .5) * cw, ylinha), 28, 0, TAU, 28, Color(String(cf.cores[i])), 4, true)
-		_txt(c, Vector2(i * cw, H - 10), rot[i], 26, hud.CREME, cw, HORIZONTAL_ALIGNMENT_CENTER)
-	for nt in g.notas:
-		if int(nt.e) != 0:
-			continue
-		var y: float = ylinha - (float(nt.t) - float(g.t)) / float(cf.queda) * (ylinha - 40.0)
-		if y > 10.0 and y < H:
-			var p := Vector2((int(nt.l) + .5) * cw, y)
-			if noite:
-				c.draw_line(p, p + Vector2(0, 36), Color(1, 1, 1, .35), 3)
-			c.draw_circle(p, 20, Color(String(cf.cores[int(nt.l)])))
-			c.draw_circle(p + Vector2(-6, -6), 6, Color(1, 1, 1, .6))
-	for q in g.fx:
-		var cor := Color(String(q.cor), 1.0 - float(q.t) / .7)
-		var rr := 24.0 + float(q.t) * (170.0 if noite else 60.0)
-		var o := Vector2(float(q.x), ylinha - (120.0 * float(q.t) if noite else 0.0))
-		if noite:
-			for k in 14:
-				c.draw_line(o + Vector2.from_angle(k * TAU / 14) * rr * .5, o + Vector2.from_angle(k * TAU / 14) * rr, cor, 4)
-		else:
-			c.draw_arc(o, rr, 0, TAU, 28, cor, 4, true)
+		c.draw_rect(Rect2(0, S.y / 2 - 64, S.x, 78), Color(0, 0, 0, .55))
+		_txt(c, Vector2(0, S.y / 2 - 2), "Fim!", 64, hud.OURO, S.x, HORIZONTAL_ALIGNMENT_CENTER)
 
 # ---------------------------------------------------------------- salvar
 func coletar() -> Dictionary:

@@ -18,7 +18,13 @@ func _ok(c: bool, txt: String) -> void:
 		falhas += 1
 
 func _botao(txt: String) -> bool:
-	for b in m.hud.p_corpo.find_children("*", "Button", true, false):
+	var raizes: Array = [m.hud.p_corpo]
+	if F != null and F.g.has("tela") and is_instance_valid(F.g.tela):
+		raizes.append(F.g.tela)
+	var todos: Array = []
+	for r in raizes:
+		todos.append_array((r as Node).find_children("*", "Button", true, false))
+	for b in todos:
 		if (b as Button).text.begins_with(txt) and not b.is_queued_for_deletion():
 			(b as Button).pressed.emit()
 			return true
