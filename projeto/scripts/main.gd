@@ -53,6 +53,7 @@ var mov := JucaMov.new()   # embalo, freada, virada e ritmo das pernas (juca_mov
 # NPCs, animais e bichos soltos
 var npcs: Array = []
 var animais: Array = []
+var familia: Node     # esposa, filhos e as cenas do casamento (familia.gd)
 var amizade: Amizade   # presentes e amizade com os moradores (amizade.gd)
 var caes: Node   # Pingo e o pastor alemão (scripts/caes.gd)
 var fumacas: Array = []
@@ -74,6 +75,7 @@ const OBRAS := preload("res://scripts/obras.gd")
 const DECORACAO := preload("res://scripts/decoracao.gd")
 const GRAFICOS := preload("res://scripts/graficos.gd")
 const BICHOS := preload("res://scripts/bichos.gd")
+const FAMILIA := preload("res://scripts/familia.gd")
 const CAVALGADA := preload("res://scripts/cavalgada.gd")
 const CAES := preload("res://scripts/caes.gd")
 const BORBOLETAS := preload("res://scripts/borboletas.gd")
@@ -148,6 +150,7 @@ const CENAS_ANIMAIS := {"vaca": "Vaca", "porco": "Porco", "ovelha": "Ovelha", "g
 const CENAS_NPC := {"vendedor": "SeuBento", "colhedor": "DonaCida", "tratador": "Tonho", "pescador": "SeuLauro", "mae": "DonaCida"}
 const FALAS := {
 	"mae": "A mãe do Juca. Cuida da horta como dá e fica feliz cada vez que vê um pedaço do sítio voltar a funcionar.",
+	"esposa": "A esposa do Juca. Cuida do sítio com ele, ajuda numa tarefa por dia e conversa conforme a estação.",
 	"vendedor": "O Seu Bento cuida da banca de feira das 7h às 18h e vende o que você deixar com ele.",
 	"colhedor": "A Dona Cida colhe as frutas do pomar com a escada e enche as caixas.",
 	"tratador": "O Tonho trata as galinhas: abre a porteira cedo e joga milho para elas.",
@@ -188,6 +191,10 @@ func _ready() -> void:
 	add_child(bichos)
 	bichos.iniciar(self)
 	amizade = Amizade.new()
+	familia = FAMILIA.new()
+	familia.name = "Familia"
+	add_child(familia)
+	familia.iniciar(self)
 	cavalgada = CAVALGADA.new()
 	cavalgada.name = "Cavalgada"
 	add_child(cavalgada)
@@ -1380,6 +1387,11 @@ func _npcs(dt: float, hora: float) -> void:
 						n.t = rng.randf_range(5, 9)
 						n.i = (n.i + 1) % MAE_PARADAS.size()
 						n.f = PI / 2
+			"esposa":
+				o.visible = (hora >= 6.5 and hora < 20.5) or cena.ativa
+				if not cena.ativa:
+					var rr: Array = familia.rotina(n, dt, hora)
+					mv = rr[0]
 			"vendedor":
 				o.visible = trabalho
 				n.f = PI + sin(tm * .5) * .5
@@ -1419,7 +1431,7 @@ func _npcs(dt: float, hora: float) -> void:
 				var q := Quaternion(Vector3.UP, dir.normalized())
 				linha.transform = Transform3D(Basis(q) * Basis.from_scale(Vector3(.012, dir.length(), .012)), (topo + boia.position) / 2)
 				linha.visible = o.visible
-		if n.kind == "mae":
+		if n.kind == "mae" or n.kind == "esposa":
 			_anim_mae(o, mv, n.t > 0)
 		else:
 			_andar(o, mv)
@@ -1666,6 +1678,9 @@ func usar() -> void:
 		for n in npcs:
 			if n.kind == "mae" and n.o.visible and Vector2(n.x - pl.x, n.z - pl.z).length() < 1.8:
 				historia.falar_mae()
+				return
+			if n.kind == "esposa" and n.o.visible and Vector2(n.x - pl.x, n.z - pl.z).length() < 1.8:
+				familia.conversar()
 				return
 	if id == "cuia":
 		tomar_mate()
@@ -2191,10 +2206,7 @@ func _virar_dia(desmaiou: bool, por_cansaco: bool = false) -> void:
 	cavalgada.nova_manha()
 	linhas.append_array(caes.nova_manha(dia))
 	linhas.append_array(amizade.nova_manha(dia))
-	var hist = get("historia")   # roteiro da história (outra tarefa): casamento abre a última carta do pai
-	for fato in amizade.pegar_fatos():
-		if fato.begins_with("casamento:") and hist != null and hist.has_method("_fazer"):
-			hist._fazer({"fato": {"ultima_carta": true}})
+	linhas.append_array(familia.manha())
 	var r: Dictionary = roca.nova_manha(chuva, virou, forte)
 	for cult in r.murchas:
 		var n: int = r.murchas[cult]

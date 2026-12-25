@@ -242,6 +242,12 @@ func nome_filho(sexo: int) -> String:
 	var par_nomes: Array = romance().filhos.nomes[mini(filhos.size(), romance().filhos.nomes.size() - 1)]
 	return str(par_nomes[clampi(sexo, 0, 1)])
 
+## O jogador escolheu o nome do filho n (1 ou 2): 0 menina, 1 menino.
+func nomear(n: int, nome: String, sexo: int) -> void:
+	if n >= 1 and n <= filhos.size():
+		filhos[n - 1].nome = nome
+		filhos[n - 1].sexo = sexo
+
 ## O que ficou pendente do roteiro e já pode ser entregue (zera a fila).
 func pegar_fatos() -> Array:
 	var f := fatos.duplicate()
@@ -279,7 +285,8 @@ func _manha_romance(dia: int) -> Array:
 				linhas.append("%s contou ao Juca: vem uma criança por aí!" % nome)
 		elif anuncio_dia > 0 and dia - anuncio_dia >= int(fr.chegada_apos_anuncio):
 			var n := filhos.size() + 1
-			filhos.append({"nome": nome_filho((dia + n) % 2), "nasceu": dia})
+			var sx := (dia + n) % 2
+			filhos.append({"nome": nome_filho(sx), "nasceu": dia, "sexo": sx})
 			anuncio_dia = 0
 			fatos.append("filho:%d" % n)
 			linhas.append("Chegou %s, filho do Juca e de %s!" % [filhos.back().nome, nome])
@@ -325,7 +332,7 @@ func restaurar(d: Dictionary) -> void:
 		desde = int(ro.get("desde", 0)); pedido_dia = int(ro.get("pedido", 0)); casou_dia = int(ro.get("casou", 0)); anuncio_dia = int(ro.get("anuncio", 0))
 		for f in ro.get("filhos", []):
 			if f is Dictionary:
-				filhos.append({"nome": str(f.get("nome", "")), "nasceu": int(f.get("nasceu", 0))})
+				filhos.append({"nome": str(f.get("nome", "")), "nasceu": int(f.get("nasceu", 0)), "sexo": int(f.get("sexo", 0))})
 		for k in ro.get("fatos", []):
 			fatos.append(str(k))
 	dicas_dadas.clear()

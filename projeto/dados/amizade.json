@@ -796,6 +796,94 @@
    "recusa_cedo": "Eu gosto de ti, mas ainda é cedo. Deixa a gente se conhecer mais.",
    "recusa_ocupado": "Tu já está com outra pessoa, Juca. Não é certo.",
    "pedir_casamento": "Sim! Eu caso contigo. Vamos marcar o dia."
+  },
+  "esposa": {
+   "tarefas": {
+    "helena": {
+     "item": "cenoura",
+     "n": 3,
+     "texto": "A Helena cuidou da horta antes do plantão e deixou 3 cenouras na caixa."
+    },
+    "anita": {
+     "item": "ovo",
+     "n": 4,
+     "texto": "A Anita recolheu os ovos do galinheiro cantarolando e deixou 4 na caixa."
+    },
+    "lucia": {
+     "item": "marcela",
+     "n": 3,
+     "texto": "A Lúcia colheu marcela no cercado e deixou 3 ramos na caixa."
+    },
+    "jandira": {
+     "item": "pinhao",
+     "n": 4,
+     "texto": "A Jandira voltou da mata com pinhão e deixou 4 na caixa."
+    },
+    "ligia": {
+     "item": "concha",
+     "n": 2,
+     "texto": "A Lígia achou 2 conchas bonitas no arroio e deixou na caixa."
+    },
+    "isadora": {
+     "item": "leite",
+     "n": 3,
+     "texto": "A Isadora tirou leite de madrugada e deixou 3 jarras na caixa."
+    }
+   },
+   "falas_estacao": [
+    "Verão no sítio é sol e trabalho. Bebe água, Juca, e põe o chapéu.",
+    "Outono: a folha cai e a gente junta. Gosto do cheiro de lenha no fim da tarde.",
+    "Esse frio de inverno pede chimarrão e cobertor. Vem sentar um pouco.",
+    "Primavera! Olha como a horta acordou. Dá vontade de plantar tudo de novo."
+   ],
+   "fala_chuva": "Dia bom de ficar em casa vendo a chuva. O sítio agradece a água.",
+   "fala_domingo": "Domingo a gente descansa. Quem sabe uma visita na vila à tarde?",
+   "fala_filho": "A {filho} dormiu agora há pouco. Fala baixinho.",
+   "fala_filho_grande": "A {filho} anda atrás dos bichos o dia inteiro. É a cara do pai.",
+   "jeito": {
+    "helena": "Se tu te cortar, avisa. Aqui em casa o plantão nunca acaba.",
+    "anita": "Hoje à noite eu ensino um passo novo de chula. Não adianta fugir!",
+    "lucia": "Fiz um chá novo. Prova, mas não faz careta.",
+    "jandira": "Sinto falta do mato, mas aqui o mato é meu quintal. Tá bom assim.",
+    "ligia": "Achei uma pedra estranha na lavoura. Posso levar pro museu?",
+    "isadora": "Ronda feita: o sítio está em ordem. Menos tu, que vive desarrumado."
+   }
+  },
+  "festa": {
+   "convidados": [
+    [
+     "padre",
+     "Padre Anselmo"
+    ],
+    [
+     "gaiteiro",
+     "Tio Nestor"
+    ],
+    [
+     "padeira",
+     "Dona Neusa"
+    ],
+    [
+     "bolicheiro",
+     "Seu Ataliba"
+    ],
+    [
+     "delegado",
+     "Delegado Peixoto"
+    ],
+    [
+     "vovo",
+     "Vô Zeca"
+    ],
+    [
+     "guri",
+     "Nico"
+    ],
+    [
+     "guria",
+     "Bel"
+    ]
+   ]
   }
  }
 }
