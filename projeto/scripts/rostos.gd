@@ -161,9 +161,9 @@ void fragment() {
 	float pele_k = step(.12, s) * (1.0 - step(.5, s)) * step(.55, mx) * step(c.g, c.r) * step(c.b, c.g) * step(.55, c.g / max(c.r, .01)) * (1.0 - step(.86, c.g / max(c.r, .01)));
 	float topo = max(max(step(y_cabelo, rp.y), step(1.0, rp.y) * step(rp.z, .03)), step(1.08, rp.y) * step(rp.z, .12));
 	float kh = usar_cabelo * topo * (1.0 - pele_k) * step(.2, mx);
-	float trancas = step(.14, abs(rp.x)) * step(abs(rp.x), .22) * step(.56, rp.y) * step(rp.y, 1.02) * step(rp.z, .16);
-	float frente = step(.12, rp.z) * step(rp.y, 1.27 - .09 * suave);
-	float topo2 = max(max(step(y_cabelo, rp.y), step(1.0, rp.y) * step(rp.z, .03)), step(1.16, rp.y) * step(rp.z, .12));
+	float trancas = step(.14, abs(rp.x)) * step(abs(rp.x), .24) * step(.56, rp.y) * step(rp.y, 1.02) * step(rp.z, .16);
+	float frente = smoothstep(.08, .14, rp.z) * (1.0 - smoothstep(1.15, 1.2, rp.y));
+	float topo2 = max(max(step(y_cabelo + .014 * sin(rp.x * 70.0 + 1.0) + .008 * sin(rp.x * 173.0), rp.y), step(1.0, rp.y) * step(rp.z, .03)), step(1.19, rp.y) * step(rp.z, .1));
 	float topo_s = topo2 * (1.0 - frente * pele_k);
 	kh = mix(kh, usar_cabelo * max(topo_s, trancas), suave);
 	c = mix(c, cabelo * (.88 + .12 * sin(rp.x * 60.0 + rp.y * 45.0) * sin(rp.y * 70.0)), kh * suave);
