@@ -100,7 +100,7 @@ func _caixa(cor: Color, borda: Color, largura := 3) -> StyleBoxFlat:
 
 func _montar_balao() -> void:
 	_balao = PanelContainer.new()
-	_balao.add_theme_stylebox_override("panel", _caixa(Color(MADEIRA, .96), BORDA))
+	_balao.add_theme_stylebox_override("panel", EstiloUi.caixa("couro", 22, 16))   # o mesmo vidro das janelas do HUD
 	_balao.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
 	_balao.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_balao.grow_vertical = Control.GROW_DIRECTION_BEGIN
@@ -113,7 +113,9 @@ func _montar_balao() -> void:
 	hb.add_theme_constant_override("separation", 18)
 	_balao.add_child(hb)
 	_moldura = PanelContainer.new()
-	_moldura.add_theme_stylebox_override("panel", _caixa(Color("#a9c58a"), OURO, 3))
+	var mold := EstiloUi.caixa("ouro", 3, 3)
+	mold.bg_color = Color("#a9c58a")
+	_moldura.add_theme_stylebox_override("panel", mold)
 	_moldura.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	_moldura.clip_contents = true
 	hb.add_child(_moldura)
@@ -128,7 +130,7 @@ func _montar_balao() -> void:
 	hb.add_child(vb)
 	_nome = Label.new()
 	_nome.add_theme_font_size_override("font_size", 28)
-	_nome.add_theme_color_override("font_color", OURO)
+	_nome.add_theme_color_override("font_color", EstiloUi.cor("titulo"))
 	vb.add_child(_nome)
 	_texto = Label.new()
 	_texto.add_theme_font_size_override("font_size", 22)
@@ -145,8 +147,24 @@ func _montar_balao() -> void:
 	_dica.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	vb.add_child(_dica)
 	if jogo != null and jogo.hud.fonte_b != null:
-		for l in [_nome, _texto, _dica]:
+		for l in [_texto, _dica]:
 			(l as Label).add_theme_font_override("font", jogo.hud.fonte_b)
+		_nome.add_theme_font_override("font", jogo.hud.fonte_t)
+
+## O balão cabe na tela: 860 px no PC, a largura da tela (menos a folga) no celular; retrato menor.
+func _ajustar_largura() -> void:
+	var tela := get_viewport().get_visible_rect().size.x
+	if tela < 300.0:   # sem janela de verdade (testes sem tela)
+		tela = 1280.0
+	var larg := minf(860.0, tela - 24.0)
+	var estreito := larg < 700.0
+	_balao.custom_minimum_size.x = larg
+	_retrato.custom_minimum_size = Vector2(100, 100) if estreito else Vector2(150, 150)
+	var tira := 22.0 * 2 + 18.0 + (_retrato.custom_minimum_size.x + 6.0 if _moldura.visible else 0.0)
+	_texto.custom_minimum_size.x = maxf(160.0, larg - tira)
+	_texto.add_theme_font_size_override("font_size", 19 if estreito else 22)
+	_nome.add_theme_font_size_override("font_size", 24 if estreito else 28)
+	_balao.reset_size()
 
 func _botao_grande(rotulo: String, n: int) -> Button:
 	var b := Button.new()
@@ -160,14 +178,9 @@ func _botao_grande(rotulo: String, n: int) -> Button:
 	for c in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
 		b.add_theme_color_override(c, CREME)
 	b.add_theme_color_override("font_hover_color", Color.WHITE)
-	var normal := _caixa(LUZ, OURO, 2)
-	normal.content_margin_left = 22
-	normal.shadow_size = 0
-	var hover: StyleBoxFlat = normal.duplicate()
-	hover.bg_color = Color("#8a5a33")
-	hover.set_border_width_all(4)
-	var press: StyleBoxFlat = normal.duplicate()
-	press.bg_color = BORDA
+	var normal := EstiloUi.caixa("claro", 22, 10)
+	var hover := EstiloUi.caixa("ouro", 22, 10)
+	var press := EstiloUi.caixa("escuro", 22, 10)
 	b.add_theme_stylebox_override("normal", normal)
 	b.add_theme_stylebox_override("hover", hover)
 	b.add_theme_stylebox_override("pressed", press)
@@ -187,6 +200,7 @@ func balao(nome: String, texto: String, quem := "", opcoes: Array = []) -> int:
 	_dica.text = ""
 	_escolha_fim = -1
 	_escolhas = opcoes
+	_ajustar_largura()
 	_balao.modulate.a = 0.0
 	_balao.visible = true
 	create_tween().tween_property(_balao, "modulate:a", 1.0, .35)
@@ -212,7 +226,7 @@ func balao(nome: String, texto: String, quem := "", opcoes: Array = []) -> int:
 		return -1
 	if opcoes.is_empty():
 		await tw.finished
-		_dica.text = "▸  F, Espaço ou clique para continuar"
+		_dica.text = "F, Espaço ou clique para continuar"
 		await avancou
 		await _fechar_balao()
 		return -1

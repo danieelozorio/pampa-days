@@ -18,7 +18,7 @@ func _ok(c: bool, txt: String) -> void:
 		falhas += 1
 
 func _botao(txt: String) -> bool:
-	var raizes: Array = [m.hud.p_corpo]
+	var raizes: Array = [m.hud.p_corpo, m.hud.p_rodape]
 	if F != null and F.g.has("tela") and is_instance_valid(F.g.tela):
 		raizes.append(F.g.tela)
 	var todos: Array = []

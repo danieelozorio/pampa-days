@@ -42,7 +42,9 @@ var f_texto: Label
 var f_jogo: Label
 var f_rolagem: ScrollContainer   # texto da ficha (rola se a tela for baixa)
 var _dica_reservada := false      # a janela rola e guardou o lugar da dica "role para ver mais"
+var aviso_cx: VBoxContainer       # caixa do aviso: embaixo; em janela baixa com janela aberta, vai para o alto
 var btn_x: Button                 # × no cabeçalho da janela: fecha mesmo com o corpo rolado
+var grade_barra: GridContainer
 var grega: Control                # fita fina sob o título da janela (some em tela baixa)
 var coluna: VBoxContainer       # relógio, paiol e dica de teclas (canto de cima)
 var botoes_topo: HBoxContainer
@@ -62,6 +64,7 @@ var tw_aviso: Tween
 var painel: PanelContainer
 var p_titulo: Label
 var p_corpo: VBoxContainer
+var p_rodape: VBoxContainer   # botões de resposta: ficam fixos embaixo da janela, fora da rolagem
 var p_rolagem: ScrollContainer
 var painel_aberto := false
 var painel_com_pessoa := false    # conversa ou loja: a câmera chega perto (main.gd)
@@ -79,6 +82,7 @@ const TEMPO_DICA := 180.0   # segundos de jogo com a ajuda de teclas na tela
 const DIAS_DICA := 3   # depois disso a ajuda de teclas fica no menu Jogo
 const RESERVA_TOPO := 72.0    # janelas também não cobrem os botões de cima
 const RESERVA_BARRA := 96.0   # mínimo: janelas não cobrem a barra de itens
+const TEXTO_MIN := 13.0       # menor letra, em pixels da tela
 const LARG_MIN := 540.0       # largura lógica mínima: em tela mais estreita o HUD inteiro encolhe
 const MARGEM := 12.0          # folga entre as janelas do HUD e a borda da tela
 
@@ -92,7 +96,9 @@ func iniciar(j: Node) -> void:
 	raiz = Control.new()
 	raiz.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(raiz)
-	raiz.size = get_viewport().get_visible_rect().size   # a escala e o tamanho certo saem de _ajustar_escala()
+	var tela0 := _tela()
+	scale = Vector2.ONE * minf(1.0, tela0.x / LARG_MIN)   # antes das letras: _tam() usa a escala
+	raiz.size = tela0 / scale.x
 	get_viewport().size_changed.connect(_ajustar_escala)
 	var tema := Theme.new()
 	tema.default_font = fonte
@@ -170,11 +176,12 @@ func iniciar(j: Node) -> void:
 	# metas do dia: marcador pequeno e fixo, ligado aos dados quando as metas entrarem
 	marcador_metas = _placa(coluna, 3)
 	var mv := VBoxContainer.new(); mv.add_theme_constant_override("separation", -4); marcador_metas.add_child(mv)
-	btn_metas = _botao(mv, "Metas do dia  ▸", "Mostrar ou esconder as metas do dia", func(): metas_alternar())
+	btn_metas = _botao(mv, "Metas do dia  +", "Mostrar ou esconder as metas do dia", func(): metas_alternar())
 	btn_metas.flat = true
 	btn_metas.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	btn_metas.custom_minimum_size = Vector2(0, 30)
-	btn_metas.add_theme_font_size_override("font_size", 14)
+	btn_metas.add_theme_font_size_override("font_size", _tam(14))
+	btn_metas.set_meta("tam", 14)
 	btn_metas.add_theme_color_override("font_color", OURO)
 	metas_linhas = VBoxContainer.new(); metas_linhas.add_theme_constant_override("separation", -4); mv.add_child(metas_linhas)
 	metas_linhas.visible = false   # começa recolhida: só o título
@@ -284,6 +291,8 @@ func iniciar(j: Node) -> void:
 	p_corpo = VBoxContainer.new(); p_corpo.add_theme_constant_override("separation", 8)
 	p_corpo.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	p_rolagem.add_child(p_corpo)
+	p_rodape = VBoxContainer.new()
+	pv.add_child(p_rodape)
 	painel.visible = false
 	_subir_aviso()
 	# janela mudou de tamanho: ficha e painel voltam a caber na tela
@@ -316,9 +325,20 @@ func _lbl(t: String, tam: int, negrito: bool = false) -> Label:
 	var l := Label.new()
 	l.text = t
 	l.add_theme_font_override("font", fonte_b if negrito else fonte)
-	l.add_theme_font_size_override("font_size", tam)
+	l.add_theme_font_size_override("font_size", _tam(tam))
+	l.set_meta("tam", tam)   # tamanho "de projeto": _refazer_fontes() recalcula quando a escala muda
 	l.add_theme_color_override("font_color", CREME)
 	return l
+
+func _refazer_fontes(no: Node) -> void:
+	if no is Control and no.has_meta("tam"):
+		(no as Control).add_theme_font_size_override("font_size", _tam(int(no.get_meta("tam"))))
+	for f in no.get_children():
+		_refazer_fontes(f)
+
+## Tamanho de letra com piso: com o HUD encolhido (celular em pé) nenhum texto passa de ~13 px na tela.
+func _tam(t: int) -> int:
+	return maxi(t, ceili(TEXTO_MIN / maxf(scale.x, 0.1)))
 
 const ICO := "res://assets/interface/"
 
@@ -336,8 +356,8 @@ func _ico(nome: String, lado: float) -> TextureRect:
 func _botao_ico(pai: Control, nome: String, t: String, dica_txt: String, acao: Callable) -> Button:
 	var b := _botao(pai, t, dica_txt, acao)
 	b.icon = load(ICO + nome + ".png")
-	b.add_theme_constant_override("icon_max_width", 30)
-	b.custom_minimum_size = Vector2(54, 54)
+	b.add_theme_constant_override("icon_max_width", 36)
+	b.custom_minimum_size = Vector2(58, 58)
 	b.add_theme_constant_override("h_separation", 6)
 	return b
 
@@ -353,7 +373,8 @@ func _botao(pai: Control, t: String, dica_txt: String, acao: Callable) -> Button
 	b.focus_mode = Control.FOCUS_NONE
 	b.custom_minimum_size = Vector2(44, 44)
 	b.add_theme_font_override("font", fonte_b)
-	b.add_theme_font_size_override("font_size", 16)
+	b.add_theme_font_size_override("font_size", _tam(16))
+	b.set_meta("tam", 16)
 	for c in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
 		b.add_theme_color_override(c, CREME)
 	b.add_theme_stylebox_override("normal", EstiloUi.caixa("claro", 14, 2))
@@ -388,7 +409,7 @@ func _tween_escala(c: Control, alvo: float, dur: float) -> void:
 	tw.tween_property(c, "scale", Vector2(alvo, alvo), dur)
 
 func atualizar(zona: Array) -> void:
-	dica.visible = not toque and jogo.dia <= DIAS_DICA and _tempo_jogo < TEMPO_DICA   # a ajuda de teclas só nos primeiros minutos
+	dica.visible = not toque and raiz.size.x >= 700.0 and raiz.size.y >= 640.0 and jogo.dia <= DIAS_DICA and _tempo_jogo < TEMPO_DICA   # a ajuda de teclas só nos primeiros minutos
 	var cm: float = jogo.clock_m
 	var hh := int(floor(cm / 60)) % 24
 	var mm := int(floor(fmod(cm, 60) / 10)) * 10
@@ -618,8 +639,10 @@ func _criar_barra() -> void:
 	caixa_b.add_child(lbl_item)
 	var barra := _placa(caixa_b, 4)
 	barra.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	var hb := HBoxContainer.new(); hb.add_theme_constant_override("separation", 4); barra.add_child(hb)
-	var tam := 50 if toque else 56
+	var hb := GridContainer.new(); hb.add_theme_constant_override("h_separation", 4); hb.add_theme_constant_override("v_separation", 4); barra.add_child(hb)
+	grade_barra = hb
+	hb.columns = 10 if raiz.size.x >= 700.0 else 5   # celular em pé: duas fileiras de 5, ícones maiores
+	var tam := 56 if toque else 60
 	for i in jogo.mochila.size():
 		var pv := Panel.new()
 		pv.custom_minimum_size = Vector2(tam, tam)
@@ -628,7 +651,7 @@ func _criar_barra() -> void:
 		hb.add_child(pv)
 		var ic := TextureRect.new()
 		ic.set_anchors_preset(Control.PRESET_FULL_RECT)
-		ic.offset_left = 5; ic.offset_top = 5; ic.offset_right = -5; ic.offset_bottom = -5
+		ic.offset_left = 3; ic.offset_top = 3; ic.offset_right = -3; ic.offset_bottom = -3
 		ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -715,6 +738,7 @@ func _subir_aviso() -> void:
 	cx.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, 126)
 	cx.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	cx.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	aviso_cx = cx
 	placa_aviso.get_parent().remove_child(placa_aviso)
 	cx.add_child(placa_aviso)
 	raiz.add_child(cx)
@@ -753,7 +777,7 @@ func metas_alternar() -> void:
 	marcador_metas.reset_size()
 
 func _metas_texto() -> void:
-	btn_metas.text = "Metas do dia  %s  %s" % [_metas_resumo, "▾" if metas_linhas.visible else "▸"]
+	btn_metas.text = "Metas do dia  %s  %s" % [_metas_resumo, "−" if metas_linhas.visible else "+"]
 
 func _process(delta: float) -> void:
 	if jogo != null and not painel_aberto:
@@ -763,9 +787,41 @@ func aviso(t: String) -> void:
 	if tela_inicial_aberta:   # atrás do menu inicial não: fica guardado até entrar no jogo
 		aviso_pendente = t
 		return
+	# com janela aberta o aviso vai para o alto, entre a coluna da esquerda e os botões, e não cobre a janela
+	var larg_max := raiz.size.x - 60.0
+	if painel_aberto:
+		var izq := 12.0
+		var der := raiz.size.x - 12.0
+		if coluna.visible:   # a coluna pode ainda não ter o tamanho final: olha o fim de cada caixa dela
+			var fim := coluna.get_global_rect().end.x
+			for cx in coluna.get_children():
+				if cx is Control and (cx as Control).visible:
+					fim = maxf(fim, (cx as Control).get_global_rect().end.x)
+			izq = fim + 12.0
+		if botoes_topo.visible:
+			der = botoes_topo.get_rect().position.x - 12.0
+		if der - izq < 260.0:
+			izq = 12.0
+			der = raiz.size.x - 12.0
+			if _compacto():
+				der -= 56.0   # deixa livre o × da janela
+		aviso_cx.set_anchors_preset(Control.PRESET_TOP_LEFT, false)   # âncoras no canto e margens em números: a posição não depende do tamanho anterior
+		aviso_cx.grow_horizontal = Control.GROW_DIRECTION_END
+		aviso_cx.grow_vertical = Control.GROW_DIRECTION_END
+		aviso_cx.custom_minimum_size.x = der - izq
+		aviso_cx.offset_left = izq
+		aviso_cx.offset_top = 8.0
+		aviso_cx.offset_right = der
+		aviso_cx.offset_bottom = 8.0
+		larg_max = der - izq - 36.0
+	else:
+		aviso_cx.custom_minimum_size.x = 0.0
+		aviso_cx.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, 126)
+		aviso_cx.grow_vertical = Control.GROW_DIRECTION_BEGIN
+		aviso_cx.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	lbl_aviso.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	var larg_t := fonte.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x + 4.0
-	lbl_aviso.custom_minimum_size.x = minf(larg_t, raiz.size.x - 60.0)
+	lbl_aviso.custom_minimum_size.x = minf(larg_t, larg_max)
 	lbl_aviso.text = t
 	if tw_aviso:
 		tw_aviso.kill()
@@ -840,6 +896,12 @@ func icone(id: String) -> Texture2D:
 	return icones[id]
 
 func _modelo_icone(n: Node3D, id: String) -> void:
+	if id == "bicho_gato":
+		var og: Node3D = jogo.gato_patos._modelo_gato()
+		og.rotation.y = -.6
+		og.scale = Vector3.ONE * 1.4
+		n.add_child(og)
+		return
 	if id.begins_with("bicho_"):
 		var tipo_b := id.substr(6)
 		var o: Node3D = jogo._cena(jogo.CENAS_ANIMAIS[tipo_b])
@@ -995,6 +1057,15 @@ func _produto(n: Node3D, id: String) -> void:
 			_peca(n, anel, Color("#d9ccb0"), Vector3(0, .3, 0), Vector3.ONE, Vector3(-.4, .8, 1.2))
 			var fio := CylinderMesh.new(); fio.top_radius = .02; fio.bottom_radius = .02; fio.height = .35
 			_peca(n, fio, Color("#e7dcc4"), Vector3(.3, .06, .1), Vector3.ONE, Vector3(0, 0, 1.3))
+		"ovo_pato":
+			_peca(n, esf, Color("#e7efe3"), Vector3(0, .3, 0), Vector3(.46, .6, .46))
+		"mel":
+			var pote := CylinderMesh.new(); pote.top_radius = .17; pote.bottom_radius = .17; pote.height = .36
+			_peca(n, pote, Color("#e0952a"), Vector3(0, .18, 0))
+			var tp := CylinderMesh.new(); tp.top_radius = .18; tp.bottom_radius = .18; tp.height = .08
+			_peca(n, tp, Color("#7a5a38"), Vector3(0, .4, 0))
+			var rot2 := CylinderMesh.new(); rot2.top_radius = .172; rot2.bottom_radius = .172; rot2.height = .14
+			_peca(n, rot2, Color("#f3e7c4"), Vector3(0, .18, 0))
 		"cogumelo":
 			var pe := CylinderMesh.new(); pe.top_radius = .08; pe.bottom_radius = .11; pe.height = .3
 			_peca(n, pe, Color("#efe4cc"), Vector3(0, .15, 0))
@@ -1130,12 +1201,15 @@ func _fruto(n: Node3D, id: String) -> void:
 # ---------------------------------------------------------------- painéis
 func _limpar_painel(titulo: String) -> void:
 	painel_com_pessoa = false
-	for c in p_corpo.get_children():
-		p_corpo.remove_child(c)
+	for c in p_corpo.get_children() + p_rodape.get_children():
+		c.get_parent().remove_child(c)
 		c.queue_free()
 	p_titulo.text = titulo
 	ilustra.tipo = IlustraUi.tipo_de(titulo)
 	if not painel.visible:   # janela abre com um fade curto
+		if tw_aviso:   # o aviso que estava na tela some: não fica por cima da janela nova
+			tw_aviso.kill()
+		placa_aviso.modulate.a = 0
 		Som.tocar("painel_abre", -6.0)
 		painel.modulate.a = 0
 		create_tween().tween_property(painel, "modulate:a", 1.0, .15)
@@ -1156,29 +1230,59 @@ func _compacto() -> bool:
 
 ## Tela estreita (celular em pé): o HUD todo encolhe para caber em LARG_MIN de largura lógica,
 ## e os botões de cima perdem o texto para caberem numa linha só.
+## Tamanho da janela; sem janela de verdade (testes sem tela, 64x64) vale o tamanho do projeto.
+func _tela() -> Vector2:
+	var t := get_viewport().get_visible_rect().size
+	return t if t.x >= 300.0 else Vector2(1280, 720)
+
 func _ajustar_escala() -> void:
 	if raiz == null:
 		return
-	var tela := get_viewport().get_visible_rect().size
+	var tela := _tela()
 	var esc := minf(1.0, tela.x / LARG_MIN)
 	scale = Vector2(esc, esc)
 	raiz.position = Vector2.ZERO
 	raiz.size = tela / esc
+	_refazer_fontes(raiz)
 	var estreito := raiz.size.x < 700.0
 	for b in botoes_topo.get_children():
 		if not b.has_meta("texto"):
 			b.set_meta("texto", b.text)
-		b.text = "" if estreito else b.get_meta("texto")
+		if b.icon != null:   # só os que têm ícone perdem o texto (− e + continuam)
+			b.text = "" if estreito else b.get_meta("texto")
+	_reduzir_depois()
 	coluna.position.y = 12.0 + (62.0 if estreito else 0.0)   # embaixo dos botões, não por cima
 	_ajustar_vagas()
 	_encaixar_topo()
 	if painel_aberto:
 		_centralizar()
 
+## O que cresceu com letras maiores encolhe de volta, um quadro depois (os mínimos só se atualizam no quadro seguinte).
+func _reduzir_depois() -> void:
+	for i in 3:   # os mínimos se atualizam aos poucos, de baixo para cima
+		await get_tree().process_frame
+		for f in raiz.get_children():
+			if f != painel and f != tela_mapa and f != cortina:   # a janela e o mapa têm o próprio ajuste
+				_reduzir(f)
+		_reduzir_so_filhos(painel)
+	_encaixar_topo()
+
+func _reduzir_so_filhos(no: Node) -> void:   # o painel mesmo é arrumado por _centralizar()
+	for f in no.get_children():
+		_reduzir(f)
+
+func _reduzir(no: Node) -> void:   # de dentro para fora, para cada caixa achar o seu tamanho mínimo novo
+	for f in no.get_children():
+		_reduzir(f)
+	if no is Container:   # só as caixas que se arrumam sozinhas (barra de energia, vagas e ícones têm tamanho próprio)
+		(no as Container).reset_size()
+
 func _ajustar_vagas() -> void:
 	if vagas.is_empty():
 		return
-	var tam := clampf(floorf((raiz.size.x - 56.0) / vagas.size()) - 4.0, 36.0, 50.0 if toque else 56.0)
+	grade_barra.columns = 10 if raiz.size.x >= 700.0 else 5
+	var por_fileira := grade_barra.columns
+	var tam := clampf(floorf((raiz.size.x - 56.0) / por_fileira) - 4.0, 36.0, 60.0 if por_fileira == 5 else (56.0 if toque else 60.0))
 	for v in vagas:
 		v.painel.custom_minimum_size = Vector2(tam, tam)
 		v.painel.size = Vector2(tam, tam)
@@ -1191,7 +1295,11 @@ func _res_topo() -> float:
 func _res_baixo() -> float:
 	return MARGEM if _compacto() else _reserva_barra()
 
+var _gen_centralizar := 0
+
 func _centralizar() -> void:
+	_gen_centralizar += 1
+	var gen := _gen_centralizar
 	if not tela_inicial_aberta:
 		botoes_topo.visible = not _compacto()
 		caixa_b.visible = not _compacto()
@@ -1205,10 +1313,12 @@ func _centralizar() -> void:
 	_dica_reservada = false
 	painel.reset_size()
 	await get_tree().process_frame
+	if gen != _gen_centralizar:
+		return   # outra chamada mais nova já está arrumando a janela
 	var conteudo := p_corpo.get_combined_minimum_size().y
 	p_rolagem.custom_minimum_size.y = conteudo
 	painel.reset_size()
-	var sobra := (raiz.size.y - _res_topo() - MARGEM - _res_baixo()) - painel.get_combined_minimum_size().y
+	var sobra := (raiz.size.y - _res_topo() - MARGEM - _res_baixo()) - painel.get_combined_minimum_size().y - 2.0
 	if sobra < 0:
 		_dica_reservada = true
 		# vai rolar: já guarda o lugar da dica "role para ver mais"
@@ -1217,6 +1327,8 @@ func _centralizar() -> void:
 	var area := Vector2(raiz.size.x, raiz.size.y - _res_topo() - _res_baixo())
 	painel.position = Vector2((raiz.size.x - painel.size.x) / 2, _res_topo() + (area.y - painel.size.y) / 2).max(Vector2(MARGEM, _res_topo()))
 	await get_tree().process_frame
+	if gen != _gen_centralizar:
+		return
 	_ver_dica_rolar()
 	_focar_primeiro(painel)
 
@@ -1305,7 +1417,7 @@ func pedir_nome(titulo: String, texto: String, ok: Callable) -> void:
 func abrir_loja(aba: String = "sementes") -> void:
 	_limpar_painel("Caixa de remessa")
 	_botoes_preco.clear()
-	var abas := HBoxContainer.new(); abas.add_theme_constant_override("separation", 8)
+	var abas := HFlowContainer.new(); abas.add_theme_constant_override("h_separation", 8); abas.add_theme_constant_override("v_separation", 6)   # as abas quebram de linha em tela estreita
 	p_corpo.add_child(abas)
 	for x in [["sementes", "Sementes"], ["materiais", "Materiais"], ["bichos", "Bichos"], ["obras", "Obras"], ["decoracao", "Decoração"]]:
 		var bt := _botao(abas, x[1], x[1], func(): abrir_loja(x[0]))
@@ -1438,6 +1550,36 @@ func linhas_bichos(aviso_l: Label, atualizar_info: Callable) -> void:
 		atualizar_info.call(), int(cav.PRECO))
 	bt_c.set_meta("bloq", cav.meu or not jogo.obras.feitos.has("estabulo"))
 	bt_c.disabled = bt_c.get_meta("bloq")
+	# a colmeia (abelhas.gd): até 3, dão mel conforme as flores e a estação
+	var ab = jogo.abelhas
+	var sub_a := func() -> String:
+		var e: String = ab.pode_comprar()
+		return "Dá mel todo dia, menos no inverno · tem %d de %d" % [ab.comprados, ab.MAX] + ("\n" + e if e != "" and not e.begins_with("Faltam") else "")
+	var bt_a := _linha_item("mel", "Colmeia", sub_a.call(), "Comprar", func(l: Label):
+		aviso_l.text = ab.comprar()
+		l.text = sub_a.call()
+		atualizar_info.call(), int(ab.PRECO))
+	bt_a.set_meta("bloq", ab.comprados >= ab.MAX)
+	bt_a.disabled = bt_a.get_meta("bloq")
+	# gato do paiol e patos do açude (gato_patos.gd)
+	var gp = jogo.gato_patos
+	var sub_g := func() -> String:
+		return "Espanta os ratos do depósito de trato e aceita cafuné · " + ("já mora no paiol" if not gp.gato.is_empty() else "ainda não tem")
+	var bt_g := _linha_item("bicho_gato", "Gato", sub_g.call(), "Comprar", func(l: Label):
+		aviso_l.text = gp.comprar_gato()
+		l.text = sub_g.call()
+		atualizar_info.call(), int(gp.PRECO_GATO))
+	bt_g.set_meta("bloq", not gp.gato.is_empty())
+	bt_g.disabled = bt_g.get_meta("bloq")
+	var sub_p := func() -> String:
+		var e: String = gp.pode_comprar_pato()
+		return "Nada no açude e dá 1 ovo por dia · tem %d de %d" % [gp.patos.size(), gp.MAX_PATOS] + ("\n" + e if e != "" and not e.begins_with("Faltam") else "")
+	var bt_p := _linha_item("ovo_pato", "Pato", sub_p.call(), "Comprar", func(l: Label):
+		aviso_l.text = gp.comprar_pato()
+		l.text = sub_p.call()
+		atualizar_info.call(), int(gp.PRECO_PATO))
+	bt_p.set_meta("bloq", gp.patos.size() >= gp.MAX_PATOS or not jogo.obras.campo_sul)
+	bt_p.disabled = bt_p.get_meta("bloq")
 
 ## Linha de material vendido em lote (tábua, prego, corda, trato).
 func _linha_lote(id: String, aviso_l: Label, atualizar_info: Callable) -> void:

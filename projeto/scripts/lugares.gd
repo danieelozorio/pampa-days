@@ -371,12 +371,21 @@ func _tocar(g: Dictionary, nome: String) -> void:
 
 ## Pessoa com o esqueleto e as animações do Juca e a malha própria (blender/scripts/lugares/pessoas.py).
 ## Quem repete o mesmo modelo (os dois guardas) ganha variação: altura, barriga, cor da roupa e um bigode grisalho.
-const VARIANTES := {"Dona Cida": {"alt": .97, "barriga": 1.1, "cor": Color(1, 1, 1), "id": "dona_cida", "tex": "res://assets/modelos/pessoas/dona_cida.jpg"},
+const VARIANTES := {
+	"Anita": {"malha": "moca_anita", "pintada": true, "alt": 1.0, "barriga": 1.0, "cor": Color(1, 1, 1), "id": "anita"},
+	"Jandira": {"malha": "moca_jandira", "pintada": true, "alt": 1.0, "barriga": 1.0, "cor": Color(1, 1, 1), "id": "jandira"},
+	"Arqueóloga Lígia": {"malha": "moca_ligia", "pintada": true, "alt": 1.0, "barriga": 1.0, "cor": Color(1, 1, 1), "id": "ligia"},
+	"Cabo Isadora": {"malha": "moca_isadora", "pintada": true, "alt": 1.0, "barriga": 1.0, "cor": Color(1, 1, 1), "id": "isadora"},
+	"Dra. Helena": {"malha": "moca_helena", "pintada": true, "alt": 1.0, "barriga": 1.0, "cor": Color(1, 1, 1), "id": "helena"},
+	"Dona Lúcia": {"malha": "moca_lucia", "pintada": true, "alt": 1.0, "barriga": 1.0, "cor": Color(1, 1, 1), "id": "lucia"},
+	"Dona Cida": {"alt": .97, "barriga": 1.1, "cor": Color(1, 1, 1), "id": "dona_cida", "tex": "res://assets/modelos/pessoas/dona_cida.jpg"},
 	"Seu Aparício": {"alt": 1.1, "barriga": .88, "cor": Color(1.12, .93, .85), "bigode": true}}
 func pessoa(id: String, nome := "") -> Node3D:
 	if id == "mae" or id == "dona_cida":      # a Mãe do Juca tem um visual só: no mundo, no retrato e nas cenas
 		id = "erveira"
 		nome = "Dona Cida"
+	var vr_m: Dictionary = VARIANTES.get(nome, {})
+	id = vr_m.get("malha", id)
 	var o: Node3D = jogo._cena("Jogador")
 	var corpo := o.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
 	var src := (load(PESSOAS % id) as PackedScene).instantiate()
@@ -385,7 +394,7 @@ func pessoa(id: String, nome := "") -> Node3D:
 	corpo.skin = m.skin
 	var vr0: Dictionary = VARIANTES.get(nome, {})
 	var rid: String = vr0.get("id", id)
-	corpo.mesh = Rostos.modelar(m.mesh, m.skin, rid)
+	corpo.mesh = m.mesh if vr0.get("pintada", false) else Rostos.modelar(m.mesh, m.skin, rid)      # rosto pintado: a malha não se deforma
 	for i in corpo.mesh.get_surface_count():
 		var mt := corpo.mesh.surface_get_material(i) as StandardMaterial3D
 		mt.roughness = .85
@@ -394,6 +403,8 @@ func pessoa(id: String, nome := "") -> Node3D:
 			mt.vertex_color_is_srgb = true
 	src.free()
 	var cp: Array = (CORPO.get(id, [1.45, 1.0, 1.2]) as Array).duplicate()
+	if vr0.has("larg"):
+		cp[1] *= float(vr0.larg)
 	var vr: Dictionary = VARIANTES.get(nome, {})
 	if not vr.is_empty():
 		cp[0] *= vr.alt
@@ -403,14 +414,38 @@ func pessoa(id: String, nome := "") -> Node3D:
 			if vr.has("tex"):
 				mv.albedo_texture = load(vr.tex)
 			corpo.mesh.surface_set_material(i, mv)
+	var marcas := {}      # cabelo, pele, olhos, sardas, avental, saia e lenço de cada moça (sombreador em Rostos.personalizar)
+	for k in ["pele", "olhos", "sardas", "avental", "saia", "lenco"]:
+		if vr0.has(k):
+			marcas[k] = vr0[k]
+	if vr0.has("cabelo_escuro"):
+		marcas["cabelo"] = vr0.cabelo_escuro
+	if not marcas.is_empty():
+		corpo.mesh = Rostos.personalizar(corpo.mesh, marcas)
+	if vr0.get("moca", false) and not vr0.get("pintada", false):
+		Acessorios.sobrancelhas(o, vr0.get("cabelo", Color(.12, .07, .05)))
 	cp[2] = maxf(cp[2] + .2, 1.4)   # cabeça maior: o rosto aparece no zoom normal (avaliação do PR 87)
 	Vida.instalar(o, true, cp[2], BARRIGA.get(id, 1.0) * float(vr.get("barriga", 1.0)))
 	if vr.get("bigode", false):
 		Acessorios.bigode_grisalho(o)
+	if vr0.get("rabo", false):
+		Acessorios.rabo_de_cavalo(o, vr0.get("cabelo", Color(.2, .12, .07)))
+	if vr0.get("safari", false):
+		Acessorios.chapeu_safari(o)
 	Acessorios.vestir(o, rid)
-	Acessorios.rosto(o, rid)
+	if not vr0.get("pintada", false):      # óculos e sobrancelhas das pintadas já estão na malha
+		Acessorios.rosto(o, rid)
 	Contorno.tamanho(o, cp[0], cp[1])
-	Contorno.aplicar(o, 1.1)
+	if vr0.get("pintada", false):      # mesmo contorno fino do Juca; o rosto pintado ganha um pouco de brilho próprio (não escurece na sombra)
+		for i in corpo.mesh.get_surface_count():
+			var mf := corpo.mesh.surface_get_material(i) as StandardMaterial3D
+			if mf != null and mf.albedo_texture != null and mf.resource_name != "peca":      # só rosto e avental pintados brilham; a roupa tem a trama por cima da cor
+				mf.emission_enabled = true
+				mf.emission_texture = mf.albedo_texture
+				mf.emission_energy_multiplier = .6
+		Contorno.aplicar(o, .6, Color(.22, .15, .11))
+	else:
+		Contorno.aplicar(o, 1.1)
 	var an := o.find_child("AnimationPlayer", true, false) as AnimationPlayer
 	for a in ["parado", "parado_pe", "segurando", "sentado_cadeira", "sentado_chao", "trabalhando", "cavando", "andar"]:
 		if an.has_animation(a):

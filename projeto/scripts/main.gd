@@ -4,6 +4,7 @@ extends Node3D
 ## o quadrado marcado na lavoura e os pequenos movimentos do cenário (água, fumaça, roupas no varal).
 
 const PITCH := deg_to_rad(50.0)
+var dist_montado := 1.0     # a câmera se afasta um pouco enquanto o Juca está montado
 var pitch := PITCH          # nas cenas a câmera desce (cena.pitch_graus) para mostrar o rosto
 const YAW := deg_to_rad(18.0)
 ## Distância da câmera ao alvo. Ortográfica: não muda o tamanho na tela,
@@ -58,7 +59,10 @@ var amizade: Amizade   # presentes e amizade com os moradores (amizade.gd)
 var caes: Node   # Pingo e o pastor alemão (scripts/caes.gd)
 var fumacas: Array = []
 var folhas: Array = []
+var gato_patos: Node3D    # gato_patos.gd: gato do paiol, ratos e patos do açude
+var abelhas: Node3D     # abelhas.gd: colmeias, mel e abelhas voando entre as flores
 var borboletas: Node3D   # borboletas.gd: monarcas entre as flores, por estação e hora
+var silvestres: Node3D   # silvestres.gd: quero-quero, capivara, tatu e ema, só perto da câmera
 var roupas: Array = []
 var boia: Node3D
 var linha: Node3D
@@ -80,6 +84,9 @@ const FAMILIA := preload("res://scripts/familia.gd")
 const CAVALGADA := preload("res://scripts/cavalgada.gd")
 const CAES := preload("res://scripts/caes.gd")
 const BORBOLETAS := preload("res://scripts/borboletas.gd")
+const SILVESTRES := preload("res://scripts/silvestres.gd")
+const ABELHAS := preload("res://scripts/abelhas.gd")
+const GATO_PATOS := preload("res://scripts/gato_patos.gd")
 const INTERIORES := preload("res://scripts/interiores.gd")
 const PORTA_CASA := Vector2(26.5, 10.3)
 const POCO := Vector2(32.25, 9.75)
@@ -272,6 +279,19 @@ func _ready() -> void:
 	get_viewport().size_changed.connect(_ajustar_camera)
 	_ajustar_camera()
 	hud.iniciar(self)
+	if OS.has_feature("web"):   # ?cena=mae_horta no endereço mostra essa cena da história (para captura)
+		var qc = JavaScriptBridge.eval("new URLSearchParams(location.search).get('cena')")
+		if qc != null and str(qc) != "":
+			get_tree().create_timer(2.0).timeout.connect(func():
+				while hud.tela_inicial_aberta:   # espera sair do menu inicial (Continuar ou Novo jogo)
+					await get_tree().create_timer(0.5).timeout
+				if str(qc).begins_with("fala:"):   # ?cena=fala:medica|Dra. Helena abre uma conversa comum (e um aviso)
+					var par := str(qc).substr(5).split("|")   # ?cena=fala:medica|Dra. Helena
+					atividades._fala(par[0], par[1], "Buenas, Juca! Faz tempo que eu queria conversar contigo sobre o posto e sobre como anda a saúde da tua mãe. Se precisar de algo, é só chamar, tá?", [["Mais uma pergunta, por favor", func(): pass], ["Dar presente", func(): pass]])
+					await get_tree().create_timer(1.0).timeout
+					hud.aviso("O jogo estava pesado neste computador: liguei os gráficos leves. Dá para trocar em Jogo.")
+				else:
+					historia.ver_cena(str(qc)))
 	lugares.retomar(salvo.get("lugar", []))
 	atividades.mina.retomar()
 	_hora_salva = int(clock_m / 60.0)
@@ -915,6 +935,18 @@ func _criar_efeitos() -> void:
 	borboletas.name = "Borboletas"
 	add_child(borboletas)
 	borboletas.iniciar(self)
+	silvestres = SILVESTRES.new()
+	silvestres.name = "Silvestres"
+	add_child(silvestres)
+	silvestres.iniciar(self)
+	abelhas = ABELHAS.new()
+	abelhas.name = "Abelhas"
+	add_child(abelhas)
+	abelhas.iniciar(self)
+	gato_patos = GATO_PATOS.new()
+	gato_patos.name = "GatoPatos"
+	add_child(gato_patos)
+	gato_patos.iniciar(self)
 
 # ---------------------------------------------------------------- colisão
 func cell_of(x: float, z: float) -> int:
@@ -1184,6 +1216,9 @@ func _process(delta: float) -> void:
 		l.sp.position = Vector3(l.src[0] + sin(l.t * 1.4 + l.o) * .5 + q * 1.6, .05 + 3.3 * (1 - q) * (1 - q * .15), l.src[1] + .3 + q * .5)
 		l.sp.modulate.a = (1 - q) / .15 if q > .85 else minf(1, l.t * 2)
 	borboletas.atualizar(dt, tm)
+	silvestres.atualizar(dt, tm)
+	abelhas.atualizar(dt, tm)
+	gato_patos.atualizar(dt, tm)
 	_atualizar_cursor()
 	if chuva_fx.emitting:
 		chuva_fx.position = Vector3(alvo.x, 9.0, alvo.z + 2.0)
@@ -1200,7 +1235,7 @@ func _process(delta: float) -> void:
 		foco = move_toward(foco, foco_alvo, dt * 1.6)
 		zoom_conversa = 1.0 + .55 * smoothstep(0.0, 1.0, foco)
 		_ajustar_camera()
-	var pitch_alvo := deg_to_rad(cena.pitch_graus) if cena.ativa else PITCH
+	var pitch_alvo := deg_to_rad(cena.pitch_graus) if cena.ativa else (PITCH - .24 if cavalgada.montado else PITCH)
 	if absf(pitch_alvo - pitch) > .0005:
 		pitch = move_toward(pitch, pitch_alvo, dt * .5)
 		_ajustar_camera()
@@ -1222,7 +1257,9 @@ func _process(delta: float) -> void:
 	else:
 		alvo.x = MW / 2.0 if hw * 2 >= MW else clampf(alvo.x, hw, MW - hw)
 		alvo.z = MH / 2.0 if hd * 2 >= MH else clampf(alvo.z, hd - 2, MH - hd)
-	cam.position = alvo + Vector3(SY * cos(pitch) * DIST, sin(pitch) * DIST, CY * cos(pitch) * DIST)
+	dist_montado = move_toward(dist_montado, 1.18 if cavalgada.montado else 1.0, dt * .6)
+	var dist := DIST * dist_montado
+	cam.position = alvo + Vector3(SY * cos(pitch) * dist, sin(pitch) * dist, CY * cos(pitch) * dist)
 	cam.look_at(alvo)
 	_transparencia_predios()
 
@@ -1731,6 +1768,10 @@ func usar() -> void:
 	# cavalo: F montado desce (e entra na porta, se houver); F perto do cavalo seu monta
 	if cavalgada.usar():
 		return
+	if gato_patos.usar():
+		return
+	if abelhas.usar():
+		return
 	# bichos: produto pronto ou carinho (o cocho fica dentro da construção)
 	var fx := cos(float(pl.f)) * .45
 	var fz := -sin(float(pl.f)) * .45
@@ -1997,6 +2038,15 @@ func liberar_tudo() -> String:
 		while bichos.quantos(tipo) < bichos.cota(tipo):
 			bichos._criar(tipo, bichos._nome_livre(tipo), {})
 			novos += 1
+	while abelhas.comprados < abelhas.MAX:
+		abelhas._nova()
+		feito.append("colmeia")
+	if gato_patos.gato.is_empty():
+		gato_patos._criar_gato()
+		feito.append("gato")
+	while gato_patos.patos.size() < gato_patos.MAX_PATOS:
+		gato_patos._criar_pato()
+		feito.append("pato")
 	if not cavalgada.meu:
 		cavalgada.meu = true
 		feito.append("cavalo")
@@ -2212,6 +2262,8 @@ func _virar_dia(desmaiou: bool, por_cansaco: bool = false) -> void:
 	if virou >= 0:
 		linhas.append(_chegou_estacao(virou))
 	linhas.append_array(bichos.nova_manha())
+	linhas.append_array(abelhas.nova_manha())
+	linhas.append_array(gato_patos.nova_manha())
 	cavalgada.nova_manha()
 	linhas.append_array(caes.nova_manha(dia))
 	linhas.append_array(amizade.nova_manha(dia))

@@ -12,11 +12,17 @@ func iniciar(j: Node) -> void:
 	hud = j.hud
 
 # ---------------------------------------------------------------- peças das janelas
-func _linha_botoes() -> HBoxContainer:
-	var hb := HBoxContainer.new()
-	hb.add_theme_constant_override("separation", 10)
-	hb.alignment = BoxContainer.ALIGNMENT_END
-	hud.p_corpo.add_child(hb)
+## Largura do texto ao lado de um retrato: a normal, ou menos se a tela é estreita (margem de 12 px nos lados).
+func _larg_fala(normal: float, lado_retrato: float) -> float:
+	var sobra: float = hud.raiz.size.x - 2.0 * hud.MARGEM - 28.0 - 18.0 - (lado_retrato + 6.0) - 14.0 - 12.0
+	return maxf(120.0, minf(normal, sobra))
+
+func _linha_botoes(fixa := false) -> HFlowContainer:   # os botões quebram de linha em tela estreita; fixa = fica embaixo, sem rolar
+	var hb := HFlowContainer.new()
+	hb.add_theme_constant_override("h_separation", 10)
+	hb.add_theme_constant_override("v_separation", 6)
+	hb.alignment = FlowContainer.ALIGNMENT_END
+	(hud.p_rodape if fixa else hud.p_corpo).add_child(hb)
 	return hb
 
 func _aviso() -> Label:
@@ -36,22 +42,22 @@ func _fundo(cor: Color, borda: Color) -> StyleBoxFlat:
 	return s
 
 ## Retrato de uma pessoa: busto do modelo, com fundo claro e moldura.
-func _moldura(pai: Control, id: String, lado: float) -> void:
+func _moldura(pai: Control, id: String, lado: float, nome := "") -> void:
 	var p := PanelContainer.new()
 	p.add_theme_stylebox_override("panel", _fundo(Color("#a9c58a"), hud.BORDA))
 	p.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	p.clip_contents = true
 	pai.add_child(p)
 	var t := TextureRect.new()
-	t.texture = retrato(id)
+	t.texture = retrato(id, nome)
 	t.custom_minimum_size = Vector2(lado, lado)
 	t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	p.add_child(t)
 
-func retrato(id: String) -> Texture2D:
-	if _retratos.has(id):
-		return _retratos[id]
+func retrato(id: String, nome := "") -> Texture2D:
+	if _retratos.has(id + nome):
+		return _retratos[id + nome]
 	var vp := SubViewport.new()
 	vp.size = Vector2i(256, 256)
 	vp.transparent_bg = true
@@ -59,34 +65,35 @@ func retrato(id: String) -> Texture2D:
 	vp.msaa_3d = Viewport.MSAA_4X
 	vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	add_child(vp)
-	var o: Node3D = jogo.lugares.pessoa(id)
+	var o: Node3D = jogo.lugares.pessoa(id, nome)
 	vp.add_child(o)
 	var an := o.find_child("AnimationPlayer", true, false) as AnimationPlayer
 	an.play("parado")
 	an.advance(.2)
 	var alto: float = (o.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D).mesh.get_aabb().end.y
 	var esc: float = (o.get_node("Juca") as Node3D).scale.y      # pessoas têm alturas diferentes
-	var c := Vector3(0, minf(alto, 1.75) * esc - .30 * esc, 0)
+	var pintada: bool = jogo.lugares.VARIANTES.get(nome, {}).get("pintada", false)      # modelo próprio: a cabeça cresce (coque, chapéu), então enquadra mais alto e com folga
+	var c := Vector3(0, (1.27 if pintada else minf(alto, 1.75) - .30) * esc, 0)
 	var cam := Camera3D.new()
 	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
-	cam.size = .70 * esc
+	cam.size = (.98 if pintada else .70) * esc
 	vp.add_child(cam)
-	cam.look_at_from_position(c + Vector3(1.0, .12, .42).normalized() * 6.0, c)
+	cam.look_at_from_position(c + (Vector3(1.0, .08, .12) if pintada else Vector3(1.0, .12, .42)).normalized() * 6.0, c)
 	var sol := DirectionalLight3D.new()
 	vp.add_child(sol)
-	sol.look_at_from_position(c + Vector3(1.2, 1.3, 1.0), c)
-	sol.light_energy = .8
+	sol.look_at_from_position(c + (Vector3(1.4, 1.2, .5) if pintada else Vector3(1.2, 1.3, 1.0)), c)
+	sol.light_energy = 1.15 if pintada else .8
 	var amb := WorldEnvironment.new()
 	var env := Environment.new()
 	env.background_mode = Environment.BG_CLEAR_COLOR
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color("#fff4e2")
-	env.ambient_light_energy = .6
+	env.ambient_light_energy = 1.0 if pintada else .6
 	amb.environment = env
 	vp.add_child(amb)
-	_retratos[id] = vp.get_texture()
+	_retratos[id + nome] = vp.get_texture()
 	_revelar(vp, an)
-	return _retratos[id]
+	return _retratos[id + nome]
 
 ## espera o esqueleto assumir a pose "parado" (senão sai de braços abertos) e só então desenha
 func _revelar(vp: SubViewport, an: AnimationPlayer) -> void:
@@ -109,13 +116,14 @@ func conversa(id: String, nome: String, fala: String, botoes: Array) -> void:
 	var hb := HBoxContainer.new()
 	hb.add_theme_constant_override("separation", 14)
 	hud.p_corpo.add_child(hb)
-	_moldura(hb, id, 116)
+	var lado := 84.0 if hud.raiz.size.x < 700.0 else 116.0
+	_moldura(hb, id, lado, nome)
 	var l: Label = hud._lbl(fala, 18)
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	l.custom_minimum_size.x = 420
+	l.custom_minimum_size.x = _larg_fala(420.0, lado)
 	l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	hb.add_child(l)
-	var bt := _linha_botoes()
+	var bt := _linha_botoes(true)
 	for b in botoes:
 		var acao: Callable = b[1]
 		hud._botao(bt, b[0], b[0], func():
@@ -126,8 +134,9 @@ func conversa(id: String, nome: String, fala: String, botoes: Array) -> void:
 ## Põe o painel na parte de baixo da tela, para o jogo aparecer em cima.
 func _embaixo() -> void:
 	await hud._centralizar()
-	if hud.painel_aberto:
-		hud.painel.position.y = maxf(hud.painel.position.y, hud.raiz.size.y - hud.painel.size.y - 24.0)
+	if hud.painel_aberto:   # embaixo, mas acima da barra de itens (que some em tela baixa)
+		var chao: float = hud.raiz.size.y - hud._res_baixo()
+		hud.painel.position.y = maxf(hud.painel.position.y, chao - hud.painel.size.y)
 
 # ---------------------------------------------------------------- amizade e presentes
 ## "♥♥♥♡♡" com os corações cheios e os que faltam.
@@ -148,9 +157,7 @@ func _cabecalho(p: Dictionary) -> void:
 	vb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	hb.add_child(vb)
 	vb.add_child(hud._lbl("%s · %s" % [p.nome, p.papel], 18, true))
-	var c: Label = hud._lbl(coracoes_texto(p), 22)
-	c.add_theme_color_override("font_color", Color("#ff8a9a"))
-	vb.add_child(c)
+	vb.add_child(CoracoesUi.novo(jogo.amizade.coracoes(p.id), jogo.amizade.coracoes_max(p), 22.0))
 	vb.add_child(hud._lbl("Aniversário: %s, dia %d" % [Calendario.ESTACOES[int(p.aniversario[0])], int(p.aniversario[1])], 14))
 
 ## Janela de presente: retrato, corações e, em cada item, o que o Juca já sabe do gosto da pessoa.
@@ -203,7 +210,7 @@ func moradores() -> void:
 	for grupo in [["Para conquistar", true], ["Amigos", false]]:
 		hud._texto(grupo[0], 16)
 		var g := GridContainer.new()
-		g.columns = clampi(int((hud.raiz.size.x - 90.0) / 102.0), 2, 5)
+		g.columns = clampi(int((hud.raiz.size.x - 90.0) / (_larg_morador() + 6.0)), 2, 5)
 		g.add_theme_constant_override("h_separation", 6)
 		g.add_theme_constant_override("v_separation", 6)
 		hud.p_corpo.add_child(g)
@@ -214,10 +221,14 @@ func moradores() -> void:
 	hud._botao(_linha_botoes(), "Voltar", "Voltar", func(): jogo.metas.abrir())
 	hud._centralizar()
 
+## Largura do cartão de morador: cresce junto com a letra quando o HUD está encolhido (o nome não quebra no meio).
+func _larg_morador() -> float:
+	return 96.0 * hud._tam(13) / 13.0
+
 func _cartao_morador(p: Dictionary) -> Control:
 	var c := PanelContainer.new()
 	c.add_theme_stylebox_override("panel", EstiloUi.caixa("escuro", 4, 6))
-	c.custom_minimum_size = Vector2(96, 0)
+	c.custom_minimum_size = Vector2(_larg_morador(), 0)
 	c.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	c.gui_input.connect(func(ev: InputEvent):
 		if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT:
@@ -236,12 +247,12 @@ func _cartao_morador(p: Dictionary) -> Control:
 	var n: Label = hud._lbl(p.nome, 13, true)
 	n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	n.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	n.custom_minimum_size.x = 86
+	n.custom_minimum_size.x = _larg_morador() - 10.0
 	vb.add_child(n)
-	var h: Label = hud._lbl(coracoes_texto(p), 9 if p.candidata else 12)
-	h.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	h.add_theme_color_override("font_color", Color("#ff8a9a"))
-	vb.add_child(h)
+	var ch := CenterContainer.new()
+	ch.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ch.add_child(CoracoesUi.novo(jogo.amizade.coracoes(p.id), jogo.amizade.coracoes_max(p), 14.0, 5, true))
+	vb.add_child(ch)
 	for f in vb.get_children():
 		if f is Label:
 			f.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -303,7 +314,7 @@ func loja(id: String, aba := "") -> void:
 	topo.add_child(vb)
 	var fala: Label = hud._lbl(L.fala, 15)
 	fala.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	fala.custom_minimum_size.x = 360
+	fala.custom_minimum_size.x = _larg_fala(360.0, 84.0)
 	vb.add_child(fala)
 	var saldo: Label = hud._lbl("", 15, true)
 	saldo.add_theme_color_override("font_color", hud.OURO)
@@ -373,7 +384,7 @@ func ferreiro() -> void:
 	_moldura(topo, "ferreiro", 84)
 	var fala: Label = hud._lbl("Aço bom não se gasta. Me traz o material e o dinheiro da brasa que eu faço na hora. Com aço, tora grande e pedregulho saem da tua lavoura.", 15)
 	fala.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	fala.custom_minimum_size.x = 360
+	fala.custom_minimum_size.x = _larg_fala(360.0, 84.0)
 	topo.add_child(fala)
 	var aviso_l := _aviso()
 	for f in Itens.MELHORIA:

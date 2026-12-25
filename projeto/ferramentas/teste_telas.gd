@@ -42,6 +42,8 @@ func _montar() -> void:
 		{"nome": "conserto", "abrir": func(): h.abrir_conserto(Itens.CONSERTOS.keys()[0])},
 		{"nome": "obra", "abrir": func(): h.abrir_obra("galinheiro")},
 		{"nome": "pergunta", "abrir": func(): h.perguntar("Dormir?", "Já está tarde. Quer ir para a cama e começar um novo dia?", [["Sim", func(): pass], ["Ainda não", func(): pass]])},
+		{"nome": "conversa", "abrir": func(): m.paineis.conversa(m.amizade.pessoa("Dra. Helena").id, "Dra. Helena", "Buenas, Juca! Faz tempo que eu queria conversar contigo sobre o posto e sobre como anda a saúde da tua mãe. Se precisar de algo, é só chamar, tá?", [["Mais uma pergunta, por favor", func(): pass], ["Presentear", func(): pass], ["Até logo", func(): pass]])},
+		{"nome": "conversa com aviso", "abrir": func(): m.paineis.conversa(m.amizade.pessoa("Dra. Helena").id, "Dra. Helena", "Buenas, Juca!", [["Até logo", func(): pass]]); h.aviso("O jogo estava pesado neste computador: liguei os gráficos leves. Dá para trocar em Jogo.")},
 		{"nome": "tela inicial", "abrir": func(): _abrir_inicial()},
 	]
 
@@ -89,6 +91,12 @@ func _conferir(nome: String) -> void:
 		else:
 			_ok(r.position.x >= -1 and r.end.x <= tela.end.x + 1 and r.position.y >= -1 and r.end.y <= tela.end.y + 1,
 				"%s: botão \"%s\" fora da tela (%s de %s)" % [rot, texto, r, tela])
+	if tarefa_jogo(nome):   # a barra de itens mostra os ícones e a barra de energia tem enchimento
+		for i in h.vagas.size():
+			var v: Dictionary = h.vagas[i]
+			if m.mochila[i] != null:
+				_ok(v.icone.texture != null and v.icone.size.x > 8.0, "%s: a vaga %d da barra está sem ícone (tamanho %s)" % [rot, i + 1, v.icone.size])
+		_ok(h.barra_energia.size.x > 4.0, "%s: a barra de energia está sem enchimento (%s)" % [rot, h.barra_energia.size])
 	var tin = h.raiz.get_node_or_null("TelaInicial")
 	if tin != null:   # logo, faixa e caixa dos botões também têm que caber
 		var pecas: Array = []
@@ -100,12 +108,31 @@ func _conferir(nome: String) -> void:
 		var pr: Rect2 = h.painel.get_global_rect()
 		_ok(pr.position.x >= -1 and pr.end.x <= tela.end.x + 1 and pr.position.y >= -1 and pr.end.y <= tela.end.y + 1, "%s: a janela passa da tela (%s)" % [rot, pr])
 		_ok(h.btn_x.is_visible_in_tree(), rot + ": o × de fechar não aparece")
+		_ok(pr.position.x >= 11.0 and pr.end.x <= tela.end.x - 11.0, "%s: a janela sem margem de 12 px dos lados (%s)" % [rot, pr])
+		if h.caixa_b.visible:   # com a barra de itens à vista, a janela fica acima dela
+			_ok(pr.end.y <= h.caixa_b.get_global_rect().position.y + 1.0, "%s: a janela encosta na barra de itens (fim %d, barra em %d)" % [rot, pr.end.y, h.caixa_b.get_global_rect().position.y])
+		if h.placa_aviso.modulate.a > 0.3 and h.lbl_aviso.text != "":   # o aviso não cobre a janela
+			var ar: Rect2 = h.placa_aviso.get_global_rect()
+			for bb in lista:   # o aviso pode passar pelo título, mas não cobre botão nem texto de baixo
+				if (bb as Button).get_global_rect().intersects(ar):
+					_ok(false, "%s: o aviso cobre o botão \"%s\" (%s sobre %s)" % [rot, (bb as Button).text, ar, (bb as Button).get_global_rect()])
+
+			_ok(ar.position.x >= -1 and ar.end.x <= tela.end.x + 1, "%s: o aviso passa da tela (%s)" % [rot, ar])
+			if h.coluna.visible:   # nem cobre relógio, pilas e energia
+				for cc in h.coluna.get_children():
+					if cc is Control and (cc as Control).visible:
+						_ok(not ar.intersects((cc as Control).get_global_rect()), "%s: o aviso cobre a coluna do HUD (%s sobre %s)" % [rot, ar, (cc as Control).get_global_rect()])
+			if h.botoes_topo.visible:
+				_ok(not ar.intersects(h.botoes_topo.get_global_rect()), "%s: o aviso cobre os botões do alto" % rot)
 
 func _pecas(no: Node, saida: Array) -> void:
 	for f in no.get_children():
 		if f is Control and (f as Control).visible and (f is TextureRect or f is Label or f is Button or f is PanelContainer):
 			saida.append(f)
 		_pecas(f, saida)
+
+func tarefa_jogo(nome: String) -> bool:
+	return nome.begins_with("jogo")
 
 func _fechar() -> void:
 	var h = m.hud

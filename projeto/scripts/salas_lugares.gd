@@ -200,7 +200,7 @@ static func montar(it: Node, id: String, s: Node3D) -> void:
 	it._movel(s, "rugDoormat", (q.porta[0] + q.porta[1]) / 2.0, d - .35, 0.0, Vector3.ONE * 2.1)
 	var l: Array = []
 	for g in q.gente:
-		var o: Node3D = it.jogo.lugares.pessoa(g[0])
+		var o: Node3D = it.jogo.lugares.pessoa(g[0], str(g[1]))
 		o.position = Vector3(g[2], .3 if id == "ctg" and g[0] == "gaiteiro" else 0.0, g[3])
 		o.rotation.y = g[4]
 		s.add_child(o)

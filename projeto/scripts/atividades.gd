@@ -167,7 +167,7 @@ func conversar(n: Dictionary) -> void:
 			bts.append(["Pedir em namoro", func(): _fala(n.id, n.nome, A.pedir_namoro(p.id, jogo.dia))])
 		elif p.candidata and A.par == p.id and A.fase == "namoro" and A.pedido_dia == 0:
 			bts.append(["Pedir em casamento", func(): _pedir_casamento(n, p)])
-		fala += "\n\n" + jogo.paineis.coracoes_texto(p)
+		fala += "\n\nAmizade: %d de %d corações." % [A.coracoes(p.id), A.coracoes_max(p)]   # em texto: a fonte não tem ♥
 	bts.append(["Até mais", func(): pass])
 	jogo.paineis.conversa(n.id, n.nome, fala, bts)
 
