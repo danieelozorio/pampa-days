@@ -14,7 +14,7 @@ var sol: DirectionalLight3D
 var chao: MeshInstance3D
 var we: WorldEnvironment
 
-func montar(j: Node, pai: Control, tam: Vector2, chao_cor: Color, chao_tex := "res://assets/texturas/grama_detalhe.png", chao_y := 0.0) -> void:
+func montar(j: Node, pai: Control, tam: Vector2, chao_cor: Color, chao_tex := "", chao_y := 0.0) -> void:
 	jogo = j
 	var cont := SubViewportContainer.new()
 	cont.stretch = true
@@ -47,9 +47,10 @@ func montar(j: Node, pai: Control, tam: Vector2, chao_cor: Color, chao_tex := "r
 	var mt := StandardMaterial3D.new()
 	if chao_tex != "":
 		mt.albedo_texture = load(chao_tex)
-	mt.albedo_color = chao_cor
+	mt.albedo_color = Color(chao_cor.r * .72, chao_cor.g * .72, chao_cor.b * .72)   # o sol do mapa é forte: cor lisa precisa ser mais escura
 	mt.uv1_scale = Vector3(30, 30, 1)
 	mt.roughness = 1.0
+	mt.metallic_specular = 0.0
 	mt.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	chao = MeshInstance3D.new()
 	var pm := PlaneMesh.new()
@@ -154,7 +155,7 @@ func poeira(pos: Vector3, cor := Color(.85, .78, .6, .8), n := 12, forca := 1.2,
 	_sumir(p, vida + .4)
 
 ## Fogo de artifício no céu: raios que abrem e caem.
-func fogos(pos: Vector3, cor: Color) -> void:
+func fogos(pos: Vector3, cor: Color, tam := .08) -> void:
 	var p := CPUParticles3D.new()
 	p.one_shot = true
 	p.emitting = true
@@ -167,7 +168,7 @@ func fogos(pos: Vector3, cor: Color) -> void:
 	p.initial_velocity_max = 5.5
 	p.gravity = Vector3(0, -2.2, 0)
 	var sm := SphereMesh.new()
-	sm.radius = .15; sm.height = .3
+	sm.radius = tam; sm.height = tam * 2.0
 	var m := StandardMaterial3D.new()
 	m.albedo_color = cor
 	m.emission_enabled = true

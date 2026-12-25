@@ -65,6 +65,7 @@ static func evento(F: Node, nome: String, d: Dictionary) -> void:
 		"pegou":
 			mundo.poeira(Vector3(float(d.x), 1.2, 0.4), Color("#c98a4b"), 8, 1.4, .4)
 			m3.pulo = .25
+			m3.vibra = .35
 		"furou":
 			mundo.poeira(Vector3(float(d.x), 1.2, 0.4), Color(.9, .2, .1, .9), 14, 2.0, .5)
 			F._letreiro("Ai! Ouriço!", false)
@@ -91,7 +92,7 @@ static func evento(F: Node, nome: String, d: Dictionary) -> void:
 			m3.vibra = .45
 			if String(F.g.f.id) == "virada":
 				var x: float = -6.5 + (col + .5) * 3.0 + float(F.g.get("fogo_dx", 0.0))
-				mundo.fogos(Vector3(x, 4.2 + float(F.jogo.sorteio.randf()) * 2.4, -6.0), Color(String(d.cor)))
+				mundo.fogos(Vector3(x, 4.2 + float(F.jogo.sorteio.randf()) * 2.4, -6.0), Color(String(d.cor)), .16)
 			else:
 				mundo.poeira((m3.juca as Node3D).position + Vector3(0, .1, 0), Color(.95, .85, .5, .8), 8, 1.2, .5)
 		"perdeu":
@@ -249,7 +250,7 @@ static func _pistas(F: Node, mundo: Node, terra: float) -> void:
 # ---------------------------------------------------------------- natação (Lagoa)
 static func _natacao(F: Node, f: Dictionary, tela: Control, mundo: Node) -> void:
 	var m3: Dictionary = F.g.m3
-	mundo.montar(F.jogo, tela, Vector2(W, H), Color("#a89468"), "res://assets/texturas/grama_detalhe.png", -1.4)
+	mundo.montar(F.jogo, tela, Vector2(W, H), Color("#a89468"), "", -1.4)
 	mundo.camera(Vector3(-.2, 4.9, 11.0), Vector3(-.2, .0, .7), 40.0)
 	mundo.agua(Vector3(0, -.12, 2.0), Vector2(60, 13.4))
 	mundo.caixa(Vector3(0, -.55, -9.2), Vector3(60, 1.3, 8.0), Color("#b8a06a"))
@@ -445,13 +446,22 @@ static func _at_tomate(F: Node, dt: float) -> void:
 # ---------------------------------------------------------------- festa do pinhão (Mata da Cascata)
 static func _pinhao(F: Node, f: Dictionary, tela: Control, mundo: Node) -> void:
 	var m3: Dictionary = F.g.m3
-	mundo.montar(F.jogo, tela, Vector2(W, H), F._cor_chao(.0) * .75)
-	mundo.camera(Vector3(0, 2.6, 7.4), Vector3(0, 3.0, 0), 56.0)
-	for i in 9:
-		var x := -12.0 + i * 3.0
-		mundo.peca("araucaria_a" if i % 2 == 0 else "araucaria_b", Vector3(x, 0, -5.0 - (i % 3) * 1.6), i * 40.0, 1.2)
-	mundo.peca("rochedo_a", Vector3(7.5, 0, -2.0))
-	mundo.peca("xaxim", Vector3(-7.5, 0, -2.0))
+	mundo.montar(F.jogo, tela, Vector2(W, H), F._cor_chao(.0).lightened(.12))
+	mundo.camera(Vector3(0, 2.4, 7.4), Vector3(0, 2.6, 0), 56.0)
+	var arvs := [[-10.5, -7.0, 1.5, 20.0], [-6.2, -5.4, 1.0, 140.0], [-2.0, -8.0, 1.3, 75.0], [2.4, -6.0, 1.1, 200.0], [6.8, -8.5, 1.6, 10.0], [10.5, -5.5, 1.0, 95.0]]
+	for i in arvs.size():
+		var av: Array = arvs[i]
+		mundo.peca("araucaria_a" if i % 2 == 0 else "araucaria_b", Vector3(av[0], 0, av[1]), av[3], av[2])
+	mundo.peca("rochedo_a", Vector3(8.0, 0, -2.6))
+	mundo.peca("xaxim", Vector3(-8.0, 0, -2.8))
+	# a festa: bandeirinhas, mesa com pinhão cozido, fogo com panela e gente olhando
+	mundo.peca("bandeirinhas", Vector3(-4.0, 0, -3.4))
+	mundo.peca("bandeirinhas", Vector3(1.5, 0, -3.4))
+	mundo.peca("mesa_campo", Vector3(-6.0, 0, -1.6), 20.0)
+	mundo.peca("fogo_chao", Vector3(6.2, 0, -1.4), 0.0, .8)
+	m3.chama = mundo.chama(Vector3(6.2, .3, -1.4), .8)
+	m3.plateia = mundo.plateia(["vovo", "padeira", "guri", "guria", "peao", "prenda_rosa"], Vector3(-7.8, 0, -.4), Vector3(-3.6, 0, -.4), -PI / 2.0 + .3)
+	m3.plateia += mundo.plateia(["gaiteiro", "bolicheiro", "professora", "pescador"], Vector3(3.6, 0, -.4), Vector3(7.4, 0, -.4), -PI / 2.0 - .3)
 	var ju: Node3D = _gente(F, mundo, "juca", "", Vector3(0, 0, 0), -PI / 2.0)
 	m3.juca = ju
 	var cesta := Node3D.new()
@@ -579,7 +589,7 @@ static func _at_churrasco(F: Node, dt: float) -> void:
 # ---------------------------------------------------------------- torneio de pesca (Lagoa)
 static func _pesca(F: Node, f: Dictionary, tela: Control, mundo: Node) -> void:
 	var m3: Dictionary = F.g.m3
-	mundo.montar(F.jogo, tela, Vector2(W, H), Color("#a89468"), "res://assets/texturas/grama_detalhe.png", -1.4)
+	mundo.montar(F.jogo, tela, Vector2(W, H), Color("#a89468"), "", -1.4)
 	mundo.camera(Vector3(-1.5, 3.4, 9.0), Vector3(-.5, .5, -.8), 46.0)
 	mundo.agua(Vector3(0, -.1, -2.0), Vector2(60, 24))
 	mundo.caixa(Vector3(0, -.55, -16.5), Vector3(60, 1.3, 8.0), Color("#b8a06a"))
@@ -690,7 +700,7 @@ static func _danca(F: Node, f: Dictionary, tela: Control, mundo: Node, lugar: St
 
 static func _virada(F: Node, f: Dictionary, tela: Control, mundo: Node) -> void:
 	var m3: Dictionary = F.g.m3
-	mundo.montar(F.jogo, tela, Vector2(W, H), Color("#c8b27c"), "res://assets/texturas/grama_detalhe.png", -1.4)
+	mundo.montar(F.jogo, tela, Vector2(W, H), Color("#c8b27c"), "", -1.4)
 	mundo.noite()
 	mundo.camera(Vector3(-2.0, 1.9, 9.4), Vector3(-2.6, 3.6, -3.0), 52.0)
 	mundo.agua(Vector3(0, -.1, -6.0), Vector2(70, 22), Color(.1, .2, .42, .92))

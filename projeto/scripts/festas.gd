@@ -442,7 +442,7 @@ func _nota() -> float:
 		"alvo":
 			return clampf(int(g.acertos) * 10.0 - int(g.levou) * 8.0, 0, 100)
 		"pegar":
-			return clampf(int(g.pts) * 100.0 / 24.0, 0, 100)
+			return clampf(int(g.pts) * 100.0 / 18.0, 0, 100)
 		"barra":
 			return clampf(float(g.acertos) * 100.0 / int(g.n), 0, 100)
 		"ritmo":
@@ -799,7 +799,7 @@ const PLATEIA := ["vovo", "padeira", "guri", "gaiteiro", "bolicheiro", "professo
 ## Cor do chão: o verde do campo da estação (o mesmo do mapa), puxado para a terra batida no rodeio.
 func _cor_chao(terra := 0.0) -> Color:
 	var est := Calendario.estacao_idx(jogo.dia)
-	return (Color(Calendario.CAMPO[est][1]) * 1.2).lerp(Color("#d8b98a"), terra)
+	return Color(Calendario.CAMPO[est][1]).lerp(Color("#d8b98a"), terra)
 
 func _montar_3d(f: Dictionary, tela: Control, mundo: Node) -> void:
 	var m3: Dictionary = g.m3
@@ -845,12 +845,12 @@ func _montar_3d(f: Dictionary, tela: Control, mundo: Node) -> void:
 		fio.rotation.z = PI / 2.0
 		fio.position = Vector3(.35, 0, 0)
 		var mt := StandardMaterial3D.new()
-		mt.albedo_color = Color("#d8b45a")
+		mt.albedo_color = Color("#a98450")
 		fio.material_override = mt
 		pivo.add_child(fio)
 		var arg := MeshInstance3D.new()
 		var tm := TorusMesh.new()
-		tm.inner_radius = .36; tm.outer_radius = .42
+		tm.inner_radius = .34; tm.outer_radius = .44
 		arg.mesh = tm
 		arg.material_override = mt
 		arg.position = Vector3(.95, 0, 0)
@@ -979,10 +979,10 @@ func _laco_3d(acertou: bool) -> void:
 		(m3.anel as Node).queue_free()
 	var anel := MeshInstance3D.new()
 	var tm := TorusMesh.new()
-	tm.inner_radius = .42; tm.outer_radius = .5
+	tm.inner_radius = .4; tm.outer_radius = .52
 	anel.mesh = tm
 	var mt := StandardMaterial3D.new()
-	mt.albedo_color = Color("#d8b45a")
+	mt.albedo_color = Color("#a98450")
 	anel.material_override = mt
 	anel.position = ju.position + Vector3(.9, 2.7, 0)
 	mundo.raiz.add_child(anel)
@@ -990,6 +990,15 @@ func _laco_3d(acertou: bool) -> void:
 	var alvo := Vector3(vaca.position.x, 1.05 if acertou else .06, vaca.position.z)
 	if not acertou:
 		alvo.x -= float(m3.dir) * 1.5
+	var corda: MeshInstance3D = mundo.caixa(anel.position, Vector3(.04, .04, 1.0), Color("#8a6a3a"))
+	anel.tree_exiting.connect(func(): if is_instance_valid(corda): corda.queue_free())
+	var fica := func(_v: float):
+		if is_instance_valid(corda) and is_instance_valid(anel):
+			var de: Vector3 = ju.position + Vector3(.1, 2.35, 0)
+			corda.position = (de + anel.position) * .5
+			corda.look_at_from_position(corda.position, anel.position, Vector3.UP)
+			(corda.mesh as BoxMesh).size = Vector3(.04, .04, maxf(.1, de.distance_to(anel.position)))
+	anel.create_tween().tween_method(fica, 0.0, 1.0, .9)
 	var tw := anel.create_tween()
 	tw.tween_property(anel, "position", alvo + Vector3(0, 1.4 if acertou else .7, 0), .4).set_trans(Tween.TRANS_SINE)
 	tw.tween_property(anel, "position", alvo, .18)
@@ -999,8 +1008,7 @@ func _laco_3d(acertou: bool) -> void:
 		if g.is_empty() or not g.has("mundo"):
 			return
 		if acertou:
-			mundo.fogos(alvo + Vector3(0, .6, 0), Color("#ffd36b"))
-			mundo.poeira(alvo, Color(1, .9, .4, .9), 16, 2.0, .7)
+			mundo.fogos(alvo + Vector3(0, .8, 0), Color("#ffd36b"), .04)
 			vaca.scale = Vector3.ONE * 1.12
 			vaca.create_tween().tween_property(vaca, "scale", Vector3.ONE, .3)
 		else:
