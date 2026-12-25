@@ -269,13 +269,12 @@ func _ready() -> void:
 		# jogo novo: a mochila começa vazia; as ferramentas estão no baú da casa (interiores "Baú do avô").
 		# Nos testes sem tela o kit já vem na mochila (os testes contam com ele), a não ser que peçam set_meta("vazio", true).
 		if DisplayServer.get_name() == "headless" and not has_meta("vazio"):
-			for it in KIT_DO_BAU:
+			for it in KIT_TESTE:
 				guardar(it[0], it[1])
 	else:
 		Salvar.aplicar(self, salvo)
 		if not historia.fatos.has("bau_pego"):
 			historia.fatos["bau_pego"] = true   # jogo salvo antes do baú: já tem as ferramentas, não ganha de novo
-		dar_cuia()   # jogo salvo antes da cuia existir
 		if bichos.quantos("ovelha") > 0:
 			dar_tesoura()   # e antes da tesoura: quem já tem ovelha ganha
 	aplicar_estacao()
@@ -367,7 +366,9 @@ func cansar(trabalho: String, vezes: int = 1) -> void:
 		hud.aviso("O Juca está ficando cansado.")
 
 ## O que o avô deixou no baú da casa: enxada, regador, machado e picareta nível 1, a cuia e uma semente.
-const KIT_DO_BAU := [["pa", 1], ["balde", 1], ["machado", 1], ["picareta", 1], ["cuia", 1], ["sem_cenoura", 1]]
+const KIT_DO_BAU := [["pa", 1], ["balde", 1], ["machado", 1], ["sem_cenoura", 1]]
+## Nos testes sem tela a mochila já vem com tudo (picareta e cuia também, que o jogador compra na caixa de remessa).
+const KIT_TESTE := [["pa", 1], ["balde", 1], ["machado", 1], ["picareta", 1], ["cuia", 1], ["sem_cenoura", 4]]
 
 ## Pega o que está no baú (uma vez só). Devolve false se já pegou.
 func pegar_bau() -> bool:

@@ -31,7 +31,7 @@ func _rodar() -> void:
 	m.hud.fechar_painel()
 	for i in 30: await process_frame
 	m.historia.ver_cena("abertura_jogo")
-	_foto_a_cada(2.2)
+	_foto_a_cada(1.1)
 	_avanca()
 	while m.cena.ativa or n == 0:
 		await create_timer(.3).timeout
