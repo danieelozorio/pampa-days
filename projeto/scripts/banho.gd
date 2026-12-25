@@ -35,6 +35,9 @@ static func vestir(o: Node3D, cor: Color, feminino: bool) -> void:
 	for ba in esq.get_children():      # poncho, facão, cuia e óculos ficam na toalha
 		if String(ba.name).begins_with("Ac_"):
 			(ba as Node3D).visible = false
+	for extra in esq.find_children("*", "MeshInstance3D", true, false):      # qualquer outra peça presa ao corpo
+		if extra != mi:
+			(extra as Node3D).visible = false
 	if _sombra == null:
 		_sombra = Shader.new()
 		_sombra.code = SOMBREADOR
@@ -74,12 +77,20 @@ static func vestir(o: Node3D, cor: Color, feminino: bool) -> void:
 			var raio := Vector2(v[i].x, v[i].z).length()
 			var aba := 1.0 if (melhor == "head" and raio > .28 and v[i].y > y_cabeca + .1) else 0.0      # aba do chapéu some
 			cores[i] = Color(reg, aba, 0, 1)
+			if melhor == "head" and aba < .5 and v[i].y > y_cabeca + .27:      # touca justa: achata o alto da cabeça
+				var q := v[i]
+				var cy := y_cabeca + .27
+				var rr := Vector2(q.x, q.z)
+				if rr.length() > .19:
+					rr = rr.normalized() * .19
+				v[i] = Vector3(rr.x, cy + (q.y - cy) * .55, rr.y)
 		if mt != null and mt.albedo_texture != null and mao_uv.x >= 0.0:
 			var im := mt.albedo_texture.get_image()
 			if im != null:
 				if im.is_compressed():
 					im.decompress()
 				pele = im.get_pixelv(Vector2i(clampi(int(mao_uv.x * im.get_width()), 0, im.get_width() - 1), clampi(int(mao_uv.y * im.get_height()), 0, im.get_height() - 1)))
+		a[Mesh.ARRAY_VERTEX] = v
 		a[Mesh.ARRAY_COLOR] = cores
 		a[Mesh.ARRAY_TANGENT] = null
 		var n := nova.get_surface_count()

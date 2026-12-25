@@ -600,7 +600,7 @@ func _passo_alvo(dt: float) -> void:
 						barrado = true
 		if barrado:
 			g.tom.erase(t)
-			_ev("bloqueou", {"x": (float(t.x) - W / 2.0) / CENAS.TX, "z": -1.0 if float(t.vy) < 0.0 else 1.0, "de_mim": t.get("de", "") == "j"})
+			_ev("bloqueou", {"x": (float(t.x) - W / 2.0) / CENAS.TX, "z": -1.3 if float(t.vy) < 0.0 else 1.3, "de_mim": t.get("de", "") == "j"})
 			continue
 		if bool(t.meu) and float(t.y) <= Y_INIMIGO + 5.0:
 			g.tom.erase(t)
@@ -993,23 +993,7 @@ func _montar_3d(f: Dictionary, tela: Control, mundo: Node) -> void:
 			mundo.raiz.add_child(w)
 			o.get_parent().remove_child(o)
 			w.add_child(o)
-			var saco := MeshInstance3D.new()
-			var cm := CylinderMesh.new()
-			cm.top_radius = .36; cm.bottom_radius = .42; cm.height = .85
-			saco.mesh = cm
-			var mt := StandardMaterial3D.new()
-			mt.albedo_color = Color("#a8814a")
-			mt.roughness = 1.0
-			saco.material_override = mt
-			saco.position = Vector3(0, .425, 0)
-			w.add_child(saco)
-			var faixa := MeshInstance3D.new()
-			var tm := TorusMesh.new()
-			tm.inner_radius = .34; tm.outer_radius = .43
-			faixa.mesh = tm
-			faixa.material_override = mt
-			faixa.position = Vector3(0, .85, 0)
-			w.add_child(faixa)
+			w.add_child(mundo.saco_estopa())
 			w.position = Vector3(X0, 0, LANES[i])
 			w.rotation.y = 0.0
 			corr.append({"w": w, "o": o, "ant": 0.0, "voo": false, "fim": false})

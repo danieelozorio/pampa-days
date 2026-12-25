@@ -469,10 +469,14 @@ static func _tomate(F: Node, f: Dictionary, tela: Control, mundo: Node) -> void:
 	m3.plateia = mundo.plateia(PLATEIA, Vector3(-9.0, 0, -6.3), Vector3(9.0, 0, -6.3), -PI / 2.0)
 	for lado in [-1.0, 1.0]:
 		mundo.peca("araucaria_b", Vector3(lado * 10.5, 0, -3.0), 30.0)
-	for b in F.BARRIS_A:
-		mundo.barril(Vector3(_x3(float(b)), 0, 1.0))
-	for b in F.BARRIS_B:
-		mundo.barril(Vector3(_x3(float(b)), 0, -1.0))
+	for lado in [[F.BARRIS_A, 1.3], [F.BARRIS_B, -1.3]]:      # abrigos de tipos diferentes, espalhados dos dois lados
+		for k in 3:
+			var px := _x3(float((lado[0] as Array)[k]))
+			var pz: float = float(lado[1]) + (.35 if k == 1 else 0.0) * signf(float(lado[1]))
+			match k:
+				0: mundo.barril(Vector3(px, 0, pz))
+				1: mundo.fardo(Vector3(px, 0, pz), 0.0)
+				_: mundo.caixote(Vector3(px, 0, pz))
 	# 3 contra 3: Tio Nestor e dois amigos do lado de lá; o Juca e dois aliados do lado de cá
 	m3.inim = []
 	for k in 3:
@@ -781,7 +785,7 @@ static func _at_pesca(F: Node, dt: float) -> void:
 static func _danca(F: Node, f: Dictionary, tela: Control, mundo: Node, lugar: String) -> void:
 	var m3: Dictionary = F.g.m3
 	mundo.montar(F.jogo, tela, Vector2(W, H), F._cor_chao(.0 if lugar == "vila" else .6))
-	mundo.camera(Vector3(-1.2, 3.0, 9.4), Vector3(-.4, 1.1, -.3), 46.0)
+	mundo.camera(Vector3(-1.5, 2.0, 6.0), Vector3(-1.6, 1.0, .6), 46.0)
 	if lugar == "vila":
 		mundo.peca("coreto", Vector3(-5.4, 0, -3.6))
 		mundo.peca("chafariz", Vector3(1.8, 0, -6.4))
@@ -801,8 +805,8 @@ static func _danca(F: Node, f: Dictionary, tela: Control, mundo: Node, lugar: St
 		m3.tio = _gente(F, mundo, "gaiteiro", "Tio Nestor", Vector3(-6.0, 0, -1.4), -PI / 2.0)
 	m3.plateia = mundo.plateia(["vovo", "padeira", "guri", "bolicheiro", "professora", "guria", "padre", "pescador"], Vector3(-8.4, 0, -4.8), Vector3(3.6, 0, -4.8), -PI / 2.0)
 	var par := "prenda_azul" if lugar == "vila" else "prenda_rosa"
-	m3.juca = _gente(F, mundo, "juca", "", Vector3(-3.0, 0, 1.0), -PI / 2.0)
-	m3.par = _gente(F, mundo, par, "Anita" if lugar == "vila" else "", Vector3(-1.6, 0, 1.0), PI / 2.0)
+	m3.juca = _gente(F, mundo, "juca", "", Vector3(-3.0, 0, 1.0), 0.0)
+	m3.par = _gente(F, mundo, par, "Anita" if lugar == "vila" else "", Vector3(-1.6, 0, 1.0), PI)
 	m3.ritmo_t = 0.0
 	m3.giro = 0.0
 
@@ -849,11 +853,11 @@ static func _at_danca(F: Node, dt: float) -> void:
 	MUNDO.tocar(m3.tio, "comemorar" if dancando else "parado", 1.0)
 	# o casal gira em torno do meio quando acerta
 	var centro := Vector3(-2.3, 0, 1.0)
-	var a: float = float(m3.giro)
+	var a: float = .5 * sin(float(m3.giro) * .7)      # o par balança de lado: a câmera sempre vê os dois de perfil
 	(m3.juca as Node3D).position = centro + Vector3(cos(a), 0, sin(a)) * .7
 	(m3.par as Node3D).position = centro - Vector3(cos(a), 0, sin(a)) * .7
-	(m3.juca as Node3D).rotation.y = -a - PI / 2.0
-	(m3.par as Node3D).rotation.y = -a + PI / 2.0
+	(m3.juca as Node3D).rotation.y = -a + PI      # de frente um para o outro; a câmera vê o par de lado
+	(m3.par as Node3D).rotation.y = -a
 
 # ---------------------------------------------------------------- ceia de Natal (praça da Vila)
 static func _natal(F: Node, f: Dictionary, tela: Control, mundo: Node) -> void:

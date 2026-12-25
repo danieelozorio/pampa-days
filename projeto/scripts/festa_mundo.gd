@@ -145,6 +145,144 @@ func peca(nome: String, pos: Vector3, rot_y := 0.0, esc := 1.0) -> MeshInstance3
 	raiz.add_child(mi)
 	return mi
 
+static var _tex_cache := {}
+## Textura de fibra (palha ou estopa): cor base com listras e, se `trama`, fios cruzados.
+static func tex_fibra(base: Color, trama: bool) -> ImageTexture:
+	var chave := "%s_%s" % [base.to_html(), trama]
+	if _tex_cache.has(chave):
+		return _tex_cache[chave]
+	var im := Image.create(128, 128, false, Image.FORMAT_RGB8)
+	var r := RandomNumberGenerator.new()
+	r.seed = 7
+	var linhas: Array = []
+	for y in 128:
+		linhas.append(r.randf_range(.8, 1.12))
+	for y in 128:
+		for x in 128:
+			var f: float = float(linhas[y]) * r.randf_range(.9, 1.06)
+			if trama:
+				f *= .93 if (x % 4 == 0 or y % 4 == 0) else 1.0
+			elif x % 23 == 0:
+				f *= .82
+			im.set_pixel(x, y, Color(base.r * f, base.g * f, base.b * f))
+	var t := ImageTexture.create_from_image(im)
+	_tex_cache[chave] = t
+	return t
+
+## Saco de estopa mole: boca larga com borda dobrada, dobras na lateral, até a cintura de quem pula dentro.
+func saco_estopa() -> Node3D:
+	var n := Node3D.new()
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var aneis := 12
+	var seg := 28
+	var alto := .6
+	var pts: Array = []
+	for k in aneis + 1:
+		var t := float(k) / aneis
+		var linha: Array = []
+		for q in seg + 1:
+			var ang := TAU * q / seg
+			var raio := lerpf(.38, .47, t) * (1.0 + .07 * sin(ang * 6.0 + t * 4.0) * t + .03 * sin(ang * 3.0 - t * 2.0)) + .05 * sin(t * PI)
+			linha.append(Vector3(cos(ang) * raio, t * alto, sin(ang) * raio))
+		pts.append(linha)
+	for k in aneis:
+		for q in seg:
+			var a: Vector3 = pts[k][q]
+			var b: Vector3 = pts[k][q + 1]
+			var c: Vector3 = pts[k + 1][q]
+			var d: Vector3 = pts[k + 1][q + 1]
+			var ua := Vector2(float(q) / seg * 3.0, float(k) / aneis)
+			var ub := Vector2(float(q + 1) / seg * 3.0, float(k) / aneis)
+			var uc := Vector2(float(q) / seg * 3.0, float(k + 1) / aneis)
+			var ud := Vector2(float(q + 1) / seg * 3.0, float(k + 1) / aneis)
+			for tri in [[a, c, b, ua, uc, ub], [b, c, d, ub, uc, ud]]:
+				for m in 3:
+					st.set_uv(tri[3 + m])
+					st.add_vertex(tri[m])
+	st.generate_normals()
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	var mt := StandardMaterial3D.new()
+	mt.albedo_texture = tex_fibra(Color("#b99c62"), true)
+	mt.roughness = 1.0
+	mt.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mi.material_override = mt
+	n.add_child(mi)
+	var borda := MeshInstance3D.new()      # a borda enrolada
+	var to := TorusMesh.new()
+	to.inner_radius = .43
+	to.outer_radius = .53
+	to.rings = 28
+	to.ring_segments = 8
+	borda.mesh = to
+	var mb := StandardMaterial3D.new()
+	mb.albedo_texture = tex_fibra(Color("#a58a54"), true)
+	mb.roughness = 1.0
+	borda.material_override = mb
+	borda.position.y = alto
+	borda.scale = Vector3(1.0, .7, 1.0)
+	n.add_child(borda)
+	return n
+
+## Fardo de palha (retângulo com duas cordas) para abrigo.
+func fardo(pos: Vector3, rot_y := 0.0) -> Node3D:
+	var n := Node3D.new()
+	n.position = pos
+	n.rotation.y = rot_y
+	var mi := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = Vector3(.86, .62, .5)
+	mi.mesh = bm
+	var mt := StandardMaterial3D.new()
+	mt.albedo_texture = tex_fibra(Color("#d6b45a"), false)
+	mt.uv1_scale = Vector3(2, 1, 1)
+	mt.roughness = 1.0
+	mi.material_override = mt
+	mi.position.y = .31
+	n.add_child(mi)
+	for x in [-.22, .22]:
+		var co := MeshInstance3D.new()
+		var cb := BoxMesh.new()
+		cb.size = Vector3(.03, .64, .52)
+		co.mesh = cb
+		var cm := StandardMaterial3D.new()
+		cm.albedo_color = Color("#6e5a36")
+		co.material_override = cm
+		co.position = Vector3(x, .31, 0)
+		n.add_child(co)
+	raiz.add_child(n)
+	return n
+
+## Caixote de tábuas.
+func caixote(pos: Vector3) -> Node3D:
+	var n := Node3D.new()
+	n.position = pos
+	for k in 4:
+		var tb := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = Vector3(.8, .2, .66)
+		tb.mesh = bm
+		var mt := StandardMaterial3D.new()
+		mt.albedo_color = Color("#8a6236").lerp(Color("#6e4a28"), (k % 2) * .5)
+		mt.roughness = .95
+		tb.material_override = mt
+		tb.position.y = .11 + k * .235
+		n.add_child(tb)
+	for sx in [-1, 1]:
+		for sz in [-1, 1]:
+			var pe := MeshInstance3D.new()
+			var pb := BoxMesh.new()
+			pb.size = Vector3(.07, .98, .07)
+			pe.mesh = pb
+			var pm := StandardMaterial3D.new()
+			pm.albedo_color = Color("#5a3b22")
+			pe.material_override = pm
+			pe.position = Vector3(.37 * sx, .49, .3 * sz)
+			n.add_child(pe)
+	raiz.add_child(n)
+	return n
+
 ## Barril de madeira com aros de ferro (abrigo da guerra de tomate): raio 0,30 m, 1,15 m de altura.
 func barril(pos: Vector3) -> Node3D:
 	var n := Node3D.new()
@@ -198,16 +336,6 @@ func barril(pos: Vector3) -> Node3D:
 		ta.position = Vector3(cos(ang) * .345, .625, sin(ang) * .345)
 		ta.rotation.y = -ang
 		n.add_child(ta)
-	var feno := MeshInstance3D.new()      # fardo de feno ao lado, para completar o abrigo
-	var fb := BoxMesh.new()
-	fb.size = Vector3(.7, .5, .45)
-	feno.mesh = fb
-	var fm := StandardMaterial3D.new()
-	fm.albedo_color = Color("#d9b857")
-	fm.roughness = 1.0
-	feno.material_override = fm
-	feno.position = Vector3(.62, .25, .05)
-	n.add_child(feno)
 	raiz.add_child(n)
 	return n
 
