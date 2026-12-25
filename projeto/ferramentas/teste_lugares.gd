@@ -24,7 +24,7 @@ func _por(x: float, z: float) -> void:
 
 ## Aperta o botão do painel com esse texto.
 func _botao(txt: String) -> bool:
-	for b in m.hud.p_corpo.find_children("*", "Button", true, false):
+	for b in (m.hud.p_corpo.find_children("*", "Button", true, false) + m.hud.p_rodape.find_children("*", "Button", true, false)):
 		if (b as Button).text.begins_with(txt) and not (b as Button).disabled and not b.is_queued_for_deletion():
 			(b as Button).pressed.emit()
 			return true
