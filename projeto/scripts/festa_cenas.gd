@@ -7,7 +7,7 @@ const MUNDO := preload("res://scripts/festa_mundo.gd")
 const W := 640.0
 const H := 340.0
 const X0 := -5.2    # corridas: largada
-const X1 := 4.8     # e chegada
+const X1 := 24.8    # e chegada (30 m de pista; a câmera acompanha)
 const LANES := [2.7, .95, -.8, -2.55]
 const PLATEIA := ["vovo", "padeira", "guri", "gaiteiro", "bolicheiro", "professora", "guria", "peao", "padre", "prenda_azul", "pescador", "prenda_rosa"]
 const POR_NOME := {"Vô Zeca": "vovo", "Dona Neusa": "padeira", "Tio Nestor": "gaiteiro", "Seu Ataliba": "bolicheiro", "Professora Marlene": "professora", "Piazinho": "guri"}
@@ -162,9 +162,9 @@ static func hud(F: Node, c: Control, S: Vector2) -> String:
 				F._txt(c, Vector2(0, S.y * .36), "PUXA!", 84, F.hud.OURO, S.x, HORIZONTAL_ALIGNMENT_CENTER)
 		"fandango", "chula", "virada":
 			var n: int = int(F.RITMOS[g.f.modo].col)
-			F._chip(c, Vector2(S.x - 500, S.y - 56), "Acertos: %d de %d" % [_acertados(g), (g.notas as Array).size()], 18, false)
+			F._chip(c, Vector2(S.x - 340, S.y - 66), "Acertos: %d de %d" % [_acertados(g), (g.notas as Array).size()], 18, false)
 			ajuda = "Aperte a tecla da coluna quando a bolinha chegar no círculo"
-			_pista(F, c, Rect2(S.x - 480, 76, 460, S.y - 140), String(g.f.modo) == "fogos")
+			_pista(F, c, Rect2(S.x - 340, 76, 320, S.y - 150), String(g.f.modo) == "fogos")
 		"natal":
 			F._chip(c, Vector2(S.x - 14, 14), "Presentes: %d de 3" % int(g.acertos), 20, true)
 	return ajuda
@@ -213,7 +213,7 @@ static func _pista(F: Node, c: Control, r: Rect2, noite: bool) -> void:
 	var n := int(cf.col)
 	var cw := r.size.x / n
 	var yl := r.end.y - 50.0
-	c.draw_style_box(F.jogo.paineis._fundo(Color(.06, .04, .1 if noite else .03, .62), F.hud.OURO), r.grow(6))
+	c.draw_style_box(F.jogo.paineis._fundo(Color(.06, .04, .1 if noite else .03, .42), F.hud.OURO), r.grow(6))
 	var rot: Array = {4: ["←", "↓", "↑", "→"], 3: ["←", "↑", "→"]}[n]
 	for i in n:
 		var cx := r.position.x + (i + .5) * cw
@@ -241,6 +241,31 @@ static func _gente(F: Node, mundo: Node, id: String, nome: String, pos: Vector3,
 	o.rotation.y = rot
 	return o
 
+## Cenário que se repete ao longo da pista (a câmera acompanha a prova): cercas, bandeirinhas,
+## arquibancadas, árvores e torcida a cada trecho. Devolve a torcida para animar.
+static func decorar(F: Node, mundo: Node, tipo: String) -> Array:
+	var gente: Array = []
+	var k := 0
+	var x := X0 - 2.0
+	while x < X1 + 8.0:
+		if tipo != "agua":
+			for j in 4:
+				mundo.peca("cerca", Vector3(x + j * 3.0, 0, -4.2))
+			mundo.peca("bandeirinhas", Vector3(x + 3.0, 0, -3.9))
+			mundo.peca("arquibancada", Vector3(x + 5.0, 0, -6.6))
+			mundo.peca("araucaria_a" if k % 2 == 0 else "araucaria_b", Vector3(x + 9.0, 0, -8.5 - (k % 3)), k * 55.0)
+		else:
+			mundo.peca("bandeirinhas", Vector3(x + 3.0, 0, -4.4))
+			if k % 2 == 0:
+				mundo.peca("araucaria_a", Vector3(x + 8.0, 0, -8.0))
+		var ids: Array = []
+		for j in 6:
+			ids.append(PLATEIA[(k * 5 + j) % PLATEIA.size()])
+		gente += mundo.plateia(ids, Vector3(x, .1 if tipo == "agua" else 0.0, -5.0 if tipo == "agua" else -5.2), Vector3(x + 11.0, .1 if tipo == "agua" else 0.0, -5.0 if tipo == "agua" else -5.2), -PI / 2.0)
+		k += 1
+		x += 12.0
+	return gente
+
 static func _pistas(F: Node, mundo: Node, terra: float) -> void:
 	for z in [1.82, .08, -1.67]:
 		mundo.caixa(Vector3((X0 + X1) / 2, .012, z), Vector3(X1 - X0 + 1.6, .02, .07), Color(1, 1, 1, .9))
@@ -251,24 +276,22 @@ static func _pistas(F: Node, mundo: Node, terra: float) -> void:
 static func _natacao(F: Node, f: Dictionary, tela: Control, mundo: Node) -> void:
 	var m3: Dictionary = F.g.m3
 	mundo.montar(F.jogo, tela, Vector2(W, H), Color("#a89468"), "", -1.4)
-	mundo.camera(Vector3(-.2, 4.9, 11.0), Vector3(-.2, .0, .7), 40.0)
-	mundo.agua(Vector3(0, -.12, 2.0), Vector2(60, 13.4))
-	mundo.caixa(Vector3(0, -.55, -9.2), Vector3(60, 1.3, 8.0), Color("#b8a06a"))
-	mundo.caixa(Vector3(0, -.55, 13.0), Vector3(60, 1.3, 4.0), Color("#b8a06a"))
+	mundo.camera_seguindo(Vector3(-.2, 4.9, 11.0), Vector3(-.2, .0, .7), 40.0, X0 + 2.0)
+	mundo.agua(Vector3((X0 + X1) / 2, -.12, 2.0), Vector2(120, 13.4))
+	mundo.caixa(Vector3((X0 + X1) / 2, -.55, -9.2), Vector3(120, 1.3, 8.0), Color("#b8a06a"))
+	mundo.caixa(Vector3((X0 + X1) / 2, -.55, 13.0), Vector3(120, 1.3, 4.0), Color("#b8a06a"))
 	for z in [1.82, .08, -1.67]:
-		for k in 24:
+		for k in int((X1 - X0) / .45) + 6:
 			mundo.esfera(Vector3(X0 - .6 + k * .45, -.04, z), .1, Color("#e8584a") if k % 2 == 0 else Color("#fbefd5"))
 	mundo.caixa(Vector3(X0 - .5, .6, 0), Vector3(.12, .12, 6.6), Color("#fbefd5"))
 	for z in [-3.3, 3.3]:
 		mundo.caixa(Vector3(X1 + .6, 1.1, z), Vector3(.14, 2.2, .14), Color("#5a3b22"))
 	mundo.caixa(Vector3(X1 + .6, 2.1, 0), Vector3(.12, .4, 6.6), Color("#e8584a"))
 	mundo.peca("trapiche", Vector3(-8.2, 0, -3.9), 0.0)
-	mundo.peca("farol", Vector3(8.6, 0, -6.4))
+	mundo.peca("farol", Vector3(X1 + 6.0, 0, -6.4))
 	mundo.peca("barco_a", Vector3(-9.5, -.1, -2.6), 20.0)
-	mundo.peca("araucaria_a", Vector3(-11.0, 0, -7.4))
-	mundo.peca("bandeirinhas", Vector3(-3.0, 0, -4.4))
-	mundo.peca("bandeirinhas", Vector3(3.0, 0, -4.4))
-	m3.plateia = mundo.plateia(PLATEIA, Vector3(-6.4, .1, -5.0), Vector3(6.4, .1, -5.0), -PI / 2.0)
+	mundo.peca("barco_b", Vector3(11.0, -.1, 8.0), 80.0)
+	m3.plateia = decorar(F, mundo, "agua")
 	var ids := ["juca", "guarda", "enfermeira", "guarda"]
 	var ids2 := ["juca", "pescador", "enfermeira", "guarda"]
 	var corr: Array = []
@@ -305,6 +328,8 @@ static func _at_natacao(F: Node, dt: float) -> void:
 				c.sp = .3
 				mundo.poeira(Vector3(x + .4, .0, LANES[i]), Color(.85, .95, 1.0, .85), 6, 1.5, .5)
 		w.position = Vector3(x, folga, LANES[i])
+		if i == 0:
+			mundo.seguir(x + 2.0, dt)
 		MUNDO.tocar(c.o, "correr" if anda else "parado", .8)
 		if pos >= 100.0 and not c.fim:
 			c.fim = true
@@ -317,18 +342,13 @@ static func _at_natacao(F: Node, dt: float) -> void:
 static func _cavalo(F: Node, f: Dictionary, tela: Control, mundo: Node) -> void:
 	var m3: Dictionary = F.g.m3
 	mundo.montar(F.jogo, tela, Vector2(W, H), F._cor_chao(.8))
-	mundo.camera(Vector3(-.2, 4.6, 11.8), Vector3(-.2, .9, .6), 42.0)
+	mundo.camera_seguindo(Vector3(-.2, 4.2, 11.0), Vector3(-.2, 1.7, 0.0), 42.0, X0 + 2.0)
 	_pistas(F, mundo, .8)
-	mundo.peca("galpao_ctg", Vector3(-1.0, 0, -10.0))
-	mundo.peca("arquibancada", Vector3(-1.0, 0, -6.2))
+	mundo.peca("galpao_ctg", Vector3(X0 + 6.0, 0, -12.0))
+	mundo.peca("galpao_ctg", Vector3(X1 - 2.0, 0, -12.0))
 	mundo.peca("mastro_rs", Vector3(X1 + 1.2, 0, -3.6))
 	mundo.peca("mastro_br", Vector3(X1 + 1.2, 0, 3.6))
-	for x in [-7.0, -4.0, -1.0, 2.0, 5.0, 8.0]:
-		mundo.peca("cerca", Vector3(x, 0, -4.2))
-	mundo.peca("araucaria_a", Vector3(-9.0, 0, -6.0))
-	mundo.peca("bandeirinhas", Vector3(-4.0, 0, -3.9))
-	mundo.peca("bandeirinhas", Vector3(2.0, 0, -3.9))
-	m3.plateia = mundo.plateia(PLATEIA, Vector3(-7.4, 0, -5.0), Vector3(7.4, 0, -5.0), -PI / 2.0)
+	m3.plateia = decorar(F, mundo, "grama")
 	var ids := ["juca", "patrao", "peao", "prenda_azul"]
 	var corr: Array = []
 	for i in 4:
@@ -359,6 +379,8 @@ static func _at_cavalo(F: Node, dt: float) -> void:
 		c.ant = pos
 		var anda: bool = v > .5 and pos < 100.0
 		cav.position = Vector3(x, 0, LANES[i])
+		if i == 0:
+			mundo.seguir(x + 2.0, dt)
 		var gaito := "parado"
 		if anda:
 			gaito = "galope_m" if v > 6.0 or i != 0 else "trote_m"

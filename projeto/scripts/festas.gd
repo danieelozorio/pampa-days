@@ -795,7 +795,7 @@ func _fim(nota: float) -> void:
 const XA := -2.4    # rodeio: de onde a vaca parte
 const XB := 4.6     # e até onde vai
 const X0 := -5.2    # saco: largada
-const X1 := 4.8     # e chegada (pos 0 a 100)
+const X1 := 24.8    # e chegada (pos 0 a 100): 30 m de pista, a câmera acompanha
 const LANES := [2.7, .95, -.8, -2.55]   # z de cada pista: o Juca na da frente
 const PLATEIA := ["vovo", "padeira", "guri", "gaiteiro", "bolicheiro", "professora", "guria", "peao", "padre", "prenda_azul", "pescador", "prenda_rosa"]
 
@@ -864,7 +864,7 @@ func _montar_3d(f: Dictionary, tela: Control, mundo: Node) -> void:
 		m3.xant = XA
 	elif f.id == "saco":
 		mundo.montar(jogo, tela, Vector2(W, H), _cor_chao(.0))
-		mundo.camera(Vector3(-.2, 4.9, 11.0), Vector3(-.2, .6, .7), 40.0)
+		mundo.camera_seguindo(Vector3(-.2, 4.9, 11.0), Vector3(-.2, .6, .7), 40.0, X0 + 2.0)
 		mundo.caixa(Vector3(X0 - .5, .015, 0), Vector3(.18, .03, 6.2), Color("#fbefd5"))     # largada
 		for z in [1.82, .08, -1.67]:
 			mundo.caixa(Vector3((X0 + X1) / 2, .012, z), Vector3(X1 - X0 + 1.4, .02, .07), Color(1, 1, 1, .9))   # divisórias
@@ -872,14 +872,7 @@ func _montar_3d(f: Dictionary, tela: Control, mundo: Node) -> void:
 			mundo.caixa(Vector3(X1 + .6, 1.3, z), Vector3(.14, 2.6, .14), Color("#5a3b22"))
 		mundo.caixa(Vector3(X1 + .6, 2.45, 0), Vector3(.12, .5, 5.6), Color("#e8584a"))       # faixa de chegada
 		mundo.caixa(Vector3(X1 + .6, .012, 0), Vector3(.5, .02, 5.4), Color("#fbefd5"))
-		for x in [-7.0, -4.0, -1.0, 2.0, 5.0, 8.0]:
-			mundo.peca("cerca", Vector3(x, 0, -3.7))
-		mundo.peca("arquibancada", Vector3(0, 0, -5.8))
-		mundo.peca("araucaria_a", Vector3(-8.0, 0, -4.6))
-		mundo.peca("araucaria_b", Vector3(8.8, 0, -5.0), 70.0)
-		mundo.peca("bandeirinhas", Vector3(-4.5, 0, -3.2))
-		mundo.peca("bandeirinhas", Vector3(1.5, 0, -3.2))
-		m3.plateia = mundo.plateia(PLATEIA, Vector3(-7.4, 0, -4.5), Vector3(7.4, 0, -4.5), -PI / 2.0)
+		m3.plateia = CENAS.decorar(self, mundo, "grama")
 		var ids := ["guri", "padeira", "vovo"]
 		var corr: Array = []
 		for i in 4:
@@ -1043,6 +1036,8 @@ func _cena_saco(dt: float) -> void:
 			mundo.poeira(Vector3(x, .05, LANES[i]), Color(.8, .72, .52, .7), 6, .9, .5)
 		c.voo = no_ar
 		w.position = Vector3(x, pulo, LANES[i])
+		if i == 0:
+			mundo.seguir(x + 2.0, dt)
 		MUNDO.tocar(c.o, "pular" if (anda or pos >= 100.0) else "parado", 1.0)
 		if pos >= 100.0:
 			MUNDO.tocar(c.o, "comemorar")

@@ -35,6 +35,19 @@ func montar(j: Node, pai: Control, tam: Vector2, chao_cor: Color, chao_tex := ""
 	we = WorldEnvironment.new()
 	we.environment = jogo.amb.environment.duplicate(true)
 	raiz.add_child(we)
+	# céu próprio com as cores do céu do mapa (na hora do jogo) e horizonte que se funde com o chão
+	var o_ceu := jogo.ceu as ProceduralSkyMaterial
+	if o_ceu != null:
+		var pmat := ProceduralSkyMaterial.new()
+		pmat.sky_top_color = o_ceu.sky_top_color
+		pmat.sky_horizon_color = o_ceu.sky_horizon_color
+		pmat.ground_horizon_color = o_ceu.sky_horizon_color
+		pmat.ground_bottom_color = o_ceu.sky_horizon_color.darkened(.1)
+		pmat.sky_curve = .18
+		var sk := Sky.new()
+		sk.sky_material = pmat
+		we.environment.sky = sk
+		we.environment.background_mode = Environment.BG_SKY
 	sol = jogo.sol_luz.duplicate() as DirectionalLight3D
 	sol.shadow_enabled = true
 	sol.directional_shadow_max_distance = 40.0
@@ -47,18 +60,64 @@ func montar(j: Node, pai: Control, tam: Vector2, chao_cor: Color, chao_tex := ""
 	var mt := StandardMaterial3D.new()
 	if chao_tex != "":
 		mt.albedo_texture = load(chao_tex)
+	else:
+		# manchas suaves de capim/terra: ruído claro e escuro sobre a cor do chão
+		var rd := FastNoiseLite.new()
+		rd.frequency = .035
+		rd.fractal_octaves = 3
+		var nt := NoiseTexture2D.new()
+		nt.noise = rd
+		nt.width = 512; nt.height = 512
+		nt.seamless = true
+		var gr := Gradient.new()
+		gr.set_color(0, Color(.78, .78, .78))
+		gr.set_color(1, Color(1.1, 1.1, 1.1))
+		nt.color_ramp = gr
+		mt.albedo_texture = nt
 	mt.albedo_color = Color(chao_cor.r * .72, chao_cor.g * .72, chao_cor.b * .72)   # o sol do mapa é forte: cor lisa precisa ser mais escura
-	mt.uv1_scale = Vector3(30, 30, 1)
+	mt.uv1_scale = Vector3(5.0, 5.0, 1) if chao_tex == "" else Vector3(30, 30, 1)
 	mt.roughness = 1.0
 	mt.metallic_specular = 0.0
 	mt.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	# nuvens baixas e achatadas no horizonte
+	var nm := StandardMaterial3D.new()
+	nm.albedo_color = Color(1, 1, 1, .85)
+	nm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	nm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	for i in 9:
+		var nv := MeshInstance3D.new()
+		var sm := SphereMesh.new()
+		sm.material = nm
+		nv.mesh = sm
+		nv.scale = Vector3(14.0 + (i % 3) * 5.0, 2.2, 5.0)
+		nv.position = Vector3(-90.0 + i * 23.0, 38.0 + (i % 4) * 5.0, -110.0)
+		raiz.add_child(nv)
 	chao = MeshInstance3D.new()
 	var pm := PlaneMesh.new()
-	pm.size = Vector2(90, 90)
+	pm.size = Vector2(400, 400)
 	chao.mesh = pm
 	chao.material_override = mt
 	chao.position.y = chao_y
 	raiz.add_child(chao)
+
+## Câmera que acompanha a prova (corridas): guarda o enquadramento relativo e anda junto com x.
+var _de_rel := Vector3.ZERO
+var _para_rel := Vector3.ZERO
+var _cx := 0.0
+var _segue := false
+
+func camera_seguindo(de: Vector3, para: Vector3, fov: float, x_ini: float) -> void:
+	_de_rel = de - Vector3(de.x, 0, 0)
+	_para_rel = para - Vector3(para.x, 0, 0)
+	_cx = x_ini
+	_segue = true
+	camera(Vector3(_cx, de.y, de.z), Vector3(_cx, para.y, para.z), fov)
+
+func seguir(x: float, dt: float) -> void:
+	if not _segue:
+		return
+	_cx = lerpf(_cx, x, minf(1.0, dt * 2.5))
+	cam.look_at_from_position(Vector3(_cx, 0, 0) + _de_rel, Vector3(_cx, 0, 0) + _para_rel)
 
 func camera(de: Vector3, para: Vector3, fov := 42.0) -> void:
 	cam.fov = fov
