@@ -8,6 +8,7 @@ uniform vec3 ponta : source_color = vec3(0.45, 0.72, 0.22);
 uniform float altura_ref = 0.5;
 uniform float forca = 0.1;
 uniform float velocidade = 1.7;
+uniform float rugosidade = 0.9;   // folha lustrosa (erva-mate) usa valor baixo
 varying float h;
 varying float tom;
 
@@ -25,5 +26,6 @@ void fragment() {
 	vec3 c = mix(base, ponta, smoothstep(0.0, 1.0, h));
 	c *= mix(0.88, 1.12, tom);
 	ALBEDO = c;
-	ROUGHNESS = 0.9;
+	ROUGHNESS = rugosidade;
+	SPECULAR = mix(0.3, 0.7, 1.0 - rugosidade);
 }
