@@ -59,6 +59,7 @@ var amizade: Amizade   # presentes e amizade com os moradores (amizade.gd)
 var caes: Node   # Pingo e o pastor alemão (scripts/caes.gd)
 var fumacas: Array = []
 var folhas: Array = []
+var abelhas: Node3D     # abelhas.gd: colmeias, mel e abelhas voando entre as flores
 var borboletas: Node3D   # borboletas.gd: monarcas entre as flores, por estação e hora
 var silvestres: Node3D   # silvestres.gd: quero-quero, capivara, tatu e ema, só perto da câmera
 var roupas: Array = []
@@ -83,6 +84,7 @@ const CAVALGADA := preload("res://scripts/cavalgada.gd")
 const CAES := preload("res://scripts/caes.gd")
 const BORBOLETAS := preload("res://scripts/borboletas.gd")
 const SILVESTRES := preload("res://scripts/silvestres.gd")
+const ABELHAS := preload("res://scripts/abelhas.gd")
 const INTERIORES := preload("res://scripts/interiores.gd")
 const PORTA_CASA := Vector2(26.5, 10.3)
 const POCO := Vector2(32.25, 9.75)
@@ -922,6 +924,10 @@ func _criar_efeitos() -> void:
 	silvestres.name = "Silvestres"
 	add_child(silvestres)
 	silvestres.iniciar(self)
+	abelhas = ABELHAS.new()
+	abelhas.name = "Abelhas"
+	add_child(abelhas)
+	abelhas.iniciar(self)
 
 # ---------------------------------------------------------------- colisão
 func cell_of(x: float, z: float) -> int:
@@ -1192,6 +1198,7 @@ func _process(delta: float) -> void:
 		l.sp.modulate.a = (1 - q) / .15 if q > .85 else minf(1, l.t * 2)
 	borboletas.atualizar(dt, tm)
 	silvestres.atualizar(dt, tm)
+	abelhas.atualizar(dt, tm)
 	_atualizar_cursor()
 	if chuva_fx.emitting:
 		chuva_fx.position = Vector3(alvo.x, 9.0, alvo.z + 2.0)
@@ -1741,6 +1748,8 @@ func usar() -> void:
 	# cavalo: F montado desce (e entra na porta, se houver); F perto do cavalo seu monta
 	if cavalgada.usar():
 		return
+	if abelhas.usar():
+		return
 	# bichos: produto pronto ou carinho (o cocho fica dentro da construção)
 	var fx := cos(float(pl.f)) * .45
 	var fz := -sin(float(pl.f)) * .45
@@ -2007,6 +2016,9 @@ func liberar_tudo() -> String:
 		while bichos.quantos(tipo) < bichos.cota(tipo):
 			bichos._criar(tipo, bichos._nome_livre(tipo), {})
 			novos += 1
+	while abelhas.comprados < abelhas.MAX:
+		abelhas._nova()
+		feito.append("colmeia")
 	if not cavalgada.meu:
 		cavalgada.meu = true
 		feito.append("cavalo")
@@ -2222,6 +2234,7 @@ func _virar_dia(desmaiou: bool, por_cansaco: bool = false) -> void:
 	if virou >= 0:
 		linhas.append(_chegou_estacao(virou))
 	linhas.append_array(bichos.nova_manha())
+	linhas.append_array(abelhas.nova_manha())
 	cavalgada.nova_manha()
 	linhas.append_array(caes.nova_manha(dia))
 	linhas.append_array(amizade.nova_manha(dia))
