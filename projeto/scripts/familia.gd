@@ -21,6 +21,10 @@ const FESTA := Vector2(31.8, 14.4)
 func iniciar(j: Node) -> void:
 	jogo = j
 
+## Mesmo contorno fino e marrom do Juca (o dos moradores, em zoom de cena, fica grosso e falhado).
+func _suave(o: Node3D) -> void:
+	Contorno.aplicar(o, .6, Color(.22, .15, .11))
+
 func _A() -> Amizade:
 	return jogo.amizade
 
@@ -55,6 +59,7 @@ func _sincronizar() -> void:
 	if esposa.is_empty():
 		var o: Node3D = jogo.lugares.pessoa(str(p.retrato), str(p.nome))
 		jogo.add_child(o)
+		_suave(o)
 		esposa = {"n": p.nome, "kind": "esposa", "o": o, "x": PORTAL.x + 1.0, "z": PORTAL.y + 1.5, "f": -PI / 2, "t": 0.0, "i": 0}
 		jogo.npcs.append(esposa)
 	var vivos := {}
@@ -146,7 +151,8 @@ func manha() -> Array:
 func _criar_filho(n: int, fh: Dictionary, fase: String) -> void:
 	var o: Node3D = jogo.lugares.pessoa("guria" if int(fh.get("sexo", 0)) == 0 else "guri", str(fh.nome))
 	jogo.add_child(o)
-	var fator := {"bebê": .22, "criança pequena": .38, "criança": .74}.get(fase, .74) as float
+	_suave(o)
+	var fator := {"bebê": .3, "criança pequena": .38, "criança": .74}.get(fase, .74) as float
 	o.scale *= fator
 	var f := {"o": o, "n": n, "fase": fase, "nome": fh.nome, "x": PORTAL.x - 1.0, "z": PORTAL.y + .5, "f": -PI / 2, "t": 0.0, "i": 0, "escala": o.scale, "fator": fator}
 	if fase == "bebê":
@@ -303,7 +309,7 @@ func cena_casamento(p: Dictionary) -> Array:
 		{"t": "por", "quem": "juca", "x": FESTA.x - .7, "z": FESTA.y + .5, "f": -1.57},
 		{"t": "camera", "foco": FESTA + Vector2(0, -.9), "zoom": .8, "s": 0.0},
 		{"t": "preto", "a": 0.0, "s": 2.0},
-		{"t": "camera", "foco": FESTA + Vector2(0, -.6), "zoom": 1.25, "s": 11.0, "espera": false},
+		{"t": "camera", "foco": FESTA + Vector2(0, -.4), "zoom": 1.1, "s": 11.0, "espera": false},
 		{"t": "fala", "nome": "", "texto": "O sítio nunca esteve tão cheio. A vila inteira subiu a estrada com bolo, cuca, gaita e flor do campo."},
 		{"t": "fala", "nome": "Padre Anselmo", "quem": "padre", "texto": "Estamos aqui, debaixo deste céu, para ver o Juca e %s dizerem o que o coração já disse faz tempo." % nome},
 		{"t": "fala", "nome": "Padre Anselmo", "quem": "padre", "texto": "O pai dele ajudou a pintar a minha igreja. Hoje eu tenho a honra de abençoar a casa que ele deixou."}]
@@ -337,13 +343,12 @@ func cena_filho(n: int) -> Array:
 	var nome := str(p.nome)
 	var q := str(p.retrato)
 	var nomes: Array = A.romance().filhos.nomes[mini(n - 1, A.romance().filhos.nomes.size() - 1)]
-	var ap := PORTAL + Vector2(.2, 1.3)
 	return ABRE + [
-		{"t": "por", "quem": "esposa", "x": ap.x + .5, "z": ap.y, "f": -1.9},
-		{"t": "por", "quem": "juca", "x": ap.x - .6, "z": ap.y + .2, "f": -1.2},
-		{"t": "camera", "foco": PORTAL + Vector2(.4, .9), "zoom": 1.2, "s": 0.0},
+		{"t": "por", "quem": "esposa", "x": PORTAL.x + .9, "z": PORTAL.y + 1.3, "f": -2.4},
+		{"t": "por", "quem": "juca", "x": PORTAL.x + .1, "z": PORTAL.y + 1.5, "f": -2.0},
+		{"t": "camera", "foco": PORTAL + Vector2(-.3, .5), "zoom": 1.2, "s": 0.0},
 		{"t": "preto", "a": 0.0, "s": 2.0},
-		{"t": "camera", "foco": PORTAL + Vector2(.2, .8), "zoom": 1.9, "s": 9.0, "espera": false},
+		{"t": "camera", "foco": PORTAL + Vector2(-.6, .3), "zoom": 1.8, "s": 9.0, "espera": false},
 		{"t": "fala", "nome": "", "texto": "O sítio acordou diferente. Na varanda, o sol de manhã batia num berço de madeira que o Juca mesmo tinha lixado."},
 		{"t": "fala", "nome": nome, "quem": q, "texto": "Juca... vem. Ele chegou de madrugada. É miúdo e tem a tua testa teimosa."},
 		{"t": "fala", "nome": "", "texto": "Os dedinhos fecharam em volta do dedo do Juca. E o sítio, de repente, ficou pequeno de tanto amor."},
@@ -419,16 +424,21 @@ func _festa_montar() -> void:
 		_peca(raiz, BoxMesh.new(), _mat(cores[i % cores.size()]), Vector3(cx - 5.0 + 10.0 * t, gy + 3.1 - sin(t * PI) * .5, cz - 2.2), Vector3(.22, .26, .02))
 	# convidados
 	var lista: Array = _A().romance().festa.convidados
-	var pos := [Vector2(-3.0, .4), Vector2(-4.2, .0), Vector2(-2.6, 1.4), Vector2(-4.0, 1.2), Vector2(3.0, .4), Vector2(4.1, .1), Vector2(2.7, 1.5), Vector2(4.0, 1.3)]
+	# roda aberta em volta do casal (elipse; o lado sul fica livre para a câmera e o norte para o arco)
+	var pos: Array = []
+	for g in [150.0, 180.0, 210.0, 240.0, 300.0, 330.0, 0.0, 30.0]:
+		pos.append(Vector2(cos(deg_to_rad(g)) * 3.0, sin(deg_to_rad(g)) * 2.0))
 	for i in lista.size():
 		var c: Array = lista[i]
 		var o: Node3D = jogo.lugares.pessoa(str(c[0]), str(c[1]))
 		if c[0] == "guri" or c[0] == "guria":
 			o.scale *= .78
 		jogo.add_child(o)
-		var pp: Vector2 = FESTA + pos[i]
+		_suave(o)
+		var pp: Vector2 = FESTA + Vector2(0, .5) + pos[i]
 		o.position = Vector3(pp.x, jogo.altura_chao(pp.x, pp.y), pp.y)
-		o.rotation.y = -1.57 + (.5 if pos[i].x < 0 else -.5)
+		var al: Vector2 = FESTA + Vector2(0, .5) - pp
+		o.rotation.y = atan2(-al.y, al.x)
 		var an := o.find_child("AnimationPlayer", true, false) as AnimationPlayer
 		if an != null:
 			var nm := "segurando" if c[0] == "gaiteiro" else "parado_pe"
@@ -439,6 +449,7 @@ func _festa_montar() -> void:
 	# o padre fica atrás do casal, no meio do arco
 	var padre: Node3D = jogo.lugares.pessoa("padre", "Padre Anselmo")
 	jogo.add_child(padre)
+	_suave(padre)
 	padre.position = Vector3(cx, jogo.altura_chao(cx, cz - .5), cz - .5)
 	padre.rotation.y = -1.57
 	_festa.append(padre)
@@ -446,8 +457,6 @@ func _festa_montar() -> void:
 	if an2 != null and an2.has_animation("parado_pe"):
 		an2.play("parado_pe")
 	# tira o padre e o gaiteiro de dentro da lista de convidados (já estão no arco/no pátio)
-	for o in _convidados.duplicate():
-		pass
 
 func _festa_danca() -> void:
 	for o in _convidados:

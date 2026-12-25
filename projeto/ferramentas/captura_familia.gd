@@ -63,9 +63,17 @@ func _process(_dt: float) -> bool:
 				A.filhos[0].nasceu = 300
 				m.familia._sincronizar()
 				var f: Dictionary = m.familia.filhos[0]
-				f.x = 28.4; f.z = 14.0; f.t = 100.0
+				f.x = 30.8; f.z = 15.4; f.t = 100.0
 				m.familia.esposa.x = 27.6; m.familia.esposa.z = 13.0
-			if q == 100: _salvar("filho_crianca")
+			if q == 70:
+				m.pl.x = 29.6; m.pl.z = 15.6; m.alvo = Vector3(29.6, 0, 15.6); m.set_zoom(2.2)
+			if q == 88: _salvar("filho_crianca")
+			if q == 90:
+				m.pl.x = 31.6; m.pl.z = 16.0; m.alvo = Vector3(31.6, 0, 16.0); m.set_zoom(1.9)
+				var f2: Dictionary = m.familia.filhos[0]
+				f2.x = 33.0; f2.z = 16.4; f2.t = 100.0
+				m.familia.esposa.x = 29.0; m.familia.esposa.z = 13.6; m.familia.esposa.t = 0.0; m.familia.esposa.i = 0
+			if q == 96: _salvar("esposa_rotina")
 			if q == 101:
 				m.cena.balao_pronto.connect(_balao)
 				m.cena.auto = 2.0
