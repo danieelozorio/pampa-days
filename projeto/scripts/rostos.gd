@@ -166,6 +166,26 @@ void fragment() {
 	float iris = usar_olho * rosto * (1.0 - smoothstep(.022, .03, length(vec2(abs(rp.x) - .056, rp.y - 1.145))));
 	iris *= step(c0.r, .5) * step(1.25, c0.r / max(c0.b, .02)) * step(.18, s);
 	c = mix(c, olho * (.5 + mx * 1.1), iris);
+	// Rosto legível na câmera alta: olho com branco, íris escura e brilho, sobrancelha grossa e boca, pintados pela posição de descanso.
+	vec2 q = vec2(abs(rp.x) - .056, rp.y - 1.145);
+	float pr = rosto * step(abs(rp.x), .13);
+	float le = length(q / vec2(.038, .034));
+	float esc = pr * (1.0 - smoothstep(.88, 1.0, le));
+	float anel = pr * (1.0 - smoothstep(1.0, 1.3, le)) - esc;
+	float ir = pr * (1.0 - smoothstep(.85, 1.0, length((q - vec2(0.0, -.002)) / vec2(.022, .026))));
+	float bri = pr * (1.0 - smoothstep(.7, 1.0, length((q - vec2(.008, .011)) / vec2(.007, .008))));
+	vec3 cor_ir = usar_olho > .5 ? olho * .55 : vec3(.2, .11, .06);
+	c = mix(c, vec3(.12, .07, .05), clamp(anel, 0.0, 1.0) * .95);
+	c = mix(c, vec3(.97, .95, .9), esc);
+	c = mix(c, cor_ir, ir);
+	c = mix(c, vec3(.04, .025, .02), ir * step(.016, length((q - vec2(0.0, -.002)) / vec2(1.0, 1.0))) * .0);
+	c = mix(c, vec3(1.0), bri * .95);
+	float bx = abs(rp.x);
+	float cb = 1.2 + (bx - .06) * .35;
+	float sob = pr * step(.028, bx) * step(bx, .1) * (1.0 - smoothstep(.007, .012, abs(rp.y - cb)));
+	c = mix(c, usar_cabelo > .5 ? cabelo * .6 : vec3(.17, .1, .06), sob * .95);
+	float bo = pr * pele_k * step(abs(rp.x), .032) * (1.0 - smoothstep(.003, .006, abs(rp.y - (1.032 - rp.x * rp.x * 22.0))));
+	c = mix(c, vec3(.45, .17, .15), bo * .9);
 	vec2 gp = vec2(rp.x, rp.y) * 90.0;
 	float cel = hash(floor(gp)) * step(length(fract(gp) - .5), .3);
 	float face = rosto * step(abs(rp.x), .15) * step(1.03, rp.y) * step(rp.y, 1.115);
