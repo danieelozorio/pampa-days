@@ -81,7 +81,7 @@ func _criar_gato(x := -1.0, z := -1.0) -> void:
 	var no := _modelo_gato()
 	no.position = Vector3(p.x, jogo.altura_chao(p.x, p.y), p.y)
 	add_child(no)
-	Contorno.aplicar(no, 1.0)
+	Contorno.aplicar(no, 0.5, Color(0.22, 0.15, 0.11))
 	gato = {"no": no, "x": p.x, "z": p.y, "f": 0.0, "estado": "cochila", "t": 3.0, "alvo": p}
 
 func _criar_pato() -> void:
@@ -89,7 +89,7 @@ func _criar_pato() -> void:
 	var p := _ponto_agua(.7)
 	no.position = Vector3(p.x, agua_y, p.y)
 	add_child(no)
-	Contorno.aplicar(no, 1.0)
+	Contorno.aplicar(no, 0.5, Color(0.22, 0.15, 0.11))
 	patos.append({"no": no, "x": p.x, "z": p.y, "f": rng.randf() * 6.28, "fase": rng.randf() * 6.0, "alvo": p, "t": 1.0, "nadando": true})
 	_garantir_ninho()
 
@@ -127,7 +127,7 @@ func _garantir_ninho() -> void:
 	ninho = _modelo_ninho()
 	ninho.position = Vector3(melhor.x, jogo.altura_chao(melhor.x, melhor.y), melhor.y)
 	add_child(ninho)
-	Contorno.aplicar(ninho, 1.0)
+	Contorno.aplicar(ninho, 0.5, Color(0.22, 0.15, 0.11))
 	_mostrar_ovos()
 
 func _mostrar_ovos() -> void:
@@ -351,7 +351,7 @@ func _pato_passo(p: Dictionary, dt: float, tm: float) -> void:
 	var yy: float = jogo.altura_chao(p.x, p.z)
 	# na água o pato boia na superfície; fora dela, no chão
 	var na_agua := Vector2((p.x - ACUDE.x) / ACUDE_R.x, (p.z - ACUDE.y) / ACUDE_R.y).length() < 1.0
-	no.position = Vector3(p.x, agua_y + .02 + sin(tm * 2.0 + p.fase) * .01 if na_agua else yy, p.z)
+	no.position = Vector3(p.x, agua_y - .07 + sin(tm * 2.0 + p.fase) * .01 if na_agua else yy, p.z)
 	no.rotation.y = float(p.f)
 	no.rotation.z = sin(tm * 3.0 + p.fase) * .03 if andando else 0.0
 

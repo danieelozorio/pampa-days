@@ -50,9 +50,9 @@ func _process(_dt: float) -> bool:
 			_salvar("gato_2_atras_do_rato")
 			passo = 299
 	if passo == 301:
-		m.pl.x = g.ninho_pos.x + 1.5; m.pl.z = g.ninho_pos.y; m.pl.f = PI
+		m.pl.x = g.ACUDE.x + 1.0; m.pl.z = g.ACUDE.y - 0.5; m.pl.f = PI
 		m.alvo = Vector3(g.ACUDE.x, 0, g.ACUDE.y)
-		m.set_zoom(1.3)
+		m.set_zoom(1.0)
 	if passo >= 301 and passo < 500:
 		m.clock_m = 12.0 * 60.0
 	if passo == 480: _salvar("patos_3_acude_e_ninho")

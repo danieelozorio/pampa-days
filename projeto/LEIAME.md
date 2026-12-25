@@ -161,6 +161,11 @@ Créditos dos modelos: Quaternius Stylized Nature MegaKit e Kenney Nature/Food k
   - O primeiro de cada um que o Juca vê (a menos de 11 m) entra no álbum (seção "Bichos do campo" em metas.abrir_album); guarda no save em "silvestres". O som é por sinal: silvestres.chamou(tipo, posição).
   - Teste: ferramentas/teste_silvestres.gd; capturas: ferramentas/captura_silvestres.gd (xvfb).
 - Cavalo seu fica 1,3x maior (cavalgada.ESCALA), para aparecer debaixo do chapéu na câmera de cima.
+## Gato e patos (2026-12-25)
+- scripts/gato_patos.gd. Gato (150 pilas, caixa de remessa, aba Bichos): mora junto do depósito de trato. De dia passeia e cochila; de noite dorme enrolado ao lado do depósito. De noite (21h às 5h) aparece um rato perto do depósito: o gato acorda, corre atrás e pega. Sem gato, de manhã há 40% de chance de os ratos comerem 1 trato do depósito (a partir do dia 4). F no gato faz cafuné: +5 de energia, uma vez por dia.
+- Patos (250 pilas cada, até 4, só com o campo do sul comprado): nadam no açude de dia e dormem na beira, perto do ninho, de noite. Cada pato bota 1 ovo por dia (no inverno, 1 a cada 2 dias) no ninho de palha da beira do açude; cabem 6. F no ninho pega os ovos (item "ovo_pato": vende 60, energia 15).
+- Sinais para o som: `miou` e `grasnou` (o som liga neles). Save: chave "gato_patos" (save antigo abre). Liberar tudo dá o gato e os 4 patos. Modelos feitos em código com contorno fino (0,5). Teste: ferramentas/teste_gato_patos.gd; captura: captura_gato_patos.gd.
+
 ## Abelhas e mel (2026-12-24)
 - scripts/abelhas.gd: colmeia na caixa de remessa (aba Bichos, 500 pilas, até 3). Aparece num dos 3 lugares do apiário, calculados perto de onde há mais flores (fora de lavoura, horta e construções). Cada manhã dá mel conforme a estação (verão 3, primavera 2,5, outono 1,5, inverno nenhum), as flores num raio de 14 m (fator de 0,3 a 1,5) e a chuva de ontem (metade); guarda até 5 potes. F na colmeia pega os potes (item "mel": vende 70 pilas, dá 30 de energia; entra no álbum).
 - A colmeia tem caixas coloridas, telhado de duas águas, entrada e prancha de pouso; com mel pronto um potinho de mel flutua em cima dela. As abelhas têm listras e asas que batem (2,7x maior que o real, a câmera é alta).
