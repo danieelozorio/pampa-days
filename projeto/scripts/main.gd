@@ -275,6 +275,10 @@ func _ready() -> void:
 	get_viewport().size_changed.connect(_ajustar_camera)
 	_ajustar_camera()
 	hud.iniciar(self)
+	if OS.has_feature("web"):   # ?cena=mae_horta no endereço mostra essa cena da história (para captura)
+		var qc = JavaScriptBridge.eval("new URLSearchParams(location.search).get('cena')")
+		if qc != null and str(qc) != "":
+			get_tree().create_timer(2.0).timeout.connect(func(): historia.ver_cena(str(qc)))
 	lugares.retomar(salvo.get("lugar", []))
 	atividades.mina.retomar()
 	_hora_salva = int(clock_m / 60.0)

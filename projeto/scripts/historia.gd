@@ -98,6 +98,14 @@ func _abertura() -> Array:
 		meio = meio.lerp(f, .5)
 	return [{"t": "camera", "foco": meio, "zoom": 1.55, "s": .7}]
 
+## Para olhar uma cena (captura, ?cena=id no endereço da versão web): passa a cena por id, sem as condições.
+func ver_cena(id: String) -> bool:
+	for c in D.CENAS:
+		if c.id == id and _livre():
+			_passar(c)
+			return true
+	return false
+
 ## Tenta uma cena do tipo (chegar, manha, falar, loja, mae). Devolve true se começou uma.
 func tentar(quando: String, onde := "") -> bool:
 	if not _livre():
