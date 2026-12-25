@@ -896,6 +896,12 @@ func icone(id: String) -> Texture2D:
 	return icones[id]
 
 func _modelo_icone(n: Node3D, id: String) -> void:
+	if id == "bicho_gato":
+		var og: Node3D = jogo.gato_patos._modelo_gato()
+		og.rotation.y = -.6
+		og.scale = Vector3.ONE * 1.4
+		n.add_child(og)
+		return
 	if id.begins_with("bicho_"):
 		var tipo_b := id.substr(6)
 		var o: Node3D = jogo._cena(jogo.CENAS_ANIMAIS[tipo_b])
@@ -1051,6 +1057,8 @@ func _produto(n: Node3D, id: String) -> void:
 			_peca(n, anel, Color("#d9ccb0"), Vector3(0, .3, 0), Vector3.ONE, Vector3(-.4, .8, 1.2))
 			var fio := CylinderMesh.new(); fio.top_radius = .02; fio.bottom_radius = .02; fio.height = .35
 			_peca(n, fio, Color("#e7dcc4"), Vector3(.3, .06, .1), Vector3.ONE, Vector3(0, 0, 1.3))
+		"ovo_pato":
+			_peca(n, esf, Color("#e7efe3"), Vector3(0, .3, 0), Vector3(.46, .6, .46))
 		"mel":
 			var pote := CylinderMesh.new(); pote.top_radius = .17; pote.bottom_radius = .17; pote.height = .36
 			_peca(n, pote, Color("#e0952a"), Vector3(0, .18, 0))
@@ -1553,6 +1561,25 @@ func linhas_bichos(aviso_l: Label, atualizar_info: Callable) -> void:
 		atualizar_info.call(), int(ab.PRECO))
 	bt_a.set_meta("bloq", ab.comprados >= ab.MAX)
 	bt_a.disabled = bt_a.get_meta("bloq")
+	# gato do paiol e patos do açude (gato_patos.gd)
+	var gp = jogo.gato_patos
+	var sub_g := func() -> String:
+		return "Espanta os ratos do depósito de trato e aceita cafuné · " + ("já mora no paiol" if not gp.gato.is_empty() else "ainda não tem")
+	var bt_g := _linha_item("bicho_gato", "Gato", sub_g.call(), "Comprar", func(l: Label):
+		aviso_l.text = gp.comprar_gato()
+		l.text = sub_g.call()
+		atualizar_info.call(), int(gp.PRECO_GATO))
+	bt_g.set_meta("bloq", not gp.gato.is_empty())
+	bt_g.disabled = bt_g.get_meta("bloq")
+	var sub_p := func() -> String:
+		var e: String = gp.pode_comprar_pato()
+		return "Nada no açude e dá 1 ovo por dia · tem %d de %d" % [gp.patos.size(), gp.MAX_PATOS] + ("\n" + e if e != "" and not e.begins_with("Faltam") else "")
+	var bt_p := _linha_item("ovo_pato", "Pato", sub_p.call(), "Comprar", func(l: Label):
+		aviso_l.text = gp.comprar_pato()
+		l.text = sub_p.call()
+		atualizar_info.call(), int(gp.PRECO_PATO))
+	bt_p.set_meta("bloq", gp.patos.size() >= gp.MAX_PATOS or not jogo.obras.campo_sul)
+	bt_p.disabled = bt_p.get_meta("bloq")
 
 ## Linha de material vendido em lote (tábua, prego, corda, trato).
 func _linha_lote(id: String, aviso_l: Label, atualizar_info: Callable) -> void:
