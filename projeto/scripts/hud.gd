@@ -42,6 +42,7 @@ var f_texto: Label
 var f_jogo: Label
 var f_rolagem: ScrollContainer   # texto da ficha (rola se a tela for baixa)
 var _dica_reservada := false      # a janela rola e guardou o lugar da dica "role para ver mais"
+var aviso_cx: VBoxContainer       # caixa do aviso: embaixo; em janela baixa com janela aberta, vai para o alto
 var btn_x: Button                 # × no cabeçalho da janela: fecha mesmo com o corpo rolado
 var grade_barra: GridContainer
 var grega: Control                # fita fina sob o título da janela (some em tela baixa)
@@ -405,7 +406,7 @@ func _tween_escala(c: Control, alvo: float, dur: float) -> void:
 	tw.tween_property(c, "scale", Vector2(alvo, alvo), dur)
 
 func atualizar(zona: Array) -> void:
-	dica.visible = not toque and jogo.dia <= DIAS_DICA and _tempo_jogo < TEMPO_DICA   # a ajuda de teclas só nos primeiros minutos
+	dica.visible = not toque and raiz.size.x >= 700.0 and raiz.size.y >= 640.0 and jogo.dia <= DIAS_DICA and _tempo_jogo < TEMPO_DICA   # a ajuda de teclas só nos primeiros minutos
 	var cm: float = jogo.clock_m
 	var hh := int(floor(cm / 60)) % 24
 	var mm := int(floor(fmod(cm, 60) / 10)) * 10
@@ -734,6 +735,7 @@ func _subir_aviso() -> void:
 	cx.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, 126)
 	cx.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	cx.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	aviso_cx = cx
 	placa_aviso.get_parent().remove_child(placa_aviso)
 	cx.add_child(placa_aviso)
 	raiz.add_child(cx)
@@ -782,6 +784,14 @@ func aviso(t: String) -> void:
 	if tela_inicial_aberta:   # atrás do menu inicial não: fica guardado até entrar no jogo
 		aviso_pendente = t
 		return
+	# tela baixa ou estreita com janela aberta: o aviso vai para o alto, para não cobrir a janela
+	if painel_aberto and _compacto():
+		aviso_cx.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP, Control.PRESET_MODE_MINSIZE, 8)
+		aviso_cx.grow_vertical = Control.GROW_DIRECTION_END
+	else:
+		aviso_cx.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, 126)
+		aviso_cx.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	aviso_cx.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	lbl_aviso.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	var larg_t := fonte.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x + 4.0
 	lbl_aviso.custom_minimum_size.x = minf(larg_t, raiz.size.x - 60.0)
@@ -1212,8 +1222,8 @@ func _reduzir_so_filhos(no: Node) -> void:   # o painel mesmo é arrumado por _c
 func _reduzir(no: Node) -> void:   # de dentro para fora, para cada caixa achar o seu tamanho mínimo novo
 	for f in no.get_children():
 		_reduzir(f)
-	if no is Control:
-		(no as Control).reset_size()
+	if no is Container:   # só as caixas que se arrumam sozinhas (barra de energia, vagas e ícones têm tamanho próprio)
+		(no as Container).reset_size()
 
 func _ajustar_vagas() -> void:
 	if vagas.is_empty():
