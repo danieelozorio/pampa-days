@@ -98,6 +98,35 @@ func _process(_dt: float) -> bool:
 		print(m.hud.p_corpo.get_child(0).text)
 		var s2 := Salvar.ler()
 		print("salvo após dormir: dia=", s2.dia, " energia=", s2.energia)
+		# save com "cavalo" inválido: carrega sem erro e vale "ainda não comprou"
+		for lixo in ["lixo", 7, [1, 2], {"meu": "sim"}]:
+			var sujo: Dictionary = Salvar.coletar(m)
+			sujo["cavalo"] = lixo
+			var fa := FileAccess.open(Salvar._arquivo(), FileAccess.WRITE)
+			fa.store_string(JSON.stringify(sujo))
+			fa.close()
+			m.cavalgada.meu = true
+			var lido := Salvar.ler()
+			if lido.is_empty():
+				ok = false
+				print("FALHOU: save com cavalo=", lixo, " foi recusado")
+				continue
+			Salvar.aplicar(m, lido)
+			var bom: bool = not m.cavalgada.meu
+			print("cavalo inválido (", lixo, ") vira não comprado: ", bom)
+			ok = ok and bom
+		# dados novos (história, amizade, decoração, atividades/mina) tortos: aplicar sem quebrar
+		for chave in ["historia", "amizade", "decoracao", "atividades", "obras", "bichos", "lugar", "salvo_em", "seq"]:
+			for lixo in ["lixo", 7, [1, 2], {"fatos": "x", "vistas": 5, "pontos": "p", "falou": 3, "deu": "d", "descobertos": [1], "tem": 4, "postos": "q", "mina": "x"}]:
+				var torto: Dictionary = Salvar.coletar(m)
+				torto[chave] = lixo
+				var fb := FileAccess.open(Salvar._arquivo(), FileAccess.WRITE)
+				fb.store_string(JSON.stringify(torto))
+				fb.close()
+				var lt := Salvar.ler()
+				if not lt.is_empty():
+					Salvar.aplicar(m, lt)
 		Salvar.apagar()
+		print("RESULTADO: ", "PASSOU" if ok else "FALHOU")
 		quit(0 if ok else 1)
 	return false
