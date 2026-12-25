@@ -50,6 +50,7 @@ func _process(_d: float) -> bool:
 		_ok(not m.hud.painel_aberto, "Esc fecha a loja")
 		# tela baixa: a janela cabe entre os botões de cima e a barra
 		root.size = Vector2i(1024, 480)
+	if n == 27:   # a janela do jogo reage ao novo tamanho antes de abrir a loja
 		m.hud.abrir_loja("obras")
 	if n == 34:
 		var p: Control = m.hud.painel
