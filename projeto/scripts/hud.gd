@@ -28,6 +28,9 @@ var tela_inicial_aberta := false
 var ico_clima: TextureRect
 var marcador_metas: PanelContainer
 var metas_linhas: VBoxContainer
+var btn_metas: Button
+var _metas_resumo := ""
+var _tempo_jogo := 0.0   # segundos jogados (com janela aberta não conta): a ajuda de teclas some depois de um tempo
 var relogio: Label
 var placa_zona: PanelContainer
 var lbl_zona: Label
@@ -70,8 +73,9 @@ var kit_rec: Node3D
 var paiol: HBoxContainer   # lenha, pedra, tábua, prego e corda (não ocupam a barra)
 var barra_energia: ColorRect
 var lbl_energia: Label
-const LARG_ENERGIA := 96.0
+const LARG_ENERGIA := 64.0
 const LARG_FICHA := 540.0
+const TEMPO_DICA := 180.0   # segundos de jogo com a ajuda de teclas na tela
 const DIAS_DICA := 3   # depois disso a ajuda de teclas fica no menu Jogo
 const RESERVA_TOPO := 72.0    # janelas também não cobrem os botões de cima
 const RESERVA_BARRA := 96.0   # mínimo: janelas não cobrem a barra de itens
@@ -101,15 +105,8 @@ func iniciar(j: Node) -> void:
 	coluna.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	raiz.add_child(coluna)
 	var topo := _placa(coluna)
-	coluna.custom_minimum_size.x = 312   # as três caixas da esquerda com a mesma largura
-	var vb := VBoxContainer.new(); vb.add_theme_constant_override("separation", -6); topo.add_child(vb)
-	var logo := TextureRect.new()
-	logo.texture = load(ICO + "l_pampa_days.png")
-	logo.custom_minimum_size = Vector2(176, 88)
-	logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	logo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	logo.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	vb.add_child(logo)
+	coluna.custom_minimum_size.x = 252   # as caixas da esquerda com a mesma largura (compactas: o jogo é o que aparece)
+	var vb := VBoxContainer.new(); vb.add_theme_constant_override("separation", 0); topo.add_child(vb)
 	var hr := HBoxContainer.new(); hr.add_theme_constant_override("separation", 6); vb.add_child(hr)
 	ico_clima = _ico("i_verao", 24)
 	hr.add_child(ico_clima)
@@ -121,7 +118,8 @@ func iniciar(j: Node) -> void:
 	lbl_pilas.add_theme_color_override("font_color", OURO)
 	hp.add_child(lbl_pilas)
 	# energia: barra verde que amarela e avermelha quando o Juca cansa
-	var he := HBoxContainer.new(); he.add_theme_constant_override("separation", 6); vb.add_child(he)
+	var he := hp   # pilas e energia na mesma linha
+	var esp := Control.new(); esp.custom_minimum_size.x = 8; he.add_child(esp)
 	he.add_child(_ico("i_energia", 22))
 	var fundo := ColorRect.new()
 	fundo.color = BORDA
@@ -158,8 +156,12 @@ func iniciar(j: Node) -> void:
 	_botao_ico(bts, "i_calendario", "Calendário", "Calendário e estações (C)", func(): abrir_calendario())
 	_botao_ico(bts, "i_hora", "+3h", "Avançar 3 horas (H)", func(): jogo.avancar_hora())
 	_botao_ico(bts, "i_mapa", "Mapa", "Mapa (M)", func(): alternar_mapa())
-	_botao_ico(bts, "i_zoom_menos", "", "Afastar (-)", func(): jogo.set_zoom(jogo.zoom_u / 1.2))
-	_botao_ico(bts, "i_zoom_mais", "", "Aproximar (+)", func(): jogo.set_zoom(jogo.zoom_u * 1.2))
+	var zm := _botao(bts, "−", "Afastar (-)", func(): jogo.set_zoom(jogo.zoom_u / 1.2))
+	var zp := _botao(bts, "+", "Aproximar (+)", func(): jogo.set_zoom(jogo.zoom_u * 1.2))
+	for zb in [zm, zp]:   # sinais grandes: dá para ver de longe qual afasta e qual aproxima
+		zb.custom_minimum_size = Vector2(54, 54)
+		zb.add_theme_font_size_override("font_size", 34)
+		zb.add_theme_color_override("font_color", OURO)
 	# dica de teclas
 	dica = _placa(coluna)
 	var dl := _lbl("Andar: clique ou WASD · Usar: F ou clique direito\nCorrer: Shift · Item: 1 a 0 ou Q · Ver área: E\nMapa: M · Calendário: C · Hora: H", 13)
@@ -168,8 +170,14 @@ func iniciar(j: Node) -> void:
 	# metas do dia: marcador pequeno e fixo, ligado aos dados quando as metas entrarem
 	marcador_metas = _placa(coluna, 3)
 	var mv := VBoxContainer.new(); mv.add_theme_constant_override("separation", -4); marcador_metas.add_child(mv)
-	mv.add_child(_lbl_t("Metas do dia", 13))
+	btn_metas = _botao(mv, "Metas do dia  ▸", "Mostrar ou esconder as metas do dia", func(): metas_alternar())
+	btn_metas.flat = true
+	btn_metas.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	btn_metas.custom_minimum_size = Vector2(0, 30)
+	btn_metas.add_theme_font_size_override("font_size", 14)
+	btn_metas.add_theme_color_override("font_color", OURO)
 	metas_linhas = VBoxContainer.new(); metas_linhas.add_theme_constant_override("separation", -4); mv.add_child(metas_linhas)
+	metas_linhas.visible = false   # começa recolhida: só o título
 	marcador_metas.visible = false
 	# ficha da área
 	ficha = _placa(raiz, 12)
@@ -380,7 +388,7 @@ func _tween_escala(c: Control, alvo: float, dur: float) -> void:
 	tw.tween_property(c, "scale", Vector2(alvo, alvo), dur)
 
 func atualizar(zona: Array) -> void:
-	dica.visible = not toque and jogo.dia <= DIAS_DICA   # a ajuda de teclas só nos primeiros dias
+	dica.visible = not toque and jogo.dia <= DIAS_DICA and _tempo_jogo < TEMPO_DICA   # a ajuda de teclas só nos primeiros minutos
 	var cm: float = jogo.clock_m
 	var hh := int(floor(cm / 60)) % 24
 	var mm := int(floor(fmod(cm, 60) / 10)) * 10
@@ -732,7 +740,24 @@ func definir_metas(linhas: Array) -> void:
 		var t := _lbl(("✔ " if l[1] else "• ") + l[0], 14)
 		t.add_theme_color_override("font_color", Color("#9fd68a") if l[1] else CREME)
 		metas_linhas.add_child(t)
+	var feitas := 0
+	for l in linhas:
+		if l[1]: feitas += 1
+	_metas_resumo = "%d/%d" % [feitas, linhas.size()]
+	_metas_texto()
 	marcador_metas.visible = not linhas.is_empty()
+
+func metas_alternar() -> void:
+	metas_linhas.visible = not metas_linhas.visible
+	_metas_texto()
+	marcador_metas.reset_size()
+
+func _metas_texto() -> void:
+	btn_metas.text = "Metas do dia  %s  %s" % [_metas_resumo, "▾" if metas_linhas.visible else "▸"]
+
+func _process(delta: float) -> void:
+	if jogo != null and not painel_aberto:
+		_tempo_jogo += delta
 
 func aviso(t: String) -> void:
 	if tela_inicial_aberta:   # atrás do menu inicial não: fica guardado até entrar no jogo
@@ -757,6 +782,11 @@ func aviso(t: String) -> void:
 # ---------------------------------------------------------------- ícones (renderizados uma vez)
 func icone(id: String) -> Texture2D:
 	if icones.has(id):
+		return icones[id]
+	# ícone pintado (Gemini) em assets/icones/<id>.png; sem ele, renderiza o modelo 3D
+	var arq := "res://assets/icones/%s.png" % id
+	if ResourceLoader.exists(arq):
+		icones[id] = load(arq) as Texture2D
 		return icones[id]
 	var vp := SubViewport.new()
 	vp.size = Vector2i(96, 96)
