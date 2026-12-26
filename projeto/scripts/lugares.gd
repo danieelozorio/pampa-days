@@ -887,7 +887,7 @@ func _instancias(no: Node3D, malha: Mesh, mat: Material, dados: PackedFloat32Arr
 		n.material_override = mat
 	n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if sombra else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	g.add_child(n)
-	n.dividir(jogo.PEDACO, mat != null)
+	n.dividir(jogo.PEDACO, mat != null, jogo.MIN_TRIS_PEDACO)
 	if some:
 		g.add_to_group("capim_lugar")
 		if jogo.graficos.modo == "leve" and not jogo.graficos.completo():

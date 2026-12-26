@@ -703,6 +703,7 @@ func altura_chao(x: float, z: float) -> float:
 ## desenhava todas as cópias mesmo fora da tela. Divididos em pedaços de 8 m, só
 ## os pedaços visíveis vão para a placa de vídeo (e para a sombra).
 const PEDACO := 14.0
+const MIN_TRIS_PEDACO := 12000   ## média mínima de triângulos por pedaço (senão o pedaço dobra de lado)
 func _dividir_instancias() -> void:
 	for grupo in ["Vegetacao", "Arvores", "Horta", "Cercas"]:
 		var g := mundo.find_child(grupo, false, false)
@@ -710,7 +711,7 @@ func _dividir_instancias() -> void:
 			continue
 		for n in g.get_children():
 			if n is InstanciasFixas:
-				(n as InstanciasFixas).dividir(PEDACO, grupo != "Cercas")
+				(n as InstanciasFixas).dividir(PEDACO, grupo != "Cercas", MIN_TRIS_PEDACO)
 
 ## O chão tem um vértice a cada 25 cm (para o barranco ter forma): 136 mil triângulos num
 ## nó só, que a placa de vídeo desenhava inteiro mesmo fora da tela. Vira uma grade de
