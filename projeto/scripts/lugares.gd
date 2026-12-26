@@ -41,7 +41,7 @@ const INFO := {
 	"missoes": {"nome": "Ruínas das Missões", "origem": Vector2(960, 0), "regiao": Vector2(-3.6, 1.7),
 		"texto": "A igreja de pedra dos guaranis, o museu e cinco relíquias perdidas."},
 	"acampamento": {"nome": "Acampamento Farroupilha", "origem": Vector2(1100, 0), "regiao": Vector2(5.4, .9),
-		"texto": "Porto Alegre, na beira do Guaíba: doze piquetes, costelão, shows, oficina de mate e roda-gigante."},
+		"texto": "Na beira do rio: doze piquetes, costelão, shows, oficina de mate e roda-gigante."},
 }
 ## Áreas do sítio (dados/mapa.json) onde o F abre a estrada.
 const PLACA := Vector2(53.3, 12.3)   # placa da estrada, ao lado da porteira leste (sólida: main._ready)

@@ -40,8 +40,8 @@ const LOJAS := {
 	"peixaria": {"nome": "Peixaria do Seu Lauro", "pessoa": "pescador", "fala": "Peixe eu pago 30% a mais que a caixa. Tainha e dourado, então, nem se fala!", "vende": ["vara"], "compra_ids": ["lambari", "jundia", "traira", "tainha", "dourado"], "taxa": 1.3},
 	"ervas": {"nome": "Ervas da Iara", "pessoa": "erveira", "fala": "O que a mata dá, a Iara compra: 40% a mais que a caixa. E tenho erva nova para a tua cuia.",
 		"vende": ["cha"], "compra_ids": ["pinhao", "marcela", "erva", "cogumelo"], "taxa": 1.4, "erva_nova": 25},
-	"feira": {"nome": "Agricultura Familiar", "pessoa": "padeira", "fala": "Da nossa mão para a tua! E a tua colheita eu pago 20% a mais que a caixa de remessa.", "vende": ["cuca", "pao", "rapadura"], "compra": ["colheita", "produto"], "taxa": 1.2},
-	"doces": {"nome": "Barraca dos doces", "pessoa": "prenda_rosa", "fala": "Rapadura de melado puro, feita no tacho de cobre.", "vende": ["rapadura", "cuca"]},
+	"feira": {"nome": "Feira", "pessoa": "padeira", "fala": "Da nossa mão para a tua! E a tua colheita eu pago 20% a mais que a caixa de remessa.", "vende": ["cuca", "pao", "rapadura"], "compra": ["colheita", "produto"], "taxa": 1.2},
+	"doces": {"nome": "Doces", "pessoa": "prenda_rosa", "fala": "Rapadura de melado puro, feita no tacho de cobre.", "vende": ["rapadura", "cuca"]},
 }
 ## O que cada pessoa oferece no botão da conversa.
 const ROTULO := {"escola": "Responder a pergunta", "churrasco": "Comer churrasco", "laco": "Tiro de laço", "dancar": "Dançar", "hospital": "Consulta e vacina", "loja:farmacia": "Comprar e vender", "peixaria": "Comprar e vender", "ervas": "Comprar e vender",

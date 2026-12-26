@@ -79,7 +79,7 @@ func _visitar(i: int) -> void:
 	carimbos[i] = true
 	jogo._acao("interagir", "")
 	if carimbos.size() >= PIQUETES:
-		jogo.hud.aviso("%s carimbado: passaporte completo! Leve ao Galpão da Hospitalidade." % nome)
+		jogo.hud.aviso("%s carimbado: passaporte completo! Leve ao galpão." % nome)
 	else:
 		jogo.hud.aviso("%s carimbado no passaporte: %d de %d." % [nome, carimbos.size(), PIQUETES])
 
@@ -97,7 +97,7 @@ func _passaporte() -> void:
 			jogo._acao("comemorar", "")
 			jogo.hud.aviso("Passaporte completo! +%d pilas." % PREMIO)]])
 	else:
-		_at()._fala("guia", N, "Bem-vindo ao Galpão da Hospitalidade! Visita os doze piquetes e carimba o passaporte. Já tens %d, falta%s %d. Quem completa ganha %d pilas." % [n, "" if PIQUETES - n == 1 else "m", PIQUETES - n, PREMIO])
+		_at()._fala("guia", N, "Bem-vindo ao galpão! Visita os doze piquetes e carimba o passaporte. Já tens %d, falta%s %d. Quem completa ganha %d pilas." % [n, "" if PIQUETES - n == 1 else "m", PIQUETES - n, PREMIO])
 
 # ---------------------------------------------------------------- comida, mate e festa
 func _costelao() -> void:
@@ -165,14 +165,14 @@ func _roda() -> void:
 	if h < 10.0 or h >= 24.0:
 		jogo.hud.aviso("A roda-gigante gira das 10h à meia-noite.")
 		return
-	if _at()._uma_vez("roda_gigante", RODA, 15, "Lá do alto: os piquetes, o Guaíba e a chaminé da usina. +15 de energia.", "Uma volta por dia: a fila está grande."):
+	if _at()._uma_vez("roda_gigante", RODA, 15, "Lá do alto: os piquetes, o rio e a chaminé da usina. +15 de energia.", "Uma volta por dia: a fila está grande."):
 		jogo.set_zoom(.5)   # a vista lá de cima
 
 func _por_do_sol() -> void:
 	var h: float = _at()._h24()
 	var por: float = Calendario.nascer_por(jogo.dia).y
 	if h >= por - 1.5 and h < por + .75:
-		_at()._uma_vez("por_do_sol", 0, 25, "O sol entrou no Guaíba e o trapiche inteiro bateu palma. +25 de energia.", "O Juca ficou até a última luz.")
+		_at()._uma_vez("por_do_sol", 0, 25, "O sol entrou no rio e o trapiche inteiro bateu palma. +25 de energia.", "O Juca ficou até a última luz.")
 	else:
 		jogo.hud.aviso("Bonito a qualquer hora. O pôr do sol de hoje é perto das %dh." % int(round(por)))
 
