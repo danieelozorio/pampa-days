@@ -506,12 +506,12 @@ func pessoa(id: String, nome := "") -> Node3D:
 			mv.albedo_color = vr.cor
 			corpo.mesh.surface_set_material(i, mv)
 	var marcas := {}      # cabelo, pele, olhos, sardas, avental, saia e lenço de cada moça (sombreador em Rostos.personalizar)
-	for k in ["pele", "olhos", "sardas", "avental", "saia", "lenco"]:
+	for k in ["pele", "olhos", "sardas", "avental", "saia", "lenco", "suave"]:
 		if vr0.has(k):
 			marcas[k] = vr0[k]
 	if vr0.has("cabelo_escuro"):
 		marcas["cabelo"] = vr0.cabelo_escuro
-	if not marcas.is_empty():
+	if not marcas.is_empty() or not vr0.get("pintada", false):      # todos (menos as pintadas) passam pelo sombreador: olhos, sobrancelha e boca legíveis
 		corpo.mesh = Rostos.personalizar(corpo.mesh, marcas)
 	if vr0.get("moca", false) and not vr0.get("pintada", false):
 		Acessorios.sobrancelhas(o, vr0.get("cabelo", Color(.12, .07, .05)))

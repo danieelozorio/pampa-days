@@ -155,6 +155,7 @@ uniform vec3 saia = vec3(0.0);
 uniform float usar_saia = 0.0;
 uniform vec3 lenco = vec3(0.0);
 uniform float usar_lenco = 0.0;
+uniform float suave = 0.0;
 varying vec3 rp;
 float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 void vertex() { rp = vec3((COLOR.r - .5) / 1.5, COLOR.g * 1.5, (COLOR.b - .5) / 1.5); }
@@ -166,12 +167,49 @@ void fragment() {
 	float pele_k = step(.12, s) * (1.0 - step(.5, s)) * step(.55, mx) * step(c.g, c.r) * step(c.b, c.g) * step(.55, c.g / max(c.r, .01)) * (1.0 - step(.86, c.g / max(c.r, .01)));
 	float topo = max(max(step(y_cabelo, rp.y), step(1.0, rp.y) * step(rp.z, .03)), step(1.08, rp.y) * step(rp.z, .12));
 	float kh = usar_cabelo * topo * (1.0 - pele_k) * step(.2, mx);
-	c = mix(c, cabelo * (.5 + .7 * mx), kh);
+	float trancas = step(.14, abs(rp.x)) * step(abs(rp.x), .24) * step(.56, rp.y) * step(rp.y, 1.02) * step(rp.z, .16);
+	float frente = smoothstep(.08, .14, rp.z) * (1.0 - smoothstep(1.15, 1.2, rp.y));
+	float topo2 = max(max(step(y_cabelo + .014 * sin(rp.x * 70.0 + 1.0) + .008 * sin(rp.x * 173.0), rp.y), step(1.0, rp.y) * step(rp.z, .03)), step(1.19, rp.y) * step(rp.z, .1));
+	float topo_s = topo2 * (1.0 - frente * pele_k);
+	kh = mix(kh, usar_cabelo * max(topo_s, trancas), suave);
+	c = mix(c, cabelo * (.88 + .12 * sin(rp.x * 60.0 + rp.y * 45.0) * sin(rp.y * 70.0)), kh * suave);
+	c = mix(c, cabelo * (.5 + .7 * mx), kh * (1.0 - suave));
 	c = mix(c, c * pele, pele_k);
 	float rosto = step(.12, rp.z) * step(.84, rp.y) * step(rp.y, 1.25);
 	float iris = usar_olho * rosto * (1.0 - smoothstep(.022, .03, length(vec2(abs(rp.x) - .056, rp.y - 1.145))));
 	iris *= step(c0.r, .5) * step(1.25, c0.r / max(c0.b, .02)) * step(.18, s);
 	c = mix(c, olho * (.5 + mx * 1.1), iris);
+	// Rosto legível na câmera alta: olho com branco, íris escura e brilho, sobrancelha grossa e boca, pintados pela posição de descanso.
+	vec2 q = vec2(abs(rp.x) - .056, rp.y - 1.145);
+	float pr = rosto * step(abs(rp.x), .13);
+	float pe = pr * (1.0 - suave);
+	float ek = 1.0 - .2 * suave;
+	float le = length(q / (vec2(.038, .034) * ek));
+	float esc = pe * (1.0 - smoothstep(.88, 1.0, le));
+	float anel = pe * (1.0 - smoothstep(1.0, 1.3, le)) - esc;
+	float ir = pe * (1.0 - smoothstep(.85, 1.0, length((q - vec2(0.0, -.002)) / (vec2(.022, .026) * ek))));
+	float bri = pe * (1.0 - smoothstep(.7, 1.0, length((q - vec2(.008, .011)) / (vec2(.007, .008) * ek))));
+	vec3 cor_ir = usar_olho > .5 ? olho * .55 : vec3(.2, .11, .06);
+	c = mix(c, vec3(.12, .07, .05), clamp(anel, 0.0, 1.0) * .95);
+	c = mix(c, vec3(.97, .95, .9), esc);
+	c = mix(c, cor_ir, ir);
+	c = mix(c, vec3(.04, .025, .02), ir * step(.016, length((q - vec2(0.0, -.002)) / vec2(1.0, 1.0))) * .0);
+	c = mix(c, vec3(1.0), bri * .95);
+	float bx = abs(rp.x);
+	float cb = 1.2 + (bx - .06) * .35;
+	float sob = pr * step(.028, bx) * step(bx, .1) * (1.0 - smoothstep(.007, .012, abs(rp.y - cb)));
+	c = mix(c, usar_cabelo > .5 ? cabelo * mix(.6, .78, suave) : vec3(.17, .1, .06), sob * .95);
+	float bo = pe * pele_k * step(abs(rp.x), .032) * (1.0 - smoothstep(.003, .006, abs(rp.y - (1.032 - rp.x * rp.x * 22.0))));
+	c = mix(c, vec3(.45, .17, .15), bo * .9);
+	float dy = rp.y - 1.145;
+	float ex = abs(abs(rp.x) - .056);
+	float tampa = suave * rosto * step(abs(rp.x), .14) * step(ex, .05) * smoothstep(.004, .009, dy) * (1.0 - smoothstep(.034, .046, dy));
+	c = mix(c, vec3(.7, .46, .32) * (.88 + .12 * mx), tampa * .96);
+	c = mix(c, vec3(.2, .1, .07), suave * rosto * step(abs(rp.x), .14) * step(ex, .045) * (1.0 - smoothstep(.002, .004, abs(dy - .006))) * .85);
+	c = mix(c, c * vec3(.8, .66, .6), suave * rosto * step(abs(rp.x), .14) * step(ex, .04) * smoothstep(-.03, -.02, dy) * (1.0 - smoothstep(-.016, -.008, dy)) * .6);
+	float ruga_n = suave * pr * pele_k * step(1.0, rp.y) * step(rp.y, 1.085) * (1.0 - smoothstep(.0015, .0045, abs(bx - (.05 + (1.085 - rp.y) * .42))));
+	float ruga_o = suave * step(.12, rp.z) * pele_k * step(.075, bx) * step(bx, .125) * step(1.12, rp.y) * step(rp.y, 1.17) * (1.0 - smoothstep(.0015, .0035, abs(fract((rp.y - 1.12 + bx * .6) * 55.0) - .5) - .38));
+	c = mix(c, c * vec3(.62, .5, .45), max(ruga_n, ruga_o) * .5);
 	vec2 gp = vec2(rp.x, rp.y) * 90.0;
 	float cel = hash(floor(gp)) * step(length(fract(gp) - .5), .3);
 	float face = rosto * step(abs(rp.x), .15) * step(1.03, rp.y) * step(rp.y, 1.115);
@@ -180,8 +218,11 @@ void fragment() {
 	float fio = .93 + .07 * sin(rp.x * 420.0) * sin(rp.y * 420.0);
 	c = mix(c, vec3(.9, .86, .74) * fio, avental * lig);
 	float sa = usar_saia * step(.17, rp.y) * step(rp.y, .66) * (1.0 - pele_k) * step(.12, rp.y);
+	sa = mix(sa, usar_saia * step(.17, rp.y) * step(rp.y, .66) * step(abs(rp.x), .13 + (.66 - rp.y) * .25) * step(trancas, .5), suave);
 	float lis = .9 + .1 * sin(rp.x * 110.0 + rp.z * 110.0);
-	c = mix(c, saia * lis * (.8 + .5 * mx), sa);
+	float manga = suave * step(.245, abs(rp.x)) * step(.5, rp.y) * step(rp.y, .8) * (1.0 - pele_k) * step(.3, s + (1.0 - step(.5, mx)));
+	c = mix(c, vec3(.93, .9, .8) * (.9 + .1 * mx), manga * (1.0 - sa));
+	c = mix(c, saia * lis * mix(.8 + .5 * mx, .95, suave), sa);
 	float verde = usar_lenco * step(.72, rp.y) * step(c.r * 1.08, c.g) * step(c.b, c.g);
 	c = mix(c, lenco * (.7 + mx * .6), verde);
 	ALBEDO = c;
@@ -246,6 +287,7 @@ static func personalizar(malha: Mesh, op: Dictionary) -> Mesh:
 				sm.set_shader_parameter("olho", Vector3(c.r, c.g, c.b))
 				sm.set_shader_parameter("usar_olho", 1.0)
 			sm.set_shader_parameter("sardas", float(op.get("sardas", 0.0)))
+			sm.set_shader_parameter("suave", float(op.get("suave", 0.0)))
 			sm.set_shader_parameter("avental", 1.0 if op.get("avental", false) else 0.0)
 			if op.has("saia"):
 				var c: Color = op.saia
