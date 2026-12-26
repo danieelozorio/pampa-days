@@ -19,7 +19,15 @@ func _initialize() -> void:
 	Salvar.apagar()
 	root.size = Vector2i(1280, 720)
 	m = (load("res://cenas/Main.tscn") as PackedScene).instantiate()
+	m.set_meta("sem_abertura", true)   # sem a historinha do jogo novo
 	root.add_child(m)
+
+## Fecha o menu inicial na hora: sem isto ele sai escuro por cima de todas as fotos.
+func _fechar_tela_inicial() -> void:
+	for c in m.hud.find_children("*", "Control", true, false):
+		if c.get_script() != null and str(c.get_script().resource_path).ends_with("tela_inicial.gd"):
+			c._entrar()
+			c.visible = false
 
 func _em(id: String, x: float, z: float, hora: float, zoom := 1.0, f := -PI / 2) -> void:
 	if m.interiores.dentro != "":
@@ -105,6 +113,7 @@ func _de_cima() -> void:
 	cam.rotation = Vector3(-PI / 2, 0, 0)
 	cam.current = true
 	m.sol_luz.directional_shadow_max_distance = 90.0
+	m.amb.environment.fog_enabled = false   # a câmera fica a 60 m: a névoa de longe esbranquiçava o mapa
 
 func _process(_dt: float) -> bool:
 	t += 1
@@ -113,6 +122,8 @@ func _process(_dt: float) -> bool:
 		m.graficos._medindo = false
 		m.graficos.aplicar("alto")
 		m.dormindo = false
+		_fechar_tela_inicial()
+		m.historia._ocupado = true   # nenhuma cena da história começa no meio das fotos
 		_montar_fila()
 		t = 100
 		fila[0][1].call()
@@ -130,6 +141,7 @@ func _process(_dt: float) -> bool:
 			m.remove_child(dc)
 			dc.free()
 			m.cam.current = true
+			m.amb.environment.fog_enabled = true
 			m.jogador.visible = true
 			root.size = Vector2i(1280, 720)
 			m._ajustar_camera()

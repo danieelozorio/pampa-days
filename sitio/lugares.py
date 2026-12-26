@@ -209,7 +209,7 @@ def vila():
     coisa(L, 'Casa azul', 65.05, 37.7, 1.1, 'A casa do gaiteiro. De noite dá para ouvir a gaita da rua.', 'Só olhar', acao='')
     coisa(L, 'Casa enxaimel', 64.95, 20.1, 1.1, 'Casa de imigrantes alemães, com as madeiras à vista.', 'Só olhar', acao='')
     pessoa(L, 'professora', 'Professora Marlene', 17.6, 20.6, -1.2, ['Bom dia, Juca! Todo dia tenho uma pergunta nova sobre o Rio Grande.', 'Quem estuda a terra planta melhor, sabia?'], h=(7.5, 17.5), acao='escola')
-    pessoa(L, 'padre', 'Padre Anselmo', 41.6, 20.9, -1.6, ['Que a chuva venha na hora certa, meu filho.', 'O sino é de 1898. Veio de carreta lá de Pelotas.', 'Teu pai ajudou a pintar esta igreja, sabia?'], h=(7, 19))
+    pessoa(L, 'padre', 'Padre Anselmo', 41.6, 20.9, -1.6, ['Que a chuva venha na hora certa, meu filho.', 'O sino é de 1898. Veio de carreta lá de Pelotas.', 'Teu avô ajudou a pintar esta igreja, sabia?'], h=(7, 19))
     pessoa(L, 'vovo', 'Vô Zeca', 45.8, 32.9, -1.57, ['Senta aqui, guri. Na praça a vida passa mais devagar.', 'Marcela boa é a colhida na Sexta-feira Santa, antes do sol nascer.', 'Na mata da cascata ainda tem pinhão do tempo do meu avô.'], 'sentado_cadeira', h=(8, 18), y=.12)
     pessoa(L, 'guri', 'Nico', 36.5, 32.0, -.5, ['Tu já viu a cascata? É da altura da igreja!', 'Quando eu crescer vou laçar que nem o patrão do CTG.', 'Aposto que chego no chafariz antes de ti!'], h=(9, 18.5), esc=.74, rota=[[36.5, 32.0], [36.2, 34.6], [41.8, 34.9], [41.9, 31.9]])
     pessoa(L, 'guria', 'Bel', 42.4, 31.6, 3.6, ['Eu dou comida para as pombas do coreto.', 'A minha vó faz a melhor cuca da vila.', 'No farol da lagoa dá para ver o mundo inteiro!'], h=(9, 18.5), esc=.72, rota=[[42.4, 31.6], [35.9, 31.6], [35.6, 25.9], [42.6, 25.2]])
@@ -236,7 +236,7 @@ def ctg():
     # potreiro dos cavalos
     L.cercado(8, 28, 16, 38); [L.bichos.append(dict(tipo='cavalo', x=x, z=z, area=[8.9, 28.9, 15, 37])) for x, z in ((10.5, 31), (13.4, 35))]
     coisa(L, 'Cavalos do CTG', 16.7, 33, 1.8, 'Os crioulos da cavalgada do 20 de Setembro.', 'Só admirar', acao='')
-    pessoa(L, 'patrao', 'Patrão Valdomiro', 25.4, 21.4, -1.2, ['Buenas! A porteira do CTG está sempre aberta para o filho do teu pai.', 'Sábado tem baile a partir das sete da noite. Vem pilchado!', 'Tradição não é guardar cinza, é manter o fogo aceso.'], h=(8, 24), anim='parado_pe')
+    pessoa(L, 'patrao', 'Patrão Valdomiro', 25.4, 21.4, -1.2, ['Buenas! A porteira do CTG está sempre aberta para o neto do teu avô.', 'Sábado tem baile a partir das sete da noite. Vem pilchado!', 'Tradição não é guardar cinza, é manter o fogo aceso.'], h=(8, 24), anim='parado_pe')
     pessoa(L, 'prenda_azul', 'Anita', 18.6, 22.6, -1.0, ['A chula é dança de homem, mas eu ganho de todos.', 'Bah, tu dança o xote ou só pisa no pé?'], h=(9, 24), acao='dancar')
     pessoa(L, 'assador', 'Seu Gaudério', 36.7, 21.0, 2.9, ['Costela é doze horas de fogo baixo. Pressa estraga a carne.', 'Sal grosso, fogo e paciência. O resto é conversa.'], h=(8, 24), acao='churrasco', anim='trabalhando')
     pessoa(L, 'peao', 'Laurindo', 40.6, 42.4, 0.0, ['O segredo é soltar quando a armada abre bem em cima da guampa.', 'Três rodeios, três armadas. Quem acerta as três leva o prêmio.'], h=(8, 19), acao='laco')
