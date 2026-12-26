@@ -17,6 +17,8 @@ func _initialize() -> void:
 	if a.size() > 0:
 		saida = a[0]
 	normal = a.size() > 1 and a[1] == "normal"
+	if a.size() > 2:      # só alguns: ... -- <pasta> normal|perto ferreiro,guarda,prenda_rosa
+		grupos = [Array(a[2].split(","))]
 	DirAccess.make_dir_recursive_absolute(saida)
 	m = (load("res://cenas/Main.tscn") as PackedScene).instantiate()
 	root.add_child(m)

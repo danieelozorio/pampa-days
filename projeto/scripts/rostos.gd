@@ -183,13 +183,13 @@ void fragment() {
 	float pr = rosto * step(abs(rp.x), .15) * marcar;
 	vec2 qa = vec2(abs(rp.x) - .056, rp.y - 1.15);
 	float apaga = pr * (1.0 - smoothstep(.55, 1.15, length(qa / vec2(.105, .088))));
-	float sobra = pr * step(abs(rp.x), .13) * smoothstep(1.165, 1.18, rp.y) * (1.0 - smoothstep(1.235, 1.25, rp.y));
+	float sobra = pr * step(abs(rp.x), .12) * smoothstep(1.165, 1.18, rp.y) * (1.0 - smoothstep(1.215, 1.225, rp.y));
 	c = mix(c, pele_lisa, max(apaga, sobra) * .95);
-	float quente = step(c.g, c.r) * step(c.b, c.g) * step(.04, s) * step(.1, mx) * step(c.g / max(c.r, .01), .93);
-	float pele_rosto = pr * max(pele_k, quente) * smoothstep(.99, 1.03, rp.y) * (1.0 - smoothstep(1.19, 1.22, rp.y)) * (1.0 - smoothstep(.1, .125, abs(rp.x)));
-	c = mix(c, pele_lisa, pele_rosto * .92);
+	float regiao = smoothstep(.995, 1.02, rp.y) * (1.0 - smoothstep(1.2, 1.22, rp.y)) * (1.0 - smoothstep(.1, .118, abs(rp.x)));
+	float pele_rosto = pr * regiao * step(.13, rp.z);      // rosto por região da malha, não por cor
+	c = mix(c, pele_lisa, pele_rosto * .98);
 	vec2 qb = vec2(abs(rp.x) - .09, rp.y - 1.055);
-	c = mix(c, c * vec3(1.06, .9, .88) + vec3(.03, 0.0, 0.0), pr * pele_k * (1.0 - smoothstep(.3, 1.0, length(qb / vec2(.04, .028)))) * .5);      // bochecha corada
+	c = mix(c, c * vec3(1.06, .9, .88) + vec3(.03, 0.0, 0.0), pr * (1.0 - smoothstep(.3, 1.0, length(qb / vec2(.04, .028)))) * .5);      // bochecha corada
 	float nariz = pr * step(abs(rp.x), .03) * (1.0 - smoothstep(.0, .014, abs(rp.y - 1.09))) * step(.19, rp.z);
 	c = mix(c, c * vec3(.82, .66, .6), nariz * .6);
 	float longe = smoothstep(4.5, 10.0, dist);      // de longe: olho maior e mais simples, íris clara com brilho
@@ -221,17 +221,16 @@ void fragment() {
 	float sob = pr * step(.03, bx) * step(bx, .105) * (1.0 - smoothstep(esp, esp + .0035, abs(rp.y - cb)));
 	c = mix(c, usar_cabelo > .5 ? cabelo * .6 : vec3(.2, .12, .07), sob * .92);
 	float larg_b = .022 + .02 * v3;
-	float bo = pr * pele_k * step(abs(rp.x), larg_b) * (1.0 - smoothstep(.003, .006 + .004 * v2, abs(rp.y - (1.024 + rp.x * rp.x * (6.0 + 50.0 * v2) * (.022 / larg_b) * (.022 / larg_b) - .004 * v3))));
+	float bo = pr * regiao * step(abs(rp.x), larg_b) * (1.0 - smoothstep(.003, .006 + .004 * v2, abs(rp.y - (1.024 + rp.x * rp.x * (6.0 + 50.0 * v2) * (.022 / larg_b) * (.022 / larg_b) - .004 * v3))));
 	c = mix(c, vec3(.5, .2, .18), bo * .9);
 	vec2 ql = q - vec2(0.0, .012);
 	float rl = length(ql / vec2(.058, .052));
 	float aro = pr * smoothstep(.8, .88, rl) * (1.0 - smoothstep(.99, 1.08, rl));
 	float ponte = pr * step(abs(rp.x), .014) * (1.0 - smoothstep(.003, .006, abs(rp.y - 1.168)));
 	c = mix(c, oculos_cor, clamp(aro + ponte, 0.0, 1.0) * usar_oculos);
-	float cabeca_k = step(.86, rp.y) * step(rp.y, 1.3) * marcar;
+	float cabeca_k = smoothstep(1.2, 1.23, rp.y) * step(rp.y, 1.5) * marcar;
 	float cl = max(c.r, max(c.g, c.b));
-	c = mix(c, c * 1.1 + vec3(.02, .01, 0.0), cabeca_k * pele_k);                     // pele um pouco mais clara e quente
-	c = mix(c, c * .78, cabeca_k * (1.0 - pele_k) * (1.0 - step(.6, cl)));            // cabelo e barba escuros ficam mais fundos: separam da pele
+	c = mix(c, c * .8, cabeca_k * (1.0 - step(.6, cl)));      // cabelo escuro fica mais fundo e separa da pele (só acima da testa)
 	vec2 gp = vec2(rp.x, rp.y) * 90.0;
 	float cel = hash(floor(gp)) * step(length(fract(gp) - .5), .3);
 	float face = rosto * step(abs(rp.x), .15) * step(1.03, rp.y) * step(rp.y, 1.115);
@@ -252,27 +251,27 @@ void fragment() {
 static var _sombreador_pessoa: Shader
 static var _medias := {}
 
-## Cor média da pele da textura (só os pixels de cor de pele), calculada uma vez por textura: o rosto fica liso sem emendar as ilhas da textura.
-static func _pele_media(t: Texture2D) -> Color:
-	var k := t.resource_path if t.resource_path != "" else str(t.get_instance_id())
+## Cor da pele de cada pessoa: média da textura nas bochechas (vértices do rosto em repouso, pelo UV). Sem teste de cor, serve para qualquer tom.
+static func _pele_media(t: Texture2D, v: PackedVector3Array, uv: PackedVector2Array) -> Color:
+	var k := (t.resource_path if t.resource_path != "" else str(t.get_instance_id())) + str(v.size())
 	if _medias.has(k):
 		return _medias[k]
 	var img := t.get_image()
 	var r := Color(0, 0, 0, 0)
-	if img != null:
+	if img != null and uv.size() == v.size():
 		if img.is_compressed():
 			img.decompress()
 		var soma := Vector3.ZERO
 		var n := 0
-		for y in range(0, img.get_height(), 7):
-			for x in range(0, img.get_width(), 7):
+		for i in v.size():
+			var p := v[i]
+			if absf(p.x) > .05 and absf(p.x) < .1 and p.y > 1.04 and p.y < 1.11 and p.z > .15:
+				var x := posmod(int(floorf(uv[i].x * img.get_width())), img.get_width())
+				var y := posmod(int(floorf(uv[i].y * img.get_height())), img.get_height())
 				var c := img.get_pixel(x, y)
-				var mx := maxf(c.r, maxf(c.g, c.b))
-				var sa := mx - minf(c.r, minf(c.g, c.b))
-				if sa > .12 and sa < .5 and mx > .55 and c.g <= c.r and c.b <= c.g and c.g / maxf(c.r, .01) > .55 and c.g / maxf(c.r, .01) < .86:
-					soma += Vector3(c.r, c.g, c.b)
-					n += 1
-		if n > 20:
+				soma += Vector3(c.r, c.g, c.b)
+				n += 1
+		if n >= 3:
 			soma /= float(n)
 			r = Color(soma.x, soma.y, soma.z, 1.0)
 	_medias[k] = r
@@ -348,7 +347,7 @@ static func personalizar(malha: Mesh, op: Dictionary) -> Mesh:
 				sm.set_shader_parameter("usar_olho", 1.0)
 			sm.set_shader_parameter("sardas", float(op.get("sardas", 0.0)))
 			sm.set_shader_parameter("semente", float(op.get("semente", .5)))
-			var pm := _pele_media(m0.albedo_texture)
+			var pm := _pele_media(m0.albedo_texture, v, ar[Mesh.ARRAY_TEX_UV])
 			if pm.a > 0.5:
 				sm.set_shader_parameter("pele_media", Vector3(pm.r, pm.g, pm.b))
 				sm.set_shader_parameter("usar_media", 1.0)
