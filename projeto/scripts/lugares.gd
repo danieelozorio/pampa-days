@@ -15,18 +15,18 @@ const MODELOS := "res://assets/modelos/lugares/%s.glb"
 const PESSOAS := "res://assets/modelos/pessoas/%s.glb"
 ## Largura da barriga de cada pessoa (1 = reto): gordos e magros para as silhuetas não se repetirem.
 const BARRIGA := {"ferreiro": 1.3, "bolicheiro": 1.35, "patrao": 1.22, "assador": 1.3, "padre": 1.2, "pecuarista": 1.15, "padeira": 1.15,
-	"peao": .882, "guarda": .92, "pescador": .95, "vovo": .95, "gaiteiro": 1.05, "delegado": 1.1, "guri": .92}
+	"peao": .882, "guarda": .92, "aparicio": .92, "pescador": .95, "vovo": .95, "gaiteiro": 1.05, "delegado": 1.1, "guri": .92}
 ## Corpo de cada pessoa: altura (Juca = 1,3), largura e cabeça, para ninguém ter a mesma silhueta.
 ## [altura, largura, cabeça]
 const CORPO := {"guri": [1.1, .95, 1.3], "guria": [1.1, .95, 1.3], "vovo": [1.3, 1.0, 1.2],
 	"padre": [1.6, .95, 1.1], "patrao": [1.65, 1.1, 1.15], "peao": [1.6, 1.0, 1.2], "ferreiro": [1.7, 1.2, 1.1],
-	"pecuarista": [1.55, 1.1, 1.15], "guarda": [1.6, 1.0, 1.2], "delegado": [1.62, 1.12, 1.15], "padeira": [1.4, 1.12, 1.25],
+	"pecuarista": [1.55, 1.1, 1.15], "guarda": [1.6, 1.0, 1.2], "aparicio": [1.6, 1.0, 1.2], "delegado": [1.62, 1.12, 1.15], "padeira": [1.4, 1.12, 1.25],
 	"prenda_azul": [1.45, .95, 1.25], "prenda_rosa": [1.45, .95, 1.25], "gaiteiro": [1.5, 1.05, 1.2], "bolicheiro": [1.45, 1.15, 1.2],
-	"erveira": [1.4, 1.0, 1.25], "enfermeira": [1.45, .95, 1.25], "medica": [1.5, .95, 1.2], "farmaceutica": [1.45, .95, 1.2],
+	"erveira": [1.4, 1.0, 1.25], "dona_cida": [1.4, 1.0, 1.25], "enfermeira": [1.45, .95, 1.25], "medica": [1.5, .95, 1.2], "farmaceutica": [1.45, .95, 1.2],
 	"professora": [1.5, .95, 1.2], "pescador": [1.5, 1.0, 1.2], "assador": [1.55, 1.15, 1.15], "guia": [1.5, .95, 1.2]}
 ## Altura de cada pessoa em relação ao Juca (1 = igual), medida pelo osso da cabeça: o Juca fica no meio dos adultos
 ## (mulheres um pouco abaixo) e as crianças bem abaixo. A escala sai da altura real do esqueleto, então cada modelo chega no alvo.
-const ALVO := {"peao": .882, "patrao": .885, "ferreiro": .998, "padre": .967, "guarda": .946, "delegado": .956, "pecuarista": .88, "assador": .889, "bolicheiro": .933, "gaiteiro": .944, "pescador": .915, "vovo": .887, "guri": .631, "guria": .631, "padeira": .864, "prenda_azul": .921, "prenda_rosa": .921, "erveira": .95, "enfermeira": .912, "medica": .941, "farmaceutica": .931, "professora": .921, "guia": .941, "moca_helena": .951, "moca_anita": .981, "moca_jandira": 1.003, "moca_ligia": .981, "moca_isadora": .981, "moca_lucia": 1.026}
+const ALVO := {"peao": .882, "patrao": .885, "ferreiro": .998, "padre": .967, "guarda": .946, "aparicio": .946, "delegado": .956, "pecuarista": .88, "assador": .889, "bolicheiro": .933, "gaiteiro": .944, "pescador": .915, "vovo": .887, "guri": .631, "guria": .631, "padeira": .864, "prenda_azul": .921, "prenda_rosa": .921, "erveira": .95, "dona_cida": .95, "enfermeira": .912, "medica": .941, "farmaceutica": .931, "professora": .921, "guia": .941, "moca_helena": .951, "moca_anita": .981, "moca_jandira": 1.003, "moca_ligia": .981, "moca_isadora": .981, "moca_lucia": 1.026}
 ## regiao: posição no mapa da estrada (viagem mais longe = mais minutos do relógio).
 const INFO := {
 	"sitio": {"nome": "Sítio do Juca", "regiao": Vector2(0, 0), "texto": "A casa, a roça e os bichos."},
@@ -377,7 +377,7 @@ func _tocar(g: Dictionary, nome: String) -> void:
 		g.anim.seek(randf() * g.anim.current_animation_length, true)   # cada um no seu tempo
 
 ## Pessoa com o esqueleto e as animações do Juca e a malha própria (blender/scripts/lugares/pessoas.py).
-## Quem repete o mesmo modelo (os dois guardas) ganha variação: altura, barriga, cor da roupa e um bigode grisalho.
+## Quem repete o mesmo modelo (os dois guardas) ganha variação: altura, barriga e malha própria (rosto, roupa e bigode).
 const VARIANTES := {
 	"Anita": {"malha": "moca_anita", "pintada": true, "alt": 1.0, "barriga": 1.0, "cor": Color(1, 1, 1), "id": "anita"},
 	"Jandira": {"malha": "moca_jandira", "pintada": true, "alt": 1.0, "barriga": 1.0, "cor": Color(1, 1, 1), "id": "jandira"},
@@ -385,8 +385,8 @@ const VARIANTES := {
 	"Cabo Isadora": {"malha": "moca_isadora", "pintada": true, "alt": 1.0, "barriga": 1.0, "cor": Color(1, 1, 1), "id": "isadora"},
 	"Dra. Helena": {"malha": "moca_helena", "pintada": true, "alt": 1.0, "barriga": 1.0, "cor": Color(1, 1, 1), "id": "helena"},
 	"Dona Lúcia": {"malha": "moca_lucia", "pintada": true, "alt": 1.0, "barriga": 1.0, "cor": Color(1, 1, 1), "id": "lucia"},
-	"Dona Cida": {"alt": .93, "barriga": 1.1, "cor": Color(1, 1, 1), "id": "dona_cida", "tex": "res://assets/modelos/pessoas/dona_cida.jpg"},
-	"Seu Aparício": {"alt": 1.1, "barriga": .88, "cor": Color(1.12, .93, .85), "bigode": true}}
+	"Dona Cida": {"alt": .93, "barriga": 1.1, "cor": Color(1, 1, 1), "id": "dona_cida", "malha": "dona_cida"},
+	"Seu Aparício": {"alt": 1.1, "barriga": .88, "cor": Color(1, 1, 1), "malha": "aparicio", "id": "aparicio"}}
 func pessoa(id: String, nome := "") -> Node3D:
 	if id == "mae" or id == "dona_cida":      # a Mãe do Juca tem um visual só: no mundo, no retrato e nas cenas
 		id = "erveira"
@@ -408,6 +408,10 @@ func pessoa(id: String, nome := "") -> Node3D:
 		if mt.albedo_texture == null:
 			mt.vertex_color_use_as_albedo = true
 			mt.vertex_color_is_srgb = true
+		elif not vr0.get("pintada", false):      # um pouco de brilho próprio: o rosto não some na sombra do chapéu
+			mt.emission_enabled = true
+			mt.emission_texture = mt.albedo_texture
+			mt.emission_energy_multiplier = .3 if mt.resource_name.begins_with("rosto_") else .12
 	src.free()
 	var cp: Array = (CORPO.get(id, [1.45, 1.0, 1.2]) as Array).duplicate()
 	if vr0.has("larg"):
@@ -418,8 +422,6 @@ func pessoa(id: String, nome := "") -> Node3D:
 		for i in corpo.mesh.get_surface_count():
 			var mv := (corpo.mesh.surface_get_material(i) as StandardMaterial3D).duplicate() as StandardMaterial3D
 			mv.albedo_color = vr.cor
-			if vr.has("tex"):
-				mv.albedo_texture = load(vr.tex)
 			corpo.mesh.surface_set_material(i, mv)
 	var marcas := {}      # cabelo, pele, olhos, sardas, avental, saia e lenço de cada moça (sombreador em Rostos.personalizar)
 	for k in ["pele", "olhos", "sardas", "avental", "saia", "lenco"]:
@@ -433,15 +435,11 @@ func pessoa(id: String, nome := "") -> Node3D:
 		Acessorios.sobrancelhas(o, vr0.get("cabelo", Color(.12, .07, .05)))
 	cp[2] = maxf(cp[2] + .2, 1.4)   # cabeça maior: o rosto aparece no zoom normal (avaliação do PR 87)
 	Vida.instalar(o, true, cp[2], BARRIGA.get(id, 1.0) * float(vr.get("barriga", 1.0)))
-	if vr.get("bigode", false):
-		Acessorios.bigode_grisalho(o)
 	if vr0.get("rabo", false):
 		Acessorios.rabo_de_cavalo(o, vr0.get("cabelo", Color(.2, .12, .07)))
 	if vr0.get("safari", false):
 		Acessorios.chapeu_safari(o)
 	Acessorios.vestir(o, rid)
-	if not vr0.get("pintada", false):      # óculos e sobrancelhas das pintadas já estão na malha
-		Acessorios.rosto(o, rid)
 	if ALVO.has(id) or id.begins_with("moca_"):
 		Contorno.tamanho(o, 1.0, 1.0)
 		var h0 := _altura_osso(o)
@@ -456,9 +454,9 @@ func pessoa(id: String, nome := "") -> Node3D:
 				mf.emission_enabled = true
 				mf.emission_texture = mf.albedo_texture
 				mf.emission_energy_multiplier = .6
-		Contorno.aplicar(o, .6, Color(.22, .15, .11))
+		Contorno.aplicar(o, 1.2, Color(.22, .15, .11), true)
 	else:
-		Contorno.aplicar(o, 1.1)
+		Contorno.aplicar(o, 1.2, Color(.16, .09, .05), true)
 	var an := o.find_child("AnimationPlayer", true, false) as AnimationPlayer
 	for a in ["parado", "parado_pe", "segurando", "sentado_cadeira", "sentado_chao", "trabalhando", "cavando", "andar"]:
 		if an.has_animation(a):

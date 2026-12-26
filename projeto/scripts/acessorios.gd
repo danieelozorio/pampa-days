@@ -1,14 +1,13 @@
 class_name Acessorios
-## Poncho, óculos e adereços presos aos ossos do esqueleto do Juca. Os moradores já têm rosto, cabelo, bigode e roupa
+## Poncho e adereços presos aos ossos do esqueleto do Juca. Os moradores já têm rosto, cabelo, bigode e roupa
 ## de base na própria malha (assets/modelos/pessoas); aqui entra só o que falta: poncho com forma de verdade nos que
-## o usam, óculos em quem precisa e os adereços do Juca (facão, cuia, esporas). Medidas no espaço do esqueleto (frente = +Z).
+## o usam e os adereços do Juca (facão, cuia, esporas). Medidas no espaço do esqueleto (frente = +Z).
 
 ## [cor do poncho, cor da barra e das franjas]
 const PONCHOS := {"peao": [Color(.72, .12, .1), Color(.15, .1, .08)], "patrao": [Color(.12, .18, .42), Color(.85, .75, .5)],
 	"pecuarista": [Color(.45, .3, .15), Color(.8, .7, .5)], "pescador": [Color(.3, .4, .2), Color(.9, .85, .6)],
 	"gaiteiro": [Color(.45, .1, .22), Color(.9, .8, .55)], "guia": [Color(.82, .6, .15), Color(.2, .12, .08)],
 	"vovo": [Color(.55, .4, .7), Color(.95, .9, .95)], "dona_cida": [Color(.55, .08, .12), Color(.95, .85, .6)]}
-const OCULOS := ["helena", "vovo", "professora", "medica", "padre", "farmaceutica", "bolicheiro"]
 
 static func _mat(c: Color, rugo := .85, metal := 0.0) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
@@ -95,7 +94,7 @@ static func _mat_poncho() -> StandardMaterial3D:
 	m.uv1_scale = Vector3(1, 1, 1)
 	return m
 
-## Poncho dos moradores que usam (id da pessoa) e óculos de quem precisa.
+## Poncho dos moradores que usam (id da pessoa).
 static func vestir(raiz: Node, id: String) -> void:
 	for e in raiz.find_children("*", "Skeleton3D", true, false):
 		var esq := e as Skeleton3D
@@ -105,21 +104,6 @@ static func vestir(raiz: Node, id: String) -> void:
 				_prender(esq, "chest", poncho_malha(c[0], c[1], .26, .14, .27), _mat_poncho(), Vector3(0, .87, 0))
 			else:
 				_prender(esq, "chest", poncho_malha(c[0], c[1]), _mat_poncho(), Vector3(0, .88, 0))
-
-static func rosto(raiz: Node, id: String) -> void:
-	if id not in OCULOS:
-		return
-	var ouro := _mat(Color(.85, .7, .25), .4, .6)
-	for e in raiz.find_children("*", "Skeleton3D", true, false):
-		var esq := e as Skeleton3D
-		for lado in [-1, 1]:
-			var to := TorusMesh.new()
-			to.inner_radius = .03
-			to.outer_radius = .052
-			to.rings = 14
-			to.ring_segments = 6
-			_prender(esq, "head", to, ouro, Vector3(.055 * lado, 1.18, .225), Basis(Vector3.RIGHT, PI / 2))
-		_prender(esq, "head", _caixa(.03, .008, .008), ouro, Vector3(0, 1.185, .225))
 
 ## Adereços do Juca: facão curto nas costas, cuia de chimarrão no esquerdo e esporas nas botas.
 static func equipar_juca(raiz: Node) -> void:
@@ -163,17 +147,6 @@ static func _trama() -> ImageTexture:
 				im.set_pixel(x, y, Color(g, g, g))
 		_trama_tex = ImageTexture.create_from_image(im)
 	return _trama_tex
-
-## Traço extra para diferenciar quem repete o mesmo modelo (os dois guardas): bigode grosso e grisalho.
-static func bigode_grisalho(raiz: Node) -> void:
-	var cinza := _mat(Color(.8, .8, .82), .9)
-	for e in raiz.find_children("*", "Skeleton3D", true, false):
-		var cm := CapsuleMesh.new()
-		cm.radius = .026
-		cm.height = .16
-		_prender(e as Skeleton3D, "head", cm, cinza, Vector3(0, 1.075, .215), Basis(Vector3.BACK, PI / 2))
-		for lado in [-1, 1]:      # pontas viradas para baixo
-			_prender(e as Skeleton3D, "head", cm, cinza, Vector3(.075 * lado, 1.045, .205), Basis(Vector3.BACK, PI / 2 + .9 * lado) * Basis.from_scale(Vector3(.8, .55, .8)))
 
 ## Rabo de cavalo preso atrás da cabeça (cabo Isadora).
 static func rabo_de_cavalo(raiz: Node, cor: Color) -> void:

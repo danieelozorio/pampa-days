@@ -11,6 +11,8 @@ import matplotlib.colors as mc
 from mathutils import Vector, Matrix
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, AQUI)
+import rosto_pintado as rp
 RAIZ = os.path.abspath(os.path.join(AQUI, '..', '..', '..'))
 ARQ = os.path.join(RAIZ, 'blender', 'modelos', 'juca.blend')
 TEX = os.path.join(RAIZ, 'blender', 'modelos', 'juca_cor.png')
@@ -86,10 +88,18 @@ def pintar(T, C, cores):
         R[m] = np.clip(hexa(cor)[None] * f[:, None], 0, 1)
     return R
 
+def pano_creme(R, C):
+    """Pano branco chapado vira creme de lã com trama suave (só roupa: cabelo branco e pele ficam como estão)."""
+    mn, mx = R.min(2), R.max(2); y, x = np.mgrid[:R.shape[0], :R.shape[1]]
+    m = np.isin(C, (CAMISA, LENCO, CALCA, BOTA)) & (mn > .72) & (mx - mn < .16)
+    g = np.where((x // 4 + y // 4) % 2 == 0, .95, 1.0) * np.where((x % 48 < 6) | (y % 48 < 6), .93, 1.0)
+    R = R.copy(); R[m] = np.array([.9, .84, .72])[None] * g[m][:, None]
+    return R
+
 # ------------------------------------------------------------ peças soltas
 class Pecas:
     """Junta as peças de uma pessoa: malha com cor de vértice e pesos por osso."""
-    def __init__(s): s.v = []; s.f = []; s.c = []; s.w = []
+    def __init__(s): s.v = []; s.f = []; s.c = []; s.w = []; s.pelos = []
     def soma(s, vs, fs, cor, pesos, var=0.0):
         n = len(s.v); cor = hexa(cor) if isinstance(cor, str) else cor
         s.v += [tuple(p) for p in vs]; s.f += [[i + n for i in f] for f in fs]
@@ -165,24 +175,19 @@ def tranca(p, cor, lado, laco):
 def longo(p, cor):
     p.bola((0, .115, 1.02), (.185, .095, .2), cor, onda=.06, freq=7, osso={'head': .8, 'chest': .2}, seg=20, an=12)
 
-def bigode(p, cor, g=1.0):
-    for l in (-1, 1):
-        p.bola((l * .038 * g, -.166, 1.062), (.045 * g, .02, .016 * g), cor, rot=('Y', l * .32), seg=10, an=6)
-
-def barba(p, cor, comp=1.0):
-    p.bola((0, -.045, 1.015), (.166, .137, .085 * comp), cor, onda=.04, freq=8, seg=22, an=12,
-           corta=lambda c: c.y > .03 or c.z > 1.045 + abs(c.x) * .35)
+def bigode(p, cor, g=1.0): p.pelos.append(('bigode', cor, g))
+def barba(p, cor, comp=1.0): p.pelos.append(('barba', cor, comp))
 
 def oculos(p):
     for l in (-1, 1):
-        n = 14; vs = []; fs = []
+        n = 28; vs = []; fs = []
         for i in range(n):
             a = i / n * math.tau
-            for r in (.05, .058): vs.append((l * .088 + math.cos(a) * r, -.19 + .02 * abs(math.cos(a)) + (.018 if l * math.cos(a) > .5 else 0), 1.125 + math.sin(a) * r))
+            for r in (.047, .054): vs.append((l * .088 + math.cos(a) * r, -.196 + .035 * max(0, l * math.cos(a)) ** 2, 1.143 + math.sin(a) * r))
         for i in range(n):
             j = (i + 1) % n; q = [i * 2, j * 2, j * 2 + 1, i * 2 + 1]; fs += [q, q[::-1]]
         p.soma(vs, fs, '#3a2a22', {'head': 1})
-    p.bola((0, -.188, 1.13), (.032, .005, .005), '#3a2a22', seg=6, an=4)
+    p.bola((0, -.198, 1.148), (.04, .005, .005), '#3a2a22', seg=6, an=4)
 
 def boina(p, cor):
     p.bola((.012, .03, 1.315), (.26, .265, .062), cor, seg=26, an=10, rot=('X', -.12))
@@ -242,6 +247,8 @@ GENTE = {
  # outros lugares
  'pescador': dict(pele='#cf8f66', cam='#e0a83c', lenco='#3f6f8a', calca='#3f5a6a', bota='#e0a83c', cab='#d8d4cc', p=lambda p: (boina(p, '#2f4a63'), barba(p, '#d8d4cc', 1.2), bigode(p, '#d8d4cc')), solto=1),
  'erveira': dict(pele='#b87c54', cam='#8a5a8c', lenco='#e2b23c', calca='#5a6a3a', bota='#6a4028', cab='#8f8a84', p=lambda p: (touca_cabelo(p, '#8f8a84'), franja(p, '#8f8a84'), tranca(p, '#8f8a84', 1, '#e2b23c'), tranca(p, '#8f8a84', -1, '#e2b23c'), saia(p, '#6a7a42', .13, .26)), solto=1),
+ 'dona_cida': dict(pele='#c98d66', cam='#ece2c8', lenco='#c8352e', calca='#2f6f73', bota='#6a4028', cab='#4a2d1e', p=lambda p: (touca_cabelo(p, '#4a2d1e'), franja(p, '#4a2d1e'), tranca(p, '#4a2d1e', 1, '#c8352e'), tranca(p, '#4a2d1e', -1, '#c8352e'), saia(p, '#2f6f73', .13, .26)), solto=1),
+ 'aparicio': dict(pele='#b47a55', cam='#8792a3', lenco='#22304a', calca='#2b3a54', bota='#1e1e22', cab='#a39c94', p=lambda p: (quepe(p, '#2b3a54', '#e2b23c'), bigode(p, '#cfcac2', 1.2), p.bola((.085, -.14, .8), (.022, .012, .026), '#e2b23c', osso='chest', seg=8, an=6)), solto=1),
  'guia': dict(pele='#a8693f', cam='#c98a4a', lenco='#4a6a3a', calca='#7a6a4a', bota='#5a3a24', cab='#1c1411', p=lambda p: (touca_cabelo(p, '#1c1411', 1.0, .015), franja(p, '#1c1411'), longo(p, '#1c1411')), solto=1),
 }
 
@@ -276,6 +283,10 @@ def avental(p, cor, me, saia_r=0):
     p.soma(vs, fs, cs, pes); p.soma([(a, b + .006, c) for a, b, c in vs], [f[::-1] for f in fs], [c * .7 for c in cs], pes)
     p.loft([(.665, .152, .14, 0, 0), (.64, .155, .143, 0, 0)], '#%02x%02x%02x' % tuple(int(c * 200) for c in base), {'hips': .5, 'spine': .5}, dentro=False)
 
+def na_classe(C, quais):
+    N = C.shape[0]
+    return lambda u, v: C[min(N - 1, max(0, int((1 - v) * N))), min(N - 1, max(0, int(u * N)))] in quais
+
 def montar(nome, d, base, P, T, C):
     ob = base.copy(); ob.data = base.data.copy(); ob.name = 'Pessoa'; bpy.context.collection.objects.link(ob)
     me = ob.data
@@ -287,21 +298,30 @@ def montar(nome, d, base, P, T, C):
                 k = math.exp(-((z - .67) / .085) ** 2) * max(0, 1 - (abs(x) / .2) ** 2)
                 v.co.y -= b * k * (1.0 if y < 0 else -.35); v.co.x += math.copysign(b * .5 * k, x) if abs(x) > .04 else 0
     if d.get('solto'):
+        for v in me.vertices:      # o topo da cabeça encolhe para caber no quepe, na boina e na touca
+            if v.co.z > 1.235:
+                r = math.hypot(v.co.x, v.co.y - .01); k = min(1, (v.co.z - 1.235) / .02); lim = .182
+                if r > lim: f_ = 1 - k * (1 - lim / r); v.co.x *= f_; v.co.y = .01 + (v.co.y - .01) * f_
         bm = bmesh.new(); bm.from_mesh(me)
         fora = [f for f in bm.faces if (lambda c: c.z > plano_chapeu(c.y) + .012 and c.z > 1.05)(f.calc_center_median())]
         bmesh.ops.delete(bm, geom=fora, context='FACES'); bm.to_mesh(me); bm.free()
-    m = ob.modifiers.new('leve', 'DECIMATE'); m.ratio = .4
+    # a frente da cabeça fica inteira (rosto liso como o do Juca); o resto do corpo é simplificado
+    face = lambda c: .935 < c.z < 1.27 and c.y < .02 and abs(c.x) < .19
+    g = ob.vertex_groups.new(name='leve_g'); g.add([v.index for v in me.vertices if not face(v.co)], 1.0, 'REPLACE')
+    inteiras = sum(face(f.center) for f in me.polygons); total = len(me.polygons)
+    m = ob.modifiers.new('leve', 'DECIMATE'); m.vertex_group = 'leve_g'; m.ratio = (inteiras + .4 * (total - inteiras)) / total
     bpy.context.view_layer.objects.active = ob
     with bpy.context.temp_override(object=ob, active_object=ob): 
         while ob.modifiers.find('leve') > 0: bpy.ops.object.modifier_move_up(modifier='leve')
         bpy.ops.object.modifier_apply(modifier='leve')
+    ob.vertex_groups.remove(ob.vertex_groups['leve_g'])
     # textura
     cab = d['cab']
     cores = {PELE: d['pele'], CAMISA: d['cam'], LENCO: d['lenco'], CALCA: d['calca'], BOTA: d['bota'], CABELO: cab, CHAPEU: d.get('chap', cab)}
-    if d.get('solto'): cores[TIRA] = d['pele']; 
     R = pintar(T, C, cores)
-    if d.get('solto'):   # tira apagada: pele lisa
-        m_ = C == TIRA; R[m_] = hexa(d['pele'])
+    m_ = C == TIRA; R[m_] = hexa(d['pele'])      # a tira do chapéu do Juca some do rosto
+    m_ &= P[..., 2] < .965; R[m_] = hexa(d['cam'])      # e o laço dela no pescoço vira gola
+    R = pano_creme(R, C)
     im = Image.fromarray((R * 255).astype(np.uint8)).resize((TAM, TAM), Image.LANCZOS)
     os.makedirs('/tmp/pessoas_tex', exist_ok=True); arq = f'/tmp/pessoas_tex/{nome}.jpg'; im.save(arq, quality=88)
     mat = bpy.data.materials.new('pele_' + nome); mat.use_nodes = True
@@ -315,10 +335,20 @@ def montar(nome, d, base, P, T, C):
         eb = ext.node_tree.nodes['Principled BSDF']; eb.inputs['Roughness'].default_value = .85
         ext.node_tree.links.new(vc.outputs[0], ga.inputs[0]); ext.node_tree.links.new(ga.outputs[0], eb.inputs['Base Color'])
     me.materials.append(ext)
+    face_arq = f'/tmp/pessoas_tex/{nome}_rosto.jpg'; rp.pintar(FRENTE, d['pele'], cab, rp.ROSTOS[nome], face_arq)
+    mr = bpy.data.materials.new('rosto_' + nome); mr.use_nodes = True
+    tr = mr.node_tree.nodes.new('ShaderNodeTexImage'); tr.image = bpy.data.images.load(face_arq)
+    br = mr.node_tree.nodes['Principled BSDF']; mr.node_tree.links.new(tr.outputs[0], br.inputs['Base Color']); br.inputs['Roughness'].default_value = .85
+    me.materials.append(mr); rp.separar_rosto(ob, FRENTE, 2, na_classe(C, (CAMISA, LENCO)))
     col = me.color_attributes.new('Col', 'FLOAT_COLOR', 'CORNER')
     for c in col.data: c.color = (1, 1, 1, 1)
     # peças
     p = Pecas(); d['p'](p)
+    na_pele, na_tira = na_classe(C, (PELE,)), na_classe(C, (TIRA,))
+    pele = lambda u, v, z: na_pele(u, v) or z > .965 and na_tira(u, v)      # abaixo do queixo a tira é o laço do pescoço
+    for tipo, cor, g in p.pelos:
+        if tipo == 'bigode': rp.pelo(p, ob, lambda v, g=g: rp.forma_bigode(v.x, v.z, g) if v.y < -.08 else 0, cor, .013, pele, 2)
+        else: rp.pelo(p, ob, lambda v: rp.forma_barba(v.x, v.z, v.y), cor, .02, pele, 0, .03 * g)
     if d.get('avental'): avental(p, d['avental'], me, d.get('saia_r', 0))
     if p.v:
         mp = bpy.data.meshes.new('pecas'); mp.from_pydata(p.v, [], p.f); mp.update()
@@ -342,6 +372,7 @@ def main():
     base = bpy.data.objects['Juca']; arm = bpy.data.objects['Esqueleto']
     T = np.asarray(Image.open(TEX).convert('RGB')).astype(float) / 255
     P = posicoes(base.data); C = classes(P, T)
+    global FRENTE; FRENTE = rp.Frente(base.data, T, C, plano_chapeu, CABELO, PELE, CHAPEU)
     os.makedirs(SAIDA, exist_ok=True)
     arm.animation_data_clear(); arm.data.pose_position = 'REST'
     feitos = []

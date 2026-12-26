@@ -7,6 +7,8 @@ from PIL import Image, ImageDraw, ImageFilter
 from mathutils import Vector
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, AQUI)
+import rosto_pintado as rp
 RAIZ = os.path.abspath(os.path.join(AQUI, '..', '..', '..'))
 ARQ = os.path.join(RAIZ, 'blender', 'modelos', 'juca.blend')
 args = sys.argv[sys.argv.index('--') + 1:]
@@ -103,53 +105,41 @@ def anel_loft(p, aneis, cor, pesos, lados=36, cores=None, fecha_cima=False, dupl
     if dupla: p.soma([(x * .98, y * .98, z) for x, y, z in vs], [f[::-1] for f in fs], [c * .7 for c in cs], pesos)
 
 # ------------------------------------------------------------------ as seis moças (o que cada uma tem de próprio)
-# rosto: íris (escura, média, clara), tamanho e inclinação dos olhos, sobrancelha, boca, bochecha e sardas.
+# rosto: a pintura de cada uma fica em rosto_pintado.py (MOCAS).
 SPECS = {
     'helena': dict(
-        nome='Dra. Helena', pele='#c08a68', cabelo='#3a2318', penteado='coque', chapeu=None, oculos=('#cfa24a', 1.0, 1.0),
+        nome='Dra. Helena', pele='#c08a68', cabelo='#3a2318', penteado='coque', chapeu=None, oculos=None,
         cabeca=(.19, .185, .2), queixo=.24, ombro=1.0, brilho=1.1,
-        rosto=dict(iris=((52, 34, 22), (112, 70, 36), (176, 118, 60)), ew=1.0, eh=1.0, tilt=0.0, cilio=1.0, brow=(1.215, 1.0, 0.0, (45, 28, 20)),
-                   boca=((214, 78, 84), 1.0, 1.0), blush=70, sardas=9),
         topo=dict(cor='#ece0c2', manga='3/4', punho='#d9cba8'),
         baixo=dict(tipo='saia', cor='#2f5d63', r=.285, z=.13),
         extras=['avental'], costura='#c97b4a', avental_cor='#f2e9d2', botas='#4a2f22'),
     'anita': dict(
         nome='Anita', pele='#e7bfa3', cabelo='#7a3f22', penteado='trancas', chapeu=None, oculos=None,
         cabeca=(.2, .192, .202), queixo=.3, ombro=.94, brilho=1.04,
-        rosto=dict(iris=((24, 52, 100), (50, 110, 190), (130, 190, 235)), ew=1.18, eh=1.15, tilt=.0, cilio=1.2, brow=(1.225, 1.0, .05, (110, 60, 34)),
-                   boca=((226, 96, 100), .85, 1.25), blush=95, sardas=26),
         topo=dict(cor='#4e8fd4', manga='curta', punho='#4e8fd4'),
         baixo=dict(tipo='vestido', cor='#4e8fd4', r=.33, z=.08, babados=[(.26, '#cddaee'), (.12, '#d9e3f1')]),
         extras=['lenco'], lenco='#f5f0e6', costura='#a86030', botas='#f1ead8'),
     'lucia': dict(
         nome='Dona Lúcia', pele='#d9a784', cabelo='#4d2f1f', penteado='chanel', chapeu=None, oculos=('#4fb2a8', 1.12, .82),
         cabeca=(.205, .19, .198), queixo=.16, ombro=1.04, brilho=1.08,
-        rosto=dict(iris=((40, 26, 16), (96, 62, 30), (150, 104, 52)), ew=1.0, eh=.95, tilt=-.35, cilio=.9, brow=(1.2, 1.0, -.03, (60, 36, 24)),
-                   boca=((200, 82, 86), 1.1, .8), blush=60, sardas=18),
         topo=dict(cor='#e8eef0', manga='longa', punho='#e8eef0'),
         baixo=dict(tipo='calca', cor='#3b4a5c', larg=.062),
         extras=['jaleco'], costura='#4fb2a8', botas='#3a2a22'),
     'jandira': dict(
         nome='Jandira', pele='#a8714d', cabelo='#1a1210', penteado='trança_longa', chapeu='gaucho', oculos=None,
         cabeca=(.196, .188, .2), queixo=.1, ombro=1.06, brilho=1.12,
-        rosto=dict(iris=((18, 10, 6), (58, 34, 18), (104, 66, 34)), ew=1.0, eh=.92, tilt=.25, cilio=1.15, brow=(1.205, 1.4, .0, (20, 12, 10)),
-                   boca=((178, 70, 70), 1.2, 1.0), blush=60, sardas=0),
         topo=dict(cor='#e0a247', manga='longa', punho='#c88a37'),
         baixo=dict(tipo='calca', cor='#35552f', larg=.095),
         extras=['lenco'], lenco='#6a3d24', costura='#6a3d24', botas='#5a3b28', chapeu_cor='#3b2b22'),
     'ligia': dict(
         nome='Arqueóloga Lígia', pele='#d9a888', cabelo='#2a1710', penteado='ondas', chapeu='safari', oculos=None,
         cabeca=(.182, .182, .2), queixo=.34, ombro=.96, brilho=1.08,
-        rosto=dict(iris=((18, 50, 34), (46, 120, 80), (120, 190, 130)), ew=.96, eh=.9, tilt=.7, cilio=1.3, brow=(1.225, .9, .08, (40, 24, 18)),
-                   boca=((190, 76, 84), .9, 1.1), blush=55, sardas=6),
         topo=dict(cor='#f0e6b4', manga='longa', punho='#d8cc98'),
         baixo=dict(tipo='saia', cor='#6e2a44', r=.25, z=.18),
         extras=['lenco', 'bolsa'], lenco='#3fb7c4', costura='#c9a56a', botas='#7a4a42', chapeu_cor='#b79a62'),
     'isadora': dict(
         nome='Cabo Isadora', pele='#c89a7e', cabelo='#a8743a', penteado='rabo_alto', chapeu='quepe', oculos=None,
         cabeca=(.192, .19, .2), queixo=.08, ombro=1.1, brilho=1.1,
-        rosto=dict(iris=((34, 44, 58), (92, 112, 134), (160, 180, 198)), ew=.9, eh=.86, tilt=-.45, cilio=.9, brow=(1.205, 1.25, -.02, (96, 64, 34)),
-                   boca=((186, 84, 88), 1.0, .55), blush=40, sardas=0),
         topo=dict(cor='#5f87bd', manga='longa', punho='#4a6c9c'),
         baixo=dict(tipo='calca', cor='#2f4268', larg=.07),
         extras=['lenco', 'cinto'], lenco='#1f2c4a', costura='#c9a24a', botas='#20252f', chapeu_cor='#2f4268'),
@@ -157,75 +147,10 @@ SPECS = {
 S = None      # moça sendo montada
 
 # ------------------------------------------------------------------ rosto pintado
-def rosto_textura(arq, S_=1024):
+def rosto_textura(arq, nome):
     """Vista de frente da cabeça: u = (x + .21) / .42, v = (1,33 - z) / .42 (z em metros, o mesmo mapeamento do UV)."""
-    R = S['rosto']; pele = S['pele']; b = S['brilho']
-    base = tuple(min(255, int(v * b)) for v in rgb(pele))
-    img = Image.new('RGB', (S_, S_), base)
-    px = lambda x, z: ((x + .21) / .42 * S_, (1.33 - z) / .42 * S_)
-    cam = Image.new('RGBA', (S_, S_), (0, 0, 0, 0)); d = ImageDraw.Draw(cam)
-    for lado in (-1, 1):
-        cx, cy = px(lado * .105, 1.04); r = .045 * S_ / .42
-        d.ellipse([cx - r, cy - r * .7, cx + r, cy + r * .7], fill=(232, 112, 104, R['blush']))
-    cam = cam.filter(ImageFilter.GaussianBlur(S_ * .026)); img.paste(cam, (0, 0), cam)
-    som = Image.new('RGBA', (S_, S_), (0, 0, 0, 0)); d = ImageDraw.Draw(som)
-    cx, cy = px(0, .9); d.ellipse([cx - S_ * .5, cy - S_ * .06, cx + S_ * .5, cy + S_ * .2], fill=tuple(int(v * .7) for v in base) + (120,))
-    som = som.filter(ImageFilter.GaussianBlur(S_ * .04)); img.paste(som, (0, 0), som)
-    d = ImageDraw.Draw(img, 'RGBA'); rng = np.random.default_rng(len(pele) + R['sardas'])
-    for lado in (-1, 1):
-        for _ in range(R['sardas']):
-            x = lado * rng.uniform(.04, .125); z = rng.uniform(1.03, 1.085); cx, cy = px(x, z); r = S_ * .0033
-            d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=(130, 76, 50, 120))
-    ci, cm, cl = R['iris']
-    for lado in (-1, 1):
-        cx, cy = px(lado * .078, 1.12); w = .0295 * R['ew'] * S_ / .42; h = .0355 * R['eh'] * S_ / .42
-        olho = Image.new('RGBA', (S_, S_), (0, 0, 0, 0)); o = ImageDraw.Draw(olho)
-        o.ellipse([cx - w, cy - h, cx + w, cy + h], fill=(250, 246, 240, 255))
-        ir = h * .92; icx = cx - lado * w * .05; icy = cy + h * .04
-        o.ellipse([icx - ir * .92, icy - ir, icx + ir * .92, icy + ir], fill=ci + (255,))
-        o.ellipse([icx - ir * .78, icy - ir * .78, icx + ir * .78, icy + ir * .9], fill=cm + (255,))
-        o.ellipse([icx - ir * .55, icy - ir * .1, icx + ir * .55, icy + ir * .85], fill=cl + (255,))
-        o.ellipse([icx - ir * .36, icy - ir * .42, icx + ir * .36, icy + ir * .3], fill=(24, 14, 10, 255))
-        o.ellipse([icx - ir * .5, icy - ir * .62, icx - ir * .08, icy - ir * .2], fill=(255, 255, 255, 255))
-        o.ellipse([icx + ir * .22, icy + ir * .32, icx + ir * .42, icy + ir * .52], fill=(255, 255, 255, 230))
-        mask = Image.new('L', (S_, S_), 0); m = ImageDraw.Draw(mask); tl = R['tilt']
-        pts = []
-        for k in range(41):
-            t = k / 40 * math.pi; xx = cx + math.cos(t) * w * 1.04
-            pts.append((xx, cy - math.sin(t) * h * 1.02 - (xx - cx) * lado * tl * .35 * -1))
-        for k in range(41):
-            t = k / 40 * math.pi; xx = cx - math.cos(t) * w * 1.04
-            pts.append((xx, cy + math.sin(t) * h * .9 - (xx - cx) * lado * tl * .35 * -1))
-        m.polygon(pts, fill=255)
-        img.paste(olho, (0, 0), Image.composite(olho.split()[3], Image.new('L', (S_, S_), 0), mask))
-        d = ImageDraw.Draw(img, 'RGBA'); lc = (30, 18, 14, 255); lw_ = int(S_ * .0085 * R['cilio'])
-        topo = [(cx + math.cos(math.pi * (1 - k / 24)) * w * 1.06, cy - math.sin(math.pi * (1 - k / 24)) * h * 1.04 + (math.cos(math.pi * (1 - k / 24)) * w * lado * -tl * .35)) for k in range(25)]
-        d.line(topo, fill=lc, width=lw_, joint='curve')
-        fora = (cx + lado * w * 1.06, cy - h * .15 - w * tl * .35)
-        d.line([fora, (fora[0] + lado * w * .36, fora[1] - h * .32)], fill=lc, width=int(S_ * .006 * R['cilio']))
-        d.line([(fora[0], fora[1] - h * .25), (fora[0] + lado * w * .3, fora[1] - h * .66)], fill=lc, width=int(S_ * .004 * R['cilio']))
-        vinco = [(cx + math.cos(math.pi * (1 - k / 20)) * w * .95, cy - h * 1.35 - math.sin(math.pi * (1 - k / 20)) * h * .22) for k in range(21)]
-        d.line(vinco, fill=(120, 70, 45, 130), width=int(S_ * .003))
-        baixo = [(cx + math.cos(math.pi * k / 20) * w * .9, cy + math.sin(math.pi * k / 20) * h * .88) for k in range(21)]
-        d.line(baixo, fill=(150, 95, 70, 150), width=int(S_ * .0035))
-        bz, esp, arco, bc = R['brow']
-        bx, byy = px(lado * .08, bz)
-        ab = [(bx + (k / 16 - .5) * S_ * .1, byy - math.sin(k / 16 * math.pi) * S_ * (.011 + arco * .02) + ((k / 16 - .5) * lado * S_ * (.018 + arco * .02))) for k in range(17)]
-        d.line(ab, fill=bc + (235,), width=int(S_ * .0085 * esp), joint='curve')
-    d = ImageDraw.Draw(img, 'RGBA'); nx, ny = px(0, 1.075)
-    d.ellipse([nx - S_ * .0095, ny - S_ * .006, nx + S_ * .0095, ny + S_ * .008], fill=(140, 82, 58, 110))
-    d.arc([nx - S_ * .018, ny - S_ * .016, nx + S_ * .018, ny + S_ * .014], 20, 160, fill=(120, 70, 50, 140), width=int(S_ * .003))
-    d.ellipse([nx - S_ * .004, ny - S_ * .026, nx + S_ * .004, ny - S_ * .016], fill=(255, 235, 210, 110))
-    cor_b, larg, sorr = R['boca']
-    mx, mz = px(0, .995); lw = S_ * .07 * larg
-    cima = [(mx + (k / 20 - .5) * 2 * lw, mz - S_ * .006 * math.cos((k / 20 - .5) * math.pi) - ((k / 20 - .5) * 2) ** 2 * S_ * .012 * sorr) for k in range(21)]
-    baixo = [(mx + (k / 20 - .5) * 2 * lw * .9, mz + S_ * .016 * math.cos((k / 20 - .5) * math.pi) - ((k / 20 - .5) * 2) ** 2 * S_ * .01 * sorr + S_ * .004) for k in range(21)]
-    d.polygon(cima + baixo[::-1], fill=cor_b + (255,))
-    d.line(cima, fill=tuple(int(v * .55) for v in cor_b) + (255,), width=int(S_ * .004), joint='curve')
-    d.ellipse([mx - lw * .35, mz + S_ * .006, mx + lw * .35, mz + S_ * .013], fill=(255, 170, 160, 215))
-    for lado in (-1, 1):
-        d.line([(mx + lado * lw, mz - S_ * .008 * sorr), (mx + lado * (lw + S_ * .007), mz - S_ * .016 * sorr)], fill=(120, 60, 50, 170), width=int(S_ * .003))
-    img = img.resize((512, 512), Image.LANCZOS); img.save(arq, quality=92)
+    b = S['brilho']; pele = '#%02x%02x%02x' % tuple(min(255, int(v * b)) for v in rgb(S['pele']))
+    rp.pintar(rp.FrenteLisa(), pele, S['cabelo'], rp.MOCAS[nome], arq)
     return arq
 
 def tecido_textura(arq, n=128):
@@ -536,7 +461,6 @@ def chapeu(p):
         anel_loft(p, [(1.285, .176, .181, 0, 0), (1.268, .21, .216, 0, 0), (1.271, .232, .238, 0, 0), (1.284, .246, .252, 0, 0)], claro(cc, 1.05), {'head': 1.0}, lados=40, dupla=True, cores=feltro)
         anel_loft(p, [(1.32, .164, .169, 0, 0), (1.292, .178, .183, 0, 0)], '#a37a4a', {'head': 1.0}, lados=32,
                   cores=lambda q, k, t: np.clip(hexa('#a37a4a') * (.85 + .25 * (math.sin(t * 24) > 0)), 0, 1))                  # fita trançada de couro
-        for l in (-1, 1): tubo(p, [((l * .17, -.03, 1.26), .006), ((l * .18, -.03, 1.1), .006), ((l * .06, -.18, .96), .006)], '#5a3b28', {'head': 1.0}, lados=5, fecha=False)   # barbicacho
     elif ch == 'quepe':
         anel_loft(p, [(1.36, .17, .175, 0, .0), (1.33, .19, .195, 0, 0), (1.28, .19, .195, 0, 0)], cc, {'head': 1.0}, lados=32, fecha_cima=True)
         anel_loft(p, [(1.285, .195, .2, 0, 0), (1.262, .2, .205, 0, 0)], '#161b27', {'head': 1.0}, lados=32)
@@ -584,7 +508,7 @@ def montar(nome):
     for l in me.loops:
         uvl.data[l.index].uv = p.uv[l.vertex_index]; cl.data[l.index].color = (*p.c[l.vertex_index], 1)
     os.makedirs('/tmp/moca', exist_ok=True)
-    arq = rosto_textura(f'/tmp/moca/{nome}_rosto.jpg')
+    arq = rosto_textura(f'/tmp/moca/{nome}_rosto.jpg', nome)
     def mat_tex(nm, arq_):
         m0 = bpy.data.materials.new(nm); m0.use_nodes = True
         tx = m0.node_tree.nodes.new('ShaderNodeTexImage'); tx.image = bpy.data.images.load(arq_); tx.extension = 'EXTEND'
