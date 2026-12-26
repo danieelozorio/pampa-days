@@ -313,12 +313,6 @@ def mural():
     m.caixa('madeira', (1.9, .08, 1.15), (0, 0, 1.35), var=.03); m.agua((-1.25, -.4, 2.0), (1.25, -.4, 2.0), (-1.25, 0, 2.3), (1.25, 0, 2.3)); m.agua((1.25, .4, 2.0), (-1.25, .4, 2.0), (1.25, 0, 2.3), (-1.25, 0, 2.3)); m.cumeeira((-1.25, 0, 2.32), (1.25, 0, 2.32), .07)
     for k in range(8): x, z = -.7 + (k % 4) * .46, 1.12 + (k // 4) * .46; m.caixa(['#f5efdc', '#efe0b8', '#f7f4ea', '#e8d2a0'][k % 4], (.33, .02, .38), (x + m.r.uniform(-.03, .03), -.055, z), (0, m.r.uniform(-7, 7), 0), 'pintado', 0); m.esf(['#c8322a', '#3a6fa0'][k % 2], .025, (x, -.08, z + .16), seg=6, an=4); 
     m.placa('ENCOMENDAS', 0, 2.08, 1.75, .3, 'verm_e', 'creme', -.42); return m
-def parada():
-    m = M('parada', 35); 
-    for sx in (-1, 1): 
-        for y in (-.7, .7): m.caixa('madeira', (.14, .14, 2.3), (sx * 1.35, y, 1.15))
-    m.telhado2(-1.45, 1.45, -.8, .8, 2.3, 3.0, 'x', .3); m.caixa('madeira_c', (2.6, .07, 1.0), (0, .7, 1.5), var=.04); m.banco(0, .3, 0, 2.2); m.caixa('pedra_c', (3.2, 2.0, .12), (0, 0, .06), mat='pedra', sub=.6)
-    m.placa('ESTRADA', 0, 2.42, 1.9, .42, 'azul_e', 'branco', -1.16); return m
 def carroca():
     m = M('carroca', 36)
     for k in range(5): m.caixa('madeira_c', (2.2, .2, .06), (0, -.44 + k * .22, .82), var=.1)
@@ -350,7 +344,7 @@ def hortensia():
 
 TODOS = dict(farmacia=farmacia, armazem=armazem, padaria=padaria, ferraria=ferraria, pecuaria=pecuaria, hospital=hospital, delegacia=delegacia, igreja=igreja, escola=escola,
     casa_rosa=lambda: casa('casa_rosa', 21, '#e2a08c', '#b5654f', 'verde_e'), casa_azul=lambda: casa('casa_azul', 22, '#a9c4d6', '#5f87a5', 'branco', tel=4), casa_amarela=lambda: casa('casa_amarela', 23, '#ecd08a', '#c08a45', 'azul_e'),
-    casa_enxaimel=lambda: casa('casa_enxaimel', 24, 'cal', None, 'verm_e', enx=True), coreto=coreto, chafariz=chafariz, poste=poste, banco=banco, mural=mural, parada=parada, carroca=carroca, cerca=cerca, canteiro=canteiro, hortensia=hortensia)
+    casa_enxaimel=lambda: casa('casa_enxaimel', 24, 'cal', None, 'verm_e', enx=True), coreto=coreto, chafariz=chafariz, poste=poste, banco=banco, mural=mural, carroca=carroca, cerca=cerca, canteiro=canteiro, hortensia=hortensia)
 
 def rodar(todos, cols=4, passo=11.5):
     a = sys.argv[sys.argv.index('--') + 1:]; prev = None

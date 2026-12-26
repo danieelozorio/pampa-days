@@ -2,7 +2,7 @@ extends SceneTree
 ## Capturas da Vila, do CTG, da mata, da lagoa, das Missões e do Acampamento Farroupilha, com tela (xvfb-run + opengl3):
 ## godot --rendering-driver opengl3 --path projeto --script res://ferramentas/captura_lugares_novos.gd -- <pasta> [filtro]
 ## Também refaz, com o filtro "mapas", as fotos do jogo: assets/texturas/lugares/mapa_<id>.jpg
-## (mapa da tecla M, vista de cima) e foto_<id>.jpg (cartões da estrada).
+## (mapa da tecla M, vista de cima) e foto_<id>.jpg (mapa do pampa).
 var m: Node
 var saida := "/tmp/capt"
 var filtro := ""
@@ -42,6 +42,25 @@ func _em(id: String, x: float, z: float, hora: float, zoom := 1.0, f := -PI / 2)
 	m.set_zoom(zoom)
 	m.interiores._parar_juca()
 	m.alvo = Vector3(m.pl.x, 0, m.pl.z)
+
+func _na_saida(id: String, lado: String) -> void:
+	if id == "sitio":
+		if m.interiores.dentro != "":
+			m.interiores.sair(true)
+		m.lugares.voltar_para_casa()
+	else:
+		_em(id, 10, 10, 10.0)
+	var s: Dictionary = m.lugares.saidas().filter(func(q): return q.lado == lado)[0]
+	if id == "sitio":
+		m.hud.fechar_painel()
+		if m.hud.mapa_aberto:
+			m.hud.alternar_mapa()
+		m.clock_m = 600.0
+		m.pl.x = s.chega[0]; m.pl.z = s.chega[1]; m.pl.f = s.chega[2]
+		m.set_zoom(1.0)
+		m.interiores._parar_juca()
+	else:
+		_em(id, s.chega[0], s.chega[1], 10.0, 1.0, s.chega[2])
 
 func _sala(id: String, x: float, z: float, hora: float) -> void:
 	var l: String = SalasLugares.SALAS[id].lugar
@@ -88,7 +107,10 @@ func _montar_fila() -> void:
 	c.call("acamp_osso", func(): _em("acampamento", 68, 67.6, 14.0, 1.1))
 	for s in [["farmacia", 3.5, 3.2], ["armazem", 4.2, 3.2], ["padaria", 3.9, 3.3], ["ferraria", 3.5, 3.0], ["pecuaria", 4.3, 3.2], ["hospital", 6.0, 3.4], ["delegacia", 3.1, 3.0], ["ctg", 6.3, 5.0], ["museu", 4.0, 2.2], ["hospitalidade", 4.5, 3.6]]:
 		c.call("sala_" + s[0], func(): _sala(s[0], s[1], s[2], 11.0))
-	c.call("ui_viagem", func(): _em("vila", 43, 58, 10.0); m.paineis.viagem())
+	for id in m.lugares.LADOS:   # cada saída, como o Juca a vê ao chegar por ela
+		for lado in m.lugares.LADOS[id]:
+			c.call("saida_%s_%s" % [id, lado], func(): _na_saida(id, lado))
+	c.call("ui_sitio_mapa", func(): _na_saida("sitio", "leste"); m.hud.alternar_mapa())
 	c.call("ui_conversa", func(): _em("vila", 39, 36, 10.0); m.atividades.conversar(m.lugares.gente[2].n))
 	c.call("ui_loja", func(): _sala("armazem", 4.2, 3.2, 10.0); m.guardar("milho", 6); m.guardar("ovo", 3); m.paineis.loja("armazem"))
 	c.call("ui_farmacia", func(): _sala("farmacia", 3.5, 3.2, 10.0); m.paineis.loja("farmacia"))
@@ -106,7 +128,7 @@ func _montar_fila() -> void:
 		for id in ["vila", "ctg", "mata", "lagoa", "missoes", "acampamento"]:
 			c.call("mapa_" + id, func(): _em(id, 10, 10, 11.5); _de_cima())
 			c.call("foto_" + id, func(): _em(id, {"vila": 39, "ctg": 27, "mata": 36, "lagoa": 40, "missoes": 34, "acampamento": 47}[id], {"vila": 32, "ctg": 25, "mata": 32, "lagoa": 36.4, "missoes": 33, "acampamento": 28}[id], {"acampamento": 16.5}.get(id, 10.5), {"vila": .8, "acampamento": .8}.get(id, .9)); m.hud.visible = false)
-		c.call("foto_sitio", func(): m.lugares.voltar_para_casa(); m.pl.x = 28.0; m.pl.z = 13.0; m.alvo = Vector3(28, 0, 13); m.interiores._parar_juca(); m.set_zoom(.85))
+		c.call("foto_sitio", func(): m.lugares.voltar_para_casa(); m.pl.x = 28.0; m.pl.z = 13.0; m.alvo = Vector3(28, 0, 13); m.interiores._parar_juca(); m.set_zoom(.85); m.hud.visible = false)
 		if filtro.contains(":"):   # "mapas:ctg" refaz só as fotos de um lugar
 			fila = fila.filter(func(e): return e[0].ends_with(filtro.get_slice(":", 1)))
 	elif filtro != "":
@@ -116,6 +138,8 @@ func _montar_fila() -> void:
 func _de_cima() -> void:
 	m.hud.visible = false
 	m.jogador.visible = false
+	for o in m.lugares._prontos[m.lugares.ativo].marcos:   # o mapa (M) escreve os nomes por cima
+		o.visible = false
 	var w: float = m.lugares.W
 	var h: float = m.lugares.H
 	root.size = Vector2i(1152, int(1152 * h / w))
@@ -160,6 +184,8 @@ func _process(_dt: float) -> bool:
 			m.cam.current = true
 			m.amb.environment.fog_enabled = true
 			m.jogador.visible = true
+			for o in m.lugares._prontos[m.lugares.ativo].marcos:
+				o.visible = true
 			root.size = Vector2i(1280, 720)
 			m._ajustar_camera()
 		if fila.is_empty():
