@@ -1244,6 +1244,7 @@ func _process(delta: float) -> void:
 			salvar()
 	if not parado:
 		_mover(dt)
+		lugares.vigiar_saidas()   # chegou na beirada: passa para o mapa vizinho
 		_animais(dt)
 		_npcs(dt, fmod(clock_m / 60.0, 24.0))
 	else:
@@ -1877,9 +1878,9 @@ func usar() -> void:
 	# bancada do avô e consertos (ponte e construções)
 	var zn := zona_em(pl.x, pl.z)
 	if not zn.is_empty() and lugares.ativo == "" and interiores.dentro == "":
-		# porteiras da estrada: a Vila e os outros lugares
-		if zn[0] in lugares.PORTEIRAS:
-			paineis.viagem()
+		# porteiras: cada lado leva a um lugar vizinho
+		if lugares.PORTEIRAS.has(zn[0]):
+			lugares.sair_por(lugares.PORTEIRAS[zn[0]])
 			return
 		if zn[0] == obras.ZONA_BANCADA.nome:
 			hud.abrir_bancada()

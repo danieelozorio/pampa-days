@@ -537,20 +537,86 @@ func alternar_mapa() -> void:
 	if mapa_aberto:
 		desenho_mapa.queue_redraw()
 
+## Tecla M: o mapa de onde o Juca está e, ao lado (embaixo, em tela em pé), o mapa do pampa com os vizinhos.
 func _desenhar_mapa() -> void:
-	if jogo.lugares.ativo != "":
-		_desenhar_mapa_lugar()
-		return
-	var m: Dictionary = jogo.mapa
 	var tam := desenho_mapa.size
+	var ar := Rect2(0, 0, tam.x * .57, tam.y - 34)
+	var pampa := Rect2(tam.x * .57, 0, tam.x * .43, tam.y - 34)
+	if tam.x < tam.y * 1.2:
+		ar = Rect2(0, 0, tam.x, tam.y * .62)
+		pampa = Rect2(0, tam.y * .62, tam.x, tam.y * .38 - 34)
+	if jogo.lugares.ativo != "":
+		_desenhar_mapa_lugar(ar)
+	else:
+		_desenhar_mapa_sitio(ar)
+	_desenhar_pampa(pampa)
+	var aviso := "Toque ou aperte M para voltar"
+	var aw := fonte.get_string_size(aviso, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
+	desenho_mapa.draw_string(fonte, Vector2((tam.x - aw) / 2, tam.y - 14), aviso, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, CREME)
+
+## Mapa do pampa: a foto de cada lugar, os caminhos entre vizinhos, onde o Juca está e a festa de hoje.
+var _fotos_pampa := {}   # guardadas: senão somem antes do desenho
+func _desenhar_pampa(ar: Rect2) -> void:
+	var c := desenho_mapa
+	var info: Dictionary = jogo.lugares.INFO
+	var passo := Vector2(minf((ar.size.x - 12) / 4.0, (ar.size.y - 50) / 3.0 * 1.35), 0)
+	passo.y = passo.x / 1.35
+	var foto := Vector2(passo.x * .86, passo.x * .86 * .5625)
+	var o := ar.position + Vector2((ar.size.x - passo.x * 4) / 2, (ar.size.y - passo.y * 3) / 2 + 16)
+	var meio := func(id: String) -> Vector2: return o + (Vector2(info[id].regiao) + Vector2(.5, .5)) * passo - Vector2(0, 9)
+	var tit := "Mapa do pampa"
+	c.draw_string(fonte_b, Vector2(ar.get_center().x - fonte_b.get_string_size(tit, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x / 2, o.y - 8), tit, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, OURO)
+	for id in info:
+		for v in jogo.lugares.LADOS[id].values():
+			c.draw_line(meio.call(id), meio.call(v), Color("#D1B07A"), 7.0, true)
+	var aqui: String = jogo.lugares.ativo if jogo.lugares.ativo != "" else "sitio"
+	var festa: Dictionary = jogo.atividades.festas.de_dia(jogo.dia)
+	for id in info:
+		if not _fotos_pampa.has(id):
+			_fotos_pampa[id] = load("res://assets/texturas/lugares/foto_%s.jpg" % id)
+		var r := Rect2(meio.call(id) - foto / 2, foto)
+		c.draw_rect(r.grow(4 if id == aqui else 2), OURO if id == aqui else MADEIRA)
+		c.draw_texture_rect(_fotos_pampa[id], r, false)
+		var tem_festa: bool = not festa.is_empty() and festa.lugar == id
+		_etiqueta(Vector2(r.get_center().x, r.end.y + 7), info[id].curto + (": festa" if tem_festa else ""), id == aqui or tem_festa)
+
+func _etiqueta(p: Vector2, texto: String, dourada := false) -> void:
+	var w := fonte_b.get_string_size(texto, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x + 8
+	desenho_mapa.draw_rect(Rect2(p - Vector2(w / 2, 9), Vector2(w, 18)), OURO if dourada else MADEIRA)
+	desenho_mapa.draw_string(fonte_b, p + Vector2(4 - w / 2, 5), texto, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, MADEIRA if dourada else CREME)
+
+## Nome do vizinho em cada beirada do mapa (canto o, tamanho t, s pixels por metro). Devolve o espaço que ocupam.
+func _saidas_no_mapa(o: Vector2, t: Vector2, s: float) -> Array:
+	var r: Array = []
+	for q in jogo.lugares.saidas():
+		var nome: String = jogo.lugares.INFO[jogo.lugares.vizinho(q.lado)].curto
+		var w := fonte_b.get_string_size(nome, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x + 24
+		var p := o + Vector2(q.chega[0], q.chega[1]) * s
+		var fora: Vector2 = {"norte": Vector2.UP, "sul": Vector2.DOWN, "leste": Vector2.RIGHT, "oeste": Vector2.LEFT}[q.lado]
+		if fora.x != 0:
+			p.x = o.x + (3 + w / 2 if fora.x < 0 else t.x - 3 - w / 2)
+		else:
+			p.y = o.y + (13 if fora.y < 0 else t.y - 13)
+		var cx := Rect2(p - Vector2(w / 2, 10), Vector2(w, 20))
+		desenho_mapa.draw_rect(cx, OURO)
+		var b := Vector2(cx.position.x + 9 if q.lado != "leste" else cx.end.x - 9, p.y)
+		var tr := Vector2(-fora.y, fora.x)
+		desenho_mapa.draw_colored_polygon(PackedVector2Array([b + fora * 5, b - fora * 4 + tr * 5, b - fora * 4 - tr * 5]), MADEIRA)
+		desenho_mapa.draw_string(fonte_b, Vector2(cx.position.x + (18 if q.lado != "leste" else 6), p.y + 5), nome, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, MADEIRA)
+		r.append(cx)
+	return r
+
+func _desenhar_mapa_sitio(ar: Rect2) -> void:
+	var m: Dictionary = jogo.mapa
 	var prop := float(m.altura) / float(m.largura)
-	var W := minf(tam.x * .94, tam.y * .82 / prop)
+	var W := minf(ar.size.x * .94, (ar.size.y - 24) / prop)
 	var H := W * prop
-	var o := Vector2((tam.x - W) / 2, (tam.y - H) / 2 - 14)
+	var o := ar.position + Vector2((ar.size.x - W) / 2, (ar.size.y - H) / 2)
 	var s := W / float(m.largura)
 	var c := desenho_mapa
 	c.draw_rect(Rect2(o - Vector2(4, 4), Vector2(W + 8, H + 8)), MADEIRA)
-	c.draw_texture_rect(load("res://assets/texturas/chao.png"), Rect2(o, Vector2(W, H)), false)
+	_foto_mapa = load("res://assets/texturas/chao.png")   # guardada: senão some antes do desenho (mapa branco)
+	c.draw_texture_rect(_foto_mapa, Rect2(o, Vector2(W, H)), false)
 	for b in m.buildings:
 		c.draw_rect(Rect2(o + Vector2(b.x, b.z) * s, Vector2(b.w, b.d) * s), Color(b.telhado, .85))
 	if m.get("pond") != null:
@@ -576,20 +642,17 @@ func _desenhar_mapa() -> void:
 		c.draw_string(f, centro + Vector2(-tw / 2 + 6, 5), nome, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, CREME)
 	var pj: Array = jogo.interiores.posicao_salva()   # lá dentro: marca a porta
 	c.draw_arc(o + Vector2(pj[0], pj[1]) * s, 14, 0, TAU, 32, OURO, 4, true)
-	var aviso := "Toque ou aperte M para voltar"
-	var aw := fonte.get_string_size(aviso, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
-	c.draw_string(fonte, Vector2((tam.x - aw) / 2, o.y + H + 30), aviso, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, CREME)
+	_saidas_no_mapa(o, Vector2(W, H), s)
 
 ## Mapa da Vila e dos outros lugares: a foto de cima e o nome de cada porta e ponto.
 var _foto_mapa: Texture2D
-func _desenhar_mapa_lugar() -> void:
+func _desenhar_mapa_lugar(ar: Rect2) -> void:
 	var l: Dictionary = jogo.lugares.d
 	var c := desenho_mapa
-	var tam := c.size
 	var prop := float(l.altura) / float(l.largura)
-	var W := minf(tam.x * .94, tam.y * .82 / prop)
+	var W := minf(ar.size.x * .94, (ar.size.y - 60) / prop)
 	var H := W * prop
-	var o := Vector2((tam.x - W) / 2, (tam.y - H) / 2 - 4)
+	var o := ar.position + Vector2((ar.size.x - W) / 2, (ar.size.y - H) / 2 + 16)
 	var s := W / float(l.largura)
 	c.draw_rect(Rect2(o - Vector2(4, 4), Vector2(W + 8, H + 8)), MADEIRA)
 	_foto_mapa = load("res://assets/texturas/lugares/mapa_%s.jpg" % l.id)   # guardada: senão some antes do desenho
@@ -598,9 +661,9 @@ func _desenhar_mapa_lugar() -> void:
 	for p in l.portas:
 		nomes.append([SalasLugares.SALAS.get(p.id, Mina.INFO).nome, p.x, p.z - 2.2])
 	for q in l.coisas:
-		if q.acao != "" or l.portas.is_empty():
+		if not q.acao.begins_with("sair:") and (q.acao != "" or l.portas.is_empty()):
 			nomes.append([q.nome, q.x, q.z])
-	var postos: Array = []
+	var postos: Array = _saidas_no_mapa(o, Vector2(W, H), s)
 	for n in nomes:
 		var w := fonte_b.get_string_size(n[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x + 5
 		var r := Rect2(o + Vector2(n[1], n[2]) * s - Vector2(w / 2, 10), Vector2(w, 18))
@@ -615,10 +678,7 @@ func _desenhar_mapa_lugar() -> void:
 	var pj: Array = jogo.interiores.posicao_salva()
 	c.draw_arc(o + (Vector2(pj[0], pj[1]) - jogo.lugares.origem) * s, 13, 0, TAU, 32, OURO, 4, true)
 	var tw := fonte_b.get_string_size(l.nome, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x
-	c.draw_string(fonte_b, Vector2((tam.x - tw) / 2, o.y - 14), l.nome, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, OURO)
-	var av := "Toque ou aperte M para voltar"
-	var aw := fonte.get_string_size(av, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
-	c.draw_string(fonte, Vector2((tam.x - aw) / 2, o.y + H + 28), av, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, CREME)
+	c.draw_string(fonte_b, Vector2(ar.get_center().x - tw / 2, o.y - 12), l.nome, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, OURO)
 
 # ---------------------------------------------------------------- barra de itens
 func _criar_barra() -> void:

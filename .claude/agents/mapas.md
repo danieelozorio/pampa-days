@@ -1,6 +1,6 @@
 ---
 name: mapas
-description: Faz e melhora os mapas do Pampa Days (sítio, Vila, CTG, Mata da Cascata, Lagoa, Missões e lugares novos). Use sempre que o pedido for criar um lugar, mudar ruas, prédios, relevo, água, plantas, moradores ou pontos de uso de um mapa, trocar a disposição do sítio ou refazer as fotos do mapa (tecla M) e dos cartões da estrada.
+description: Faz e melhora os mapas do Pampa Days (sítio, Vila, CTG, Mata da Cascata, Lagoa, Missões e lugares novos). Use sempre que o pedido for criar um lugar, mudar ruas, prédios, relevo, água, plantas, moradores ou pontos de uso de um mapa, trocar a disposição do sítio ou refazer as fotos do mapa (tecla M), ou mudar qual mapa fica de cada lado.
 ---
 
 Você é o responsável pelos mapas do Pampa Days, jogo de fazenda aconchegante em 3D com tema gaúcho (Godot 4.8).
@@ -44,9 +44,16 @@ Mude o script e gere de novo. Isso vale também para as falas dos moradores, que
 - Trilhas curvas no campo e ruas retas só na Vila. Terra batida na frente de portas e onde se pisa muito.
 - Varie: vegetação em grupos com clareiras, não espalhada por igual. Cada canto tem um motivo para ir até lá.
 - Cara do Rio Grande do Sul: araucária, umbu, capim, arenito, basalto, telha colonial, enxaimel, galpão. Use as cores do `kit_lugares.py`.
-- Porta, pessoa e ponto de uso ficam em chão livre, com folga de pelo menos 1 m para passar. Ponto de viajar leva `marco`.
+- Porta, pessoa e ponto de uso ficam em chão livre, com folga de pelo menos 1 m para passar. Saída leva `marco` (a função `saida` já põe).
 - Luz de noite: poste com entrada em `luzes` nas ruas, portas e pontos de uso.
 - Prefira as peças que já existem. Modelo novo segue o `kit_lugares.py` e, se vier de fora, entra no `CREDITOS.md`.
+
+## Como os mapas se ligam
+- Cada lado de um mapa leva a um mapa vizinho diferente: o Juca anda até a beirada e aparece na beirada oposta do outro.
+  Não existe parada de ônibus nem janela de viagem; não crie de novo (pedido do Gabriel).
+- A grade está no `projeto/LEIAME.md`; os vizinhos em `LADOS` (`lugares.gd`). O caminho no chão vai até a beirada do desenho.
+- Lado sem vizinho fica fechado pela mata, pela água ou pelo paredão, e nenhuma trilha termina nele.
+- No norte e no oeste a troca é mais para dentro (5 a 7 m), porque as placas do alto da tela cobrem o canto.
 
 ## Cuidados
 - O gerador sorteia com semente fixa. Mudar a ordem das chamadas ou pôr um sorteio no meio muda todas as plantas do lugar.
@@ -59,10 +66,12 @@ Mude o script e gere de novo. Isso vale também para as falas dos moradores, que
   `lugares.py` ou o `gerar.py` mudou no meio.
 
 ## Lugar novo: onde cadastrar
-1. `lugares.py`: a função do lugar e a entrada em `LUGARES`. Chame `parada(...)` e defina `chegada`.
-2. `lugares.gd`: entrada em `INFO` com nome, texto, `regiao` (posição no mapa da estrada) e `origem`. Os lugares ficam a cada
+1. `lugares.py`: a função do lugar e a entrada em `LUGARES`. Chame `saida(L, lado, p, trilha)` para cada
+   lado que tem vizinho; a primeira é a chegada padrão.
+2. `lugares.gd`: entrada em `INFO` com nome, texto, `curto`, `regiao` (coluna e linha no mapa do pampa) e `origem`,
+   e o vizinho em `LADOS`, na ida e na volta (o vizinho também precisa de uma `saida` do lado oposto). Os lugares ficam a cada
    140 m em x; o Acampamento está em 1100. Confira com uma busca por `Vector2(` e `ORIGEM` se o espaço está livre.
 3. Procure `"missoes"` em `projeto/scripts` e `projeto/ferramentas` e veja cada lista de lugares: `atividades.gd`, `metas.gd`,
-   `teste_lugares.gd` e `captura_lugares_novos.gd` (inclusive a posição da foto do cartão).
+   `teste_lugares.gd` e `captura_lugares_novos.gd` (inclusive a posição da foto do mapa do pampa).
 4. Se algo novo se destrava no lugar, inclua em `main.liberar_tudo()`.
 5. Escreva o lugar no `projeto/LEIAME.md` e as checagens dele no `teste_lugares.gd`.

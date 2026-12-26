@@ -231,9 +231,10 @@ func fazer(ac: String, nome := "", direto := false) -> bool:
 		return true
 	if acampamento.fazer(ac):
 		return true
+	if ac.begins_with("sair:"):
+		jogo.lugares.sair_por(ac.substr(5))
+		return true
 	match ac:
-		"viajar":
-			jogo.paineis.viagem()
 		"peixaria", "ervas":
 			var aberto := _h24() >= 6.0 and _h24() < 20.0
 			if aberto:
@@ -375,7 +376,7 @@ func _delegado() -> void:
 		var ids: Array = ESCONDERIJOS.keys()
 		var lugar: String = ids[r.randi() % ids.size()]
 		var p: Array = PERDIDOS[r.randi() % PERDIDOS.size()]
-		var pg: int = 60 + jogo.lugares.minutos("vila", lugar) * 2 if lugar != "vila" else 60
+		var pg: int = 60 + jogo.lugares.minutos("vila", lugar) * 3 if lugar != "vila" else 60
 		var onde: String = jogo.lugares.INFO[lugar].nome if lugar != "vila" else "aqui na vila mesmo"
 		_fala("delegado", N, "%s perdeu %s. Foi visto por último: %s. Achando, a recompensa é de %d pilas." % [p[1], p[0], onde, pg], [["Aceitar o caso", func():
 			caso = {"lugar": lugar, "k": _chave_achado(lugar, r.randi() % 3), "coisa": p[0], "dona": p[1], "paga": pg, "achou": false}

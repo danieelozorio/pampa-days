@@ -116,7 +116,16 @@ Teste: `ferramentas/teste_clique.gd`; captura com clique de verdade: `ferramenta
 - Teste: ferramentas/teste_bichos.gd (sem tela), captura_bichos.gd, captura_trato.gd e captura_lugares.gd (xvfb).
 
 ## Lugares fora do sítio
-- F na porteira leste (ou oeste) abre a estrada: escolha o lugar num cartão com foto. A viagem gasta de 25 a 80 minutos do relógio. Em cada lugar, F na "Parada da estrada" (de qualquer lado do abrigo) ou no fim da estrada abre a mesma janela; um anel e uma seta amarela mostram os dois pontos. Quem não volta até as 2h acorda em casa às 9h, como no desmaio.
+- Os mapas são vizinhos uns dos outros e se ligam pelos lados: andando até a beirada (seta amarela com o nome do lugar) o Juca passa sozinho para o mapa daquele lado e aparece na beirada oposta do vizinho. F ou clique na seta também passa. Cada trecho gasta 15 minutos do relógio (`MIN_TRECHO`). Não há parada de ônibus nem janela de viagem. Quem não volta até as 2h acorda em casa às 9h, como no desmaio.
+
+  ```
+  Acampamento — CTG
+       |         |
+  Mata — Sítio — Vila — Missões
+                 |
+               Lagoa
+  ```
+  (O Acampamento fica ao norte do Sítio e a Mata a oeste.) Quem é vizinho de quem: `LADOS` em lugares.gd, sempre de ida e volta. Onde fica cada saída: `saida(...)` em ../sitio/lugares.py e, no sítio, `SAIDAS_SITIO` em lugares.gd (porteiras leste, oeste e a norte, entre o chiqueiro e o galinheiro).
 - Cada lugar é montado na mesma cena, longe do sítio (x a partir de 380), só na primeira visita. main.gd passa colisão, altura do chão, câmera, zonas e F para lugares.gd quando o Juca está lá. Dados: dados/lugar_<id>.json e assets/texturas/lugares/mascara_<id>.png, gerados por ../sitio/lugares.py (que também confere se dá para chegar andando em tudo).
 - Vila do Pampa: farmácia (8h às 20h: chá, fortificante, remédio de bicho), bolicho do Ataliba (7h às 21h: compra colheita e produtos na hora, 10% acima da caixa de remessa), padaria (6h às 19h; no forno, 2 feixes de trigo viram 1 pão), ferraria (8h às 18h: machado e picareta de aço), pecuária (8h às 18h: bichos, trato, remédio), hospital (24h: consulta 40 pilas enche a energia uma vez por dia; vacina 120 pilas faz o trabalho cansar 20% menos por 14 dias; leito), delegacia (24h: um caso de objeto perdido por dia, escondido num dos lugares), escola (pergunta do dia, 20 pilas), igreja, coreto (banda no domingo, 14h às 20h), chafariz e mural com 3 encomendas por dia (pagam 60% acima da caixa).
 - CTG: churrasco (80 de energia, 1 vez por dia, 30 pilas; de graça na noite de baile), tiro de laço (15 pilas, 3 rodadas por dia, prêmios de 15, 45 e 120) e baile no sábado, das 19h às 2h.
@@ -137,7 +146,7 @@ Teste: `ferramentas/teste_clique.gd`; captura com clique de verdade: `ferramenta
   prata 160, ametista 220, fóssil 280, ouro 350, opala 500). Cada faixa tem um marco que muda de lugar conforme o andar: máquina velha e vagão tombado (ferro), lago subterrâneo (prata), cristais gigantes ou costelas de fóssil (fundo). Minérios: cristais facetados e pepitas de metal. O save guarda o andar, o mais fundo, o lugar no andar e as
   rochas quebradas hoje; save antigo abre sem mina.
 - Preços, horários e textos: constantes no começo de atividades.gd. Tudo fica no jogo salvo ("lugar" e "atividades").
-- Mapa (tecla M) e cartões da estrada usam fotos tiradas do próprio jogo. Se mudar um lugar, refaça com `xvfb-run -a godot --rendering-driver opengl3 --path projeto --script res://ferramentas/captura_lugares_novos.gd -- projeto/assets/texturas/lugares mapas` (ou `mapas:<id>` para um lugar só).
+- A tecla M mostra o mapa de onde o Juca está, com o nome do vizinho em cada beirada, e ao lado o mapa do pampa com todos os lugares, onde ele está e a festa do dia (hud.gd). Os dois usam fotos tiradas do próprio jogo. Se mudar um lugar, refaça com `xvfb-run -a godot --rendering-driver opengl3 --path projeto --script res://ferramentas/captura_lugares_novos.gd -- projeto/assets/texturas/lugares mapas` (ou `mapas:<id>` para um lugar só).
 - Teste: ferramentas/teste_lugares.gd e teste_acampamento.gd. Capturas: captura_lugares_novos.gd.
 
 ## Cachorros
