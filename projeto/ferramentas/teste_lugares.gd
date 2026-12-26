@@ -1,5 +1,5 @@
 extends SceneTree
-## Teste sem tela da Vila, do CTG, da mata, da lagoa e das Missões (lugares.gd, atividades.gd,
+## Teste sem tela da Vila, do CTG, da mata, da lagoa, das Missões e do Acampamento Farroupilha (lugares.gd, atividades.gd,
 ## paineis.gd e salas_lugares.gd):
 ## godot --headless --path projeto --script res://ferramentas/teste_lugares.gd
 var m: Node
@@ -300,9 +300,9 @@ func _missoes_e_mata() -> void:
 	A.nova_manha()
 	_ok(est > 0 and A.colhidos.is_empty(), "a mata rebrota no outro dia")
 
-## Save com posição absurda dentro de um lugar: o Juca chega pela entrada daquele lugar, em cada um dos cinco.
+## Save com posição absurda dentro de um lugar: o Juca chega pela entrada daquele lugar, em cada um deles.
 func _posicao_absurda_nos_lugares() -> void:
-	for id in ["vila", "ctg", "mata", "lagoa", "missoes"]:
+	for id in ["vila", "ctg", "mata", "lagoa", "missoes", "acampamento"]:
 		for ruim in [[99999.0, 5.0, 0.0], [5.0, -300.0, 0.0], [5.0, 5.0, 1e9]]:
 			L.retomar([id, ruim[0], ruim[1], ruim[2]])
 			var c: Array = L.d.chegada

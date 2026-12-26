@@ -516,15 +516,18 @@ func _cartao(id: String, aqui: bool, minutos: int) -> Control:
 # ---------------------------------------------------------------- tiro de laço
 var _laco := {}   # {armada, acertos, t, vel, alvo, larg, espera, no}
 
+const LACO_TXT := {"titulo": "Tiro de laço", "botao": "Soltar o laço (F)", "dica": "Soltar o laço", "vez": "Armada %d de 3. Solte o laço quando a marca passar no verde.",
+	"sim": "Laçou! Armada bonita.", "nao": "Passou raspando..."}
 ## Três armadas: a marca corre a barra e o laço sai no F, no botão ou no clique.
-func laco() -> void:
-	hud._limpar_painel("Tiro de laço")
+## txt troca os textos para outro jogo de mira (jogo do osso, acampamento.gd); "fim" recebe os acertos.
+func laco(txt := LACO_TXT) -> void:
+	hud._limpar_painel(txt.titulo)
 	var l: Label = hud._texto("", 16)
 	var c := Control.new()
 	c.custom_minimum_size = Vector2(430, 64)
 	hud.p_corpo.add_child(c)
-	hud._botao(_linha_botoes(), "Soltar o laço (F)", "Soltar o laço", func(): _soltar())
-	_laco = {"armada": 0, "acertos": 0, "t": 0.0, "vel": 0.0, "alvo": 0.0, "larg": 0.0, "espera": 0.0, "no": c, "txt": l, "marcas": []}
+	hud._botao(_linha_botoes(), txt.botao, txt.dica, func(): _soltar())
+	_laco = {"armada": 0, "acertos": 0, "t": 0.0, "vel": 0.0, "alvo": 0.0, "larg": 0.0, "espera": 0.0, "no": c, "txt": l, "marcas": [], "falas": txt}
 	c.draw.connect(_desenhar_laco)
 	_armar()
 	_embaixo()
@@ -535,7 +538,7 @@ func _armar() -> void:
 	_laco.larg = [.2, .16, .12][k]
 	_laco.alvo = jogo.sorteio.randf_range(.25, .85)
 	_laco.t = 0.0
-	(_laco.txt as Label).text = "Armada %d de 3. Solte o laço quando a marca passar no verde." % (k + 1)
+	(_laco.txt as Label).text = _laco.falas.vez % (k + 1)
 
 func _pos_laco() -> float:
 	return pingpong(float(_laco.t) * float(_laco.vel), 1.0)
@@ -546,7 +549,7 @@ func _soltar() -> void:
 	var ok := absf(_pos_laco() - float(_laco.alvo)) <= float(_laco.larg) / 2.0
 	_laco.acertos += 1 if ok else 0
 	(_laco.marcas as Array).append(ok)
-	(_laco.txt as Label).text = "Laçou! Armada bonita." if ok else "Passou raspando..."
+	(_laco.txt as Label).text = _laco.falas.sim if ok else _laco.falas.nao
 	jogo._acao("jogar", "")
 	_laco.espera = 1.0
 
@@ -571,8 +574,9 @@ func _process(dt: float) -> void:
 
 func _fim_laco() -> void:
 	var n: int = _laco.acertos
+	var fim: Callable = _laco.falas.get("fim", jogo.atividades.fim_do_laco)
 	_laco = {}
-	jogo.atividades.fim_do_laco(n)
+	fim.call(n)
 
 func _input(ev: InputEvent) -> void:
 	if not _laco.is_empty() and ev.is_action_pressed("usar"):

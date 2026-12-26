@@ -10,11 +10,11 @@ diga no fim o que ficou de fora. Tudo em português: código, comentários, comm
 Antes de mexer, leia "Lugares fora do sítio" em `projeto/LEIAME.md` e `sitio/LEIAME.md`.
 
 ## Qual arquivo muda o quê
-- **Lugares** (vila, ctg, mata, lagoa, missoes): `sitio/lugares.py`, uma função por lugar. Ele grava
+- **Lugares** (vila, ctg, mata, lagoa, missoes, acampamento): `sitio/lugares.py`, uma função por lugar. Ele grava
   `projeto/dados/lugar_<id>.json` e `projeto/assets/texturas/lugares/mascara_<id>.png`.
 - **Sítio**: `sitio/gerar.py` (layout no começo do arquivo) e depois `construir_sitio.gd`, que monta `cenas/Mundo.tscn`.
 - **Montagem no jogo**: `projeto/scripts/lugares.gd`. Ações do F: `atividades.gd`. Janelas: `paineis.gd`. Salas por dentro: `salas_lugares.gd`.
-- **Peças 3D**: `blender/scripts/lugares/` (`vila.py`, `outros.py`, `moveis.py`, `pessoas.py`, com o `kit_lugares.py`). Saem em
+- **Peças 3D**: `blender/scripts/lugares/` (`vila.py`, `outros.py`, `acampamento.py`, `moveis.py`, `pessoas.py`, com o `kit_lugares.py`). Saem em
   `projeto/assets/modelos/lugares/`.
 
 Nunca edite à mão o `lugar_<id>.json`, o `mapa.json`, a máscara nem o `Mundo.tscn`: a próxima geração apaga a mudança.
@@ -61,7 +61,7 @@ Mude o script e gere de novo. Isso vale também para as falas dos moradores, que
 ## Lugar novo: onde cadastrar
 1. `lugares.py`: a função do lugar e a entrada em `LUGARES`. Chame `parada(...)` e defina `chegada`.
 2. `lugares.gd`: entrada em `INFO` com nome, texto, `regiao` (posição no mapa da estrada) e `origem`. Os lugares ficam a cada
-   140 m em x; as Missões estão em 960. Confira com uma busca por `Vector2(` e `ORIGEM` se o espaço está livre.
+   140 m em x; o Acampamento está em 1100. Confira com uma busca por `Vector2(` e `ORIGEM` se o espaço está livre.
 3. Procure `"missoes"` em `projeto/scripts` e `projeto/ferramentas` e veja cada lista de lugares: `atividades.gd`, `metas.gd`,
    `teste_lugares.gd` e `captura_lugares_novos.gd` (inclusive a posição da foto do cartão).
 4. Se algo novo se destrava no lugar, inclua em `main.liberar_tudo()`.

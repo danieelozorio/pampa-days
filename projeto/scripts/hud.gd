@@ -599,7 +599,7 @@ func _desenhar_mapa_lugar() -> void:
 		nomes.append([SalasLugares.SALAS.get(p.id, Mina.INFO).nome, p.x, p.z - 2.2])
 	for q in l.coisas:
 		if q.acao != "" or l.portas.is_empty():
-			nomes.append([q.nome, q.x, q.z])
+			nomes.append([q.nome.trim_prefix("Piquete "), q.x, q.z])   # são tantos piquetes que só cabe o nome
 	var postos: Array = []
 	for n in nomes:
 		var w := fonte_b.get_string_size(n[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x + 12
