@@ -33,7 +33,7 @@ func _initialize() -> void:
 	for c in D.CENAS:
 		if not c.has("enc") and not D.NOS.has(c.no):
 			ruim += 1
-		if c.has("enc") and not D.ENC.has(c.enc):
+		if c.has("enc") and not (D.ENC.has(c.enc) or HistoriaCavalo.ENC.has(c.enc)):
 			ruim += 1
 	for id in D.NOS:
 		var n: Dictionary = D.NOS[id]

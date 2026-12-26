@@ -240,7 +240,7 @@ const AMPLIACOES := {
 	"estabulo": [
 		{"nome": "Ampliar o estábulo", "pilas": 2000, "custo": {"tabua": 25, "pedra": 10, "prego": 30, "corda": 2},
 			"texto": "Uma segunda baia com selaria e o piquete mais comprido para o leste.",
-			"ganho": "Cavalos: 1 para 3 (a compra de cavalos vem depois) e piquete maior.",
+			"ganho": "Cavalos: 1 para 3 (o cavalo vem de presente do Valdomiro) e piquete maior.",
 			"feito": "Estábulo ampliado: cabem 3 cavalos e o piquete ficou maior."},
 	],
 }
