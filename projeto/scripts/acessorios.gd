@@ -8,7 +8,9 @@ const PONCHOS := {"peao": [Color(.72, .12, .1), Color(.15, .1, .08)], "patrao": 
 	"pecuarista": [Color(.45, .3, .15), Color(.8, .7, .5)], "pescador": [Color(.3, .4, .2), Color(.9, .85, .6)],
 	"gaiteiro": [Color(.45, .1, .22), Color(.9, .8, .55)], "guia": [Color(.82, .6, .15), Color(.2, .12, .08)],
 	"vovo": [Color(.55, .4, .7), Color(.95, .9, .95)], "dona_cida": [Color(.55, .08, .12), Color(.95, .85, .6)]}
-const OCULOS := ["helena", "vovo", "professora", "medica", "padre", "farmaceutica", "bolicheiro"]
+## Óculos postos por cima (id da pessoa -> cor e forma "redondo"/"quadrado"). Hoje ninguém: os de Helena (dourado), Lúcia (verde-água),
+## da farmacêutica (marrom escuro) e da professora (vinho, trocado em Rostos.personalizar) já vêm no modelo.
+const OCULOS := {}
 
 static func _mat(c: Color, rugo := .85, metal := 0.0) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
@@ -107,19 +109,27 @@ static func vestir(raiz: Node, id: String) -> void:
 				_prender(esq, "chest", poncho_malha(c[0], c[1]), _mat_poncho(), Vector3(0, .88, 0))
 
 static func rosto(raiz: Node, id: String) -> void:
-	if id not in OCULOS:
+	if not OCULOS.has(id):
 		return
-	var ouro := _mat(Color(.85, .7, .25), .4, .6)
+	var cfg: Dictionary = OCULOS[id]
+	var arm := _mat(cfg.cor, .4, .6)
 	for e in raiz.find_children("*", "Skeleton3D", true, false):
 		var esq := e as Skeleton3D
 		for lado in [-1, 1]:
-			var to := TorusMesh.new()
-			to.inner_radius = .03
-			to.outer_radius = .052
-			to.rings = 14
-			to.ring_segments = 6
-			_prender(esq, "head", to, ouro, Vector3(.055 * lado, 1.18, .225), Basis(Vector3.RIGHT, PI / 2))
-		_prender(esq, "head", _caixa(.03, .008, .008), ouro, Vector3(0, 1.185, .225))
+			if cfg.forma == "redondo":
+				var to := TorusMesh.new()
+				to.inner_radius = .03
+				to.outer_radius = .052
+				to.rings = 14
+				to.ring_segments = 6
+				_prender(esq, "head", to, arm, Vector3(.055 * lado, 1.18, .225), Basis(Vector3.RIGHT, PI / 2))
+			else:      # lente retangular: quatro lados
+				var c := Vector3(.055 * lado, 1.18, .225)
+				_prender(esq, "head", _caixa(.1, .014, .014), arm, c + Vector3(0, .033, 0))
+				_prender(esq, "head", _caixa(.1, .014, .014), arm, c - Vector3(0, .033, 0))
+				_prender(esq, "head", _caixa(.014, .07, .014), arm, c + Vector3(.05, 0, 0))
+				_prender(esq, "head", _caixa(.014, .07, .014), arm, c - Vector3(.05, 0, 0))
+		_prender(esq, "head", _caixa(.03, .008, .008), arm, Vector3(0, 1.185, .225))
 
 ## Adereços do Juca: facão curto nas costas, cuia de chimarrão no esquerdo e esporas nas botas.
 static func equipar_juca(raiz: Node) -> void:
