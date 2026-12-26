@@ -27,25 +27,44 @@ const CORPO := {"guri": [1.1, .95, 1.3], "guria": [1.1, .95, 1.3], "vovo": [1.3,
 ## Altura de cada pessoa em relação ao Juca (1 = igual), medida pelo osso da cabeça: o Juca fica no meio dos adultos
 ## (mulheres um pouco abaixo) e as crianças bem abaixo. A escala sai da altura real do esqueleto, então cada modelo chega no alvo.
 const ALVO := {"peao": .882, "patrao": .885, "ferreiro": .998, "padre": .967, "guarda": .946, "delegado": .956, "pecuarista": .88, "assador": .889, "bolicheiro": .933, "gaiteiro": .944, "pescador": .915, "vovo": .887, "guri": .631, "guria": .631, "padeira": .864, "prenda_azul": .921, "prenda_rosa": .921, "erveira": .95, "enfermeira": .912, "medica": .941, "farmaceutica": .931, "professora": .921, "guia": .941, "moca_helena": .951, "moca_anita": .981, "moca_jandira": 1.003, "moca_ligia": .981, "moca_isadora": .981, "moca_lucia": 1.026}
-## regiao: posição no mapa da estrada (viagem mais longe = mais minutos do relógio).
+## regiao: coluna e linha no mapa do pampa (tecla M). curto: nome nas placas das saídas e nesse mapa.
 const INFO := {
-	"sitio": {"nome": "Sítio do Juca", "regiao": Vector2(0, 0), "texto": "A casa, a roça e os bichos."},
-	"vila": {"nome": "Vila do Pampa", "origem": Vector2(400, 0), "regiao": Vector2(2.2, .5),
+	"sitio": {"nome": "Sítio do Juca", "curto": "Sítio", "regiao": Vector2i(1, 1), "texto": "A casa, a roça e os bichos."},
+	"vila": {"nome": "Vila do Pampa", "curto": "Vila", "origem": Vector2(400, 0), "regiao": Vector2i(2, 1),
 		"texto": "Praça, igreja, farmácia, armazém, padaria, ferraria, pecuária, hospital e delegacia."},
-	"ctg": {"nome": "CTG Porteira do Pampa", "origem": Vector2(540, 0), "regiao": Vector2(3.6, -1.3),
+	"ctg": {"nome": "CTG Porteira do Pampa", "curto": "CTG", "origem": Vector2(540, 0), "regiao": Vector2i(2, 0),
 		"texto": "Churrasco no fogo de chão, tiro de laço e baile no sábado de noite."},
-	"mata": {"nome": "Mata da Cascata", "origem": Vector2(680, 0), "regiao": Vector2(-1.9, -2.2),
+	"mata": {"nome": "Mata da Cascata", "curto": "Mata", "origem": Vector2(680, 0), "regiao": Vector2i(0, 1),
 		"texto": "Araucárias, cascata e a cabana da erveira. Dá pinhão, marcela e erva-mate."},
-	"lagoa": {"nome": "Lagoa dos Barros", "origem": Vector2(820, 0), "regiao": Vector2(3.4, 2.7),
+	"lagoa": {"nome": "Lagoa dos Barros", "curto": "Lagoa", "origem": Vector2(820, 0), "regiao": Vector2i(2, 2),
 		"texto": "Praia, farol, trapiche e a peixaria. Os peixes grandes moram aqui."},
-	"missoes": {"nome": "Ruínas das Missões", "origem": Vector2(960, 0), "regiao": Vector2(-3.6, 1.7),
+	"missoes": {"nome": "Ruínas das Missões", "curto": "Missões", "origem": Vector2(960, 0), "regiao": Vector2i(3, 1),
 		"texto": "A igreja de pedra dos guaranis, o museu e cinco relíquias perdidas."},
-	"acampamento": {"nome": "Acampamento Farroupilha", "origem": Vector2(1100, 0), "regiao": Vector2(5.4, .9),
+	"acampamento": {"nome": "Acampamento Farroupilha", "curto": "Acampamento", "origem": Vector2(1100, 0), "regiao": Vector2i(1, 0),
 		"texto": "Na beira do rio: doze piquetes, costelão, shows, oficina de mate e roda-gigante."},
 }
-## Áreas do sítio (dados/mapa.json) onde o F abre a estrada.
+## Para onde cada lado leva. Sempre de ida e volta: quem sai pelo leste chega pelo oeste do vizinho (teste_lugares.gd confere).
+## Onde fica a saída de cada lado: "saidas" no lugar_<id>.json (saida() em sitio/lugares.py) e SAIDAS_SITIO aqui.
+const LADOS := {
+	"sitio": {"norte": "acampamento", "leste": "vila", "oeste": "mata"},
+	"vila": {"norte": "ctg", "sul": "lagoa", "leste": "missoes", "oeste": "sitio"},
+	"ctg": {"sul": "vila", "oeste": "acampamento"},
+	"mata": {"leste": "sitio"},
+	"lagoa": {"norte": "vila"},
+	"missoes": {"oeste": "vila"},
+	"acampamento": {"sul": "sitio", "leste": "ctg"},
+}
+const OPOSTO := {"norte": "sul", "sul": "norte", "leste": "oeste", "oeste": "leste"}
+const MIN_TRECHO := 15   # minutos do relógio de um lugar ao vizinho
+## Saídas do sítio: ret = onde troca de mapa [x0, z0, x1, z1]; chega = [x, z, ângulo] de quem entra; marco = anel e seta.
+const SAIDAS_SITIO := [
+	{"lado": "leste", "ret": [54.9, 13.0, 57.0, 16.0], "chega": [53.0, 14.5, PI], "marco": [54.3, 14.5]},
+	{"lado": "oeste", "ret": [-1.0, 13.0, 1.1, 16.0], "chega": [4.4, 14.5, 0.0], "marco": [2.4, 14.5]},
+	{"lado": "norte", "ret": [11.0, -1.0, 13.6, 1.9], "chega": [12.3, 5.4, -PI / 2], "marco": [12.3, 2.6]},
+]
 const PLACA := Vector2(53.3, 12.3)   # placa da estrada, ao lado da porteira leste (sólida: main._ready)
-const PORTEIRAS := ["Saída leste", "Saída oeste"]
+## Áreas do sítio (dados/mapa.json) onde o F também passa pela porteira.
+const PORTEIRAS := {"Saída leste": "leste", "Saída oeste": "oeste", "Saída norte": "norte"}
 ## Nome da planta no JSON -> [[malha, material], ...], sombra, some no modo leve.
 const PLANTAS := {
 	"arv1": [[["commontree_1", "mat_arvores_pine_2"], ["commontree_1_2", "mat_arvores_commontree_1"]], true, false],
@@ -102,6 +121,7 @@ var alturas := PackedFloat32Array()
 var gente: Array = []      # {n: dados, o, anim, x, z, f, i, t, atual}
 var coletas: Array = []    # {c: dados, k: chave, o}
 var astar: AStarGrid2D     # grade do clique para andar (clique_mov.gd)
+var _marcos_sitio: Array = []   # setas das porteiras do sítio
 var _prontos := {}         # id -> tudo o que foi montado daquele lugar
 var _mats := {}
 var _mats_chao: Array = []
@@ -116,34 +136,87 @@ func iniciar(j: Node) -> void:
 	mi.mesh = p
 	mi.position = Vector3(PLACA.x, 0, PLACA.y)
 	add_child(mi)
+	for s in SAIDAS_SITIO:
+		_marcos_sitio.append(_por_marco(self, s.marco[0], s.marco[1], 1.3 if s.lado == "oeste" else 1.9, s.lado, "sitio"))
 
-# ---------------------------------------------------------------- viajar
-## Minutos do relógio entre dois lugares ("" ou "sitio" é o sítio).
+# ---------------------------------------------------------------- de um lugar ao outro
+## Minutos do relógio entre dois lugares ("" ou "sitio" é o sítio), passando de vizinho em vizinho.
 func minutos(de: String, para: String) -> int:
-	var a: Vector2 = INFO[de if de != "" else "sitio"].regiao
-	var b: Vector2 = INFO[para if para != "" else "sitio"].regiao
-	return int(round((10.0 + a.distance_to(b) * 9.0) / 5.0)) * 5
+	de = de if de != "" else "sitio"
+	para = para if para != "" else "sitio"
+	var passos := {de: 0}
+	var fila: Array = [de]
+	while not fila.is_empty():
+		var q: String = fila.pop_front()
+		if q == para:
+			break
+		for v in LADOS[q].values():
+			if not passos.has(v):
+				passos[v] = int(passos[q]) + 1
+				fila.append(v)
+	return int(passos[para]) * MIN_TRECHO
 
-## Pega a estrada até um lugar ("sitio" volta para casa).
+## Saídas do mapa onde o Juca está.
+func saidas() -> Array:
+	return d.get("saidas", []) if ativo != "" else SAIDAS_SITIO
+
+## Lugar vizinho daquele lado ("" se não há).
+func vizinho(lado: String) -> String:
+	return LADOS[ativo if ativo != "" else "sitio"].get(lado, "")
+
+## Passa para o vizinho daquele lado.
+func sair_por(lado: String) -> void:
+	if vizinho(lado) != "":
+		viajar(vizinho(lado))
+
+## Andou até a beirada: troca de mapa sozinho (main._process, depois de mover).
+func vigiar_saidas() -> void:
+	if not jogo.pl.mv or jogo.interiores.dentro != "" or jogo.cena.ativa or jogo.acao_t > 0:
+		return
+	var lado := saida_em(jogo.pl.x, jogo.pl.z)
+	if lado != "":
+		sair_por(lado)
+
+## Lado da saída que cobre este ponto do mundo ("" fora delas).
+func saida_em(x: float, z: float) -> String:
+	var o := origem if ativo != "" else Vector2.ZERO
+	for s in saidas():
+		var r: Array = s.ret
+		if x - o.x > r[0] and z - o.y > r[1] and x - o.x < r[2] and z - o.y < r[3]:
+			return s.lado
+	return ""
+
+## Vai até um lugar ("sitio" volta para casa). Chega pelo lado de onde veio; sem ser vizinho, pela chegada padrão.
 func viajar(para: String, imediato := false) -> void:
 	if para == ativo or (para == "sitio" and ativo == "") or not INFO.has(para):
 		return
 	var m := minutos(ativo, para)
+	var de := ativo if ativo != "" else "sitio"
 	jogo.interiores._trocar(func():
 		if jogo.interiores.dentro != "":
 			jogo.interiores.sair(true)
+		jogo.clique.cancelar()
 		jogo.clock_m += m
 		if para == "sitio":
 			_sair()
-			_por_juca(53.0, 14.5, PI)
+			var s := _chegada(de, SAIDAS_SITIO[0].chega)
+			_por_juca(s[0], s[1], s[2])
 		else:
 			_entrar(para)
-			var c: Array = d.chegada
+			var c := _chegada(de, d.chegada)
 			_por_juca(origem.x + c[0], origem.y + c[1], c[2])
+			jogo.hud.aviso(INFO[para].nome)
 			jogo.atividades.chegou(para)
 			jogo.historia.ao_chegar(para)
 			jogo.atividades.festas.ao_chegar(para)
 		jogo.salvar_logo(), imediato)
+
+## Onde aparece quem vem de um vizinho [x, z, ângulo]; padrao se não há saída para lá.
+func _chegada(de: String, padrao: Array) -> Array:
+	for s in saidas():
+		if vizinho(s.lado) == de:
+			return s.chega
+	return padrao
 
 ## De volta ao sítio sem gastar tempo (dormir, desmaio, começar o dia).
 func voltar_para_casa() -> void:
@@ -253,6 +326,9 @@ func zona(x: float, z: float) -> Array:
 			var fe: String = jogo.atividades.fechado(p.o.id)
 			return [s.nome, s.descricao, fe if fe != "" else "Entrar (F)"]
 		"coisa":
+			if (p.o.acao as String).begins_with("sair:"):
+				var v: Dictionary = INFO[vizinho((p.o.acao as String).substr(5))]
+				return ["Para " + v.nome, v.texto, "Siga em frente ou aperte F"]
 			return [p.o.nome, p.o.desc, p.o.jogo]
 	return []
 
@@ -297,6 +373,9 @@ func corpos() -> Array:
 
 # ---------------------------------------------------------------- laço
 func atualizar(dt: float) -> void:
+	for o in _marcos_sitio:
+		(o as Node3D).visible = ativo == "" and jogo.interiores.dentro == ""
+	_balancar(_marcos_sitio if ativo == "" else _prontos[ativo].marcos)
 	if ativo == "":
 		return
 	var hora := fmod(jogo.clock_m / 60.0, 24.0)
@@ -345,15 +424,18 @@ func atualizar(dt: float) -> void:
 		(mf as Node3D).visible = jogo.atividades.festas.ativa_aqui()   # a seta só aparece em dia de festa
 	if _prontos[ativo].has("roda") and hora >= 10.0:   # a roda-gigante gira das 10h à meia-noite
 		_girar_roda(_prontos[ativo].roda, dt * .22)
-	for o in _prontos[ativo].marcos:
-		var seta: Node3D = o.get_node("Seta")
-		seta.position.y = float(o.get_meta("alto")) + sin(jogo.tm * 3.0) * .12
-		seta.global_basis = jogo.get_viewport().get_camera_3d().global_basis   # plana, de frente para a câmera
 	for l in _prontos[ativo].lampadas:
 		(l as OmniLight3D).light_energy = jogo.sol.noite * 2.4
 		(l as OmniLight3D).visible = jogo.sol.noite > .02
 	for l in _fogos:
 		(l as OmniLight3D).light_energy = (2.6 + sin(jogo.tm * 11.0) * .3 + sin(jogo.tm * 7.3) * .3) * (.35 + jogo.sol.noite) * .5
+
+## As setas sobem e descem, planas e de frente para a câmera.
+func _balancar(marcos: Array) -> void:
+	for o in marcos:
+		var seta: Node3D = o.get_node("Seta")
+		seta.position.y = float(o.get_meta("alto")) + sin(jogo.tm * 3.0) * .12
+		seta.global_basis = jogo.get_viewport().get_camera_3d().global_basis
 
 func _andar_ate(g: Dictionary, x: float, z: float, passo: float) -> bool:
 	var v := Vector2(x - g.x, z - g.z)
@@ -595,7 +677,7 @@ func _montar(id: String) -> void:
 		dd.coisas.append(fp)   # a "Largada das festas" não vem do JSON
 	for q in dd.coisas:
 		if q.has("marco"):
-			var mk := _por_marco(no, q.marco[0], q.marco[1], q.marco[2])
+			var mk := _por_marco(no, q.marco[0], q.marco[1], q.marco[2], (q.acao as String).trim_prefix("sair:") if (q.acao as String).begins_with("sair:") else "", id)
 			p.marcos.append(mk)
 			if q.get("acao") == "festa":
 				p["marco_festa"] = mk
@@ -976,13 +1058,13 @@ func _por_coleta(no: Node3D, c: Dictionary, k: String) -> Dictionary:
 	no.add_child(o)
 	return {"c": c, "k": k, "o": o, "y": y}
 
-## Onde se troca de lugar (parada e saída): anel no chão e uma seta que balança em cima.
-func _por_marco(no: Node3D, x: float, z: float, alto: float) -> Node3D:
+## Anel no chão e uma seta que balança em cima. Nas saídas (lado) a seta aponta para fora, com o nome do vizinho.
+func _por_marco(no: Node3D, x: float, z: float, alto: float, lado := "", id := "") -> Node3D:
 	var m := StandardMaterial3D.new()
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	m.albedo_color = Color(1.0, .8, .25)
 	var o := Node3D.new()
-	o.position = Vector3(x, altura(origem.x + x, origem.y + z), z)
+	o.position = Vector3(x, 0.0 if id == "sitio" else altura(origem.x + x, origem.y + z), z)
 	var anel := TorusMesh.new()
 	anel.inner_radius = .72; anel.outer_radius = .84; anel.rings = 32; anel.ring_segments = 5
 	var ponta := PrismMesh.new()
@@ -991,7 +1073,26 @@ func _por_marco(no: Node3D, x: float, z: float, alto: float) -> Node3D:
 	haste.size = Vector3(.3, .42, .06)
 	var seta := Node3D.new()
 	seta.name = "Seta"
-	for q in [[anel, o, .12], [ponta, seta, 0.0], [haste, seta, .45]]:
+	var bico := Node3D.new()   # o desenho aponta para baixo; gira para o lado da saída
+	bico.rotation.z = {"oeste": -PI / 2, "leste": PI / 2, "norte": PI}.get(lado, 0.0)
+	seta.add_child(bico)
+	if lado != "":
+		var l := Label3D.new()
+		l.text = INFO[LADOS[id][lado]].curto
+		l.font = load("res://assets/fontes/Baloo2.ttf")
+		l.font_size = 72
+		l.outline_size = 22
+		l.modulate = Color("#fff3d0")
+		l.outline_modulate = Color("#3a2413")
+		l.pixel_size = .0085
+		l.position.y = 1.0
+		if lado in ["oeste", "norte"]:   # no alto da tela o nome em cima da seta sumiria atrás das placas: vai ao lado
+			l.position = Vector3(.75, .1, 0)
+			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		l.no_depth_test = true
+		l.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+		seta.add_child(l)
+	for q in [[anel, o, .12], [ponta, bico, 0.0], [haste, bico, .45]]:
 		var mi := MeshInstance3D.new()
 		mi.mesh = q[0]
 		mi.material_override = m

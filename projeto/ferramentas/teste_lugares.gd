@@ -70,35 +70,54 @@ func _process(_dt: float) -> bool:
 		quit(1 if falhas > 0 else 0)
 	return false
 
-## A troca de mapa tem que ser fácil: espaço na frente do abrigo, F dos lados e no fim da estrada.
-func _parada(id: String) -> void:
-	var o: Vector2 = L.origem
-	var pontos: Array = L.d.coisas.filter(func(q): return q.acao == "viajar")
-	_ok(pontos.size() == 2, "%s: dá para viajar na parada e no fim da estrada" % id)
-	var q: Dictionary = pontos[0]
-	var abrigo := Vector2(q.x, q.z - .7)
-	var livre := true
-	for dx in [-1.0, 0.0, 1.0]:
-		for dz in [1.0, 2.0, 3.0, 4.0]:
-			livre = livre and m._livre(o.x + abrigo.x + dx, o.y + abrigo.y + dz)
-	_ok(livre, "%s: 4 m livres na frente da parada" % id)
-	for v in [abrigo + Vector2(0, 1.5), abrigo + Vector2(-2.2, 0), abrigo + Vector2(0, -1.6), Vector2(pontos[1].x, pontos[1].z)]:
-		m.pl.x = o.x + v.x; m.pl.z = o.y + v.y
-		_ok(m._livre(m.pl.x, m.pl.z), "%s: ponto de viajar %s livre" % [id, v])
-		m.usar()
-		_ok(m.hud.painel_aberto, "%s: F em %s abre a estrada" % [id, v])
-		m.hud.fechar_painel()
+## Cada lado leva a um vizinho: anda até a beirada e confere onde o Juca aparece, na ida e na volta.
+func _saidas(id: String) -> void:
+	var lados: Dictionary = L.LADOS[id]
+	var tem: Array = L.saidas().map(func(s): return s.lado)
+	tem.sort()
+	var quer: Array = lados.keys()
+	quer.sort()
+	_ok(tem == quer, "%s: uma saída para cada lado %s" % [id, quer])
+	_ok(L.d.get("coisas", []).all(func(q): return q.acao != "viajar") and L.d.get("pecas", []).all(func(q): return q.n != "parada"), "%s: sem parada de ônibus" % id)
+	for lado in lados:
+		var para: String = lados[lado]
+		_ok(L.LADOS[para].get(L.OPOSTO[lado], "") == id, "%s: %s volta pelo %s" % [id, para, L.OPOSTO[lado]])
+		var o: Vector2 = L.origem if id != "sitio" else Vector2.ZERO
+		var s: Dictionary = L.saidas().filter(func(q): return q.lado == lado)[0]
+		m.pl.x = o.x + s.chega[0]; m.pl.z = o.y + s.chega[1]
+		_ok(m._livre(m.pl.x, m.pl.z), "%s: chegada pelo %s livre" % [id, lado])
+		var passo: Vector2 = {"norte": Vector2.UP, "sul": Vector2.DOWN, "leste": Vector2.RIGHT, "oeste": Vector2.LEFT}[lado] * .1
+		m.pl.mv = true
+		m.acao_t = 0.0
+		var h: float = m.clock_m
+		var saiu := false
+		for k in 90:   # 9 m em linha reta, só por chão livre
+			if not m._livre(m.pl.x + passo.x, m.pl.z + passo.y):
+				break
+			m.pl.x += passo.x; m.pl.z += passo.y
+			if L.saida_em(m.pl.x, m.pl.z) == lado:
+				saiu = true
+				break
+		_ok(saiu, "%s: andando para o %s chega na saída" % [id, lado])
+		L.viajar(para, true)
+		var chegou_em: String = L.ativo if L.ativo != "" else "sitio"
+		_ok(chegou_em == para and is_equal_approx(m.clock_m, h + L.MIN_TRECHO), "%s: %s leva a %s em %d min" % [id, lado, para, L.MIN_TRECHO])
+		_ok(m._livre(m.pl.x, m.pl.z) and L.saida_em(m.pl.x, m.pl.z) == "", "%s: aparece em lugar livre, fora da saída" % para)
+		var volta: Dictionary = L.saidas().filter(func(q): return q.lado == L.OPOSTO[lado])[0]
+		var o2: Vector2 = L.origem if para != "sitio" else Vector2.ZERO
+		_ok(Vector2(m.pl.x - o2.x, m.pl.z - o2.y).distance_to(Vector2(volta.chega[0], volta.chega[1])) < .01, "%s: chega pelo %s" % [para, L.OPOSTO[lado]])
+		m.clock_m = h
+		_ir(id)
 
 func _estrada() -> void:
-	m.pl.x = 54.2; m.pl.z = 14.5; m.pl.f = 0.0
-	_ok(m._livre(54.0, 14.5), "dá para chegar na porteira leste")
-	m.usar()
-	_ok(m.hud.painel_aberto, "F na porteira leste abre a estrada")
-	_ok(m.clique.alvo_em(Vector2(54.6, 14.4), false).get("tipo", "") == "ponto", "clicar na porteira também")
+	_saidas("sitio")
+	for s in L.SAIDAS_SITIO:
+		_ok(m.clique.alvo_em(Vector2(s.marco[0], s.marco[1]), false).get("tipo", "") == "ponto", "sítio: clicar na saída %s" % s.lado)
+		m.pl.x = s.marco[0]; m.pl.z = s.marco[1]
+		_ok(L.PORTEIRAS.get(m.zona_em(m.pl.x, m.pl.z)[0], "") == s.lado, "sítio: o F na porteira %s passa por ela" % s.lado)
 	var h: float = m.clock_m
-	m.hud.fechar_painel()
 	L.viajar("vila", true)
-	_ok(L.ativo == "vila" and is_equal_approx(m.clock_m, h + L.minutos("", "vila")), "viagem até a vila gasta %d minutos" % L.minutos("", "vila"))
+	_ok(L.ativo == "vila" and is_equal_approx(m.clock_m, h + L.minutos("", "vila")), "ir até a vila gasta %d minutos" % L.minutos("", "vila"))
 	_ok(m._livre(m.pl.x, m.pl.z), "chega num lugar livre")
 	_ok(not A.visitados.is_empty(), "a vila fica marcada como visitada")
 
@@ -110,7 +129,7 @@ func _todos_os_lugares() -> void:
 		_ir(id)
 		var c: Array = L.d.chegada
 		_ok(m._livre(L.origem.x + c[0], L.origem.y + c[1]), "%s: chegada livre" % id)
-		_parada(id)
+		_saidas(id)
 		var pontos: Array = []
 		for p in L.d.portas:
 			pontos.append([p.id, p.x, p.z, 1.2])

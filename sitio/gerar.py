@@ -713,7 +713,7 @@ for r in [MANGUEIRA, PIQUETE, (5, 7.4, 6, 2.5), (13.6, 6.8, 4.2, 2.6)]:
 for (cx, cz, rx, rz) in [(26.5, 11.0, 2.4, 1.2), (39, 9.9, 2.6, .7), (15.6, 9.9, 1.4, .5)]:
     d.ellipse([(cx - rx) * PX, (cz - rz) * PX, (cx + rx) * PX, (cz + rz) * PX], fill='#B5A06A')
 # trilhas
-for (x1, z1, x2, z2, w) in TRILHAS + TRILHAS_SUL:
+for (x1, z1, x2, z2, w) in TRILHAS + TRILHAS_SUL + [(12.3, -1, 12.3, TRILHA_Z, 1.2)]:   # a última: saída norte
     for (m, cor) in [(.16, '#AE8A4A'), (0, '#D1B07A')]:
         if x1 == x2:
             d.rounded_rectangle([(x1 - w / 2 - m) * PX, (z1 - m) * PX, (x1 + w / 2 + m) * PX, (z2 + m) * PX], radius=int(w * PX / 2), fill=cor)
@@ -763,8 +763,9 @@ zonas = [
     ('Ponte quebrada', (25.4, 29, 2.2, 5), 'A ponte de madeira perdeu as tábuas do meio e o corrimão. Não dá para passar.', 'Consertar: 12 tábuas e 20 pregos'),
     ('Lavoura de lá', (7, 34, 42, 12), 'Do outro lado do arroio, só capim. Mais 52 sacos de semente quando a ponte voltar.', 'Abre quando consertar a ponte'),
     ('Caixa de remessa', (51, 15.8, 1, .8), 'Caixote na porteira. O que o Juca deixa aqui é vendido no fim do dia.', 'Vender a colheita'),
-    ('Saída leste', (54.2, 13.3, 1.8, 2.4), 'A porteira principal. A estrada de chão leva à vila e ao resto do pampa.', 'Pegar a estrada: vila, CTG, lagoa, mata e Missões (F)'),
-    ('Saída oeste', (0, 13.3, 1.8, 2.4), 'Porteira dos fundos, do lado do capão.', 'Pegar a estrada (F)'),
+    ('Saída leste', (54.2, 13.3, 1.8, 2.4), 'A porteira principal. A estrada de chão leva à Vila do Pampa.', 'Passar pela porteira: Vila do Pampa'),
+    ('Saída oeste', (0, 13.3, 3.2, 2.4), 'Porteira dos fundos, do lado do capão. O caminho entra na Mata da Cascata.', 'Passar pela porteira: Mata da Cascata'),
+    ('Saída norte', (11.2, 0, 2.2, 3.4), 'A porteira entre o chiqueiro e o galinheiro. O caminho sobe para o Acampamento Farroupilha.', 'Passar pela porteira: Acampamento Farroupilha'),
     ('Saída sul', (25.2, 47.3, 2.6, 1.7), 'Porteira fechada com corrente, do outro lado do arroio.', 'Abre quando consertar a ponte'),
     ('Umbu velho', (50.3, 37.8, 4.4, 4.4), 'O umbu que o avô plantou. Dá uma sombra boa no verão.', 'Descansar na sombra'),
     ('Capão', (0.8, 16, 5, 30), 'Mato nativo na divisa oeste. Dá lenha e passarinho.', 'Juntar galhos'),
@@ -785,6 +786,26 @@ for (x, z, r) in moitas:
     solido(x - r, z - r, x + r, z + r)
 for vx in (18.6, 20.9):
     solido(vx - .1, 10.2, vx + .1, 10.4)
+
+# ------------------------------------------------------------------ saída norte (caminho do Acampamento)
+# Aberta só no fim, sem sortear nada: tira a cerca, as árvores e o capim do caminho, entre o chiqueiro e o galinheiro.
+NORTE_X, NORTE_W = 12.3, 2.2
+for j in range(0, 7):
+    for i in range(int((NORTE_X - NORTE_W / 2) * 2), int(math.ceil((NORTE_X + NORTE_W / 2) * 2))):
+        col[j * CW + i] = 0
+def _no_caminho(tipo, x, z):
+    dx = abs(x - NORTE_X)
+    if tipo.startswith('Arvores/'): return dx < 2.3 and z < 3.2
+    if tipo in ('pecas/Mourao', 'pecas/Ripa', 'pecas/Arame'): return dx < NORTE_W / 2 + .75 and 2.6 < z < 4.1
+    return dx < .85 and z < TRILHA_Z - .6
+for tipo, l in inst.items():
+    inst[tipo] = [v for k in range(0, len(l), 12) if not _no_caminho(tipo, l[k + 3], l[k + 11]) for v in l[k:k + 12]]
+for s in (-1, 1):
+    por('pecas/Mourao', NORTE_X + s * NORTE_W / 2, 0, 3.2, 0, (1.3, 1.2, 1.3))
+for h in (.35, .7, 1.05):                    # folha encostada aberta, para fora
+    por('pecas/Ripa', NORTE_X - NORTE_W / 2 + .1, h, 3.2 - NORTE_W * .45, math.pi / 2, (NORTE_W * .9, 1.2, 1.2))
+M_R = np.maximum(M_R, np.clip(.5 + (.6 - _dist_seg(NORTE_X, -1, NORTE_X, TRILHA_Z)) / 2.0, 0, 1))
+Image.fromarray((np.stack([M_R, M_G, M_B, M_A], -1) * 255).round().astype(np.uint8), 'RGBA').save(os.path.join(PROJ, 'assets/texturas/terreno_mascara.png'))
 
 mapa = {
     'largura': MW, 'altura': MH, 'versao': 'sitio-1',

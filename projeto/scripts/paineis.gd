@@ -1,6 +1,6 @@
 extends Node
-## Janelas dos lugares de fora do sítio: conversa com retrato, balcão das lojas, estrada
-## (viajar), mural de encomendas, ferreiro e a prova de tiro de laço. Usa o painel do hud.gd;
+## Janelas dos lugares de fora do sítio: conversa com retrato, balcão das lojas,
+## mural de encomendas, ferreiro e a prova de tiro de laço. Usa o painel do hud.gd;
 ## as regras e os preços estão em atividades.gd.
 
 var jogo: Node
@@ -103,10 +103,6 @@ func _revelar(vp: SubViewport, an: AnimationPlayer) -> void:
 			return
 		an.advance(.05)
 	vp.render_target_update_mode = SubViewport.UPDATE_ONCE
-
-func _foto(id: String) -> Texture2D:
-	var c := "res://assets/texturas/lugares/foto_%s.jpg" % id
-	return load(c) if ResourceLoader.exists(c) else null
 
 # ---------------------------------------------------------------- conversa
 ## Balão de conversa embaixo da tela: retrato, fala e botões [[texto, ação], ...].
@@ -438,80 +434,6 @@ func encomendas() -> void:
 	hud.p_corpo.add_child(aviso_l)
 	hud._botao(_linha_botoes(), "Fechar", "Fechar (Esc)", func(): hud.fechar_painel())
 	hud._centralizar()
-
-# ---------------------------------------------------------------- estrada
-const LARG_CARTAO := 232.0
-## Para onde ir: um cartão com foto, tempo de viagem e o que tem em cada lugar.
-func viagem() -> void:
-	var L: Node = jogo.lugares
-	hud._limpar_painel("Para onde vamos?")
-	var colunas := clampi(int((hud.raiz.size.x - 80.0) / (LARG_CARTAO + 12.0)), 2, 3)
-	var g := GridContainer.new()
-	g.columns = colunas
-	g.add_theme_constant_override("h_separation", 12)
-	g.add_theme_constant_override("v_separation", 12)
-	hud.p_corpo.add_child(g)
-	var aqui: String = L.ativo if L.ativo != "" else "sitio"
-	for id in L.INFO:
-		g.add_child(_cartao(id, id == aqui, L.minutos(aqui, id)))
-	hud._botao(_linha_botoes(), "Ficar aqui", "Fechar (Esc)", func(): hud.fechar_painel())
-	hud._centralizar()
-
-func _cartao(id: String, aqui: bool, minutos: int) -> Control:
-	var info: Dictionary = jogo.lugares.INFO[id]
-	var p := PanelContainer.new()
-	p.add_theme_stylebox_override("panel", _fundo(hud.BORDA, hud.OURO if aqui else hud.LUZ_MADEIRA))
-	p.custom_minimum_size.x = LARG_CARTAO
-	var vb := VBoxContainer.new()
-	vb.add_theme_constant_override("separation", 2)
-	p.add_child(vb)
-	var t := TextureRect.new()
-	t.texture = _foto(id)
-	t.custom_minimum_size = Vector2(LARG_CARTAO - 4, 112)
-	t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	t.modulate = Color(.7, .7, .7) if aqui else Color.WHITE
-	vb.add_child(t)
-	var mg := MarginContainer.new()
-	for l in ["left", "right", "bottom"]:
-		mg.add_theme_constant_override("margin_" + l, 9)
-	mg.add_theme_constant_override("margin_top", 3)
-	mg.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	vb.add_child(mg)
-	var v2 := VBoxContainer.new()
-	v2.add_theme_constant_override("separation", 2)
-	mg.add_child(v2)
-	var tit := HBoxContainer.new()
-	v2.add_child(tit)
-	var nome: Label = hud._lbl(info.nome, 16, true)
-	nome.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	tit.add_child(nome)
-	if not aqui and id != "sitio" and not jogo.atividades.visitados.has(id):
-		var novo: Label = hud._lbl("Novo", 13, true)
-		novo.add_theme_color_override("font_color", hud.OURO)
-		tit.add_child(novo)
-	var fh: Dictionary = jogo.atividades.festas.de_dia(jogo.dia)
-	if not fh.is_empty() and fh.lugar == id:
-		var fe: Label = hud._lbl("Festa hoje: %s" % fh.nome, 13, true)
-		fe.add_theme_color_override("font_color", hud.OURO)
-		v2.add_child(fe)
-	var d: Label = hud._lbl(info.texto, 13)
-	d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	d.custom_minimum_size.x = LARG_CARTAO - 24
-	d.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	v2.add_child(d)
-	if aqui:
-		var a: Label = hud._lbl("Você está aqui", 14, true)
-		a.add_theme_color_override("font_color", hud.OURO)
-		a.custom_minimum_size.y = 40
-		a.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		v2.add_child(a)
-	else:
-		var b: Button = hud._botao(v2, "Ir (%d min)" % minutos, "Chega às %s" % hud._hm(fmod((jogo.clock_m + minutos) / 60.0, 24.0)), func():
-			hud.fechar_painel()
-			jogo.lugares.viajar(id))
-		b.custom_minimum_size.y = 38
-	return p
 
 # ---------------------------------------------------------------- tiro de laço
 var _laco := {}   # {armada, acertos, t, vel, alvo, larg, espera, no}

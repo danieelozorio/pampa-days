@@ -1198,7 +1198,7 @@ static func montar_entrada(it: Node, no: Node3D, p: Dictionary) -> void:
 	p.lampadas.append(om)
 	_caminho(it, no)
 
-## Caminho de terra da porta da mina até a parada da estrada, com as bordas esfumadas.
+## Caminho de terra da porta da mina até o caminho das ruínas, com as bordas esfumadas.
 static func _caminho(it: Node, no: Node3D) -> void:
 	var pts := [Vector2(59.0, 53.2), Vector2(56.0, 55.2), Vector2(51.5, 56.9), Vector2(46.5, 57.9), Vector2(41.5, 58.3)]
 	var curva: Array = []
