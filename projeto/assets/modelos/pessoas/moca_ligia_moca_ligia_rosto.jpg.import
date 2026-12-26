@@ -2,19 +2,19 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dk5a36gk6j11n"
-path="res://.godot/imported/moca_isadora_tecido_moca.jpg-9a7e16b42a9a5b81687a6e3a6cc199c5.ctex"
+uid="uid://c8unbob5f5qni"
+path="res://.godot/imported/moca_ligia_moca_ligia_rosto.jpg-e08e3a0f1903de8b995d1e92c361fb33.ctex"
 metadata={
 "vram_texture": false
 }
 generator_parameters={
-"md5": "c79d44ad52faa1e7d1e15ee04a6a6260"
+"md5": "0a90ec55e2a287bcc7395b15299f4ed5"
 }
 
 [deps]
 
-source_file="res://assets/modelos/pessoas/moca_isadora_tecido_moca.jpg"
-dest_files=["res://.godot/imported/moca_isadora_tecido_moca.jpg-9a7e16b42a9a5b81687a6e3a6cc199c5.ctex"]
+source_file="res://assets/modelos/pessoas/moca_ligia_moca_ligia_rosto.jpg"
+dest_files=["res://.godot/imported/moca_ligia_moca_ligia_rosto.jpg-e08e3a0f1903de8b995d1e92c361fb33.ctex"]
 
 [params]
 

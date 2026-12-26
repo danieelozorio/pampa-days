@@ -2,19 +2,19 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://mrk3xhrefvs0"
-path="res://.godot/imported/moca_ligia_tecido_moca.jpg-b60b2744903e1a75b3c5382ae3433a59.ctex"
+uid="uid://cgvaebqoqwofb"
+path="res://.godot/imported/moca_lucia_moca_lucia.jpg-0999943893d0b7872f3547fbca7571c8.ctex"
 metadata={
 "vram_texture": false
 }
 generator_parameters={
-"md5": "c79d44ad52faa1e7d1e15ee04a6a6260"
+"md5": "73141e43198763bc5f9bfaefd132c1a0"
 }
 
 [deps]
 
-source_file="res://assets/modelos/pessoas/moca_ligia_tecido_moca.jpg"
-dest_files=["res://.godot/imported/moca_ligia_tecido_moca.jpg-b60b2744903e1a75b3c5382ae3433a59.ctex"]
+source_file="res://assets/modelos/pessoas/moca_lucia_moca_lucia.jpg"
+dest_files=["res://.godot/imported/moca_lucia_moca_lucia.jpg-0999943893d0b7872f3547fbca7571c8.ctex"]
 
 [params]
 

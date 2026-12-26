@@ -2,19 +2,19 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bqvivljpabtdp"
-path="res://.godot/imported/moca_helena_helena_avental.jpg-da68fbc19731a8e18b2775e6b88934bc.ctex"
+uid="uid://drmtnbklpou7b"
+path="res://.godot/imported/moca_isadora_moca_isadora_rosto.jpg-5e5583bbfbacd823b3fe54ce05b94df0.ctex"
 metadata={
 "vram_texture": false
 }
 generator_parameters={
-"md5": "19d4f1cec5aa9683d94beb5070093c5b"
+"md5": "da33838ef3c45b62c0a046ef645098a0"
 }
 
 [deps]
 
-source_file="res://assets/modelos/pessoas/moca_helena_helena_avental.jpg"
-dest_files=["res://.godot/imported/moca_helena_helena_avental.jpg-da68fbc19731a8e18b2775e6b88934bc.ctex"]
+source_file="res://assets/modelos/pessoas/moca_isadora_moca_isadora_rosto.jpg"
+dest_files=["res://.godot/imported/moca_isadora_moca_isadora_rosto.jpg-5e5583bbfbacd823b3fe54ce05b94df0.ctex"]
 
 [params]
 

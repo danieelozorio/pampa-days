@@ -14,8 +14,8 @@ OLHO_X, OLHO_Z = .087, 1.143
 
 # olho: tamanho; iris; cilio (0 = homem, 1 = mulher); palpebra (0 aberta, 1 caída); sobr: (grossura, altura, inclinação, arco);
 # boca: (largura, sorriso, lábio ou None, altura); corar: 0-1; rugas: 0-1; sardas; sombra: barba por fazer 0-1; batom
-def R(olho=1.0, alto=1.0, iris='#6a3a1c', cilio=0, palpebra=.1, sobr=(1.0, 1.214, 0, 1.0), boca=(1.0, 1.0, None, 1.047), corar=.45, rugas=0, sardas=0, sombra=0, ox=OLHO_X, oz=OLHO_Z, dz=0.0):
-    return dict(olho=olho, alto=alto, iris=iris, cilio=cilio, palpebra=palpebra, sobr=sobr, boca=boca, corar=corar, rugas=rugas, sardas=sardas, sombra=sombra, ox=ox, oz=oz, dz=dz)
+def R(olho=1.0, alto=1.0, iris='#6a3a1c', cilio=0, palpebra=.1, sobr=(1.0, 1.214, 0, 1.0), boca=(1.0, 1.0, None, 1.047), corar=.45, rugas=0, sardas=0, sombra=0):
+    return dict(olho=olho, alto=alto, iris=iris, cilio=cilio, palpebra=palpebra, sobr=sobr, boca=boca, corar=corar, rugas=rugas, sardas=sardas, sombra=sombra)
 
 ROSTOS = {
     'peao': R(.95, .92, '#5a3015', sobr=(1.1, 1.212, .1, .9), boca=(1.1, 1.0, None, 1.047), sombra=.45),
@@ -43,27 +43,14 @@ ROSTOS = {
     'guia': R(1.0, .9, '#5a3216', cilio=.8, sobr=(.8, 1.214, .06, 1.1), boca=(1.05, 1.2, '#8c4038', 1.047), corar=.5),
     'prenda_azul': R(1.08, 1.04, '#7a4a22', cilio=1, sobr=(.6, 1.221, -.04, 1.2), boca=(.85, 1.2, '#cc5560', 1.047), corar=.9),
     'prenda_rosa': R(1.06, 1.0, '#4a2612', cilio=1, sobr=(.65, 1.219, .03, 1.3), boca=(.92, 1.2, '#a83c4c', 1.047), corar=.6),
+    # as seis moças
+    'moca_helena': R(1.04, .98, '#7a4a22', cilio=1, sobr=(.6, 1.218, .02, 1.3), boca=(.88, 1.1, '#b04a48', 1.047), corar=.55),
+    'moca_anita': R(1.1, 1.06, '#3f86c8', cilio=1, palpebra=0, sobr=(.55, 1.222, -.05, 1.2), boca=(.9, 1.5, '#d25f64', 1.047), corar=.85, sardas=16),
+    'moca_lucia': R(1.0, .95, '#6e4822', cilio=.9, palpebra=.15, sobr=(.6, 1.218, -.08, 1.2), boca=(.95, 1.2, '#b8504c', 1.047), corar=.7),
+    'moca_jandira': R(1.02, .94, '#46260f', cilio=1, palpebra=.15, sobr=(.75, 1.214, .06, 1.1), boca=(1.0, 1.1, '#8e3c38', 1.047), corar=.5),
+    'moca_ligia': R(1.02, .96, '#3f8a56', cilio=1, palpebra=.15, sobr=(.55, 1.219, .06, 1.4), boca=(.85, .9, '#a84650', 1.047), corar=.55, sardas=7),
+    'moca_isadora': R(1.0, .93, '#6d8aa6', cilio=.9, palpebra=.15, sobr=(.65, 1.214, .06, .9), boca=(.9, .8, '#b05452', 1.047), corar=.5),
 }
-
-# As seis moças (moca.py) usam a mesma pintura, com os olhos e a boca na altura da cabeça delas.
-def M(olho, alto, iris, palpebra, sobr, boca, corar, sardas=0):
-    return R(olho, alto, iris, 1, palpebra, sobr, boca, corar, sardas=sardas, ox=.078, oz=1.122, dz=-.018)
-MOCAS = {
-    'helena': M(1.0, .98, '#7a4a22', .1, (.62, 1.194, .02, 1.3), (.9, 1.1, '#b5484c', 1.018), .5, 8),
-    'anita': M(1.12, 1.1, '#3f86c8', 0, (.6, 1.203, -.05, 1.2), (.9, 1.5, '#d25f64', 1.018), .85, 16),
-    'lucia': M(1.0, .94, '#6e4822', .2, (.65, 1.192, -.1, 1.1), (1.0, 1.2, '#b8504c', 1.018), .65, 10),
-    'jandira': M(1.0, .92, '#46260f', .15, (.85, 1.19, .08, 1.0), (1.05, 1.1, '#8e3c38', 1.018), .45),
-    'ligia': M(.98, .92, '#3f8a56', .2, (.6, 1.195, .1, 1.4), (.85, .8, '#a84650', 1.018), .45, 6),
-    'isadora': M(.95, .88, '#6d8aa6', .25, (.75, 1.188, .1, .8), (.9, .6, '#b05452', 1.018), .4),
-}
-
-class FrenteLisa:
-    """Cabeça das moças: pele lisa e a linha do cabelo desenhada em curva, que esconde o recorte da malha do cabelo."""
-    def __init__(s, meia=.158, alto=1.262, n=512):
-        z = Z1 - (np.arange(n)[:, None] + .5) / n * LARG; x = np.abs(X0 + (np.arange(n)[None] + .5) / n * LARG)
-        borda = np.maximum(x / meia, 0) ** 5 + np.maximum((z - 1.1) / (alto - 1.1), 0) ** 5
-        s.cab = np.clip((borda - 1) / .12, 0, 1) * np.clip((z - 1.02) / .03, 0, 1)
-        s.luz = np.clip(.9 + (z - .93) * 1.2, .9, 1.0) * np.ones((n, n)); s.luz_cab = np.ones((n, n)); s.n = n
 
 def rgb(c): return tuple(int(c[i:i + 2], 16) for i in (1, 3, 5))
 def mult(c, k): return tuple(int(min(255, max(0, v * k))) for v in c)
@@ -134,17 +121,17 @@ def pintar(fr, pele, cab, r, arq, tam=512):
         d.polygon([px(a + b * e, c + g * e) for a, b, c, g, e in zip(xs, nx, zs, nz, w)] + [px(a - b * e, c - g * e) for a, b, c, g, e in list(zip(xs, nx, zs, nz, w))[::-1]], fill=cor)
     quente = (222, 84, 66) if not escura else (168, 62, 44)
     # sombra das órbitas, do queixo e barba por fazer
-    camada(lambda d: [elipse(d, l * r['ox'], r['oz'] + .007, .05, .045, mult(P, .8) + (70,)) for l in (-1, 1)], .012)
+    camada(lambda d: [elipse(d, l * OLHO_X, OLHO_Z + .007, .05, .045, mult(P, .8) + (70,)) for l in (-1, 1)], .012)
     if r['sombra']:
         camada(lambda d: (elipse(d, 0, .985, .125, .06, mult(P, .55) + (int(150 * r['sombra']),)), elipse(d, 0, 1.066, .05, .01, mult(P, .55) + (int(130 * r['sombra']),))), .012)
-    camada(lambda d: [elipse(d, l * .118, 1.078 + r['dz'], .034, .022, quente + (int(150 * r['corar']),)) for l in (-1, 1)], .014)
+    camada(lambda d: [elipse(d, l * .118, 1.078, .034, .022, quente + (int(150 * r['corar']),)) for l in (-1, 1)], .014)
     # nariz: brilho em cima, sombra e narinas embaixo
-    camada(lambda d: elipse(d, 0, 1.103 + r['dz'], .009, .008, mult(P, 1.25) + (120,)), .004)
-    camada(lambda d: elipse(d, 0, 1.077 + r['dz'], .018, .005, mult(P, .68) + (100,)), .004)
-    camada(lambda d: risco(d, [(x, z + r['dz']) for x, z in ((-.012, 1.08), (-.006, 1.0758), (0, 1.075), (.006, 1.0758), (.012, 1.08))], .0028, linha + (150,)))
+    camada(lambda d: elipse(d, 0, 1.103, .009, .008, mult(P, 1.25) + (120,)), .004)
+    camada(lambda d: elipse(d, 0, 1.077, .018, .005, mult(P, .68) + (100,)), .004)
+    camada(lambda d: risco(d, [(x, z) for x, z in ((-.012, 1.08), (-.006, 1.0758), (0, 1.075), (.006, 1.0758), (.012, 1.08))], .0028, linha + (150,)))
     if r['sardas']:
         rng = np.random.default_rng(r['sardas']); cor = mult(P, .68) + (150,)
-        pts = [(l * rng.uniform(.03, .13), rng.uniform(1.068, 1.1) + r['dz'], rng.uniform(.0014, .0024)) for l in (-1, 1) for _ in range(r['sardas'])]
+        pts = [(l * rng.uniform(.03, .13), rng.uniform(1.068, 1.1), rng.uniform(.0014, .0024)) for l in (-1, 1) for _ in range(r['sardas'])]
         camada(lambda d: [elipse(d, x, z, q, q, cor) for x, z, q in pts])
     if r['rugas']:
         g = r['rugas']; cor = mult(P, .66) + (int(170 * g),)
@@ -159,7 +146,7 @@ def pintar(fr, pele, cab, r, arq, tam=512):
     w, h = .034 * r['olho'], .037 * r['alto']
     ir = rgb(r['iris']); cil = r['cilio']; preto = (34, 20, 15)
     for l in (-1, 1):
-        cx = l * r['ox']; cz = r['oz']
+        cx = l * OLHO_X; cz = OLHO_Z
         olho = Image.new('RGB', (S, S), (250, 247, 241)); o = ImageDraw.Draw(olho)
         o.rectangle([0, 0, S, px(0, cz + h * .62)[1]], fill=(216, 206, 200))                          # sombra da pálpebra no branco
         ri = .0275 * (r['olho'] + r['alto']) / 2; ix = cx - l * .0035; iz = cz - .001
@@ -187,7 +174,7 @@ def pintar(fr, pele, cab, r, arq, tam=512):
     if cc[0] > 165 and not r['cilio']: cc = mult(cc, 1.1)
     def sobr(d):
         for l in (-1, 1):
-            pts = [(l * (r['ox'] + (t - .5) * .078), bz + arco * .013 * math.sin(math.pi * min(1, t * .85 + .12)) - .006 + inc * .06 * (t - .5)) for t in np.linspace(0, 1, 12)]
+            pts = [(l * (OLHO_X + (t - .5) * .078), bz + arco * .013 * math.sin(math.pi * min(1, t * .85 + .12)) - .006 + inc * .06 * (t - .5)) for t in np.linspace(0, 1, 12)]
             risco(d, pts, lambda t: .0155 * gr * (min(1, (t + .12) * 5) * (1 - t) ** .55 * .95 + .1), cc + (255,))
     camada(sobr)
     # boca

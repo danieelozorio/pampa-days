@@ -22,7 +22,7 @@ const TIPO_DE := {"anita": "anita", "jandira": "jandira", "ligia": "ligia", "isa
 	"padeira": "mulher", "enfermeira": "mulher", "medica": "mulher", "farmaceutica": "mulher", "professora": "mulher",
 	"erveira": "mulher", "prenda_azul": "mulher", "prenda_rosa": "mulher", "guia": "mulher"}
 
-const CHAPEU := ["juca", "peao", "patrao", "pecuarista", "pescador", "gaiteiro", "guarda", "aparicio", "delegado", "padre", "ferreiro", "bolicheiro", "assador"]
+const CHAPEU := ["juca", "peao", "patrao", "pecuarista", "pescador", "gaiteiro", "guarda", "aparicio", "jandira", "ligia", "isadora", "delegado", "padre", "ferreiro", "bolicheiro", "assador"]
 const OLHO := Vector3(.05, 1.14, .185)
 const NARIZ := Vector3(0, 1.09, .2)
 const BOCA := Vector3(0, 1.03, .185)

@@ -347,10 +347,9 @@ func morador(id: String, nome := "") -> Node3D:
 	# então a altura é a escala. Vale com ou sem o fator do mapa dentro de lugares.pessoa.
 	var corpo := o.get_node_or_null("Juca") as Node3D
 	if corpo != null and corpo.scale.y > .01:
-		var alvo := float(jogo.lugares.ALVO.get(id, .95))
+		var alvo := float(jogo.lugares.ALVO.get(jogo.lugares.VARIANTES.get(nome, {}).get("malha", id), 1.0))
 		if id in HOMENS:
 			alvo = maxf(alvo, 1.05)
-		alvo *= float(jogo.lugares.VARIANTES.get(nome, {}).get("alt", 1.0))
 		corpo.scale *= alvo / corpo.scale.y
 	raiz.add_child(o)
 	return o

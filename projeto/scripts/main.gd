@@ -935,7 +935,7 @@ func _criar_personagens() -> void:
 	jogador = _cena("Jogador")
 	add_child(jogador)
 	Vida.juca = jogador
-	Vida.instalar(jogador, false, 1.12)
+	Vida.instalar(jogador, false, 1.25)      # igual a lugares.CABECA
 	Acessorios.equipar_juca(jogador)
 	Rostos.aplicar(jogador.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D, "juca")
 	Contorno.tamanho(jogador, 1.3)      # o protagonista aparece mais (a câmera é alta)

@@ -70,25 +70,23 @@ func retrato(id: String, nome := "") -> Texture2D:
 	var an := o.find_child("AnimationPlayer", true, false) as AnimationPlayer
 	an.play("parado")
 	an.advance(.2)
-	var alto: float = (o.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D).mesh.get_aabb().end.y
-	var esc: float = (o.get_node("Juca") as Node3D).scale.y      # pessoas têm alturas diferentes
-	var pintada: bool = jogo.lugares.VARIANTES.get(nome, {}).get("pintada", false)      # modelo próprio: a cabeça cresce (coque, chapéu), então enquadra mais alto e com folga
-	var c := Vector3(0, (1.27 if pintada else minf(alto, 1.75) - .30) * esc, 0)
+	var esc: float = (o.get_node("Juca") as Node3D).scale.y      # todos têm a mesma proporção: o mesmo enquadramento serve para cada um
+	var c := Vector3(0, 1.2 * esc, 0)
 	var cam := Camera3D.new()
 	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
-	cam.size = (.98 if pintada else .70) * esc
+	cam.size = .94 * esc
 	vp.add_child(cam)
-	cam.look_at_from_position(c + (Vector3(1.0, .08, .12) if pintada else Vector3(1.0, .12, .42)).normalized() * 6.0, c)
+	cam.look_at_from_position(c + Vector3(1.0, .1, .25).normalized() * 6.0, c)
 	var sol := DirectionalLight3D.new()
 	vp.add_child(sol)
-	sol.look_at_from_position(c + (Vector3(1.4, 1.2, .5) if pintada else Vector3(1.2, 1.3, 1.0)), c)
-	sol.light_energy = 1.15 if pintada else .8
+	sol.look_at_from_position(c + Vector3(1.2, 1.3, 1.0), c)
+	sol.light_energy = .8
 	var amb := WorldEnvironment.new()
 	var env := Environment.new()
 	env.background_mode = Environment.BG_CLEAR_COLOR
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color("#fff4e2")
-	env.ambient_light_energy = 1.0 if pintada else .6
+	env.ambient_light_energy = .6
 	amb.environment = env
 	vp.add_child(amb)
 	_retratos[id + nome] = vp.get_texture()
