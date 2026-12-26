@@ -2,19 +2,19 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bl3j0ewly4qds"
-path="res://.godot/imported/moca_isadora_isadora_rosto.jpg-25cd878b22ad3e838a650b1d0cb1ead1.ctex"
+uid="uid://c2ulfdtuyi62q"
+path="res://.godot/imported/moca_isadora_moca_isadora.jpg-fce30481ee707c6fb819b13725342874.ctex"
 metadata={
 "vram_texture": false
 }
 generator_parameters={
-"md5": "f0c6b55f8f17eb375156c38127405f27"
+"md5": "be07966d90400066629dd2880b421c4e"
 }
 
 [deps]
 
-source_file="res://assets/modelos/pessoas/moca_isadora_isadora_rosto.jpg"
-dest_files=["res://.godot/imported/moca_isadora_isadora_rosto.jpg-25cd878b22ad3e838a650b1d0cb1ead1.ctex"]
+source_file="res://assets/modelos/pessoas/moca_isadora_moca_isadora.jpg"
+dest_files=["res://.godot/imported/moca_isadora_moca_isadora.jpg-fce30481ee707c6fb819b13725342874.ctex"]
 
 [params]
 

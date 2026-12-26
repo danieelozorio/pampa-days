@@ -2,19 +2,19 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bwysscpgxo8s7"
-path="res://.godot/imported/moca_anita_anita_rosto.jpg-d87f495afe101723e292e80a85069a0d.ctex"
+uid="uid://cnvtwlj6dtitq"
+path="res://.godot/imported/moca_anita_moca_anita_rosto.jpg-1e6e6f0c236cbe8622896cffc5a220e9.ctex"
 metadata={
 "vram_texture": false
 }
 generator_parameters={
-"md5": "a9778426b9cf9babb700f2dca4467a97"
+"md5": "d5556e4235a619c3f8de1bee4176e59c"
 }
 
 [deps]
 
-source_file="res://assets/modelos/pessoas/moca_anita_anita_rosto.jpg"
-dest_files=["res://.godot/imported/moca_anita_anita_rosto.jpg-d87f495afe101723e292e80a85069a0d.ctex"]
+source_file="res://assets/modelos/pessoas/moca_anita_moca_anita_rosto.jpg"
+dest_files=["res://.godot/imported/moca_anita_moca_anita_rosto.jpg-1e6e6f0c236cbe8622896cffc5a220e9.ctex"]
 
 [params]
 

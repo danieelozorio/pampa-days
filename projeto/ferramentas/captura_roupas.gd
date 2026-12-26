@@ -32,13 +32,12 @@ func _initialize() -> void:
 	for i in ids.size():
 		var o := _pessoa(ids[i], not (a.size() > 1 and a[1] == "antes"))
 		root.add_child(o)
-		var cp: Array = ((load("res://scripts/lugares.gd") as GDScript).CORPO.get(ids[i], [1.45, 1.0, 1.2]) as Array).duplicate()
-		if a.size() > 3:
-			cp[2] = float(a[3])
-		Vida.instalar(o, false, cp[2], (load("res://scripts/lugares.gd") as GDScript).BARRIGA.get(ids[i], 1.0))
+		var lug := load("res://scripts/lugares.gd") as GDScript
+		var cabeca: float = float(a[3]) if a.size() > 3 else lug.CABECA
+		Vida.instalar(o, false, cabeca, lug.BARRIGA.get(ids[i], 1.0))
 		Acessorios.vestir(o, ids[i])
-		Contorno.tamanho(o, cp[0], cp[1])
-		Contorno.aplicar(o, 1.1)
+		Contorno.tamanho(o, 1.3 * float(lug.ALVO.get(ids[i], 1.0)), float(lug.LARGURA.get(ids[i], 1.0)))
+		Contorno.aplicar(o, 1.2, Color(.16, .09, .05), true)
 		o.position = Vector3((i - (ids.size() - 1) * .5) * 1.0, 0, 0)
 		o.rotation.y = -PI / 2
 		var ap := o.find_child("AnimationPlayer", true, false) as AnimationPlayer

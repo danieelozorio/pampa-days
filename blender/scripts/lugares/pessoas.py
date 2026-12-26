@@ -159,18 +159,46 @@ def touca_cabelo(p, cor, vol=1.0, onda=.03):
     p.bola((0, .022, 1.195), (.212 * vol, .222 * vol, .205 * vol), cor, seg=30, an=16, onda=onda,
            corta=lambda c: c.z < plano_chapeu(c.y) - .035 or (c.y < -.12 and c.z < 1.235))
 
-def franja(p, cor):
-    for x, z, a in [(-.11, 1.262, .5), (-.04, 1.285, .25), (.04, 1.285, -.25), (.11, 1.262, -.5)]:
-        p.bola((x, -.158 + abs(x) * .35, z), (.062, .035, .04), cor, rot=('Y', a))
+def tubo(p, pontos, cor, osso='head', lados=9, chato=1.0, var=.1):
+    """Mecha lisa: pontos [(centro, raio)] numa curva; `chato` achata a mecha contra a cabeça."""
+    vs = []; cs = []; pes = []; n = len(pontos); base = hexa(cor); cen = Vector((0, .022, 1.15))
+    for k, (c, r) in enumerate(pontos):
+        c = Vector(c); a = (Vector(pontos[min(k + 1, n - 1)][0]) - Vector(pontos[max(k - 1, 0)][0])).normalized()
+        fora = c - cen; fora = (fora - a * fora.dot(a)).normalized(); lado = a.cross(fora)
+        for i in range(lados):
+            t = i / lados * math.tau
+            vs.append(c + lado * math.cos(t) * r + fora * math.sin(t) * r * chato); cs.append(base * (1 + var * math.sin(t) - var * .5 * k / n))
+            pes.append(osso(k / (n - 1)) if callable(osso) else {osso: 1.0})
+    fs = [[k * lados + i, k * lados + (i + 1) % lados, (k + 1) * lados + (i + 1) % lados, (k + 1) * lados + i] for k in range(n - 1) for i in range(lados)]
+    fs += [list(range(lados))[::-1], [(n - 1) * lados + i for i in range(lados)]]
+    m = len(p.v); p.soma(vs, fs, cs, {}); p.w[m:] = pes
+
+def franja(p, cor, risca=.06):
+    """Franja penteada de lado: mechas que saem da risca e acompanham a testa."""
+    cen = Vector((0, .022, 1.195)); R = Vector((.214, .224, .207))
+    def na_cabeca(q, k=1.0): d = Vector(((q[0] - cen.x) / R.x, (q[1] - cen.y) / R.y, (q[2] - cen.z) / R.z)).normalized(); return cen + Vector((d.x * R.x, d.y * R.y, d.z * R.z)) * k
+    topo = na_cabeca((risca, -.06, 1.4))
+    fins = [(-.2, -.03, 1.17), (-.19, -.09, 1.2), (-.155, -.15, 1.222), (-.105, -.19, 1.236), (-.05, -.21, 1.246), (.0, -.215, 1.254), (.05, -.21, 1.258), (.1, -.19, 1.25), (.145, -.155, 1.235), (.182, -.1, 1.21), (.2, -.03, 1.17)]
+    for j, f in enumerate(fins):
+        f = na_cabeca(f); pts = []
+        for k in range(8):
+            t = k / 7; pts.append((na_cabeca(topo.lerp(f, t), 1.0 + .012 * (j % 2)), (.02 + .026 * math.sin(math.pi * min(1, t * 1.15)) ** .8) * (1 if t < .8 else 1 - (t - .8) * 3.6)))
+        tubo(p, pts, cor, chato=.45)
 
 def coque(p, cor, z=1.33, y=.1, r=.075): p.bola((0, y, z), (r, r, r * .9), cor, onda=.05, freq=5)
 
+def gomos(p, cor, pontos, r0, r1, osso):
+    """Trança: gomos inclinados que se alternam ao longo da linha de pontos."""
+    n = len(pontos)
+    for k, c in enumerate(pontos):
+        t = k / (n - 1); r = r0 + (r1 - r0) * t; l = 1 if k % 2 else -1
+        p.bola((c[0] + l * r * .3, c[1], c[2]), (r * .85, r * .8, r * 1.15), cor, rot=('Y', l * .55), osso=osso(t), seg=10, an=7)
+
 def tranca(p, cor, lado, laco):
-    for k in range(6):
-        r = .042 - k * .003
-        p.bola((lado * (.165 + .012 * k), .05 - .02 * k, 1.04 - k * .055), (r, r, r * 1.05), cor, osso={'head': 1 - k * .1, 'chest': k * .1}, seg=8, an=6)
-    p.bola((lado * .235, -.06, .74), (.035, .02, .025), laco, osso={'head': .4, 'chest': .6}, seg=8, an=6)
-    p.bola((lado * .165, .02, 1.085), (.04, .03, .03), laco, seg=8, an=6)
+    pts = [(lado * (.178 + .016 * math.sin(k / 9 * 2)), .05 - .024 * k + .0006 * k * k, 1.075 - k * .036) for k in range(10)]
+    gomos(p, cor, pts, .042, .028, lambda t: {'head': 1 - t * .6, 'chest': t * .6})
+    p.bola((lado * .18, -.13, .72), (.03, .02, .022), laco, osso={'head': .4, 'chest': .6}, seg=8, an=6)
+    tubo(p, [((lado * .18, -.13, .715), .014), ((lado * .18, -.13, .69), .024), ((lado * .18, -.13, .655), .004)], cor, lambda t: {'head': .4, 'chest': .6})
 
 def longo(p, cor):
     p.bola((0, .115, 1.02), (.185, .095, .2), cor, onda=.06, freq=7, osso={'head': .8, 'chest': .2}, seg=20, an=12)
@@ -178,16 +206,49 @@ def longo(p, cor):
 def bigode(p, cor, g=1.0): p.pelos.append(('bigode', cor, g))
 def barba(p, cor, comp=1.0): p.pelos.append(('barba', cor, comp))
 
-def oculos(p):
+def mechas(p, cor, fim=.99, g=1.0):
+    """Duas mechas que descem na frente das orelhas e emolduram o rosto."""
+    for l in (-1, 1):
+        for dx, dz, r in ((0, 0, .03), (.012, .045, .024)):
+            tubo(p, [((l * (.176 + dx + .02 * math.sin(t * 2.6)), -.075 + .03 * dx * 40 + .02 * t, 1.25 - (1.25 - fim - dz) * t), r * g * (.55 + .6 * math.sin(math.pi * min(1, t + .22))) * (1 - t ** 4 * .92)) for t in [k / 9 for k in range(10)]], cor, chato=.6)
+
+def rabo(p, cor, laco):
+    p.bola((0, .235, 1.2), (.045, .035, .045), laco, seg=12, an=8)
+    for dx in (-.025, .025, 0):
+        tubo(p, [((dx * (1 + t), .24 + .075 * math.sin(t * 2.4) + (.02 if dx == 0 else 0), 1.21 - .42 * t), .012 + .052 * math.sin(math.pi * min(.97, .12 + t * .88))) for t in [k / 11 for k in range(12)]], cor, lambda t: {'head': 1 - t * .5, 'chest': t * .5}, lados=12)
+
+def tranca_unica(p, cor, laco):
+    gomos(p, cor, [(0, .2 + .006 * k, 1.08 - k * .042) for k in range(13)], .056, .034, lambda t: {'head': max(.1, 1 - t * 1.1), 'chest': min(.9, t * 1.1)})
+    p.bola((0, .275, .54), (.034, .03, .03), laco, osso={'head': .1, 'chest': .9}, seg=8, an=6)
+
+def chanel(p, cor):
+    """Cabelo curto e reto na altura do queixo, aberto na frente."""
+    p.bola((0, .035, 1.12), (.232, .215, .2), cor, seg=36, an=22, onda=.012, freq=16, osso={'head': 1.0},
+           corta=lambda c: c.z < .985 or (c.y < -.035 and c.z < 1.3))
+    p.bola((0, .035, 1.12), (.224, .207, .19), cor, seg=36, an=22, corta=lambda c: c.z < .985 or (c.y < -.03 and c.z < 1.3))
+
+def ondas(p, cor):
+    longo(p, cor)
+    for l in (-1, 1):
+        for x, y, r, f in ((.178, .0, .04, .93), (.165, .06, .05, .9), (.12, .12, .055, .86)):
+            tubo(p, [((l * (x + .014 * math.sin(t * 9 + x * 40)), y + .02 * t, 1.2 - (1.2 - f) * t), r * (.6 + .5 * math.sin(math.pi * min(1, t + .15))) * (1 - t ** 5 * .9)) for t in [k / 11 for k in range(12)]], cor, chato=.75)
+
+def bolsa(p, cor):
+    p.bola((.2, .0, .5), (.035, .07, .06), cor, osso='hips', seg=12, an=8)
+    p.bola((.225, .0, .515), (.018, .05, .035), '#6e4526', osso='hips', seg=10, an=6)
+
+def oculos(p, cor='#3a2a22'):
+    """Aros redondos na altura dos olhos, um pouco virados para fora, com ponte e hastes até a orelha."""
     for l in (-1, 1):
         n = 28; vs = []; fs = []
         for i in range(n):
             a = i / n * math.tau
-            for r in (.047, .054): vs.append((l * .088 + math.cos(a) * r, -.196 + .035 * max(0, l * math.cos(a)) ** 2, 1.143 + math.sin(a) * r))
+            for r in (.046, .053): vs.append((l * .087 + math.cos(a) * r, -.193 + .3 * l * math.cos(a) * r, 1.143 + math.sin(a) * r))
         for i in range(n):
             j = (i + 1) % n; q = [i * 2, j * 2, j * 2 + 1, i * 2 + 1]; fs += [q, q[::-1]]
-        p.soma(vs, fs, '#3a2a22', {'head': 1})
-    p.bola((0, -.198, 1.148), (.04, .005, .005), '#3a2a22', seg=6, an=4)
+        p.soma(vs, fs, cor, {'head': 1})
+        tubo(p, [((l * .138, -.176, 1.15), .0045), ((l * .178, -.11, 1.155), .0045), ((l * .2, -.01, 1.155), .0045)], cor, lados=6)
+    p.bola((0, -.207, 1.15), (.038, .005, .005), cor, seg=6, an=4)
 
 def boina(p, cor):
     p.bola((.012, .03, 1.315), (.26, .265, .062), cor, seg=26, an=10, rot=('X', -.12))
@@ -206,9 +267,9 @@ def quepe(p, cor, emblema):
     p.bola((0, -.238, 1.325), (.028, .012, .032), emblema, seg=8, an=6)
 
 def enfermeira(p):
-    p.loft([(1.39, .15, .13, .02, 0), (1.31, .185, .185, .0, 0)], '#f6f3ea', {'head': 1}, dentro=False)
-    p.bola((0, .02, 1.39), (.15, .13, .012), '#f6f3ea', seg=20, an=6)
-    for d in ((.03, .009), (.009, .03)): p.bola((0, -.158, 1.355), (d[0], .008, d[1]), '#d0342c', seg=8, an=6)
+    p.loft([(1.45, .165, .145, .02, 0), (1.335, .2, .2, .0, 0)], '#f6f3ea', {'head': 1}, dentro=True)
+    p.bola((0, .02, 1.45), (.165, .145, .012), '#f6f3ea', seg=20, an=6)
+    for d in ((.03, .009), (.009, .03)): p.bola((0, -.172, 1.395), (d[0], .008, d[1]), '#d0342c', seg=8, an=6)
 
 def touca_chef(p):
     p.loft([(1.37, .215, .215, .02, 0), (1.235, .222, .226, .012, 0)], '#f4efe2', {'head': 1}, dentro=False)
@@ -217,8 +278,8 @@ def touca_chef(p):
 def flor(p, cor):
     for k in range(5):
         a = k / 5 * math.tau
-        p.bola((.17 + math.cos(a) * .0, -.07 + math.sin(a) * .026, 1.265 + math.cos(a) * .026), (.014, .02, .02), cor, seg=6, an=5)
-    p.bola((.18, -.07, 1.265), (.014, .013, .013), '#f2c14e', seg=6, an=5)
+        p.bola((.205, -.085 + math.sin(a) * .028, 1.27 + math.cos(a) * .028), (.016, .02, .02), cor, seg=6, an=5)
+    p.bola((.216, -.085, 1.27), (.014, .013, .013), '#f2c14e', seg=6, an=5)
 
 # ------------------------------------------------------------ gente
 GENTE = {
@@ -251,6 +312,16 @@ GENTE = {
  'aparicio': dict(pele='#b47a55', cam='#8792a3', lenco='#22304a', calca='#2b3a54', bota='#1e1e22', cab='#a39c94', p=lambda p: (quepe(p, '#2b3a54', '#e2b23c'), bigode(p, '#cfcac2', 1.2), p.bola((.085, -.14, .8), (.022, .012, .026), '#e2b23c', osso='chest', seg=8, an=6)), solto=1),
  'guia': dict(pele='#a8693f', cam='#c98a4a', lenco='#4a6a3a', calca='#7a6a4a', bota='#5a3a24', cab='#1c1411', p=lambda p: (touca_cabelo(p, '#1c1411', 1.0, .015), franja(p, '#1c1411'), longo(p, '#1c1411')), solto=1),
 }
+
+# As seis moças com quem o Juca pode casar: mesmo corpo e mesma cabeça dos moradores, com o cabelo, a roupa e as cores de cada uma.
+GENTE.update({
+ 'moca_helena': dict(pele='#c08a68', cam='#ece0c2', lenco='#c97b4a', calca='#2f5d63', bota='#4a2f22', cab='#3a2318', saia_r=.25, avental='#f2e9d2', p=lambda p: (touca_cabelo(p, '#3a2318'), franja(p, '#3a2318'), coque(p, '#3a2318', 1.4, .06, .085), mechas(p, '#3a2318'), saia(p, '#2f5d63', .13, .25)), solto=1),
+ 'moca_anita': dict(pele='#f0c8ac', cam='#4e8fd4', lenco='#f5f0e6', calca='#4e8fd4', bota='#f1ead8', cab='#a04f28', p=lambda p: (touca_cabelo(p, '#a04f28'), franja(p, '#a04f28'), tranca(p, '#a04f28', 1, '#f5f0e6'), tranca(p, '#a04f28', -1, '#f5f0e6'), vestido(p, '#4e8fd4', '#d9e3f1')), solto=1),
+ 'moca_lucia': dict(pele='#e0b08e', cam='#e8eef0', lenco='#4fb2a8', calca='#3b4a5c', bota='#3a2a22', cab='#5a3826', p=lambda p: (touca_cabelo(p, '#5a3826'), franja(p, '#5a3826'), chanel(p, '#5a3826'), oculos(p, '#3f9d94'), jaleco(p, '#eef3f4')), solto=1),
+ 'moca_jandira': dict(pele='#a8714d', cam='#e0a247', lenco='#8a3a24', calca='#35552f', bota='#5a3b28', cab='#1a1210', chap='#3b2b22', p=lambda p: (tranca_unica(p, '#1a1210', '#c4503a'), mechas(p, '#1a1210'))),
+ 'moca_ligia': dict(pele='#dfb092', cam='#f0e6b4', lenco='#3fb7c4', calca='#6e2a44', bota='#7a4a42', cab='#4a2a1c', chap='#b79a62', p=lambda p: (ondas(p, '#4a2a1c'), saia(p, '#6e2a44', .16, .24), bolsa(p, '#8a5a34'))),
+ 'moca_isadora': dict(pele='#d2a486', cam='#5f87bd', lenco='#1f2c4a', calca='#2f4268', bota='#20252f', cab='#b8803e', p=lambda p: (quepe(p, '#2f4268', '#c9a24a'), rabo(p, '#b8803e', '#1f2c4a'), mechas(p, '#b8803e', 1.02), p.bola((.085, -.14, .8), (.022, .012, .026), '#e2b23c', osso='chest', seg=8, an=6)), solto=1),
+})
 
 def vestido(p, cor, renda):
     """Vestido de prenda: saia rodada até o tornozelo, com três babados e renda."""
@@ -298,6 +369,11 @@ def montar(nome, d, base, P, T, C):
                 k = math.exp(-((z - .67) / .085) ** 2) * max(0, 1 - (abs(x) / .2) ** 2)
                 v.co.y -= b * k * (1.0 if y < 0 else -.35); v.co.x += math.copysign(b * .5 * k, x) if abs(x) > .04 else 0
     if d.get('solto'):
+        if rp.ROSTOS[nome]['cilio']:      # mulheres: os tufos do cabelo do Juca ficam rentes à cabeça
+            eh_cab = na_classe(C, (CABELO,)); uvs = me.uv_layers.active.data
+            for i in {l.vertex_index for l in me.loops if eh_cab(*uvs[l.index].uv)}:
+                c = me.vertices[i].co; r = math.hypot(c.x, c.y - .02)
+                if 1.0 < c.z < 1.26 and r > .195: c.x *= .195 / r; c.y = .02 + (c.y - .02) * .195 / r
         for v in me.vertices:      # o topo da cabeça encolhe para caber no quepe, na boina e na touca
             if v.co.z > 1.235:
                 r = math.hypot(v.co.x, v.co.y - .01); k = min(1, (v.co.z - 1.235) / .02); lim = .182

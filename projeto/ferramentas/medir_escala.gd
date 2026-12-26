@@ -41,7 +41,7 @@ func _montar() -> void:
 		var o: Node3D
 		if i == 0:
 			o = m._cena("Jogador")
-			Vida.instalar(o, false, 1.12)      # igual ao main.gd
+			Vida.instalar(o, false, 1.25)      # igual ao main.gd
 			Contorno.tamanho(o, 1.3)
 		else:
 			o = m.lugares.pessoa(p[0], p[1])

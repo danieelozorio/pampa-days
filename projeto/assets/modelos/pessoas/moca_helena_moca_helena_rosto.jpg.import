@@ -2,19 +2,19 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dfprrludsixvy"
-path="res://.godot/imported/moca_jandira_tecido_moca.jpg-22df720ed6700c1fcca1ebba6092a048.ctex"
+uid="uid://br35vy2d1y78k"
+path="res://.godot/imported/moca_helena_moca_helena_rosto.jpg-8e9d2c422e8f3095e49ec79556c9e349.ctex"
 metadata={
 "vram_texture": false
 }
 generator_parameters={
-"md5": "c79d44ad52faa1e7d1e15ee04a6a6260"
+"md5": "67307490fd7436c6797ff63963512499"
 }
 
 [deps]
 
-source_file="res://assets/modelos/pessoas/moca_jandira_tecido_moca.jpg"
-dest_files=["res://.godot/imported/moca_jandira_tecido_moca.jpg-22df720ed6700c1fcca1ebba6092a048.ctex"]
+source_file="res://assets/modelos/pessoas/moca_helena_moca_helena_rosto.jpg"
+dest_files=["res://.godot/imported/moca_helena_moca_helena_rosto.jpg-8e9d2c422e8f3095e49ec79556c9e349.ctex"]
 
 [params]
 

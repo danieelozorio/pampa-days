@@ -27,11 +27,11 @@ func _initialize() -> void:
 		rostos[str(tipo)] = true
 		olhos[str(vr.get("malha", ""))] = true
 		var corpo := o.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
-		var mat := corpo.mesh.surface_get_material(0)
-		if vr.get("pintada", false):      # modelo próprio com rosto pintado (textura), sem o sombreador
-			_conferir("%s tem rosto pintado em textura" % nome, mat is StandardMaterial3D and (mat as StandardMaterial3D).albedo_texture != null)
-		else:
-			_conferir("%s usa o sombreador de pessoa" % nome, mat is ShaderMaterial)
+		var pintado := false      # a frente da cabeça tem textura própria (blender/scripts/lugares/rosto_pintado.py)
+		for i in corpo.mesh.get_surface_count():
+			var mat := corpo.mesh.surface_get_material(i) as StandardMaterial3D
+			pintado = pintado or (mat.resource_name.begins_with("rosto_") and mat.albedo_texture != null)
+		_conferir("%s tem rosto pintado em textura" % nome, pintado)
 		o.free()
 	_conferir("seis ids diferentes", ids.size() == NOMES.size())
 	_conferir("seis rostos diferentes", rostos.size() == NOMES.size())

@@ -2,19 +2,19 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dsa1f4iceylmw"
-path="res://.godot/imported/moca_lucia_lucia_rosto.jpg-0bfed38b400cb29089e36f93a5fe165a.ctex"
+uid="uid://bh4g1m5e66ce7"
+path="res://.godot/imported/moca_jandira_moca_jandira_rosto.jpg-709b74024eedc4c4c8f3274cc64f61ca.ctex"
 metadata={
 "vram_texture": false
 }
 generator_parameters={
-"md5": "bb95638ec873731cc7fe418d8540870d"
+"md5": "f28e7d86a68ac1106fce0c3cd12f419a"
 }
 
 [deps]
 
-source_file="res://assets/modelos/pessoas/moca_lucia_lucia_rosto.jpg"
-dest_files=["res://.godot/imported/moca_lucia_lucia_rosto.jpg-0bfed38b400cb29089e36f93a5fe165a.ctex"]
+source_file="res://assets/modelos/pessoas/moca_jandira_moca_jandira_rosto.jpg"
+dest_files=["res://.godot/imported/moca_jandira_moca_jandira_rosto.jpg-709b74024eedc4c4c8f3274cc64f61ca.ctex"]
 
 [params]
 
