@@ -105,7 +105,7 @@ func _montar_fila() -> void:
 		fila.clear()
 		for id in ["vila", "ctg", "mata", "lagoa", "missoes", "acampamento"]:
 			c.call("mapa_" + id, func(): _em(id, 10, 10, 11.5); _de_cima())
-			c.call("foto_" + id, func(): _em(id, {"vila": 39, "ctg": 27, "mata": 36, "lagoa": 45, "missoes": 34, "acampamento": 47}[id], {"vila": 32, "ctg": 25, "mata": 32, "lagoa": 40, "missoes": 33, "acampamento": 28}[id], {"acampamento": 16.5}.get(id, 10.5), {"vila": .8, "acampamento": .8}.get(id, .9)); m.hud.visible = false)
+			c.call("foto_" + id, func(): _em(id, {"vila": 39, "ctg": 27, "mata": 36, "lagoa": 40, "missoes": 34, "acampamento": 47}[id], {"vila": 32, "ctg": 25, "mata": 32, "lagoa": 36.4, "missoes": 33, "acampamento": 28}[id], {"acampamento": 16.5}.get(id, 10.5), {"vila": .8, "acampamento": .8}.get(id, .9)); m.hud.visible = false)
 		c.call("foto_sitio", func(): m.lugares.voltar_para_casa(); m.pl.x = 28.0; m.pl.z = 13.0; m.alvo = Vector3(28, 0, 13); m.interiores._parar_juca(); m.set_zoom(.85))
 		if filtro.contains(":"):   # "mapas:ctg" refaz só as fotos de um lugar
 			fila = fila.filter(func(e): return e[0].ends_with(filtro.get_slice(":", 1)))
