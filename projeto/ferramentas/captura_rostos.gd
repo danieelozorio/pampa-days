@@ -1,10 +1,12 @@
 extends SceneTree
 ## Captura de perto de todos os personagens, em fileiras (com tela: xvfb-run + opengl3).
-## godot --rendering-driver opengl3 --path projeto --script res://ferramentas/captura_rostos.gd -- <pasta>
+## godot --rendering-driver opengl3 --path projeto --script res://ferramentas/captura_rostos.gd -- <pasta> [normal]
+## Sem "normal": cenas de perto + retratos da conversa. Com "normal": as mesmas pessoas na câmera normal do jogo (rosto de longe).
 var m: Node
 var q := 0
 var saida := "/tmp/rostos"
 var grupos := [["assador", "bolicheiro", "delegado"], ["ferreiro", "gaiteiro", "guarda"], ["padre", "patrao", "peao"], ["pecuarista", "pescador", "vovo"], ["enfermeira", "erveira", "farmaceutica"], ["medica", "padeira", "professora"], ["guri", "guria", "guia"], ["prenda_azul", "prenda_rosa", "Dra. Helena"], ["Anita", "Dona Lúcia", "Jandira"], ["Arqueóloga Lígia", "Cabo Isadora"]]
+var normal := false
 var gi := 0
 var t0 := 400
 
@@ -14,6 +16,7 @@ func _initialize() -> void:
 	var a := OS.get_cmdline_user_args()
 	if a.size() > 0:
 		saida = a[0]
+	normal = a.size() > 1 and a[1] == "normal"
 	DirAccess.make_dir_recursive_absolute(saida)
 	m = (load("res://cenas/Main.tscn") as PackedScene).instantiate()
 	root.add_child(m)
@@ -56,7 +59,7 @@ func _process(_dt: float) -> bool:
 			var ap := p.find_child("AnimationPlayer", true, false)
 			if ap:
 				ap.play("parado")
-				m.set_zoom(4.2)
+				m.set_zoom(1.0 if normal else 4.2)
 	if k == 170:
 		root.get_texture().get_image().save_png(saida + "/grupo%d.png" % gi)
 		print("ok ", gi)
