@@ -599,11 +599,11 @@ func _desenhar_mapa_lugar() -> void:
 		nomes.append([SalasLugares.SALAS.get(p.id, Mina.INFO).nome, p.x, p.z - 2.2])
 	for q in l.coisas:
 		if q.acao != "" or l.portas.is_empty():
-			nomes.append([q.nome.trim_prefix("Piquete "), q.x, q.z])   # são tantos piquetes que só cabe o nome
+			nomes.append([q.nome, q.x, q.z])
 	var postos: Array = []
 	for n in nomes:
-		var w := fonte_b.get_string_size(n[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x + 12
-		var r := Rect2(o + Vector2(n[1], n[2]) * s - Vector2(w / 2, 10), Vector2(w, 19))
+		var w := fonte_b.get_string_size(n[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x + 5
+		var r := Rect2(o + Vector2(n[1], n[2]) * s - Vector2(w / 2, 10), Vector2(w, 18))
 		r.position.x = clampf(r.position.x, o.x + 2, o.x + W - w - 2)
 		r.position.y = clampf(r.position.y, o.y + 2, o.y + H - 21)
 		# nome em cima de outro nome: desce até achar lugar
@@ -611,7 +611,7 @@ func _desenhar_mapa_lugar() -> void:
 			r.position.y += 4
 		postos.append(r)
 		c.draw_rect(r, Color(MADEIRA, .88))
-		c.draw_string(fonte_b, r.position + Vector2(6, 15), n[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 14, CREME)
+		c.draw_string(fonte_b, r.position + Vector2(2.5, 14), n[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 13, CREME)
 	var pj: Array = jogo.interiores.posicao_salva()
 	c.draw_arc(o + (Vector2(pj[0], pj[1]) - jogo.lugares.origem) * s, 13, 0, TAU, 32, OURO, 4, true)
 	var tw := fonte_b.get_string_size(l.nome, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x

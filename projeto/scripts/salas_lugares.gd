@@ -62,7 +62,7 @@ const SALAS := {
 		"coisas": [["Relíquias das Missões", 4.0, 1.3, 2.4, "Cinco pedestais esperando as cerâmicas perdidas nas ruínas.", "Entregar relíquias (F)"], ["Porta", 4.0, 5.2, .7, "As ruínas.", "Sair"]],
 		"acoes": {"Relíquias das Missões": "museu"},
 		"descricao": "Peças dos povos guaranis, guardadas com carinho.", "no_jogo": "Entregar as relíquias achadas nas ruínas"},
-	"hospitalidade": {"nome": "Galpão da Hospitalidade", "lugar": "acampamento", "w": 9.0, "d": 6.0, "porta": [4.0, 5.0], "zoom": 1.32,
+	"hospitalidade": {"nome": "Galpão", "lugar": "acampamento", "w": 9.0, "d": 6.0, "porta": [4.0, 5.0], "zoom": 1.32,
 		"solido": [[1.3, 1.75, 4.15, 2.5], [6.3, 0, 8.8, .95], [5.3, 3.0, 8.9, 5.0], [.1, 3.4, 1.0, 5.4]],
 		"gente": [["guia", "Dona Marlize", 2.8, 1.25, S, "parado_pe", ""], ["vovo", "Seu Pompílio", 6.0, 2.2, S, "segurando", ""]],
 		"coisas": [["Balcão do passaporte", 2.7, 2.1, 1.6, "A Dona Marlize carimba, conta causo e entrega o prêmio de quem visita os doze piquetes.", "Ver o passaporte (F)"], ["Fogão de chão", 7.5, 1.3, 1.3, "Chaleira preta de fumaça, sempre no ponto do mate.", "Esquentar as mãos"], ["Porta", 4.5, 5.8, .8, "As ruas do acampamento.", "Sair"]],

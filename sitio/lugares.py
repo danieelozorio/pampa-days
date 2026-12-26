@@ -349,18 +349,18 @@ def missoes():
 # Chama Crioula na frente, pavilhão da agricultura familiar, parque de diversões e o Guaíba a oeste, com a usina do Gasômetro.
 # Os piquetes são inventados; [nome da placa, modelo, x, z, o que se vê].
 PIQUETES = [
-    ('Fogo de Chão', 'piquete_a', 63.6, 29.6, 'O assador vira a costela desde as quatro da manhã. Ninguém mexe no fogo dele.'),
-    ('Laço Firme', 'piquete_d', 72.4, 29.6, 'Laços de couro trançado pendurados na parede. O mais velho tem oitenta anos.'),
-    ('Querência Amada', 'piquete_b', 81.0, 29.6, 'Três gerações da mesma família acampam aqui todo setembro.'),
-    ('Estância do Mate', 'piquete_b', 55.4, 43.4, 'A chaleira nunca sai do fogo. Quem chega ganha a próxima cuia.'),
-    ('Pealo de Sangue', 'piquete_a', 64.0, 43.4, 'O pealo é o laço nas patas do boi. O patrão explica com uma cadeira no lugar do boi.'),
-    ('Prendas do Sul', 'piquete_c', 72.6, 43.4, 'Vestidos de prenda no varal e bolinho de chuva na panela.'),
-    ('Tropeiros da Serra', 'piquete_d', 81.2, 43.4, 'Bruacas de couro, sinos de mula e histórias da estrada das tropas.'),
-    ('Lanceiros Negros', 'piquete_c', 55.4, 57.2, 'Um painel conta dos Lanceiros Negros, que lutaram na Revolução Farroupilha pela promessa de liberdade.'),
-    ('Café de Cambona', 'piquete_a', 64.0, 57.2, 'O tropeiro põe uma brasa dentro da cambona e o pó assenta no fundo. Nada de coador.'),
-    ('Rancho da Trova', 'piquete_b', 72.6, 57.2, 'Dois trovadores se desafiam em verso, de improviso, até um rir primeiro.'),
-    ('Herança Guarani', 'piquete_d', 22.6, 57.2, 'Cestos de taquara, bichinhos de madeira e a lembrança de quem já tomava mate antes de todos.'),
-    ('Galpão da Gaita', 'piquete_c', 31.4, 57.2, 'Gaita de botão, gaita piano e uma roda de cadeiras que nunca esvazia.')]
+    ('1', 'piquete_a', 63.6, 29.6, 'O assador vira a costela desde as quatro da manhã. Ninguém mexe no fogo dele.'),
+    ('2', 'piquete_d', 72.4, 29.6, 'Laços de couro trançado pendurados na parede. O mais velho tem oitenta anos.'),
+    ('3', 'piquete_b', 81.0, 29.6, 'Três gerações da mesma família acampam aqui todo setembro.'),
+    ('4', 'piquete_b', 55.4, 43.4, 'A chaleira nunca sai do fogo. Quem chega ganha a próxima cuia.'),
+    ('5', 'piquete_a', 64.0, 43.4, 'O pealo é o laço nas patas do boi. O patrão explica com uma cadeira no lugar do boi.'),
+    ('6', 'piquete_c', 72.6, 43.4, 'Vestidos de prenda no varal e bolinho de chuva na panela.'),
+    ('7', 'piquete_d', 81.2, 43.4, 'Bruacas de couro, sinos de mula e histórias da estrada das tropas.'),
+    ('8', 'piquete_c', 55.4, 57.2, 'Um painel conta dos Lanceiros Negros, que lutaram na Revolução Farroupilha pela promessa de liberdade.'),
+    ('9', 'piquete_a', 64.0, 57.2, 'O tropeiro põe uma brasa dentro da cambona e o pó assenta no fundo. Nada de coador.'),
+    ('10', 'piquete_b', 72.6, 57.2, 'Dois trovadores se desafiam em verso, de improviso, até um rir primeiro.'),
+    ('11', 'piquete_d', 22.6, 57.2, 'Cestos de taquara, bichinhos de madeira e a lembrança de quem já tomava mate antes de todos.'),
+    ('12', 'piquete_c', 31.4, 57.2, 'Gaita de botão, gaita piano e uma roda de cadeiras que nunca esvazia.')]
 def acampamento():
     L = Lugar('acampamento', 92, 80, 7, 1835, nome='Acampamento Farroupilha', chegada=[46, 65.4, 1.57], borda_livre=1, sem_fora='oeste'); L.relevo = .1
     prat = 12.4 + .8 * np.sin(L.Z * .13) + .4 * np.sin(L.Z * .37 + 1); L.agua(L.X - prat, 1.3, -.3, corre=(.03, .1), funda_em=6.0, ret=[-60, -60, 24, 140]); L.meta['agua_funda'] = 6.0
@@ -370,33 +370,33 @@ def acampamento():
     L.trilha([(18, 21.6), (35, 22.4)], 2.0); L.pinta('B', L.elipse(46.5, 29.6, 13.0, 7.6), 2.2, 1.0); L.arena |= L.elipse(46.5, 29.6, 12.4, 7.0) < 0
     for z in (35.0, 48.6, 62.4): L.pinta('B', L.ret(19, z - 2.4, 84 if z < 60 else 76, z + 1.8), 1.6, .62)
     # entrada
-    L.peca('portico', 46, 62.8, letreiros=[['ACAMPAMENTO FARROUPILHA', 4.05, .34, 4.8, 1.3], ['PORTO ALEGRE', 2.95, .49, 2.3, .7]]); parada(L, 52.4, 66.4, 40.6, 66.0, 46, (46, 71.6)); L.peca('mastro_br', 39.4, 63.4); L.peca('mastro_rs', 37.6, 63.4)
+    L.peca('portico', 46, 62.8, letreiros=[['ACAMPAMENTO FARROUPILHA', 4.05, .34, 4.8, 1.3], ['BEM-VINDOS', 2.95, .49, 2.3, .7]]); parada(L, 52.4, 66.4, 40.6, 66.0, 46, (46, 71.6)); L.peca('mastro_br', 39.4, 63.4); L.peca('mastro_rs', 37.6, 63.4)
     # palco, Chama Crioula, costelão e roda de chimarrão
-    L.peca('palco_acamp', 46, 19.2); coisa(L, 'Palco do Acampamento', 46, 24.0, 2.6, 'Trova, chula, declamação e baile. Os shows vão das quatro da tarde à meia-noite.', 'Assistir ao show (F)', acao='show')
+    L.peca('palco_acamp', 46, 19.2); coisa(L, 'Palco', 46, 24.0, 2.6, 'Trova, chula, declamação e baile. Os shows vão das quatro da tarde à meia-noite.', 'Assistir ao show (F)', acao='show')
     L.luzes += [[42.4, 4.4, 21.4, 9.0], [49.6, 4.4, 21.4, 9.0], [27.2, 3.4, 32.6, 8.0], [30.0, 3.0, 47.0, 7.0]]
     L.peca('pira', 46, 32.6); L.luzes.append([46, 2.6, 32.6, 9.0]); coisa(L, 'Chama Crioula', 46, 34.9, 1.8, 'A centelha chega a cavalo no 7 de setembro e fica acesa até o dia 20.', 'Fazer um pedido à chama (F)', acao='chama')
     L.peca('costelao', 55.4, 29.2); L.luzes.append([55.4, 1.2, 29.2, 8.0]); coisa(L, 'Costelão', 55.4, 30.9, 2.0, 'Doze costelas inteiras em volta da vala de fogo. O cheiro atravessa o parque.', 'Comer costelão (F)', acao='costelao')
     for x, z, r in ((51.8, 32.3, 0), (58.8, 32.6, 0)): L.peca('mesa_campo', x, z, r)
-    L.peca('cuia_gigante', 38.4, 28.6); coisa(L, 'Roda de chimarrão', 38.4, 30.6, 2.0, 'Uma cuia do tamanho de um guri e lugar para todo mundo sentar.', 'Oficina de chimarrão (F)', acao='oficina_mate')
+    L.peca('cuia_gigante', 38.4, 28.6); coisa(L, 'Chimarrão', 38.4, 30.6, 2.0, 'Uma cuia do tamanho de um guri e lugar para todo mundo sentar.', 'Oficina de chimarrão (F)', acao='oficina_mate')
     for k in range(8): a = math.radians(k * 45 + 22.5); L.peca('banco_toco', 38.4 + math.cos(a) * 2.6, 28.6 + math.sin(a) * 2.3)
     # lado do Guaíba: usina, pavilhão, Galpão da Hospitalidade
-    L.peca('gasometro', 27.0, 15.6); coisa(L, 'Usina do Gasômetro', 27.0, 20.4, 1.9, 'A usina de 1928. A chaminé se vê de longe, na beira do Guaíba.', 'Só olhar', acao='')
-    L.peca('pavilhao', 27.2, 29.6, letreiros=[['AGRICULTURA FAMILIAR', 2.95, 3.64, 5.0, 1.15]]); coisa(L, 'Pavilhão da Agricultura Familiar', 27.2, 33.7, 2.4, 'Queijo, salame, cuca e rapadura de todo canto do estado. Compram a colheita do Juca 20% acima da caixa de remessa.', 'Comprar e vender (F)', acao='feira')
-    L.peca('estancia', 30.0, 42.6, letreiros=[['GALPÃO DA HOSPITALIDADE', 2.72, 4.14, 4.6, 1.0]]); L.portas.append(dict(id='hospitalidade', x=30.0, z=45.2))
+    L.peca('gasometro', 27.0, 15.6); coisa(L, 'Usina', 27.0, 20.4, 1.9, 'A usina de 1928. A chaminé se vê de longe, na beira do rio.', 'Só olhar', acao='')
+    L.peca('pavilhao', 27.2, 29.6, letreiros=[['FEIRA', 2.95, 3.64, 5.0, 1.15]]); coisa(L, 'Feira', 27.2, 33.7, 2.4, 'Queijo, salame, cuca e rapadura de todo canto do estado. Compram a colheita do Juca 20% acima da caixa de remessa.', 'Comprar e vender (F)', acao='feira')
+    L.peca('estancia', 30.0, 42.6, letreiros=[['GALPÃO', 2.72, 4.14, 4.6, 1.0]]); L.portas.append(dict(id='hospitalidade', x=30.0, z=45.2))
     for k in range(4): L.peca('trapiche', 13.2 - k * 2, 40.0, 90, 1, -.1, solto=1)
-    L.pisos.append([6.1, 39.05, 14.8, 40.95, .42]); L.marca(L.ret(6.6, 39.0, 15.4, 41.0) < 0, 0); coisa(L, 'Pôr do sol no Guaíba', 8.0, 40.0, 1.8, 'O sol entra na água atrás das ilhas. No fim da tarde, todo mundo para.', 'Olhar o pôr do sol (F)', acao='por_do_sol')
+    L.pisos.append([6.1, 39.05, 14.8, 40.95, .42]); L.marca(L.ret(6.6, 39.0, 15.4, 41.0) < 0, 0); coisa(L, 'Trapiche', 8.0, 40.0, 1.8, 'O sol entra na água atrás das ilhas. No fim da tarde, todo mundo para.', 'Olhar o pôr do sol (F)', acao='por_do_sol')
     for z in (26.0, 31.4, 46.6, 53.0, 59.4): L.peca('banco', 18.7, z, -90)
     # feira e parque de diversões
-    for n, x, z, t, d in (('barraca_cuia', 38.6, 43.6, 'Barraca das cuias', 'Cuias, bombas e mateiras. Tem cuia do tamanho de um dedal.'), ('barraca_doce', 38.8, 57.6, 'Barraca dos doces', 'Rapadura, pé de moleque e doce de leite de tacho.'), ('barraca_pilcha', 58.8, 20.6, 'Barraca das pilchas', 'Bombacha, lenço, guaiaca e vestido de prenda.')):
+    for n, x, z, t, d in (('barraca_cuia', 38.6, 43.6, 'Cuias', 'Cuias, bombas e mateiras. Tem cuia do tamanho de um dedal.'), ('barraca_doce', 38.8, 57.6, 'Doces', 'Rapadura, pé de moleque e doce de leite de tacho.'), ('barraca_pilcha', 58.8, 20.6, 'Pilchas', 'Bombacha, lenço, guaiaca e vestido de prenda.')):
         L.peca(n, x, z); coisa(L, t, x, z + 1.9, 1.3, d, {'barraca_doce': 'Comprar doces (F)'}.get(n, 'Só olhar'), acao={'barraca_doce': 'doces'}.get(n, ''))
-    L.peca('roda_base', 72.4, 17.6); L.luzes.append([72.4, 4.5, 20.0, 11.0]); coisa(L, 'Roda-gigante', 70.0, 20.2, 2.6, 'Lá de cima dá para ver o parque inteiro, o Guaíba e a usina.', 'Dar uma volta (F)', acao='roda_gigante')
+    L.peca('roda_base', 72.4, 17.6); L.luzes.append([72.4, 4.5, 20.0, 11.0]); coisa(L, 'Roda-gigante', 70.0, 20.2, 2.6, 'Lá de cima dá para ver o parque inteiro, o rio e a usina.', 'Dar uma volta (F)', acao='roda_gigante')
     L.varanda |= L.ret(64.3, 64.9, 71.7, 67.1) < 0; L.peca('cancha_osso', 68.0, 66.0); coisa(L, 'Jogo do osso', 68.0, 66.0, 2.0, 'O osso do garrão do boi voa e cai de pé ou deitado. De pé é suerte, tchê!', 'Jogar o osso (F)', acao='osso')
     # potreiro dos cavalarianos
     L.cercado(79, 54, 85, 62); [L.bichos.append(dict(tipo='cavalo', x=x, z=z, area=[79.9, 54.9, 84.1, 61])) for x, z in ((81, 56.5), (83, 60))]
-    coisa(L, 'Cavalos da Chama', 78.3, 58, 1.5, 'Os cavalos que trouxeram a centelha da Chama Crioula pela estrada.', 'Só admirar', acao='')
+    coisa(L, 'Cavalos', 78.3, 58, 1.5, 'Os cavalos que trouxeram a centelha da Chama Crioula pela estrada.', 'Só admirar', acao='')
     # os piquetes: placa com o nome e carimbo do passaporte
     for i, (nome, mod, x, z, d) in enumerate(PIQUETES):
-        L.peca(mod, x, z, placa=nome.upper()); coisa(L, 'Piquete ' + nome, x, z + 2.7, 1.7, d, 'Visitar e carimbar o passaporte (F)', acao='piquete:%d' % i)
+        L.peca(mod, x, z, placa='PIQUETE ' + nome); coisa(L, 'Piquete ' + nome, x, z + 2.7, 1.7, d, 'Visitar e carimbar o passaporte (F)', acao='piquete:%d' % i)
     for x, z, r in ((46, 40.6, 0), (46, 54.6, 0), (59.7, 48.6, 90), (68.3, 48.6, 90), (76.9, 48.6, 90), (59.7, 62.4, 90), (68.3, 61.8, 90), (68.0, 35.0, 90), (76.7, 35.0, 90), (27.0, 62.4, 90), (35.8, 48.6, 90)): L.peca('bandeirinhas', x, z, r)
     for x, z in ((42.6, 37.6), (49.6, 37.6), (42.6, 50.8), (49.6, 50.8), (42.4, 60.2), (49.8, 60.2), (18.8, 23.6), (18.8, 37.6), (18.8, 50.8), (18.8, 64.4), (59.7, 38.0), (76.8, 38.2), (59.7, 52.0), (76.6, 52.2), (64.6, 23.0), (80.4, 22.0), (27.0, 66.0), (61.4, 65.6)): L.peca('poste', x, z); L.luzes.append([x, 2.9, z, 7.5])
     L.peca('carroca', 33.6, 66.4, -12); L.peca('carroca', 78.6, 66.0, 160)
@@ -409,7 +409,7 @@ def acampamento():
     pessoa(L, 'guarda', 'Guarda Valério', 46, 52, 1.57, ['Movimento bom hoje. Só achei um guri perdido, e ele não queria ir embora.', 'Perdeu alguma coisa? Às vezes o delegado da tua vila liga para cá.'], h=(7, 24), rota=[[46, 52], [46, 46.8], [54, 49.6], [76, 49.6], [54, 49.6], [46, 46.8]])
     pessoa(L, 'guri', 'Guto', 49, 36, -.5, ['Já fui na roda-gigante três vezes! A mãe disse que era uma só.', 'Quando eu crescer vou ter um piquete com piscina.'], h=(9, 22), esc=.74, rota=[[49, 36], [61, 34.6], [70, 34.6], [61, 34.6]])
     pessoa(L, 'guria', 'Nina', 40, 49, 3.6, ['Meu vestido de prenda gira assim, ó!', 'Eu danço a chimarrita com o pé esquerdo primeiro.'], h=(9, 22), esc=.72, rota=[[40, 49], [22, 49], [21, 47.6], [38, 48]])
-    pessoa(L, 'prenda_rosa', 'Rosaura', 44.8, 19.6, -1.57, ['Boa noite, Porto Alegre!'], 'parado_pe', h=(16, 24), y=1.1, livre=True, raio=3.9)
+    pessoa(L, 'prenda_rosa', 'Rosaura', 44.8, 19.6, -1.57, ['Boa noite, gauchada!'], 'parado_pe', h=(16, 24), y=1.1, livre=True, raio=3.9)
     pessoa(L, 'gaiteiro', 'Chico da Gaita', 46.3, 19.4, -1.57, ['Essa é pra dançar juntinho!'], 'segurando', h=(16, 24), y=1.1, livre=True, raio=3.9)
     pessoa(L, 'peao', 'Bento do Violão', 47.6, 19.6, -1.57, ['Mais uma, mais uma!'], 'segurando', h=(16, 24), y=1.1, livre=True, raio=3.9)
     for i, (q, nm, x, z, f) in enumerate((('prenda_azul', 'Clarice', 42.6, 26.4, 1.57), ('peao', 'Tadeu', 43.7, 26.8, 1.57), ('guia', 'Turista do Uruguai', 48.4, 27.0, 1.57), ('bolicheiro', 'Seu Adão', 50.0, 26.2, 1.57))):
