@@ -1,5 +1,5 @@
 extends Node3D
-## Lugares de fora do sítio: Vila, CTG, Mata da Cascata, Lagoa e Ruínas das Missões.
+## Lugares de fora do sítio: Vila, CTG, Mata da Cascata, Lagoa, Ruínas das Missões e Acampamento Farroupilha.
 ##
 ## Cada lugar fica montado na mesma cena, longe do sítio (x a partir de X0), como as salas de
 ## interiores.gd: o relógio, a roça e o salvar continuam iguais. Quem anda, bate ou pergunta a
@@ -40,6 +40,8 @@ const INFO := {
 		"texto": "Praia, farol, trapiche e a peixaria. Os peixes grandes moram aqui."},
 	"missoes": {"nome": "Ruínas das Missões", "origem": Vector2(960, 0), "regiao": Vector2(-3.6, 1.7),
 		"texto": "A igreja de pedra dos guaranis, o museu e cinco relíquias perdidas."},
+	"acampamento": {"nome": "Acampamento Farroupilha", "origem": Vector2(1100, 0), "regiao": Vector2(5.4, .9),
+		"texto": "Porto Alegre, na beira do Guaíba: doze piquetes, costelão, shows, oficina de mate e roda-gigante."},
 }
 ## Áreas do sítio (dados/mapa.json) onde o F abre a estrada.
 const PLACA := Vector2(53.3, 12.3)   # placa da estrada, ao lado da porteira leste (sólida: main._ready)
@@ -341,6 +343,8 @@ func atualizar(dt: float) -> void:
 	var mf = _prontos[ativo].get("marco_festa")
 	if mf != null:
 		(mf as Node3D).visible = jogo.atividades.festas.ativa_aqui()   # a seta só aparece em dia de festa
+	if _prontos[ativo].has("roda") and hora >= 10.0:   # a roda-gigante gira das 10h à meia-noite
+		_girar_roda(_prontos[ativo].roda, dt * .22)
 	for o in _prontos[ativo].marcos:
 		var seta: Node3D = o.get_node("Seta")
 		seta.position.y = float(o.get_meta("alto")) + sin(jogo.tm * 3.0) * .12
@@ -527,7 +531,7 @@ func _malha_glb(nome: String) -> Mesh:
 	for i in m.get_surface_count():
 		var sn := String(m.surface_get_material(i).resource_name)
 		var mt := material(sn)
-		if nome == "fogo_chao" and sn == "janela":
+		if nome in ["fogo_chao", "pira", "costelao"] and sn == "janela":
 			mt = mt.duplicate()   # brasa: acesa dia e noite
 			mt.emission = Color("#ff6a1c")
 			mt.emission_energy_multiplier = 1.4
@@ -669,6 +673,8 @@ func _montar_chao(id: String, no: Node3D, dd: Dictionary) -> void:
 	# o campo em volta, para não aparecer o fim do mundo com a câmera afastada
 	var fora := load("res://assets/materiais/mat_terreno_chaofora.tres")
 	var quads := [[-60, -60, W + 60, 0, float(dd.get("norte_y", 0.0))], [-60, 0, 0, H, 0.0], [W, 0, W + 60, H, 0.0], [-60, H, W + 60, H + 60, 0.0]]
+	if dd.get("sem_fora", "") == "oeste":   # acampamento: a oeste é o Guaíba
+		quads = [[11, -60, W + 60, 0, 0.0], quads[2], [11, H, W + 60, H + 60, 0.0]]
 	if dd.get("sem_fora", "") == "sul":   # lagoa: ao sul é tudo água
 		quads = [quads[0], [-60, 0, 0, 34, 0.0], [W, 0, W + 60, 34, 0.0]]
 	for q in quads:
@@ -797,10 +803,61 @@ func _montar_pecas(no: Node3D, dd: Dictionary, p: Dictionary) -> void:
 					if nm.get_meta("janela", false):
 						jogo.mats_janela.append(nm)
 				jogo.predios.append(pr)
+			if q.has("placa"):
+				_placa(mi, q.placa)
+			for lt in q.get("letreiros", []):
+				_placa(mi, lt[0], lt[1], lt[2], lt[3], lt[4])
+			if nome == "roda_base":
+				_roda_gigante(mi, p)
+			elif nome == "pira":
+				_fogo(no, p, Vector3(q.x, q.y + 2.05, q.z), .42)
+			elif nome == "costelao":
+				for dx in [-1.7, 1.7]:
+					_fogo(no, p, Vector3(q.x + dx, q.y + .25, q.z), .4)
 			if nome == "fogo_chao":
 				_fogo(no, p, Vector3(q.x, q.y + .3, q.z), .5)
 			elif nome == "ferraria":
 				_fogo(no, p, Vector3(q.x + 3.2, q.y + 1.0, q.z - .8), .22)
+
+## O nome do piquete na placa em branco do modelo (lugar e inclinação: blender/scripts/lugares/acampamento.py).
+## y, z: meio da placa; larg: largura que cabe; tam: 1 = letra dos piquetes.
+func _placa(peca: Node3D, texto: String, y := 2.72, z := 3.08, larg := 3.95, tam := 1.0) -> void:
+	var fonte: Font = load("res://assets/fontes/Baloo2.ttf")
+	var l := Label3D.new()
+	l.text = texto
+	l.font = fonte
+	l.font_size = 96
+	l.outline_size = 0
+	l.modulate = Color("#ffd457")
+	l.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	l.pixel_size = minf(.0058 * tam, larg / fonte.get_string_size(texto, HORIZONTAL_ALIGNMENT_LEFT, -1, 96).x)
+	l.rotation.x = deg_to_rad(-24.0)
+	l.position = Vector3(0, y, z) + l.basis.z * .06
+	peca.add_child(l)
+
+const RODA_EIXO := 5.8      # altura do cubo e raio das cabines (CUBO e R no acampamento.py)
+const RODA_RAIO := 4.2
+## O aro que gira e as dez cabines, que ficam sempre de pé (atualizar).
+func _roda_gigante(base: Node3D, p: Dictionary) -> void:
+	var aro := MeshInstance3D.new()
+	aro.mesh = _malha_glb("roda_aro")
+	aro.position.y = RODA_EIXO
+	base.add_child(aro)
+	var cabines: Array = []
+	for k in 10:
+		var c := MeshInstance3D.new()
+		c.mesh = _malha_glb(["cabine_a", "cabine_b", "cabine_c"][k % 3])
+		base.add_child(c)
+		cabines.append(c)
+	p["roda"] = {"aro": aro, "cabines": cabines, "a": 0.0}
+	_girar_roda(p.roda, 0.0)
+
+func _girar_roda(r: Dictionary, passo: float) -> void:
+	r.a = fmod(float(r.a) + passo, TAU)
+	(r.aro as Node3D).rotation.z = r.a
+	for k in 10:
+		var a: float = float(r.a) + k * TAU / 10.0
+		(r.cabines[k] as Node3D).position = Vector3(cos(a) * RODA_RAIO, RODA_EIXO + sin(a) * RODA_RAIO, 0)
 
 func _fogo(no: Node3D, p: Dictionary, pos: Vector3, tam: float) -> void:
 	var f := _particulas(no, pos, 16, .7, Color(1.0, .55, .15, .85), tam, Vector3(tam * .7, .05, tam * .7))

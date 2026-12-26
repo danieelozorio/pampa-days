@@ -1,5 +1,5 @@
 class_name SalasLugares
-## Salas de dentro da Vila, do CTG e do museu, no mesmo formato de interiores.SALAS
+## Salas de dentro da Vila, do CTG, do museu e do Galpão da Hospitalidade, no mesmo formato de interiores.SALAS
 ## ("lugar": de que mapa é a porta; a porta de fora vem de dados/lugar_<id>.json).
 ## "gente": [pessoa, nome, x, z, ângulo, animação, quando ("" sempre, "baile" sábado de noite, "ano2" a partir do dia 113)].
 ## "acoes": o que o F faz em cada coisa (atividades.fazer). Móveis: blender/scripts/lugares/moveis.py.
@@ -62,6 +62,12 @@ const SALAS := {
 		"coisas": [["Relíquias das Missões", 4.0, 1.3, 2.4, "Cinco pedestais esperando as cerâmicas perdidas nas ruínas.", "Entregar relíquias (F)"], ["Porta", 4.0, 5.2, .7, "As ruínas.", "Sair"]],
 		"acoes": {"Relíquias das Missões": "museu"},
 		"descricao": "Peças dos povos guaranis, guardadas com carinho.", "no_jogo": "Entregar as relíquias achadas nas ruínas"},
+	"hospitalidade": {"nome": "Galpão da Hospitalidade", "lugar": "acampamento", "w": 9.0, "d": 6.0, "porta": [4.0, 5.0], "zoom": 1.32,
+		"solido": [[1.3, 1.75, 4.15, 2.5], [6.3, 0, 8.8, .95], [5.3, 3.0, 8.9, 5.0], [.1, 3.4, 1.0, 5.4]],
+		"gente": [["guia", "Dona Marlize", 2.8, 1.25, S, "parado_pe", ""], ["vovo", "Seu Pompílio", 6.0, 2.2, S, "segurando", ""]],
+		"coisas": [["Balcão do passaporte", 2.7, 2.1, 1.6, "A Dona Marlize carimba, conta causo e entrega o prêmio de quem visita os doze piquetes.", "Ver o passaporte (F)"], ["Fogão de chão", 7.5, 1.3, 1.3, "Chaleira preta de fumaça, sempre no ponto do mate.", "Esquentar as mãos"], ["Porta", 4.5, 5.8, .8, "As ruas do acampamento.", "Sair"]],
+		"acoes": {"Balcão do passaporte": "hospitalidade"},
+		"descricao": "O ponto de encontro de quem chega: mapa, mate e o passaporte dos piquetes.", "no_jogo": "Ver o passaporte dos piquetes e receber o prêmio"},
 }
 
 static func movel(it: Node, s: Node3D, nome: String, x: float, z: float, giro := 0.0, y := 0.0, esc := 1.0) -> MeshInstance3D:
@@ -104,7 +110,7 @@ static func montar(it: Node, id: String, s: Node3D) -> void:
 	var d: float = q.d
 	var cor: Array = {"farmacia": ["#c9b48c", "#d9eadf", "#4f8f6d"], "armazem": ["#8a6a48", "#e8c58c", "#6b4529"], "padaria": ["#b8713f", "#f4dcb4", "#8a4a2c"],
 		"ferraria": ["#6a5a4c", "#a08468", "#4a3524"], "pecuaria": ["#a87a4c", "#d8c79a", "#5e3d24"], "hospital": ["#d6dcd6", "#e6f0ee", "#6fa8a8"],
-		"delegacia": ["#8a6040", "#c9d2d6", "#36506a"], "ctg": ["#8d6340", "#94683f", "#4a2f1b"], "museu": ["#b0694a", "#efe2c8", "#8a4c37"]}[id]
+		"delegacia": ["#8a6040", "#c9d2d6", "#36506a"], "ctg": ["#8d6340", "#94683f", "#4a2f1b"], "museu": ["#b0694a", "#efe2c8", "#8a4c37"], "hospitalidade": ["#96693f", "#a87a4c", "#4a2f1b"]}[id]
 	it._assoalho(s, w, d, [cor[0]])
 	var lajota: Array = {"farmacia": ["#e9e2cf", "#a9c9b4", .5], "padaria": ["#c9814f", "#b36c3e", .45], "hospital": ["#e8eeec", "#c3d8d8", .5], "museu": ["#b8714f", "#a56244", .6]}.get(id, [])
 	if not lajota.is_empty():
@@ -182,6 +188,16 @@ static func montar(it: Node, id: String, s: Node3D) -> void:
 			for k in 20:   # bandeirinhas na parede do fundo
 				var b: MeshInstance3D = it._caixa(s, .3 + k * .53, 2.25 - .12 * absf(sin(k * .52)), .05, .58 + k * .53, 2.5 - .12 * absf(sin(k * .52)), .07, ["#d3322b", "#f0c02f", "#2f7d46"][k % 3])
 				b.rotation.z = .06 * sin(k * 1.3)
+		"hospitalidade":
+			movel(it, s, "balcao_loja", 2.7, 2.1)
+			movel(it, s, "quadro_avisos", 2.7, .06, 0.0, 1.0)
+			it._janela(s, 5.1, 1.3, 1.0, .9)
+			movel(it, s, "lareira", 7.55, .4)
+			it._luz(s, Vector3(7.55, 1.0, 1.6), "#ff8a3d", 4.5, 2.6, 20.0)
+			movel(it, s, "mesa_longa", 7.1, 4.0)
+			movel(it, s, "racao", .55, 4.4, 90.0, 0.0, .9)
+			for k in 17:   # bandeirinhas do Rio Grande na parede do fundo
+				it._caixa(s, .25 + k * .5, 2.25 - .1 * absf(sin(k * .6)), .05, .52 + k * .5, 2.5 - .1 * absf(sin(k * .6)), .07, ["#2f7d46", "#d3322b", "#f0c02f"][k % 3])
 		"museu":
 			for k in 5:
 				movel(it, s, "pedestal", 1.5 + k * 1.25, .75)

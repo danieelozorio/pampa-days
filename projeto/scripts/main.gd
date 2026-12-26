@@ -1759,6 +1759,8 @@ func _musica_festa() -> String:
 		var m = cena.musica()
 		if m is String and Som.tema_festa(m) != "":
 			return m
+	if atividades != null and atividades.acampamento.tem_show():
+		return "festa_farroupilha"
 	return ""
 
 ## 0 a 1: quão perto o Juca está de água corrente (arroio no sítio; cascata e lagoa nos lugares).

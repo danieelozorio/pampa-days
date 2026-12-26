@@ -15,9 +15,10 @@ var vacina_ate := 0        # dia em que a vacina da gripe perde o efeito
 var _falou := {}           # pessoa -> qual fala vem agora
 var _dia_encomendas := 0
 var mina := Mina.new()   # a mina das Missões (mina.gd)
+var acampamento := Acampamento.new()   # o Acampamento Farroupilha (acampamento.gd)
 
 const HORAS := {"farmacia": [8, 20], "armazem": [7, 21], "padaria": [6, 19], "ferraria": [8, 18], "pecuaria": [8, 18],
-	"hospital": [0, 29], "delegacia": [0, 29], "ctg": [9, 26], "museu": [9, 18]}
+	"hospital": [0, 29], "delegacia": [0, 29], "ctg": [9, 26], "museu": [9, 18], "hospitalidade": [8, 24]}
 
 ## O que se colhe nos lugares. item: vai para a mochila.
 const COLETA := {
@@ -39,9 +40,12 @@ const LOJAS := {
 	"peixaria": {"nome": "Peixaria do Seu Lauro", "pessoa": "pescador", "fala": "Peixe eu pago 30% a mais que a caixa. Tainha e dourado, então, nem se fala!", "vende": ["vara"], "compra_ids": ["lambari", "jundia", "traira", "tainha", "dourado"], "taxa": 1.3},
 	"ervas": {"nome": "Ervas da Iara", "pessoa": "erveira", "fala": "O que a mata dá, a Iara compra: 40% a mais que a caixa. E tenho erva nova para a tua cuia.",
 		"vende": ["cha"], "compra_ids": ["pinhao", "marcela", "erva", "cogumelo"], "taxa": 1.4, "erva_nova": 25},
+	"feira": {"nome": "Agricultura Familiar", "pessoa": "padeira", "fala": "Da nossa mão para a tua! E a tua colheita eu pago 20% a mais que a caixa de remessa.", "vende": ["cuca", "pao", "rapadura"], "compra": ["colheita", "produto"], "taxa": 1.2},
+	"doces": {"nome": "Barraca dos doces", "pessoa": "prenda_rosa", "fala": "Rapadura de melado puro, feita no tacho de cobre.", "vende": ["rapadura", "cuca"]},
 }
 ## O que cada pessoa oferece no botão da conversa.
-const ROTULO := {"escola": "Responder a pergunta", "churrasco": "Comer churrasco", "laco": "Tiro de laço", "dancar": "Dançar", "hospital": "Consulta e vacina", "loja:farmacia": "Comprar e vender", "peixaria": "Comprar e vender", "ervas": "Comprar e vender"}
+const ROTULO := {"escola": "Responder a pergunta", "churrasco": "Comer churrasco", "laco": "Tiro de laço", "dancar": "Dançar", "hospital": "Consulta e vacina", "loja:farmacia": "Comprar e vender", "peixaria": "Comprar e vender", "ervas": "Comprar e vender",
+	"costelao": "Comer costelão", "feira": "Comprar e vender", "oficina_mate": "Oficina de chimarrão", "osso": "Jogar o osso"}
 
 ## Encomendas do mural: [item, mínimo, máximo].
 const PEDIDOS := [["cenoura", 3, 8], ["milho", 3, 6], ["abobora", 1, 3], ["trigo", 3, 7], ["ovo", 2, 5], ["leite", 1, 3], ["la", 1, 1], ["lambari", 2, 4],
@@ -57,6 +61,7 @@ const ESCONDERIJOS := {
 	"mata": [[48.8, 29.8], [11.6, 49.0], [44.6, 57.6]],
 	"lagoa": [[56.6, 23.0], [12.6, 21.0], [69.6, 31.4]],
 	"missoes": [[58.6, 44.8], [18.4, 40.4], [42.4, 21.4]],
+	"acampamento": [[82.6, 34.4], [21.4, 24.0], [35.6, 65.0]],
 }
 const PERDIDOS := [["o relógio de bolso", "Seu Ataliba"], ["a aliança", "Dona Neusa"], ["a gaita de boca", "Tio Nestor"], ["os óculos", "Vô Zeca"], ["a medalha", "Padre Anselmo"], ["o apito", "Guarda Moacir"], ["o anel de formatura", "Professora Marlene"]]
 
@@ -80,6 +85,7 @@ var festas: Node   # as festas do ano e seus jogos (festas.gd)
 
 func iniciar(j: Node) -> void:
 	mina.jogo = j
+	acampamento.jogo = j
 	jogo = j
 	festas = FESTAS.new()
 	festas.name = "Festas"
@@ -222,6 +228,8 @@ func fazer(ac: String, nome := "", direto := false) -> bool:
 		if jogo.historia.na_loja(ac.substr(5)):
 			return true
 		jogo.paineis.loja(ac.substr(5))
+		return true
+	if acampamento.fazer(ac):
 		return true
 	match ac:
 		"viajar":
@@ -600,6 +608,8 @@ func peixes() -> Array:
 			return [["lambari", .42], ["jundia", .16], ["tainha", .12]]
 		"mata":
 			return [["lambari", .38], ["jundia", .24], ["traira", .13]]
+		"acampamento":   # o Guaíba
+			return [["lambari", .36], ["jundia", .24], ["traira", .1], ["tainha", .08]]
 	return []
 
 # ---------------------------------------------------------------- dia e salvar
@@ -617,6 +627,8 @@ func liberar() -> Array:
 		mina._cache.clear()
 		r.append("elevador da mina")
 	r.append_array(festas.liberar())
+	if acampamento.liberar():
+		r.append("passaporte dos piquetes")
 	if reliquias.size() < 5:
 		for i in 5:
 			if not reliquias.has(i):
@@ -632,7 +644,7 @@ func coletar() -> Dictionary:
 	for i in reliquias:
 		rl[str(i)] = reliquias[i]
 	return {"visitados": visitados.keys(), "hoje": hoje, "colhidos": colhidos.keys(), "encomendas": encomendas, "dia_encomendas": _dia_encomendas,
-		"caso": caso, "casos": casos, "reliquias": rl, "vacina_ate": vacina_ate, "metas": jogo.metas.coletar(), "festas": festas.coletar(), "mina": mina.coletar()}
+		"caso": caso, "casos": casos, "reliquias": rl, "vacina_ate": vacina_ate, "metas": jogo.metas.coletar(), "festas": festas.coletar(), "mina": mina.coletar(), "acampamento": acampamento.coletar()}
 
 func restaurar(d: Dictionary) -> void:
 	for k in d.get("visitados", []):
@@ -647,6 +659,7 @@ func restaurar(d: Dictionary) -> void:
 	vacina_ate = int(d.get("vacina_ate", 0))
 	jogo.metas.restaurar(d.get("metas", {}))
 	mina.restaurar(d.get("mina", {}))
+	acampamento.restaurar(d.get("acampamento", {}))
 	festas.restaurar(d.get("festas", {}) if d.get("festas") is Dictionary else {})
 	for k in d.get("reliquias", {}):
 		reliquias[int(k)] = str(d.reliquias[k])

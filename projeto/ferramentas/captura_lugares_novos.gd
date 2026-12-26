@@ -1,5 +1,5 @@
 extends SceneTree
-## Capturas da Vila, do CTG, da mata, da lagoa e das Missões, com tela (xvfb-run + opengl3):
+## Capturas da Vila, do CTG, da mata, da lagoa, das Missões e do Acampamento Farroupilha, com tela (xvfb-run + opengl3):
 ## godot --rendering-driver opengl3 --path projeto --script res://ferramentas/captura_lugares_novos.gd -- <pasta> [filtro]
 ## Também refaz, com o filtro "mapas", as fotos do jogo: assets/texturas/lugares/mapa_<id>.jpg
 ## (mapa da tecla M, vista de cima) e foto_<id>.jpg (cartões da estrada).
@@ -74,7 +74,19 @@ func _montar_fila() -> void:
 	c.call("lagoa_farol", func(): _em("lagoa", 60, 36, 10.0, .85))
 	c.call("missoes_fachada", func(): _em("missoes", 34, 32, 16.0, .9))
 	c.call("missoes_nave", func(): _em("missoes", 34, 18, 11.0, .9))
-	for s in [["farmacia", 3.5, 3.2], ["armazem", 4.2, 3.2], ["padaria", 3.9, 3.3], ["ferraria", 3.5, 3.0], ["pecuaria", 4.3, 3.2], ["hospital", 6.0, 3.4], ["delegacia", 3.1, 3.0], ["ctg", 6.3, 5.0], ["museu", 4.0, 2.2]]:
+	c.call("acamp_entrada", func(): _em("acampamento", 46, 64.6, 10.0, .9))
+	c.call("acamp_palco", func(): _em("acampamento", 46, 28.0, 17.0, .85), 40)
+	c.call("acamp_noite", func(): _em("acampamento", 47, 29.0, 21.0, .8), 40)
+	c.call("acamp_piquetes", func(): _em("acampamento", 68, 48.6, 11.0, .85))
+	c.call("acamp_costelao", func(): _em("acampamento", 55, 32.6, 12.0, 1.3), 40)
+	c.call("acamp_roda", func(): _em("acampamento", 70, 24.0, 15.0, .8))
+	c.call("acamp_pavilhao", func(): _em("acampamento", 27.2, 35.0, 10.0, 1.0))
+	c.call("acamp_mate", func(): _em("acampamento", 38.4, 32.0, 10.0, 1.5))
+	c.call("acamp_orla", func(): _em("acampamento", 17, 40.0, 18.0, .8))
+	c.call("acamp_usina", func(): _em("acampamento", 24, 22.5, 11.0, .8))
+	c.call("acamp_oeste", func(): _em("acampamento", 29, 49.0, 11.0, .9))
+	c.call("acamp_osso", func(): _em("acampamento", 68, 67.6, 14.0, 1.1))
+	for s in [["farmacia", 3.5, 3.2], ["armazem", 4.2, 3.2], ["padaria", 3.9, 3.3], ["ferraria", 3.5, 3.0], ["pecuaria", 4.3, 3.2], ["hospital", 6.0, 3.4], ["delegacia", 3.1, 3.0], ["ctg", 6.3, 5.0], ["museu", 4.0, 2.2], ["hospitalidade", 4.5, 3.6]]:
 		c.call("sala_" + s[0], func(): _sala(s[0], s[1], s[2], 11.0))
 	c.call("ui_viagem", func(): _em("vila", 43, 58, 10.0); m.paineis.viagem())
 	c.call("ui_conversa", func(): _em("vila", 39, 36, 10.0); m.atividades.conversar(m.lugares.gente[2].n))
@@ -85,13 +97,18 @@ func _montar_fila() -> void:
 	c.call("ui_ferreiro", func(): _sala("ferraria", 3.5, 3.0, 10.0); m.paineis.ferreiro())
 	c.call("ui_laco", func(): _em("ctg", 42.5, 43.6, 16.0, .95, 0.0); m.paineis.laco())
 	c.call("ui_mapa", func(): _em("vila", 39, 36, 10.0); m.hud.alternar_mapa())
+	c.call("ui_acamp_mapa", func(): _em("acampamento", 46, 50, 10.0); m.hud.alternar_mapa())
+	c.call("ui_acamp_mate", func(): _em("acampamento", 38.4, 31.0, 10.0); m.atividades.fazer("oficina_mate"))
+	c.call("ui_acamp_osso", func(): _em("acampamento", 66, 66.0, 14.0); m.atividades.acampamento._osso())
 	c.call("ui_baile", func(): m.dia = 6; _sala("ctg", 5.5, 4.6, 21.0))
-	if filtro == "mapas":
+	if filtro.begins_with("mapas"):
 		fila.clear()
-		for id in ["vila", "ctg", "mata", "lagoa", "missoes"]:
+		for id in ["vila", "ctg", "mata", "lagoa", "missoes", "acampamento"]:
 			c.call("mapa_" + id, func(): _em(id, 10, 10, 11.5); _de_cima())
-			c.call("foto_" + id, func(): _em(id, {"vila": 39, "ctg": 27, "mata": 36, "lagoa": 45, "missoes": 34}[id], {"vila": 32, "ctg": 25, "mata": 32, "lagoa": 40, "missoes": 33}[id], 10.5, {"vila": .8}.get(id, .9)); m.hud.visible = false)
+			c.call("foto_" + id, func(): _em(id, {"vila": 39, "ctg": 27, "mata": 36, "lagoa": 45, "missoes": 34, "acampamento": 47}[id], {"vila": 32, "ctg": 25, "mata": 32, "lagoa": 40, "missoes": 33, "acampamento": 28}[id], {"acampamento": 16.5}.get(id, 10.5), {"vila": .8, "acampamento": .8}.get(id, .9)); m.hud.visible = false)
 		c.call("foto_sitio", func(): m.lugares.voltar_para_casa(); m.pl.x = 28.0; m.pl.z = 13.0; m.alvo = Vector3(28, 0, 13); m.interiores._parar_juca(); m.set_zoom(.85))
+		if filtro.contains(":"):   # "mapas:ctg" refaz só as fotos de um lugar
+			fila = fila.filter(func(e): return e[0].ends_with(filtro.get_slice(":", 1)))
 	elif filtro != "":
 		fila = fila.filter(func(e): return e[0].contains(filtro))
 
@@ -130,7 +147,7 @@ func _process(_dt: float) -> bool:
 	elif t == 100 + int(fila[0][2] if t > 100 else 9999):
 		var e: Array = fila.pop_front()
 		var img := root.get_texture().get_image()
-		if filtro == "mapas":
+		if filtro.begins_with("mapas"):
 			img.resize(768 if e[0].begins_with("mapa") else 480, int((768.0 if e[0].begins_with("mapa") else 480.0) * img.get_height() / img.get_width()), Image.INTERPOLATE_LANCZOS)
 			img.save_jpg("%s/%s.jpg" % [saida, e[0]], .88)
 		else:

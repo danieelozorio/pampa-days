@@ -34,7 +34,7 @@ Renderizador: Compatibility (roda no navegador e no editor web).
   Texturas: palha e madeira pintadas (cinza, tileáveis, 512 px, relevo suave; sem fio fino para não serrilhar) em assets/texturas/interior, ligadas pela cor da peça em interiores._mat (triplanar); valem para todos os interiores. Lá dentro o sol não faz sombra (sol.abafado).
   Teste: ferramentas/teste_interiores.gd; capturas: captura_interiores.gd (xvfb).
 - scripts/decoracao.gd: decoração da casa e do pátio. Compra na caixa de remessa (aba Decoração, 19 peças: móveis KayKit/Kenney que o jogo já tem e barril, roda de carroça, poste com lampião e canteiro feitos no script). Modo decorar: tecla V ou Jogo → Decorar; Q/Tab troca a peça, R gira (45°), F coloca, T move (pega a mais perto), X guarda a mais perto, V/Esc sai (também há botões na tela). A peça aparece transparente 1 m na frente do Juca, grade de 25 cm; quadros grudam na parede. Não vale na lavoura nem onde há móvel/parede. Salva em "decoracao" (save antigo abre sem peças); "Liberar tudo" dá 2 de cada. Teste: ferramentas/teste_decoracao.gd; captura: captura_decoracao.gd (xvfb).
-- scripts/lugares.gd: a Vila, o CTG, a Mata da Cascata, a Lagoa e as Ruínas das Missões (ver "Lugares fora do sítio").
+- scripts/lugares.gd: a Vila, o CTG, a Mata da Cascata, a Lagoa, as Ruínas das Missões e o Acampamento Farroupilha (ver "Lugares fora do sítio").
   scripts/atividades.gd (o que se faz neles), scripts/paineis.gd (as janelas) e scripts/salas_lugares.gd (as salas por dentro).
 - scripts/tela_inicial.gd: tela inicial (Continuar só com jogo salvo, Novo jogo com confirmação, Opções); pulada nos testes sem tela.
 - scripts/estilo_ui.gd: cara da interface (caixas lisas de vidro, faixa vermelha, grega fina; o destaque muda com a estação), desenhada em código; ícones e logotipo em assets/interface/. Nenhuma letra do HUD fica abaixo de 13 px na tela (`TEXTO_MIN`); com o HUD encolhido a letra "de projeto" cresce na mesma proporção.
@@ -124,6 +124,9 @@ Teste: `ferramentas/teste_clique.gd`; captura com clique de verdade: `ferramenta
 - Mata da Cascata: pinhão, marcela e erva-mate rebrotam todo dia; a Dona Iara paga 40% a mais por eles e renova a erva da cuia (25 pilas); banho de cascata (20 de energia); pesca no poço.
 - Lagoa dos Barros: conchas, farol, peixaria (30% a mais pelos peixes) e a ponta do trapiche, onde saem tainha e dourado.
 - Ruínas das Missões: cinco relíquias escondidas; o museu paga 60 pilas por cada uma e 400 pelas cinco.
+- Acampamento Farroupilha (scripts/acampamento.gd, teste_acampamento.gd): inspirado no do Parque Harmonia, em Porto Alegre, com o Guaíba, o calçadão, a Usina do Gasômetro e ruas de piquetes (os nomes dos piquetes são inventados). Fica aberto o ano todo.
+  Doze piquetes para visitar das 8h às 24h: cada um carimba o passaporte, e o Galpão da Hospitalidade (dá para entrar) paga 500 pilas por ele completo. Costelão (35 pilas, 80 de energia), oficina de chimarrão em cinco passos (50 pilas e erva nova para a cuia se acertar tudo), Chama Crioula, show no palco das 16h às 24h, jogo do osso (15 pilas, 3 vezes por dia, prêmios de 15, 45 e 120), roda-gigante que gira de verdade (15 pilas), pôr do sol no trapiche, barraca de doces e Pavilhão da Agricultura Familiar (compra a colheita 20% acima da caixa).
+  Na Semana Farroupilha (14 a 20 da primavera) o costelão é de graça e o show rende mais energia. As placas dos piquetes e do pórtico são escritas pelo jogo (campos `placa` e `letreiros` das peças, em ../sitio/lugares.py).
 - Mina do Pampa (scripts/mina.gd, teste_mina.gd): a boca (barranco, túnel escorado, caminho de terra) fica ao lado das Ruínas das Missões, no canto sudeste. Pedras são malhas sem musgo geradas no código (Mina.malha_rocha); cada andar tem a sua cor. Cada andar é uma
   sala sorteada de novo a cada dia (pedra, veio de argila, veio de cobre; mais cobre quanto mais fundo). Quebra com a picareta
   (2 a 3 golpes, 3 energia por descida), escada de mão para descer e subir, sempre com caminho livre até a escada e a saída.
@@ -134,8 +137,8 @@ Teste: `ferramentas/teste_clique.gd`; captura com clique de verdade: `ferramenta
   prata 160, ametista 220, fóssil 280, ouro 350, opala 500). Cada faixa tem um marco que muda de lugar conforme o andar: máquina velha e vagão tombado (ferro), lago subterrâneo (prata), cristais gigantes ou costelas de fóssil (fundo). Minérios: cristais facetados e pepitas de metal. O save guarda o andar, o mais fundo, o lugar no andar e as
   rochas quebradas hoje; save antigo abre sem mina.
 - Preços, horários e textos: constantes no começo de atividades.gd. Tudo fica no jogo salvo ("lugar" e "atividades").
-- Mapa (tecla M) e cartões da estrada usam fotos tiradas do próprio jogo. Se mudar um lugar, refaça com `xvfb-run -a godot --rendering-driver opengl3 --path projeto --script res://ferramentas/captura_lugares_novos.gd -- projeto/assets/texturas/lugares mapas`.
-- Teste: ferramentas/teste_lugares.gd. Capturas: captura_lugares_novos.gd.
+- Mapa (tecla M) e cartões da estrada usam fotos tiradas do próprio jogo. Se mudar um lugar, refaça com `xvfb-run -a godot --rendering-driver opengl3 --path projeto --script res://ferramentas/captura_lugares_novos.gd -- projeto/assets/texturas/lugares mapas` (ou `mapas:<id>` para um lugar só).
+- Teste: ferramentas/teste_lugares.gd e teste_acampamento.gd. Capturas: captura_lugares_novos.gd.
 
 ## Cachorros
 - scripts/caes.gd. O Pingo (velhinho) segue o Juca perto de casa. Na manhã do dia 3 chega um filhote de pastor alemão (sem nome: o jogador escolhe no primeiro F, numa caixa de texto do hud.pedir_nome), que segue o Juca mais longe e dá voltinhas perto dele.
