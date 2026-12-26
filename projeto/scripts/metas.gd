@@ -47,6 +47,8 @@ const MARCOS := [
 		"carta": "A lagoa me ensinou que o horizonte também pode ser plano. Senta no trapiche de tardezinha, quando a tainha sobe. É hora de mate e de prosa."},
 	{"id": "missoes", "titulo": "Pedras antigas", "pilas": 120, "dica": "visitar as Ruínas das Missões",
 		"carta": "Antes de nós, outros trabalharam essa terra e deixaram seus vasos debaixo dela. A gente é só mais um capítulo. Trata o chão com respeito."},
+	{"id": "acampamento", "titulo": "Setembro no parque", "pilas": 120, "dica": "visitar o Acampamento Farroupilha",
+		"carta": "Uma vez levei tua avó ao acampamento, em Porto Alegre. Era tanto fogo de chão que parecia que o Rio Grande inteiro tinha ido almoçar junto. Vai com fome, guri, e volta com amigos."},
 	{"id": "leite", "titulo": "Leite da manhã", "pilas": 80, "dica": "recolher o primeiro leite",
 		"carta": "Tirar leite cedinho é conversa com a vaca. Fala baixo, aquece a mão e ela te dá o dobro. Sempre foi assim, guri."},
 	{"id": "la", "titulo": "Lã e tesoura", "pilas": 80, "dica": "tosquiar a primeira ovelha",
@@ -136,7 +138,7 @@ func _possiveis() -> Array:
 	if _obras_feitas() < Itens.CONSERTOS.size() + 4:
 		r.append({"tipo": "obra", "item": "", "alvo": 1, "pilas": 120, "texto": "Terminar um conserto ou uma reforma"})
 	var vis: Dictionary = jogo.atividades.visitados
-	for id in ["vila", "mata", "lagoa", "missoes", "ctg"]:
+	for id in ["vila", "mata", "lagoa", "missoes", "ctg", "acampamento"]:
 		if id == "vila" or vis.has("vila"):   # só sugere ir longe depois de conhecer a Vila
 			var nome: String = jogo.lugares.INFO[id].nome
 			r.append({"tipo": "visita", "item": id, "alvo": 1, "pilas": 70, "texto": "Visitar: %s" % nome})
@@ -333,7 +335,7 @@ func _cumpriu(id: String) -> bool:
 			return true
 		"ano": return jogo.dia >= 113
 		"dois_anos": return jogo.dia >= 225
-		"ctg", "mata", "lagoa", "missoes": return jogo.atividades.visitados.has(id)
+		"ctg", "mata", "lagoa", "missoes", "acampamento": return jogo.atividades.visitados.has(id)
 		"leite": return album.has("leite")
 		"la": return album.has("la")
 		"dourado": return album.has("dourado")

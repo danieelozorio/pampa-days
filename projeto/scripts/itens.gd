@@ -195,7 +195,7 @@ const CONSERTOS := {
 const ZONAS_CONSERTADAS := {
 	"Ponte quebrada": ["Ponte", "A ponte de madeira com tábuas e corrimão novos. Leva para a lavoura de lá.", "Atravessar o arroio"],
 	"Lavoura de lá": ["Lavoura de lá", "Do outro lado do arroio, tomada pelo capim, com tocos e pedras. Limpando tudo, cabem 52 sacos de semente.", "Limpar o mato e abrir canteiros"],
-	"Saída sul": ["Saída sul", "Porteira fechada com corrente. A estrada do sul ainda não tem para onde levar.", "Em breve"],
+	"Saída sul": ["Saída sul", "Porteira fechada com corrente. Do outro lado fica o campo do vizinho.", "Em breve"],
 	"Galinheiro": ["Galinheiro", "Galinheiro caiado, consertado: telhado sem goteira, portinhola e tela no lugar.", "Ter galinhas (compre na caixa de remessa)"],
 	"Chiqueiro": ["Chiqueiro", "Abrigo de pedra com muro fechado e telhado de zinco novo.", "Criar porcos (compre na caixa de remessa)"],
 	"Celeiro": ["Celeiro", "Celeiro vermelho consertado, portão no trilho e telhado inteiro.", "Criar vacas e ovelhas (compre na caixa de remessa)"],
@@ -240,7 +240,7 @@ const AMPLIACOES := {
 	"estabulo": [
 		{"nome": "Ampliar o estábulo", "pilas": 2000, "custo": {"tabua": 25, "pedra": 10, "prego": 30, "corda": 2},
 			"texto": "Uma segunda baia com selaria e o piquete mais comprido para o leste.",
-			"ganho": "Cavalos: 1 para 3 (a compra de cavalos vem depois) e piquete maior.",
+			"ganho": "Cavalos: 1 para 3 (o cavalo vem de presente do Valdomiro) e piquete maior.",
 			"feito": "Estábulo ampliado: cabem 3 cavalos e o piquete ficou maior."},
 	],
 }

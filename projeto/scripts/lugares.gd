@@ -1,5 +1,5 @@
 extends Node3D
-## Lugares de fora do sítio: Vila, CTG, Mata da Cascata, Lagoa e Ruínas das Missões.
+## Lugares de fora do sítio: Vila, CTG, Mata da Cascata, Lagoa, Ruínas das Missões e Acampamento Farroupilha.
 ##
 ## Cada lugar fica montado na mesma cena, longe do sítio (x a partir de X0), como as salas de
 ## interiores.gd: o relógio, a roça e o salvar continuam iguais. Quem anda, bate ou pergunta a
@@ -15,35 +15,56 @@ const MODELOS := "res://assets/modelos/lugares/%s.glb"
 const PESSOAS := "res://assets/modelos/pessoas/%s.glb"
 ## Largura da barriga de cada pessoa (1 = reto): gordos e magros para as silhuetas não se repetirem.
 const BARRIGA := {"ferreiro": 1.3, "bolicheiro": 1.35, "patrao": 1.22, "assador": 1.3, "padre": 1.2, "pecuarista": 1.15, "padeira": 1.15,
-	"peao": .882, "guarda": .92, "pescador": .95, "vovo": .95, "gaiteiro": 1.05, "delegado": 1.1, "guri": .92}
+	"peao": .882, "guarda": .92, "aparicio": .92, "pescador": .95, "vovo": .95, "gaiteiro": 1.05, "delegado": 1.1, "guri": .92}
 ## Corpo de cada pessoa: altura (Juca = 1,3), largura e cabeça, para ninguém ter a mesma silhueta.
 ## [altura, largura, cabeça]
 const CORPO := {"guri": [1.1, .95, 1.3], "guria": [1.1, .95, 1.3], "vovo": [1.3, 1.0, 1.2],
 	"padre": [1.6, .95, 1.1], "patrao": [1.65, 1.1, 1.15], "peao": [1.6, 1.0, 1.2], "ferreiro": [1.7, 1.2, 1.1],
-	"pecuarista": [1.55, 1.1, 1.15], "guarda": [1.6, 1.0, 1.2], "delegado": [1.62, 1.12, 1.15], "padeira": [1.4, 1.12, 1.25],
+	"pecuarista": [1.55, 1.1, 1.15], "guarda": [1.6, 1.0, 1.2], "aparicio": [1.6, 1.0, 1.2], "delegado": [1.62, 1.12, 1.15], "padeira": [1.4, 1.12, 1.25],
 	"prenda_azul": [1.45, .95, 1.25], "prenda_rosa": [1.45, .95, 1.25], "gaiteiro": [1.5, 1.05, 1.2], "bolicheiro": [1.45, 1.15, 1.2],
-	"erveira": [1.4, 1.0, 1.25], "enfermeira": [1.45, .95, 1.25], "medica": [1.5, .95, 1.2], "farmaceutica": [1.45, .95, 1.2],
+	"erveira": [1.4, 1.0, 1.25], "dona_cida": [1.4, 1.0, 1.25], "enfermeira": [1.45, .95, 1.25], "medica": [1.5, .95, 1.2], "farmaceutica": [1.45, .95, 1.2],
 	"professora": [1.5, .95, 1.2], "pescador": [1.5, 1.0, 1.2], "assador": [1.55, 1.15, 1.15], "guia": [1.5, .95, 1.2]}
 ## Altura de cada pessoa em relação ao Juca (1 = igual), medida pelo osso da cabeça: o Juca fica no meio dos adultos
 ## (mulheres um pouco abaixo) e as crianças bem abaixo. A escala sai da altura real do esqueleto, então cada modelo chega no alvo.
-const ALVO := {"peao": .882, "patrao": .885, "ferreiro": .998, "padre": .967, "guarda": .946, "delegado": .956, "pecuarista": .88, "assador": .889, "bolicheiro": .933, "gaiteiro": .944, "pescador": .915, "vovo": .887, "guri": .631, "guria": .631, "padeira": .864, "prenda_azul": .921, "prenda_rosa": .921, "erveira": .95, "enfermeira": .912, "medica": .941, "farmaceutica": .931, "professora": .921, "guia": .941, "moca_helena": .951, "moca_anita": .981, "moca_jandira": 1.003, "moca_ligia": .981, "moca_isadora": .981, "moca_lucia": 1.026}
-## regiao: posição no mapa da estrada (viagem mais longe = mais minutos do relógio).
+const ALVO := {"peao": .882, "patrao": .885, "ferreiro": .998, "padre": .967, "guarda": .946, "aparicio": .946, "delegado": .956, "pecuarista": .88, "assador": .889, "bolicheiro": .933, "gaiteiro": .944, "pescador": .915, "vovo": .887, "guri": .631, "guria": .631, "padeira": .864, "prenda_azul": .921, "prenda_rosa": .921, "erveira": .95, "dona_cida": .95, "enfermeira": .912, "medica": .941, "farmaceutica": .931, "professora": .921, "guia": .941, "moca_helena": .951, "moca_anita": .981, "moca_jandira": 1.003, "moca_ligia": .981, "moca_isadora": .981, "moca_lucia": 1.026}
+## regiao: coluna e linha no mapa do pampa (tecla M). curto: nome nas placas das saídas e nesse mapa.
 const INFO := {
-	"sitio": {"nome": "Sítio do Juca", "regiao": Vector2(0, 0), "texto": "A casa, a roça e os bichos."},
-	"vila": {"nome": "Vila do Pampa", "origem": Vector2(400, 0), "regiao": Vector2(2.2, .5),
+	"sitio": {"nome": "Sítio do Juca", "curto": "Sítio", "regiao": Vector2i(1, 1), "texto": "A casa, a roça e os bichos."},
+	"vila": {"nome": "Vila do Pampa", "curto": "Vila", "origem": Vector2(400, 0), "regiao": Vector2i(2, 1),
 		"texto": "Praça, igreja, farmácia, armazém, padaria, ferraria, pecuária, hospital e delegacia."},
-	"ctg": {"nome": "CTG Porteira do Pampa", "origem": Vector2(540, 0), "regiao": Vector2(3.6, -1.3),
+	"ctg": {"nome": "CTG Porteira do Pampa", "curto": "CTG", "origem": Vector2(540, 0), "regiao": Vector2i(2, 0),
 		"texto": "Churrasco no fogo de chão, tiro de laço e baile no sábado de noite."},
-	"mata": {"nome": "Mata da Cascata", "origem": Vector2(680, 0), "regiao": Vector2(-1.9, -2.2),
+	"mata": {"nome": "Mata da Cascata", "curto": "Mata", "origem": Vector2(680, 0), "regiao": Vector2i(0, 1),
 		"texto": "Araucárias, cascata e a cabana da erveira. Dá pinhão, marcela e erva-mate."},
-	"lagoa": {"nome": "Lagoa dos Barros", "origem": Vector2(820, 0), "regiao": Vector2(3.4, 2.7),
+	"lagoa": {"nome": "Lagoa dos Barros", "curto": "Lagoa", "origem": Vector2(820, 0), "regiao": Vector2i(2, 2),
 		"texto": "Praia, farol, trapiche e a peixaria. Os peixes grandes moram aqui."},
-	"missoes": {"nome": "Ruínas das Missões", "origem": Vector2(960, 0), "regiao": Vector2(-3.6, 1.7),
+	"missoes": {"nome": "Ruínas das Missões", "curto": "Missões", "origem": Vector2(960, 0), "regiao": Vector2i(3, 1),
 		"texto": "A igreja de pedra dos guaranis, o museu e cinco relíquias perdidas."},
+	"acampamento": {"nome": "Acampamento Farroupilha", "curto": "Acampamento", "origem": Vector2(1100, 0), "regiao": Vector2i(1, 0),
+		"texto": "Na beira do rio: doze piquetes, costelão, shows, oficina de mate e roda-gigante."},
 }
-## Áreas do sítio (dados/mapa.json) onde o F abre a estrada.
+## Para onde cada lado leva. Sempre de ida e volta: quem sai pelo leste chega pelo oeste do vizinho (teste_lugares.gd confere).
+## Onde fica a saída de cada lado: "saidas" no lugar_<id>.json (saida() em sitio/lugares.py) e SAIDAS_SITIO aqui.
+const LADOS := {
+	"sitio": {"norte": "acampamento", "leste": "vila", "oeste": "mata"},
+	"vila": {"norte": "ctg", "sul": "lagoa", "leste": "missoes", "oeste": "sitio"},
+	"ctg": {"sul": "vila", "oeste": "acampamento"},
+	"mata": {"leste": "sitio"},
+	"lagoa": {"norte": "vila"},
+	"missoes": {"oeste": "vila"},
+	"acampamento": {"sul": "sitio", "leste": "ctg"},
+}
+const OPOSTO := {"norte": "sul", "sul": "norte", "leste": "oeste", "oeste": "leste"}
+const MIN_TRECHO := 15   # minutos do relógio de um lugar ao vizinho
+## Saídas do sítio: ret = onde troca de mapa [x0, z0, x1, z1]; chega = [x, z, ângulo] de quem entra; marco = anel e seta.
+const SAIDAS_SITIO := [
+	{"lado": "leste", "ret": [54.9, 13.0, 57.0, 16.0], "chega": [53.0, 14.5, PI], "marco": [54.3, 14.5]},
+	{"lado": "oeste", "ret": [-1.0, 13.0, 1.1, 16.0], "chega": [4.4, 14.5, 0.0], "marco": [2.4, 14.5]},
+	{"lado": "norte", "ret": [11.0, -1.0, 13.6, 1.9], "chega": [12.3, 5.4, -PI / 2], "marco": [12.3, 2.6]},
+]
 const PLACA := Vector2(53.3, 12.3)   # placa da estrada, ao lado da porteira leste (sólida: main._ready)
-const PORTEIRAS := ["Saída leste", "Saída oeste"]
+## Áreas do sítio (dados/mapa.json) onde o F também passa pela porteira.
+const PORTEIRAS := {"Saída leste": "leste", "Saída oeste": "oeste", "Saída norte": "norte"}
 ## Nome da planta no JSON -> [[malha, material], ...], sombra, some no modo leve.
 const PLANTAS := {
 	"arv1": [[["commontree_1", "mat_arvores_pine_2"], ["commontree_1_2", "mat_arvores_commontree_1"]], true, false],
@@ -100,6 +121,7 @@ var alturas := PackedFloat32Array()
 var gente: Array = []      # {n: dados, o, anim, x, z, f, i, t, atual}
 var coletas: Array = []    # {c: dados, k: chave, o}
 var astar: AStarGrid2D     # grade do clique para andar (clique_mov.gd)
+var _marcos_sitio: Array = []   # setas das porteiras do sítio
 var _prontos := {}         # id -> tudo o que foi montado daquele lugar
 var _mats := {}
 var _mats_chao: Array = []
@@ -114,34 +136,87 @@ func iniciar(j: Node) -> void:
 	mi.mesh = p
 	mi.position = Vector3(PLACA.x, 0, PLACA.y)
 	add_child(mi)
+	for s in SAIDAS_SITIO:
+		_marcos_sitio.append(_por_marco(self, s.marco[0], s.marco[1], 1.3 if s.lado == "oeste" else 1.9, s.lado, "sitio"))
 
-# ---------------------------------------------------------------- viajar
-## Minutos do relógio entre dois lugares ("" ou "sitio" é o sítio).
+# ---------------------------------------------------------------- de um lugar ao outro
+## Minutos do relógio entre dois lugares ("" ou "sitio" é o sítio), passando de vizinho em vizinho.
 func minutos(de: String, para: String) -> int:
-	var a: Vector2 = INFO[de if de != "" else "sitio"].regiao
-	var b: Vector2 = INFO[para if para != "" else "sitio"].regiao
-	return int(round((10.0 + a.distance_to(b) * 9.0) / 5.0)) * 5
+	de = de if de != "" else "sitio"
+	para = para if para != "" else "sitio"
+	var passos := {de: 0}
+	var fila: Array = [de]
+	while not fila.is_empty():
+		var q: String = fila.pop_front()
+		if q == para:
+			break
+		for v in LADOS[q].values():
+			if not passos.has(v):
+				passos[v] = int(passos[q]) + 1
+				fila.append(v)
+	return int(passos[para]) * MIN_TRECHO
 
-## Pega a estrada até um lugar ("sitio" volta para casa).
+## Saídas do mapa onde o Juca está.
+func saidas() -> Array:
+	return d.get("saidas", []) if ativo != "" else SAIDAS_SITIO
+
+## Lugar vizinho daquele lado ("" se não há).
+func vizinho(lado: String) -> String:
+	return LADOS[ativo if ativo != "" else "sitio"].get(lado, "")
+
+## Passa para o vizinho daquele lado.
+func sair_por(lado: String) -> void:
+	if vizinho(lado) != "":
+		viajar(vizinho(lado))
+
+## Andou até a beirada: troca de mapa sozinho (main._process, depois de mover).
+func vigiar_saidas() -> void:
+	if not jogo.pl.mv or jogo.interiores.dentro != "" or jogo.cena.ativa or jogo.acao_t > 0:
+		return
+	var lado := saida_em(jogo.pl.x, jogo.pl.z)
+	if lado != "":
+		sair_por(lado)
+
+## Lado da saída que cobre este ponto do mundo ("" fora delas).
+func saida_em(x: float, z: float) -> String:
+	var o := origem if ativo != "" else Vector2.ZERO
+	for s in saidas():
+		var r: Array = s.ret
+		if x - o.x > r[0] and z - o.y > r[1] and x - o.x < r[2] and z - o.y < r[3]:
+			return s.lado
+	return ""
+
+## Vai até um lugar ("sitio" volta para casa). Chega pelo lado de onde veio; sem ser vizinho, pela chegada padrão.
 func viajar(para: String, imediato := false) -> void:
 	if para == ativo or (para == "sitio" and ativo == "") or not INFO.has(para):
 		return
 	var m := minutos(ativo, para)
+	var de := ativo if ativo != "" else "sitio"
 	jogo.interiores._trocar(func():
 		if jogo.interiores.dentro != "":
 			jogo.interiores.sair(true)
+		jogo.clique.cancelar()
 		jogo.clock_m += m
 		if para == "sitio":
 			_sair()
-			_por_juca(53.0, 14.5, PI)
+			var s := _chegada(de, SAIDAS_SITIO[0].chega)
+			_por_juca(s[0], s[1], s[2])
 		else:
 			_entrar(para)
-			var c: Array = d.chegada
+			var c := _chegada(de, d.chegada)
 			_por_juca(origem.x + c[0], origem.y + c[1], c[2])
+			jogo.hud.aviso(INFO[para].nome)
 			jogo.atividades.chegou(para)
 			jogo.historia.ao_chegar(para)
 			jogo.atividades.festas.ao_chegar(para)
 		jogo.salvar_logo(), imediato)
+
+## Onde aparece quem vem de um vizinho [x, z, ângulo]; padrao se não há saída para lá.
+func _chegada(de: String, padrao: Array) -> Array:
+	for s in saidas():
+		if vizinho(s.lado) == de:
+			return s.chega
+	return padrao
 
 ## De volta ao sítio sem gastar tempo (dormir, desmaio, começar o dia).
 func voltar_para_casa() -> void:
@@ -251,6 +326,9 @@ func zona(x: float, z: float) -> Array:
 			var fe: String = jogo.atividades.fechado(p.o.id)
 			return [s.nome, s.descricao, fe if fe != "" else "Entrar (F)"]
 		"coisa":
+			if (p.o.acao as String).begins_with("sair:"):
+				var v: Dictionary = INFO[vizinho((p.o.acao as String).substr(5))]
+				return ["Para " + v.nome, v.texto, "Siga em frente ou aperte F"]
 			return [p.o.nome, p.o.desc, p.o.jogo]
 	return []
 
@@ -295,6 +373,9 @@ func corpos() -> Array:
 
 # ---------------------------------------------------------------- laço
 func atualizar(dt: float) -> void:
+	for o in _marcos_sitio:
+		(o as Node3D).visible = ativo == "" and jogo.interiores.dentro == ""
+	_balancar(_marcos_sitio if ativo == "" else _prontos[ativo].marcos)
 	if ativo == "":
 		return
 	var hora := fmod(jogo.clock_m / 60.0, 24.0)
@@ -341,15 +422,20 @@ func atualizar(dt: float) -> void:
 	var mf = _prontos[ativo].get("marco_festa")
 	if mf != null:
 		(mf as Node3D).visible = jogo.atividades.festas.ativa_aqui()   # a seta só aparece em dia de festa
-	for o in _prontos[ativo].marcos:
-		var seta: Node3D = o.get_node("Seta")
-		seta.position.y = float(o.get_meta("alto")) + sin(jogo.tm * 3.0) * .12
-		seta.global_basis = jogo.get_viewport().get_camera_3d().global_basis   # plana, de frente para a câmera
+	if _prontos[ativo].has("roda") and hora >= 10.0:   # a roda-gigante gira das 10h à meia-noite
+		_girar_roda(_prontos[ativo].roda, dt * .22)
 	for l in _prontos[ativo].lampadas:
 		(l as OmniLight3D).light_energy = jogo.sol.noite * 2.4
 		(l as OmniLight3D).visible = jogo.sol.noite > .02
 	for l in _fogos:
 		(l as OmniLight3D).light_energy = (2.6 + sin(jogo.tm * 11.0) * .3 + sin(jogo.tm * 7.3) * .3) * (.35 + jogo.sol.noite) * .5
+
+## As setas sobem e descem, planas e de frente para a câmera.
+func _balancar(marcos: Array) -> void:
+	for o in marcos:
+		var seta: Node3D = o.get_node("Seta")
+		seta.position.y = float(o.get_meta("alto")) + sin(jogo.tm * 3.0) * .12
+		seta.global_basis = jogo.get_viewport().get_camera_3d().global_basis
 
 func _andar_ate(g: Dictionary, x: float, z: float, passo: float) -> bool:
 	var v := Vector2(x - g.x, z - g.z)
@@ -373,7 +459,7 @@ func _tocar(g: Dictionary, nome: String) -> void:
 		g.anim.seek(randf() * g.anim.current_animation_length, true)   # cada um no seu tempo
 
 ## Pessoa com o esqueleto e as animações do Juca e a malha própria (blender/scripts/lugares/pessoas.py).
-## Quem repete o mesmo modelo (os dois guardas) ganha variação: altura, barriga, cor da roupa e um bigode grisalho.
+## Quem repete o mesmo modelo (os dois guardas) ganha variação: altura, barriga e malha própria (rosto, roupa e bigode).
 const VARIANTES := {
 	"Anita": {"malha": "moca_anita", "pintada": true, "alt": 1.0, "barriga": 1.0, "cor": Color(1, 1, 1), "id": "anita"},
 	"Jandira": {"malha": "moca_jandira", "pintada": true, "alt": 1.0, "barriga": 1.0, "cor": Color(1, 1, 1), "id": "jandira"},
@@ -381,8 +467,8 @@ const VARIANTES := {
 	"Cabo Isadora": {"malha": "moca_isadora", "pintada": true, "alt": 1.0, "barriga": 1.0, "cor": Color(1, 1, 1), "id": "isadora"},
 	"Dra. Helena": {"malha": "moca_helena", "pintada": true, "alt": 1.0, "barriga": 1.0, "cor": Color(1, 1, 1), "id": "helena"},
 	"Dona Lúcia": {"malha": "moca_lucia", "pintada": true, "alt": 1.0, "barriga": 1.0, "cor": Color(1, 1, 1), "id": "lucia"},
-	"Dona Cida": {"alt": .93, "barriga": 1.18, "cor": Color(1, 1, 1), "id": "dona_cida", "cabelo_escuro": Color(.56, .56, .6), "suave": 1.0, "saia": Color(.16, .42, .42), "tex": "res://assets/modelos/pessoas/dona_cida.jpg"},
-	"Seu Aparício": {"alt": 1.1, "barriga": .88, "cor": Color(1.12, .93, .85), "bigode": true}}
+	"Dona Cida": {"alt": .93, "barriga": 1.1, "cor": Color(1, 1, 1), "id": "dona_cida", "malha": "dona_cida"},
+	"Seu Aparício": {"alt": 1.1, "barriga": .88, "cor": Color(1, 1, 1), "malha": "aparicio", "id": "aparicio"}}
 func pessoa(id: String, nome := "") -> Node3D:
 	if id == "mae" or id == "dona_cida":      # a Mãe do Juca tem um visual só: no mundo, no retrato e nas cenas
 		id = "erveira"
@@ -404,6 +490,10 @@ func pessoa(id: String, nome := "") -> Node3D:
 		if mt.albedo_texture == null:
 			mt.vertex_color_use_as_albedo = true
 			mt.vertex_color_is_srgb = true
+		elif not vr0.get("pintada", false):      # um pouco de brilho próprio: o rosto não some na sombra do chapéu
+			mt.emission_enabled = true
+			mt.emission_texture = mt.albedo_texture
+			mt.emission_energy_multiplier = .3 if mt.resource_name.begins_with("rosto_") else .12
 	src.free()
 	var cp: Array = (CORPO.get(id, [1.45, 1.0, 1.2]) as Array).duplicate()
 	if vr0.has("larg"):
@@ -414,8 +504,6 @@ func pessoa(id: String, nome := "") -> Node3D:
 		for i in corpo.mesh.get_surface_count():
 			var mv := (corpo.mesh.surface_get_material(i) as StandardMaterial3D).duplicate() as StandardMaterial3D
 			mv.albedo_color = vr.cor
-			if vr.has("tex"):
-				mv.albedo_texture = load(vr.tex)
 			corpo.mesh.surface_set_material(i, mv)
 	var marcas := {}      # cabelo, pele, olhos, sardas, avental, saia e lenço de cada moça (sombreador em Rostos.personalizar)
 	for k in ["pele", "olhos", "sardas", "avental", "saia", "lenco", "suave"]:
@@ -429,15 +517,11 @@ func pessoa(id: String, nome := "") -> Node3D:
 		Acessorios.sobrancelhas(o, vr0.get("cabelo", Color(.12, .07, .05)))
 	cp[2] = maxf(cp[2] + .2, 1.4)   # cabeça maior: o rosto aparece no zoom normal (avaliação do PR 87)
 	Vida.instalar(o, true, cp[2], BARRIGA.get(id, 1.0) * float(vr.get("barriga", 1.0)))
-	if vr.get("bigode", false):
-		Acessorios.bigode_grisalho(o)
 	if vr0.get("rabo", false):
 		Acessorios.rabo_de_cavalo(o, vr0.get("cabelo", Color(.2, .12, .07)))
 	if vr0.get("safari", false):
 		Acessorios.chapeu_safari(o)
 	Acessorios.vestir(o, rid)
-	if not vr0.get("pintada", false):      # óculos e sobrancelhas das pintadas já estão na malha
-		Acessorios.rosto(o, rid)
 	if ALVO.has(id) or id.begins_with("moca_"):
 		Contorno.tamanho(o, 1.0, 1.0)
 		var h0 := _altura_osso(o)
@@ -452,9 +536,9 @@ func pessoa(id: String, nome := "") -> Node3D:
 				mf.emission_enabled = true
 				mf.emission_texture = mf.albedo_texture
 				mf.emission_energy_multiplier = .6
-		Contorno.aplicar(o, .6, Color(.22, .15, .11))
+		Contorno.aplicar(o, 1.2, Color(.22, .15, .11), true)
 	else:
-		Contorno.aplicar(o, 1.1)
+		Contorno.aplicar(o, 1.2, Color(.16, .09, .05), true)
 	var an := o.find_child("AnimationPlayer", true, false) as AnimationPlayer
 	for a in ["parado", "parado_pe", "segurando", "sentado_cadeira", "sentado_chao", "trabalhando", "cavando", "andar"]:
 		if an.has_animation(a):
@@ -527,7 +611,7 @@ func _malha_glb(nome: String) -> Mesh:
 	for i in m.get_surface_count():
 		var sn := String(m.surface_get_material(i).resource_name)
 		var mt := material(sn)
-		if nome == "fogo_chao" and sn == "janela":
+		if nome in ["fogo_chao", "pira", "costelao"] and sn == "janela":
 			mt = mt.duplicate()   # brasa: acesa dia e noite
 			mt.emission = Color("#ff6a1c")
 			mt.emission_energy_multiplier = 1.4
@@ -591,7 +675,7 @@ func _montar(id: String) -> void:
 		dd.coisas.append(fp)   # a "Largada das festas" não vem do JSON
 	for q in dd.coisas:
 		if q.has("marco"):
-			var mk := _por_marco(no, q.marco[0], q.marco[1], q.marco[2])
+			var mk := _por_marco(no, q.marco[0], q.marco[1], q.marco[2], (q.acao as String).trim_prefix("sair:") if (q.acao as String).begins_with("sair:") else "", id)
 			p.marcos.append(mk)
 			if q.get("acao") == "festa":
 				p["marco_festa"] = mk
@@ -669,6 +753,8 @@ func _montar_chao(id: String, no: Node3D, dd: Dictionary) -> void:
 	# o campo em volta, para não aparecer o fim do mundo com a câmera afastada
 	var fora := load("res://assets/materiais/mat_terreno_chaofora.tres")
 	var quads := [[-60, -60, W + 60, 0, float(dd.get("norte_y", 0.0))], [-60, 0, 0, H, 0.0], [W, 0, W + 60, H, 0.0], [-60, H, W + 60, H + 60, 0.0]]
+	if dd.get("sem_fora", "") == "oeste":   # acampamento: a oeste é o Guaíba
+		quads = [[11, -60, W + 60, 0, 0.0], quads[2], [11, H, W + 60, H + 60, 0.0]]
 	if dd.get("sem_fora", "") == "sul":   # lagoa: ao sul é tudo água
 		quads = [quads[0], [-60, 0, 0, 34, 0.0], [W, 0, W + 60, 34, 0.0]]
 	for q in quads:
@@ -797,10 +883,61 @@ func _montar_pecas(no: Node3D, dd: Dictionary, p: Dictionary) -> void:
 					if nm.get_meta("janela", false):
 						jogo.mats_janela.append(nm)
 				jogo.predios.append(pr)
+			if q.has("placa"):
+				_placa(mi, q.placa)
+			for lt in q.get("letreiros", []):
+				_placa(mi, lt[0], lt[1], lt[2], lt[3], lt[4])
+			if nome == "roda_base":
+				_roda_gigante(mi, p)
+			elif nome == "pira":
+				_fogo(no, p, Vector3(q.x, q.y + 2.05, q.z), .42)
+			elif nome == "costelao":
+				for dx in [-1.7, 1.7]:
+					_fogo(no, p, Vector3(q.x + dx, q.y + .25, q.z), .4)
 			if nome == "fogo_chao":
 				_fogo(no, p, Vector3(q.x, q.y + .3, q.z), .5)
 			elif nome == "ferraria":
 				_fogo(no, p, Vector3(q.x + 3.2, q.y + 1.0, q.z - .8), .22)
+
+## O nome do piquete na placa em branco do modelo (lugar e inclinação: blender/scripts/lugares/acampamento.py).
+## y, z: meio da placa; larg: largura que cabe; tam: 1 = letra dos piquetes.
+func _placa(peca: Node3D, texto: String, y := 2.72, z := 3.08, larg := 3.95, tam := 1.0) -> void:
+	var fonte: Font = load("res://assets/fontes/Baloo2.ttf")
+	var l := Label3D.new()
+	l.text = texto
+	l.font = fonte
+	l.font_size = 96
+	l.outline_size = 0
+	l.modulate = Color("#ffd457")
+	l.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	l.pixel_size = minf(.0058 * tam, larg / fonte.get_string_size(texto, HORIZONTAL_ALIGNMENT_LEFT, -1, 96).x)
+	l.rotation.x = deg_to_rad(-24.0)
+	l.position = Vector3(0, y, z) + l.basis.z * .06
+	peca.add_child(l)
+
+const RODA_EIXO := 5.8      # altura do cubo e raio das cabines (CUBO e R no acampamento.py)
+const RODA_RAIO := 4.2
+## O aro que gira e as dez cabines, que ficam sempre de pé (atualizar).
+func _roda_gigante(base: Node3D, p: Dictionary) -> void:
+	var aro := MeshInstance3D.new()
+	aro.mesh = _malha_glb("roda_aro")
+	aro.position.y = RODA_EIXO
+	base.add_child(aro)
+	var cabines: Array = []
+	for k in 10:
+		var c := MeshInstance3D.new()
+		c.mesh = _malha_glb(["cabine_a", "cabine_b", "cabine_c"][k % 3])
+		base.add_child(c)
+		cabines.append(c)
+	p["roda"] = {"aro": aro, "cabines": cabines, "a": 0.0}
+	_girar_roda(p.roda, 0.0)
+
+func _girar_roda(r: Dictionary, passo: float) -> void:
+	r.a = fmod(float(r.a) + passo, TAU)
+	(r.aro as Node3D).rotation.z = r.a
+	for k in 10:
+		var a: float = float(r.a) + k * TAU / 10.0
+		(r.cabines[k] as Node3D).position = Vector3(cos(a) * RODA_RAIO, RODA_EIXO + sin(a) * RODA_RAIO, 0)
 
 func _fogo(no: Node3D, p: Dictionary, pos: Vector3, tam: float) -> void:
 	var f := _particulas(no, pos, 16, .7, Color(1.0, .55, .15, .85), tam, Vector3(tam * .7, .05, tam * .7))
@@ -919,13 +1056,13 @@ func _por_coleta(no: Node3D, c: Dictionary, k: String) -> Dictionary:
 	no.add_child(o)
 	return {"c": c, "k": k, "o": o, "y": y}
 
-## Onde se troca de lugar (parada e saída): anel no chão e uma seta que balança em cima.
-func _por_marco(no: Node3D, x: float, z: float, alto: float) -> Node3D:
+## Anel no chão e uma seta que balança em cima. Nas saídas (lado) a seta aponta para fora, com o nome do vizinho.
+func _por_marco(no: Node3D, x: float, z: float, alto: float, lado := "", id := "") -> Node3D:
 	var m := StandardMaterial3D.new()
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	m.albedo_color = Color(1.0, .8, .25)
 	var o := Node3D.new()
-	o.position = Vector3(x, altura(origem.x + x, origem.y + z), z)
+	o.position = Vector3(x, 0.0 if id == "sitio" else altura(origem.x + x, origem.y + z), z)
 	var anel := TorusMesh.new()
 	anel.inner_radius = .72; anel.outer_radius = .84; anel.rings = 32; anel.ring_segments = 5
 	var ponta := PrismMesh.new()
@@ -934,7 +1071,26 @@ func _por_marco(no: Node3D, x: float, z: float, alto: float) -> Node3D:
 	haste.size = Vector3(.3, .42, .06)
 	var seta := Node3D.new()
 	seta.name = "Seta"
-	for q in [[anel, o, .12], [ponta, seta, 0.0], [haste, seta, .45]]:
+	var bico := Node3D.new()   # o desenho aponta para baixo; gira para o lado da saída
+	bico.rotation.z = {"oeste": -PI / 2, "leste": PI / 2, "norte": PI}.get(lado, 0.0)
+	seta.add_child(bico)
+	if lado != "":
+		var l := Label3D.new()
+		l.text = INFO[LADOS[id][lado]].curto
+		l.font = load("res://assets/fontes/Baloo2.ttf")
+		l.font_size = 72
+		l.outline_size = 22
+		l.modulate = Color("#fff3d0")
+		l.outline_modulate = Color("#3a2413")
+		l.pixel_size = .0085
+		l.position.y = 1.0
+		if lado in ["oeste", "norte"]:   # no alto da tela o nome em cima da seta sumiria atrás das placas: vai ao lado
+			l.position = Vector3(.75, .1, 0)
+			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		l.no_depth_test = true
+		l.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+		seta.add_child(l)
+	for q in [[anel, o, .12], [ponta, bico, 0.0], [haste, bico, .45]]:
 		var mi := MeshInstance3D.new()
 		mi.mesh = q[0]
 		mi.material_override = m

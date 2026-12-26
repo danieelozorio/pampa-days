@@ -9,17 +9,13 @@ var anims := ["parado"]
 func _pessoa(id: String, modelar := true) -> Node3D:
 	var o := (load("res://cenas/personagens/Jogador.tscn") as PackedScene).instantiate() as Node3D
 	var corpo := o.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
-	var src := (load("res://assets/modelos/pessoas/%s.glb" % ("erveira" if id == "dona_cida" else id)) as PackedScene).instantiate()
+	var src := (load("res://assets/modelos/pessoas/%s.glb" % id) as PackedScene).instantiate()
 	var m := src.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
 	corpo.mesh = Rostos.modelar(m.mesh, m.skin, id) if modelar else m.mesh
 	corpo.skin = m.skin
 	for i in corpo.mesh.get_surface_count():
 		var mt := corpo.mesh.surface_get_material(i) as StandardMaterial3D
 		mt.roughness = .85
-		if id == "dona_cida":
-			mt = mt.duplicate()
-			mt.albedo_texture = load("res://assets/modelos/pessoas/dona_cida.jpg")
-			corpo.mesh.surface_set_material(i, mt)
 		if mt.albedo_texture == null:
 			mt.vertex_color_use_as_albedo = true
 			mt.vertex_color_is_srgb = true
@@ -41,7 +37,6 @@ func _initialize() -> void:
 			cp[2] = float(a[3])
 		Vida.instalar(o, false, cp[2], (load("res://scripts/lugares.gd") as GDScript).BARRIGA.get(ids[i], 1.0))
 		Acessorios.vestir(o, ids[i])
-		Acessorios.rosto(o, ids[i])
 		Contorno.tamanho(o, cp[0], cp[1])
 		Contorno.aplicar(o, 1.1)
 		o.position = Vector3((i - (ids.size() - 1) * .5) * 1.0, 0, 0)

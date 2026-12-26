@@ -214,10 +214,12 @@ O `casa_kit` do sitio.py ficou como `casa_kit*.glb`, fora do jogo.
 - `scripts/recolorir_prancha.py -- <casa|celeiro> <entrada.glb> <saida.glb>`: para um .glb já pronto (foi usado na casa do
   nível 1, cujo bruto é do Daniel). Rodar uma vez só: de novo, puxa as cores outra vez.
 
-## Vila, CTG, mata, lagoa e Missões (2026-12-23)
+## Vila, CTG, mata, lagoa, Missões e Acampamento (2026-12-23)
 Tudo modelado por script em scripts/lugares (sem modelo de IA). Uso: `python3 scripts/lugares/<script>.py -- <saida> [nomes] [--previa imagem.png]`.
 - kit_lugares.py: as ferramentas de modelar (telhado de telha, janela, porta, placa, pedra) e o exportador. A cor vai no vértice e o material leva só o nome da textura (reboco, madeira, telha, pedra, metal, palha, janela); lugares.gd troca pelo material do jogo.
 - texturas.py: texturas cinza que se repetem e o relevo delas (projeto/assets/texturas/lugares).
 - vila.py: prédios e peças da Vila. outros.py: CTG, lagoa, mata, Missões e a placa da estrada. Saída em projeto/assets/modelos/lugares.
+- acampamento.py: piquetes, palco, pira, costelão, cuia gigante, pavilhão, pórtico, Usina do Gasômetro, roda-gigante (base, aro e cabines separados, o jogo gira) e barracas do Acampamento Farroupilha. As placas saem em branco: o texto é do jogo.
 - moveis.py: móveis das lojas (projeto/assets/modelos/lugares/moveis).
-- pessoas.py: os 23 moradores, com o corpo, o esqueleto e os pesos do Juca e roupa, cabelo e chapéu próprios (projeto/assets/modelos/pessoas). As animações são as do Juca: lugares.pessoa() troca só a malha.
+- rosto_pintado.py: a pintura do rosto dos moradores (ROSTOS) e das seis moças (MOCAS), mais barba e bigode; usado por pessoas.py e moca.py. Depois de regerar os .glb, apague os .jpg extraídos junto com os .import deles, importe no Godot e deixe `compress/mode=1` nos .import novos.
+- pessoas.py: os 25 moradores, com o corpo, o esqueleto e os pesos do Juca e roupa, cabelo e chapéu próprios (projeto/assets/modelos/pessoas). As animações são as do Juca: lugares.pessoa() troca só a malha.

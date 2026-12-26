@@ -148,7 +148,9 @@ func alvo_em(p: Vector2, direito: bool) -> Dictionary:
 		var c: Dictionary = jogo.caes.cao_perto(p.x, p.y)
 		if not c.is_empty():
 			return {"tipo": "cao", "a": c, "raio": .9}
-		var fixos := [[jogo.PORTA_CASA, .9], [jogo.CAIXA, 1.2], [jogo.bichos.DEPOSITO.pos, .9], [Vector2(54.3, 14.5), .6]]
+		var fixos := [[jogo.PORTA_CASA, .9], [jogo.CAIXA, 1.2], [jogo.bichos.DEPOSITO.pos, .9]]
+		for s in jogo.lugares.SAIDAS_SITIO:
+			fixos.append([Vector2(s.marco[0], s.marco[1]), .4])
 		if direito:
 			fixos.append([jogo.POCO, 1.2])
 		for id in jogo.interiores.SALAS:

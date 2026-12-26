@@ -1,6 +1,6 @@
 extends Node
-## Janelas dos lugares de fora do sítio: conversa com retrato, balcão das lojas, estrada
-## (viajar), mural de encomendas, ferreiro e a prova de tiro de laço. Usa o painel do hud.gd;
+## Janelas dos lugares de fora do sítio: conversa com retrato, balcão das lojas,
+## mural de encomendas, ferreiro e a prova de tiro de laço. Usa o painel do hud.gd;
 ## as regras e os preços estão em atividades.gd.
 
 var jogo: Node
@@ -103,10 +103,6 @@ func _revelar(vp: SubViewport, an: AnimationPlayer) -> void:
 			return
 		an.advance(.05)
 	vp.render_target_update_mode = SubViewport.UPDATE_ONCE
-
-func _foto(id: String) -> Texture2D:
-	var c := "res://assets/texturas/lugares/foto_%s.jpg" % id
-	return load(c) if ResourceLoader.exists(c) else null
 
 # ---------------------------------------------------------------- conversa
 ## Balão de conversa embaixo da tela: retrato, fala e botões [[texto, ação], ...].
@@ -439,92 +435,21 @@ func encomendas() -> void:
 	hud._botao(_linha_botoes(), "Fechar", "Fechar (Esc)", func(): hud.fechar_painel())
 	hud._centralizar()
 
-# ---------------------------------------------------------------- estrada
-const LARG_CARTAO := 232.0
-## Para onde ir: um cartão com foto, tempo de viagem e o que tem em cada lugar.
-func viagem() -> void:
-	var L: Node = jogo.lugares
-	hud._limpar_painel("Para onde vamos?")
-	var colunas := clampi(int((hud.raiz.size.x - 80.0) / (LARG_CARTAO + 12.0)), 2, 3)
-	var g := GridContainer.new()
-	g.columns = colunas
-	g.add_theme_constant_override("h_separation", 12)
-	g.add_theme_constant_override("v_separation", 12)
-	hud.p_corpo.add_child(g)
-	var aqui: String = L.ativo if L.ativo != "" else "sitio"
-	for id in L.INFO:
-		g.add_child(_cartao(id, id == aqui, L.minutos(aqui, id)))
-	hud._botao(_linha_botoes(), "Ficar aqui", "Fechar (Esc)", func(): hud.fechar_painel())
-	hud._centralizar()
-
-func _cartao(id: String, aqui: bool, minutos: int) -> Control:
-	var info: Dictionary = jogo.lugares.INFO[id]
-	var p := PanelContainer.new()
-	p.add_theme_stylebox_override("panel", _fundo(hud.BORDA, hud.OURO if aqui else hud.LUZ_MADEIRA))
-	p.custom_minimum_size.x = LARG_CARTAO
-	var vb := VBoxContainer.new()
-	vb.add_theme_constant_override("separation", 2)
-	p.add_child(vb)
-	var t := TextureRect.new()
-	t.texture = _foto(id)
-	t.custom_minimum_size = Vector2(LARG_CARTAO - 4, 112)
-	t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	t.modulate = Color(.7, .7, .7) if aqui else Color.WHITE
-	vb.add_child(t)
-	var mg := MarginContainer.new()
-	for l in ["left", "right", "bottom"]:
-		mg.add_theme_constant_override("margin_" + l, 9)
-	mg.add_theme_constant_override("margin_top", 3)
-	mg.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	vb.add_child(mg)
-	var v2 := VBoxContainer.new()
-	v2.add_theme_constant_override("separation", 2)
-	mg.add_child(v2)
-	var tit := HBoxContainer.new()
-	v2.add_child(tit)
-	var nome: Label = hud._lbl(info.nome, 16, true)
-	nome.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	tit.add_child(nome)
-	if not aqui and id != "sitio" and not jogo.atividades.visitados.has(id):
-		var novo: Label = hud._lbl("Novo", 13, true)
-		novo.add_theme_color_override("font_color", hud.OURO)
-		tit.add_child(novo)
-	var fh: Dictionary = jogo.atividades.festas.de_dia(jogo.dia)
-	if not fh.is_empty() and fh.lugar == id:
-		var fe: Label = hud._lbl("Festa hoje: %s" % fh.nome, 13, true)
-		fe.add_theme_color_override("font_color", hud.OURO)
-		v2.add_child(fe)
-	var d: Label = hud._lbl(info.texto, 13)
-	d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	d.custom_minimum_size.x = LARG_CARTAO - 24
-	d.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	v2.add_child(d)
-	if aqui:
-		var a: Label = hud._lbl("Você está aqui", 14, true)
-		a.add_theme_color_override("font_color", hud.OURO)
-		a.custom_minimum_size.y = 40
-		a.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		v2.add_child(a)
-	else:
-		var b: Button = hud._botao(v2, "Ir (%d min)" % minutos, "Chega às %s" % hud._hm(fmod((jogo.clock_m + minutos) / 60.0, 24.0)), func():
-			hud.fechar_painel()
-			jogo.lugares.viajar(id))
-		b.custom_minimum_size.y = 38
-	return p
-
 # ---------------------------------------------------------------- tiro de laço
 var _laco := {}   # {armada, acertos, t, vel, alvo, larg, espera, no}
 
+const LACO_TXT := {"titulo": "Tiro de laço", "botao": "Soltar o laço (F)", "dica": "Soltar o laço", "vez": "Armada %d de 3. Solte o laço quando a marca passar no verde.",
+	"sim": "Laçou! Armada bonita.", "nao": "Passou raspando..."}
 ## Três armadas: a marca corre a barra e o laço sai no F, no botão ou no clique.
-func laco() -> void:
-	hud._limpar_painel("Tiro de laço")
+## txt troca os textos para outro jogo de mira (jogo do osso, acampamento.gd); "fim" recebe os acertos.
+func laco(txt := LACO_TXT) -> void:
+	hud._limpar_painel(txt.titulo)
 	var l: Label = hud._texto("", 16)
 	var c := Control.new()
 	c.custom_minimum_size = Vector2(430, 64)
 	hud.p_corpo.add_child(c)
-	hud._botao(_linha_botoes(), "Soltar o laço (F)", "Soltar o laço", func(): _soltar())
-	_laco = {"armada": 0, "acertos": 0, "t": 0.0, "vel": 0.0, "alvo": 0.0, "larg": 0.0, "espera": 0.0, "no": c, "txt": l, "marcas": []}
+	hud._botao(_linha_botoes(), txt.botao, txt.dica, func(): _soltar())
+	_laco = {"armada": 0, "acertos": 0, "t": 0.0, "vel": 0.0, "alvo": 0.0, "larg": 0.0, "espera": 0.0, "no": c, "txt": l, "marcas": [], "falas": txt}
 	c.draw.connect(_desenhar_laco)
 	_armar()
 	_embaixo()
@@ -535,7 +460,7 @@ func _armar() -> void:
 	_laco.larg = [.2, .16, .12][k]
 	_laco.alvo = jogo.sorteio.randf_range(.25, .85)
 	_laco.t = 0.0
-	(_laco.txt as Label).text = "Armada %d de 3. Solte o laço quando a marca passar no verde." % (k + 1)
+	(_laco.txt as Label).text = _laco.falas.vez % (k + 1)
 
 func _pos_laco() -> float:
 	return pingpong(float(_laco.t) * float(_laco.vel), 1.0)
@@ -546,7 +471,7 @@ func _soltar() -> void:
 	var ok := absf(_pos_laco() - float(_laco.alvo)) <= float(_laco.larg) / 2.0
 	_laco.acertos += 1 if ok else 0
 	(_laco.marcas as Array).append(ok)
-	(_laco.txt as Label).text = "Laçou! Armada bonita." if ok else "Passou raspando..."
+	(_laco.txt as Label).text = _laco.falas.sim if ok else _laco.falas.nao
 	jogo._acao("jogar", "")
 	_laco.espera = 1.0
 
@@ -571,8 +496,9 @@ func _process(dt: float) -> void:
 
 func _fim_laco() -> void:
 	var n: int = _laco.acertos
+	var fim: Callable = _laco.falas.get("fim", jogo.atividades.fim_do_laco)
 	_laco = {}
-	jogo.atividades.fim_do_laco(n)
+	fim.call(n)
 
 func _input(ev: InputEvent) -> void:
 	if not _laco.is_empty() and ev.is_action_pressed("usar"):

@@ -23,7 +23,7 @@ func iniciar(j: Node) -> void:
 
 ## Mesmo contorno fino e marrom do Juca (o dos moradores, em zoom de cena, fica grosso e falhado).
 func _suave(o: Node3D) -> void:
-	Contorno.aplicar(o, .6, Color(.22, .15, .11))
+	Contorno.aplicar(o, 1.2, Color(.22, .15, .11), true)
 
 func _A() -> Amizade:
 	return jogo.amizade

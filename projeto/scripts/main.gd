@@ -102,6 +102,7 @@ var obras: Node3D     # bancada do avô, ponte e consertos (obras.gd)
 var graficos: Node    # qualidade dos gráficos: alto ou leve (graficos.gd)
 var bichos: Node3D    # galinhas, porcos, vacas e ovelhas (bichos.gd)
 var cavalgada: Node   # o cavalo do Juca: comprar, montar e descer (cavalgada.gd)
+var vaga_cavalo: Dictionary = {}   # entrada do cavalo no mapa (ele só aparece quando alguém o oferece)
 var interiores: Node3D   # dentro da casa e das construções (interiores.gd)
 const LUGARES := preload("res://scripts/lugares.gd")
 const METAS := preload("res://scripts/metas.gd")
@@ -938,7 +939,7 @@ func _criar_personagens() -> void:
 	Acessorios.equipar_juca(jogador)
 	Rostos.aplicar(jogador.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D, "juca")
 	Contorno.tamanho(jogador, 1.3)      # o protagonista aparece mais (a câmera é alta)
-	Contorno.aplicar(jogador, 0.6, Color(0.22, 0.15, 0.11))
+	Contorno.aplicar(jogador, 1.2, Color(0.22, 0.15, 0.11), true)
 	for n in mapa.npcs:
 		var o := _cena(CENAS_NPC[n.kind])
 		add_child(o)
@@ -948,12 +949,18 @@ func _criar_personagens() -> void:
 	boia.visible = false; linha.visible = false
 	var cores_galinha := ["#fbf7ee", "#b8612f", "#c97a3c"]
 	for a in mapa.animals:
+		if a.type == "cavalo":
+			vaga_cavalo = a   # o cavalo só aparece depois que alguém oferece (cavalgada.dar)
+			continue
 		var o := _cena(CENAS_ANIMAIS[a.type])
 		if a.type == "galinha":
 			_pintar(o, Color("#fbf7ee"), Color(cores_galinha[rng.randi() % 3]))
 		add_child(o)
 		o.rotation.y = a.face
-		animais.append({"o": o, "type": a.type, "b": a.b, "x": a.x, "z": a.z, "tx": 0.0, "tz": 0.0, "w": a.w, "ph": a.ph, "face": a.face, "isca": null, "pernas": _pernas(o), "anim": o.find_child("AnimationPlayer", true, false)})
+		animais.append(criar_animal(a, o))
+
+func criar_animal(a: Dictionary, o: Node3D) -> Dictionary:
+	return {"o": o, "type": a.type, "b": a.b, "x": a.x, "z": a.z, "tx": 0.0, "tz": 0.0, "w": a.w, "ph": a.ph, "face": a.face, "isca": null, "pernas": _pernas(o), "anim": o.find_child("AnimationPlayer", true, false)}
 
 ## Troca uma cor do modelo (usado para variar a cor das galinhas).
 func _pintar(o: Node, de: Color, para: Color) -> void:
@@ -1237,6 +1244,7 @@ func _process(delta: float) -> void:
 			salvar()
 	if not parado:
 		_mover(dt)
+		lugares.vigiar_saidas()   # chegou na beirada: passa para o mapa vizinho
 		_animais(dt)
 		_npcs(dt, fmod(clock_m / 60.0, 24.0))
 	else:
@@ -1752,6 +1760,8 @@ func _musica_festa() -> String:
 		var m = cena.musica()
 		if m is String and Som.tema_festa(m) != "":
 			return m
+	if atividades != null and atividades.acampamento.tem_show():
+		return "festa_farroupilha"
 	return ""
 
 ## 0 a 1: quão perto o Juca está de água corrente (arroio no sítio; cascata e lagoa nos lugares).
@@ -1868,9 +1878,9 @@ func usar() -> void:
 	# bancada do avô e consertos (ponte e construções)
 	var zn := zona_em(pl.x, pl.z)
 	if not zn.is_empty() and lugares.ativo == "" and interiores.dentro == "":
-		# porteiras da estrada: a Vila e os outros lugares
-		if zn[0] in lugares.PORTEIRAS:
-			paineis.viagem()
+		# porteiras: cada lado leva a um lugar vizinho
+		if lugares.PORTEIRAS.has(zn[0]):
+			lugares.sair_por(lugares.PORTEIRAS[zn[0]])
 			return
 		if zn[0] == obras.ZONA_BANCADA.nome:
 			hud.abrir_bancada()
@@ -2136,7 +2146,7 @@ func liberar_tudo() -> String:
 		gato_patos._criar_pato()
 		feito.append("pato")
 	if not cavalgada.meu:
-		cavalgada.meu = true
+		cavalgada.dar("baio")
 		feito.append("cavalo")
 	if caes.pastor().is_empty():
 		caes._criar("pastor", "", "PastorFilhote", {})

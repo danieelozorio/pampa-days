@@ -1,4 +1,4 @@
-"""Mapas de fora do sítio: Vila, CTG, Mata da Cascata, Lagoa e Ruínas das Missões.
+"""Mapas de fora do sítio: Vila, CTG, Mata da Cascata, Lagoa, Ruínas das Missões e Acampamento Farroupilha.
 
 Desenha cada lugar uma vez só e grava as duas metades que o jogo lê (projeto/scripts/lugares.gd):
   projeto/dados/lugar_<id>.json                      colisão, relevo, peças, plantas, gente e pontos de uso
@@ -20,12 +20,14 @@ PPM = 8        # pixels da máscara por metro
 PRED = {'farmacia': (7.2, 5.6, 5.0), 'armazem': (8.6, 6.0, 5.0), 'padaria': (6.4, 5.0, 5.6), 'ferraria': (9.4, 5.6, 5.0), 'pecuaria': (9.0, 6.4, 5.8),
         'hospital': (10.5, 6.6, 5.4), 'delegacia': (7.6, 5.8, 4.8), 'igreja': (6.2, 10.0, 8.0), 'escola': (9.6, 5.8, 5.2), 'casa_rosa': (5.6, 5.0, 5.3),
         'casa_azul': (5.6, 5.0, 5.3), 'casa_amarela': (5.6, 5.0, 5.3), 'casa_enxaimel': (5.6, 5.0, 5.5), 'galpao_ctg': (12.5, 7.6, 6.2),
-        'casa_pesca': (6.4, 4.8, 4.4), 'cabana': (5.4, 4.6, 4.5), 'museu': (7.0, 5.0, 4.6)}
+        'casa_pesca': (6.4, 4.8, 4.4), 'cabana': (5.4, 4.6, 4.5), 'museu': (7.0, 5.0, 4.6),
+        'piquete_a': (6.4, 5.9, 4.0), 'piquete_b': (6.4, 5.9, 4.2), 'piquete_c': (6.4, 5.9, 4.2), 'piquete_d': (6.4, 5.9, 4.8), 'estancia': (9.6, 7.2, 5.0), 'palco_acamp': (12.0, 5.8, 6.6), 'pavilhao': (12.0, 6.6, 4.6), 'gasometro': (14.0, 7.0, 7.0)}
+PIQUETE = [[-3.2, -2.95, 3.2, 1.15], [-3.2, 2.6, -2.95, 2.9], [2.95, 2.6, 3.2, 2.9], [-3.0, 1.15, -2.4, 1.9], [2.0, 1.15, 3.1, 2.1]]
 SOLIDO = {'igreja': [[-3.1, -5.0, 3.1, 6.6]], 'hospital': [[-5.25, -3.3, 5.25, 3.3], [-2.0, 3.3, 2.0, 5.0]], 'armazem': [[-4.3, -3, 4.3, 3], [-4.3, 3.0, -2.9, 4.4]],
           'ferraria': [[-4.75, -2.8, 1.45, 2.8], [1.45, -2.8, 4.75, 1.2]], 'padaria': [[-3.2, -2.5, 3.2, 2.5], [3.2, -1.4, 4.9, 1.4]], 'galpao_ctg': [[-6.25, -3.8, 6.25, 3.8], [-2.7, 5.5, -2.2, 6.1], [2.2, 5.5, 2.7, 6.1]],
           'museu': [[-3.5, -2.5, 3.5, 2.5]], 'cabana': [[-2.7, -2.3, 2.7, 2.3], [2.7, -1, 3.4, .4], [.6, 2.5, 2.4, 3.4]], 'casa_pesca': [[-3.2, -2.4, 3.2, 2.4], [.3, 2.4, 2.5, 3.6]],
           'coreto': [[-2.7, -2.7, 2.7, 2.7]], 'chafariz': [[-1.8, -1.8, 1.8, 1.8]], 'poste': [[-.2, -.2, .2, .2]], 'banco': [[-.9, -.3, .9, .3]], 'mural': [[-1.1, -.3, 1.1, .3]],
-          'parada': [[-1.5, -.9, 1.5, .1]], 'carroca': [[-1.3, -.8, 2.4, .8]], 'cerca': [[-1, -.15, 1, .15]], 'canteiro': [[-1.2, -1.2, 1.2, 1.2]], 'hortensia': [[-.55, -.55, .55, .55]],
+          'carroca': [[-1.3, -.8, 2.4, .8]], 'cerca': [[-1, -.15, 1, .15]], 'canteiro': [[-1.2, -1.2, 1.2, 1.2]], 'hortensia': [[-.55, -.55, .55, .55]],
           'fogo_chao': [[-1.4, -1.4, 1.4, 1.4]], 'arquibancada': [[-3, -2.1, 3, .4]], 'palanque': [[-1.5, -1, 2.2, 1]], 'cerca_rodeio': [[-1.5, -.2, 1.5, .2]], 'vaquinha': [[-.9, -.4, 1.1, .4]],
           'bandeirinhas': [[-3.1, -.15, -2.9, .15], [2.9, -.15, 3.1, .15]], 'mesa_campo': [[-1.2, -.95, 1.2, .95]], 'mastro_rs': [[-.35, -.35, .35, .35]], 'mastro_br': [[-.35, -.35, .35, .35]],
           'porteira_ctg': [[-2.5, -.35, -1.7, .35], [1.7, -.35, 2.5, .35]], 'farol': [[-2.1, -2.1, 2.1, 2.1]], 'barco_a': [], 'barco_b': [], 'trapiche': [], 'rede': [[-1.5, -.1, 1.5, .1]], 'junco': [],
@@ -33,6 +35,9 @@ SOLIDO = {'igreja': [[-3.1, -5.0, 3.1, 6.6]], 'hospital': [[-5.25, -3.3, 5.25, 3
           'basalto_b': [[-2.1, -1.4, 2.1, .7]], 'rochedo_a': [[-1.1, -.8, 1.1, .8]], 'rochedo_b': [[-.65, -.5, .65, .5]], 'pinguela': [], 'pinhao': [], 'marcela': [],
           'igreja_missoes': [[-7.5, -.5, -4.3, .8], [-2.7, -.5, -1.2, .8], [1.2, -.5, 2.7, .8], [4.3, -.5, 7.6, .8], [7.4, -2.3, 10.9, 1.1], [-7.4, -10.2, -6.5, 0], [6.5, -10.2, 7.4, 0]] + [[s * 3.4 - .5, -y - .5, s * 3.4 + .5, -y + .5] for s in (-1, 1) for y in (3.0, 5.6, 8.2)],
           'cruz_missioneira': [[-.95, -.95, .95, .95]], 'muro_a': [[-3, -.4, 3, .4]], 'muro_b': [[-2, -.4, 2, .4]], 'arcada': [[x - .4, -.4, x + .4, .4] for x in (-4.5, -1.5, 1.5, 4.5)],
+          'piquete_a': PIQUETE, 'piquete_b': PIQUETE, 'piquete_c': PIQUETE, 'piquete_d': PIQUETE, 'estancia': [[-4.8, -3.1, 4.8, 2.0], [-2.2, 3.4, -1.8, 3.8], [1.8, 3.4, 2.2, 3.8], [-4.6, 2, -3.8, 2.8], [3.8, 2, 4.6, 2.8]],
+          'pira': [[-1.6, -1.6, 1.6, 1.6]], 'cuia_gigante': [[-1.15, -1.15, 1.15, 1.15]], 'costelao': [[-3.2, -1.1, 3.2, 1.1]], 'barraca_cuia': [[-1.9, -1.2, 2.2, 1.4]], 'barraca_doce': [[-1.9, -1.2, 2.2, 1.4]], 'barraca_pilcha': [[-1.8, -1.2, 1.8, 1.4]],
+          'portico': [[-4.95, -.8, -3.05, .8], [3.05, -.8, 4.95, .8]], 'roda_base': [[-3.2, -1.5, 3.2, 1.5], [-4.8, .4, -3.4, 1.6]], 'cancha_osso': [], 'banco_toco': [[-.28, -.28, .28, .28]],
           'reliquia': [], 'estatua': [[-.5, -.5, .5, .5]], 'placa_estrada': [[-.25, -.25, .25, .25]]}
 
 BAIXAS = ('capim1', 'capim2', 'trevo', 'planta', 'flor3', 'seixo2', 'samambaia', 'cogumelo')
@@ -43,10 +48,10 @@ class Lugar:
         ys, xs = np.mgrid[0:d * PPM, 0:w * PPM]; s.X = (xs + .5) / PPM; s.Z = (ys + .5) / PPM
         s.R, s.G, s.B, s.A = [np.zeros((d * PPM, w * PPM)) for _ in range(4)]
         s.cel = np.zeros((d * 2, w * 2), np.uint8); s.occ = np.zeros((d * PPM, w * PPM), bool); s.plano = np.zeros((d * PPM, w * PPM))
-        s.pecas, s.plantas, s.gente, s.coisas, s.luzes, s.aguas, s.pisos, s.portas, s.bichos, s.coleta = [], {}, [], [], [], [], [], [], [], []
+        s.pecas, s.plantas, s.gente, s.coisas, s.luzes, s.aguas, s.pisos, s.portas, s.bichos, s.coleta, s.saidas = [], {}, [], [], [], [], [], [], [], [], []
         s.alt_extra = np.zeros((d * PPM, w * PPM))
         s.relevo = .14; s.varanda = np.zeros((d * PPM, w * PPM), bool); s.arena = s.varanda.copy()   # sem planta / quase sem capim
-        s.aberto = s.varanda.copy()   # só planta baixinha (frente da parada)
+        s.aberto = s.varanda.copy()   # só planta baixinha (perto das saídas)
     # ---- formas (distância com sinal, negativa dentro)
     def ret(s, x0, z0, x1, z1): return np.maximum(np.maximum(x0 - s.X, s.X - x1), np.maximum(z0 - s.Z, s.Z - z1))
     def elipse(s, cx, cz, rx, rz): q = np.hypot((s.X - cx) / rx, (s.Z - cz) / rz); return (q - 1) * min(rx, rz)
@@ -81,6 +86,7 @@ class Lugar:
         if nome in PRED:
             w, d, h = PRED[nome]
             if nome in ('armazem', 'ferraria', 'galpao_ctg'): s.varanda |= np.maximum(np.abs(LX) - w / 2 - .2, np.maximum(-LZ, LZ - d / 2 - 2.6)) < 0
+            if nome.startswith('piquete') or nome == 'estancia': s.varanda |= np.maximum(np.abs(LX) - w / 2 - .1, np.abs(LZ) - d / 2 - .2) < 0   # assoalho da varanda sem capim
             if rot in (90, -90, 270): w, d = d, w
             p['predio'] = [round(x - w / 2, 2), round(z - d / 2, 2), w, d, h]
         s.pecas.append(p); return p
@@ -94,7 +100,11 @@ class Lugar:
         for i in range(int(round((z1 - z0) / passo))): m(x0, z0 + (i + .5) * passo, 90); m(x1, z0 + (i + .5) * passo, 90)
     def fecha(s):
         """Beirada do mapa: sólida (fora do campo de andar)."""
-        m = int(s.m * 2); s.cel[:m] = np.where(s.cel[:m] == 2, 2, 1); s.cel[-m:] = np.where(s.cel[-m:] == 2, 2, 1); s.cel[:, :m] = np.where(s.cel[:, :m] == 2, 2, 1); s.cel[:, -m:] = np.where(s.cel[:, -m:] == 2, 2, 1)
+        m = int(s.m * 2); s.cel[:m] = np.where(s.cel[:m] == 2, 2, 1); s.cel[-m:] = np.where(s.cel[-m:] == 2, 2, 1); s.cel[:, :m] = np.where(s.cel[:, :m] == 2, 2, 1); s.cel[:, -m:] = np.where(s.cel[:, -m:] == 2, 2, 1); s.abre()
+    def abre(s):
+        """Vão das saídas na beirada (norte, leste e oeste vão até o fim do desenho; no sul a troca é antes da margem)."""
+        for q in s.saidas:
+            if q['lado'] != 'sul': x0, z0, x1, z1 = [int(round(v * 2)) for v in q['vao']]; a = s.cel[max(z0, 0):z1, max(x0, 0):x1]; a[a == 1] = 0
     # ---- plantas
     def dist_livre(s): return ndimage.distance_transform_edt(~s.occ) / PPM
     def semeia(s, nomes, n, esc, folga, onde=None, entre=0.0, solido=0.0, tent=14):
@@ -129,7 +139,7 @@ class Lugar:
         for p in s.pecas: p['y'] = round(p.get('y', 0) + (float(g[int(round(p['z'] * 2)), int(round(p['x'] * 2))]) if not p.pop('solto', 0) else 0), 2)
         img = np.stack([s.R, s.G, s.B, s.A], -1); Image.fromarray((np.clip(img, 0, 1) * 255).astype(np.uint8), 'RGBA').save(f'{RAIZ}/assets/texturas/lugares/mascara_{s.id}.png')
         d = dict(id=s.id, largura=s.w, altura=s.d, margem=s.m, colisao=''.join(map(str, s.cel.ravel())), relevo=base64.b64encode(cm.tobytes()).decode(), pecas=s.pecas, plantas=s.plantas, gente=s.gente, coisas=s.coisas,
-                 luzes=s.luzes, aguas=s.aguas, pisos=s.pisos, portas=s.portas, bichos=s.bichos, coleta=s.coleta, **s.meta)
+                 luzes=s.luzes, aguas=s.aguas, pisos=s.pisos, portas=s.portas, bichos=s.bichos, coleta=s.coleta, saidas=[{k: v for k, v in q.items() if k != 'vao'} for q in s.saidas], **s.meta)
         json.dump(d, open(f'{RAIZ}/dados/lugar_{s.id}.json', 'w'), ensure_ascii=False, separators=(',', ':'))
         # confere: todo ponto de uso alcançável a pé desde a chegada
         ch = s.meta['chegada']; ru, _ = ndimage.label(ndimage.binary_erosion(s.cel == 0, np.ones((2, 2)))); alvo = ru[int(ch[1] * 2), int(ch[0] * 2)]; ruins = []
@@ -166,22 +176,30 @@ def ruido(rs, w, d, passo, res=2):
 ARV = ['arv1', 'arv2', 'arv3', 'arv4', 'arv5']
 def pessoa(L, id, nome, x, z, f, falas, anim='parado', h=(7, 19), **k): L.gente.append(dict(id=id, nome=nome, x=x, z=z, f=f, falas=falas, anim=anim, h=list(h), **k))
 def coisa(L, nome, x, z, raio, desc, jogo, **k): L.coisas.append(dict(nome=nome, x=x, z=z, raio=raio, desc=desc, jogo=jogo, **k))
-def parada(L, x, z, px, pz, rua, saida):
-    """Abrigo da estrada (viajar), a placa das direções e a saída a pé.
-    rua: x da estrada na altura do abrigo; saida: (x, z) de onde a estrada some na beirada."""
-    L.peca('parada', x, z); L.peca('placa_estrada', px, pz); L.trilha([(rua, z + 1.5), (x + .9, z + 1.5)], 1.8)
-    L.aberto |= L.ret(min(rua, x) - 2, z - 3, x + 3.6, z + 7) < 0   # nada alto na frente do abrigo
-    L.peca('poste', x + 2.5, z + .3); L.luzes.append([x + 2.5, 2.9, z + .3, 7.5])
-    coisa(L, 'Parada da estrada', x, z + .7, 3.0, 'O abrigo onde se espera carona. Dali a estrada leva ao sítio e aos outros lugares.', 'Viajar (F)', acao='viajar', marco=[x, z + 1.5, 4.4])
-    coisa(L, 'Saída pela estrada', *saida, 2.0, 'A estrada segue daqui para o sítio e para os outros lugares.', 'Viajar (F)', acao='viajar', marco=[*saida, 1.9])
+def saida(L, lado, p, trilha=None):
+    """Saída a pé na beirada: o Juca passa dela e aparece no lugar vizinho daquele lado (LADOS, em lugares.gd).
+    lado: 'norte', 'sul', 'leste' ou 'oeste'; p: posição ao longo do lado (z no leste/oeste, x no norte/sul).
+    trilha: pontos do caminho até a beirada. A primeira saída do lugar é também a chegada padrão."""
+    if trilha: L.trilha(trilha, 2.6)
+    f0 = {'norte': 7.0, 'sul': L.m + 1.4, 'oeste': 5.0, 'leste': 2.4}[lado]   # onde troca de mapa: longe da barra de itens (sul) e das placas do alto (norte e oeste)
+    def em(a, b=0.0): return {'oeste': (a, p + b), 'leste': (L.w - a, p + b), 'norte': (p + b, a), 'sul': (p + b, L.d - a)}[lado]
+    def caixa(a0, a1, b0, b1): (x0, z0), (x1, z1) = em(a0, b0), em(a1, b1); return [round(v, 2) for v in (min(x0, x1), min(z0, z1), max(x0, x1), max(z0, z1))]
+    ang = {'oeste': 0.0, 'leste': 3.14, 'norte': -1.57, 'sul': 1.57}[lado]
+    x, z = em(f0 + .7); cx, cz = em(f0 + 4.8)
+    L.saidas.append(dict(lado=lado, ret=caixa(-1, f0, -2, 2), vao=caixa(0, max(L.m, f0) + .5, -2, 2), chega=[round(cx, 2), round(cz, 2), ang]))
+    L.meta.setdefault('chegada', L.saidas[0]['chega'])
+    L.aberto |= (L.ret(*caixa(-1, 14, -3, 9)) if lado in ('oeste', 'leste') else L.ret(*caixa(-1, f0 + 6, -3.5, 3.5))) < 0   # nada alto tapando a saída
+    L.peca('placa_estrada', *em(f0 + 1.6, -2.7)); L.peca('poste', *em(f0 + 4.4, -2.7)); px, pz = em(f0 + 4.4, -2.7); L.luzes.append([px, 2.9, pz, 7.5])
+    coisa(L, 'Saída ' + lado, x, z, 1.9, 'O caminho segue daqui para o lugar vizinho.', 'Seguir (F)', acao='sair:' + lado, marco=[x, z, 1.9])
 
 # ================================================================== Vila
 def vila():
-    L = Lugar('vila', 78, 72, 7, 11, nome='Vila do Pampa', chegada=[38.8, 57.4, -1.57], relevo_tom='normal'); o = 7
+    L = Lugar('vila', 78, 72, 7, 11, nome='Vila do Pampa', relevo_tom='normal'); o = 7
     # ruas de paralelepípedo: a da igreja (norte), a do comércio (meio) e a de baixo
     for sd in (L.ret(o + 1, 20.4, 71, 23.8), L.ret(o + 1, 37.6, 71, 41.0), L.ret(o + 1, 53.4, 71, 56.2), L.ret(26.6, 20.4, 29.4, 41), L.ret(48.6, 20.4, 51.4, 41), L.ret(37.4, 41, 40.6, 53.6)): L.pinta('G', sd, .5)
     L.pinta('G', L.ret(29.2, 23.6, 48.8, 37.8), .5); L.meta['praca'] = [29.4, 23.8, 48.6, 37.6]
-    L.trilha([(39, 56), (39, 60), (39.6, 72)], 3.0)
+    saida(L, 'oeste', 39.3, [(9, 39.3), (-1, 39.3)]); saida(L, 'leste', 39.3, [(70, 39.3), (79, 39.3)])
+    saida(L, 'norte', 32.2, [(32.3, 21), (32.4, 12), (32.2, -1)]); saida(L, 'sul', 39.3); L.trilha([(39, 56), (39, 60), (39.6, 72)], 3.0)
     # rua da igreja
     L.peca('escola', 14.5, 16.6); L.peca('delegacia', 25.3, 16.7); L.peca('igreja', 39, 13.0); L.peca('hospital', 53.0, 15.0); L.peca('casa_enxaimel', 65.5, 17.0)
     # quadra do comércio, dos dois lados da praça
@@ -198,7 +216,7 @@ def vila():
     coisa(L, 'Coreto', 39, 31.0, 1.6, 'O coreto de 1912. Aos domingos a banda da vila toca aqui.', 'Ouvir a banda no domingo (F)', acao='coreto')
     coisa(L, 'Chafariz', 39, 36.4, 1.4, 'Dizem que quem joga uma pila e pensa na lavoura colhe melhor.', 'Jogar uma pila (F)', acao='chafariz')
     for x, z in ((30.2, 24.6), (47.8, 24.6), (30.2, 37.0), (47.8, 37.0), (11, 24.4), (21, 24.4), (57, 24.4), (67, 24.4), (17, 41.6), (57, 41.6), (28, 57.0), (50, 57.0), (18, 57.0), (66, 41.6)): L.peca('poste', x, z); L.luzes.append([x, 2.9, z, 7.5])
-    parada(L, 43.4, 58.6, 36.6, 58.4, 39, (39.3, 64)); L.peca('carroca', 27.8, 58.9, 12)
+    L.peca('carroca', 27.8, 58.9, 12)
     for x, z in ((35.0, 19.4), (43.0, 19.4), (62.0, 19.7), (69.0, 19.7), (62.1, 37.2), (69.2, 37.2), (20.7, 52.9), (29.0, 52.9), (36.0, 52.8), (9.0, 36.6), (60.0, 19.6), (8.9, 19.4)): L.peca('hortensia', x, z, L.r.randrange(360))
     for q, x, z in (('farmacia', 12.6, 37.6), ('armazem', 21.6, 37.7), ('padaria', 53.9, 37.6), ('ferraria', 12.3, 53.3), ('pecuaria', 47.6, 53.3), ('hospital', 53.0, 20.4), ('delegacia', 25.3, 20.1)): L.portas.append(dict(id=q, x=x, z=z))
     coisa(L, 'Igreja de Santo Antônio', 39, 20.3, 1.6, 'A igrejinha branca da vila. O sino toca às seis da tarde.', 'Acender uma vela (F)', acao='igreja')
@@ -209,7 +227,7 @@ def vila():
     coisa(L, 'Casa azul', 65.05, 37.7, 1.1, 'A casa do gaiteiro. De noite dá para ouvir a gaita da rua.', 'Só olhar', acao='')
     coisa(L, 'Casa enxaimel', 64.95, 20.1, 1.1, 'Casa de imigrantes alemães, com as madeiras à vista.', 'Só olhar', acao='')
     pessoa(L, 'professora', 'Professora Marlene', 17.6, 20.6, -1.2, ['Bom dia, Juca! Todo dia tenho uma pergunta nova sobre o Rio Grande.', 'Quem estuda a terra planta melhor, sabia?'], h=(7.5, 17.5), acao='escola')
-    pessoa(L, 'padre', 'Padre Anselmo', 41.6, 20.9, -1.6, ['Que a chuva venha na hora certa, meu filho.', 'O sino é de 1898. Veio de carreta lá de Pelotas.', 'Teu pai ajudou a pintar esta igreja, sabia?'], h=(7, 19))
+    pessoa(L, 'padre', 'Padre Anselmo', 41.6, 20.9, -1.6, ['Que a chuva venha na hora certa, meu filho.', 'O sino é de 1898. Veio de carreta lá de Pelotas.', 'Teu avô ajudou a pintar esta igreja, sabia?'], h=(7, 19))
     pessoa(L, 'vovo', 'Vô Zeca', 45.8, 32.9, -1.57, ['Senta aqui, guri. Na praça a vida passa mais devagar.', 'Marcela boa é a colhida na Sexta-feira Santa, antes do sol nascer.', 'Na mata da cascata ainda tem pinhão do tempo do meu avô.'], 'sentado_cadeira', h=(8, 18), y=.12)
     pessoa(L, 'guri', 'Nico', 36.5, 32.0, -.5, ['Tu já viu a cascata? É da altura da igreja!', 'Quando eu crescer vou laçar que nem o patrão do CTG.', 'Aposto que chego no chafariz antes de ti!'], h=(9, 18.5), esc=.74, rota=[[36.5, 32.0], [36.2, 34.6], [41.8, 34.9], [41.9, 31.9]])
     pessoa(L, 'guria', 'Bel', 42.4, 31.6, 3.6, ['Eu dou comida para as pombas do coreto.', 'A minha vó faz a melhor cuca da vila.', 'No farol da lagoa dá para ver o mundo inteiro!'], h=(9, 18.5), esc=.72, rota=[[42.4, 31.6], [35.9, 31.6], [35.6, 25.9], [42.6, 25.2]])
@@ -223,9 +241,9 @@ def vila():
 
 # ================================================================== CTG
 def ctg():
-    L = Lugar('ctg', 68, 66, 7, 23, nome='CTG Porteira do Pampa', chegada=[17, 49.6, 1.57]); L.relevo = .2
-    L.pinta('B', L.ret(12, 20.4, 40, 27.6), 3.2, .85); L.trilha([(17, 66), (17, 50), (17.4, 40), (19, 30), (22, 24)], 2.8); L.trilha([(18.6, 33), (26, 31), (34, 30.4), (42, 29)], 2.2); L.trilha([(17.2, 42), (11, 40.5), (9.5, 36)], 1.6)
-    L.peca('galpao_ctg', 22, 15.4); L.portas.append(dict(id='ctg', x=22, z=20.2)); L.peca('porteira_ctg', 17, 46.6); parada(L, 21.6, 51.0, 13.6, 50.4, 17, (17, 58))
+    L = Lugar('ctg', 68, 66, 7, 23, nome='CTG Porteira do Pampa'); L.relevo = .2
+    L.pinta('B', L.ret(12, 20.4, 40, 27.6), 3.2, .85); L.trilha([(17, 66), (17, 50), (17.4, 40), (19, 30), (22, 24)], 2.8); L.trilha([(18.6, 33), (26, 31), (34, 30.4), (42, 29)], 2.2); saida(L, 'sul', 17); saida(L, 'oeste', 41.6, [(17.2, 42), (10, 41.4), (-1, 41.6)])
+    L.peca('galpao_ctg', 22, 15.4); L.portas.append(dict(id='ctg', x=22, z=20.2)); L.peca('porteira_ctg', 17, 46.6)
     L.peca('fogo_chao', 34.4, 21.6); coisa(L, 'Fogo de chão', 34.4, 21.6, 2.3, 'Costela assando devagar desde a madrugada. O cheiro chega na estrada.', 'Comer churrasco (F)', acao='churrasco'); L.luzes.append([34.4, 1.2, 21.6, 8.0])
     for x, z, r in ((38.6, 24.6, 0), (30.6, 25.8, 0), (40.2, 20.6, 90)): L.peca('mesa_campo', x, z, r)
     for x, z, r in ((22, 26.8, 0), (28.6, 23.2, 90), (13.6, 23.4, 90)): L.peca('bandeirinhas', x, z, r)
@@ -234,9 +252,9 @@ def ctg():
     L.pinta('B', L.ret(30, 36, 60, 51), 1.2, 1.0); L.arena |= L.ret(30, 36, 60, 51) < 0; L.cercado(30, 36, 60, 51, 'cerca_rodeio', 3.0, vaos=[(34.5, 36)]); L.peca('palanque', 39.4, 33.6); L.peca('arquibancada', 47.2, 34.0); L.peca('arquibancada', 54.2, 34.0); L.peca('vaquinha', 50, 43.6); L.meta['laco'] = [42.5, 43.6]
     coisa(L, 'Cancha de laço', 42.5, 43.6, 3.2, 'Areia fofa, vaquinha parada e o laço de doze braças. Acertar as guampas é questão de tempo certo.', 'Tiro de laço (F)', acao='laco')
     # potreiro dos cavalos
-    L.cercado(8, 28, 16, 38); [L.bichos.append(dict(tipo='cavalo', x=x, z=z, area=[8.9, 28.9, 15, 37])) for x, z in ((10.5, 31), (13.4, 35))]
+    L.aberto |= L.ret(8, 28, 16, 38) < 0; L.cercado(8, 28, 16, 38); [L.bichos.append(dict(tipo='cavalo', x=x, z=z, area=[8.9, 28.9, 15, 37])) for x, z in ((10.5, 31), (13.4, 35))]
     coisa(L, 'Cavalos do CTG', 16.7, 33, 1.8, 'Os crioulos da cavalgada do 20 de Setembro.', 'Só admirar', acao='')
-    pessoa(L, 'patrao', 'Patrão Valdomiro', 25.4, 21.4, -1.2, ['Buenas! A porteira do CTG está sempre aberta para o filho do teu pai.', 'Sábado tem baile a partir das sete da noite. Vem pilchado!', 'Tradição não é guardar cinza, é manter o fogo aceso.'], h=(8, 24), anim='parado_pe')
+    pessoa(L, 'patrao', 'Patrão Valdomiro', 25.4, 21.4, -1.2, ['Buenas! A porteira do CTG está sempre aberta para o neto do teu avô.', 'Sábado tem baile a partir das sete da noite. Vem pilchado!', 'Tradição não é guardar cinza, é manter o fogo aceso.'], h=(8, 24), anim='parado_pe')
     pessoa(L, 'prenda_azul', 'Anita', 18.6, 22.6, -1.0, ['A chula é dança de homem, mas eu ganho de todos.', 'Bah, tu dança o xote ou só pisa no pé?'], h=(9, 24), acao='dancar')
     pessoa(L, 'assador', 'Seu Gaudério', 36.7, 21.0, 2.9, ['Costela é doze horas de fogo baixo. Pressa estraga a carne.', 'Sal grosso, fogo e paciência. O resto é conversa.'], h=(8, 24), acao='churrasco', anim='trabalhando')
     pessoa(L, 'peao', 'Laurindo', 40.6, 42.4, 0.0, ['O segredo é soltar quando a armada abre bem em cima da guampa.', 'Três rodeios, três armadas. Quem acerta as três leva o prêmio.'], h=(8, 19), acao='laco')
@@ -250,7 +268,7 @@ def ctg():
 
 # ================================================================== Mata da Cascata
 def mata():
-    L = Lugar('mata', 66, 78, 7, 37, nome='Mata da Cascata', chegada=[39, 63.0, 1.57], tom_mata=1); L.relevo = .34; cx = 33.0
+    L = Lugar('mata', 66, 78, 7, 37, nome='Mata da Cascata', tom_mata=1); L.relevo = .34; cx = 33.0
     lin = 18.4 + 1.6 * np.sin(L.X * .23) - 1.2 * np.exp(-((L.X - cx) / 4.0) ** 2)   # linha do paredão
     H = 4.0; topo = suave((lin - .2 - L.Z) / .8); L.alt_extra += H * topo; L.occ |= L.Z < lin + 1.0; L.marca(L.Z < lin + .4, 1); L.plano = np.maximum(L.plano, np.clip(1 - np.abs(L.Z - lin) / 1.5, 0, 1))
     # arroio de cima, queda, poço e o arroio que desce para o oeste
@@ -263,10 +281,9 @@ def mata():
         if abs(x - cx) > 2.9: L.peca('basalto_a' if k % 2 else 'basalto_b', x, float(18.4 + 1.6 * math.sin(x * .23) - 1.2 * math.exp(-((x - cx) / 4) ** 2)) + .25, L.r.uniform(-6, 6), 1.12, -.1, solto=1)
     for x, z, n, r in ((29.9, 18.6, 'rochedo_a', 20), (36.3, 18.7, 'rochedo_a', 200), (31.0, 20.0, 'rochedo_b', 60), (35.4, 20.2, 'rochedo_b', 10), (27.2, 24.2, 'rochedo_a', 80), (39.6, 24.6, 'rochedo_b', 100), (36.0, 26.6, 'rochedo_b', 30), (24.4, 36, 'rochedo_b', 40), (19.0, 46.5, 'rochedo_a', 0)): L.peca(n, x, z, r)
     # trilhas e pinguela
-    L.trilha([(39, 78), (39, 62), (37, 54), (33, 46), (33, 38), (34.6, 31), (34, 28.4)], 1.7); L.trilha([(33, 40.6), (28, 40.4), (25, 40.3), (18, 40.3), (13, 38), (12, 31), (15, 27)], 1.4); L.trilha([(33.6, 43), (40, 42), (46, 41.4), (49, 42)], 1.6)
+    saida(L, 'leste', 58.6); L.trilha([(67, 58.6), (58, 58.9), (48, 60.4), (41, 58.6), (37, 53), (33, 46), (33, 38), (34.6, 31), (34, 28.4)], 1.7); L.trilha([(33, 40.6), (28, 40.4), (25, 40.3), (18, 40.3), (13, 38), (12, 31), (15, 27)], 1.4); L.trilha([(33.6, 43), (40, 42), (46, 41.4), (49, 42)], 1.6)
     L.peca('pinguela', 21.5, 40.3, 0, 1.0, .0, solto=1); L.pisos.append([18.3, 39.55, 24.7, 41.05, .46]); L.marca(L.ret(17.9, 39.5, 25.1, 41.1) < 0, 0)
     L.peca('cabana', 48.8, 37.4); coisa(L, 'Cabana da Iara', 48.0, 40.6, 1.9, 'A casa da erveira. O varal cheira a marcela, guaco e erva-mate.', 'Comprar e vender ervas (F)', acao='ervas')
-    parada(L, 43.6, 64.0, 35.8, 63.6, 39, (39, 70))
     coisa(L, 'Cascata do Avô', 34.0, 28.0, 2.4, 'A água desce quatro metros pelo basalto. O avô dizia que aqui se lava o cansaço.', 'Refrescar as mãos (F)', acao='cascata')
     pessoa(L, 'erveira', 'Dona Iara', 46.6, 41.0, -1.3, ['Marcela para o estômago, guaco para a tosse e mate para a prosa.', 'A mata dá tudo todo dia, mas só para quem colhe com respeito.', 'Pinhão eu compro. Marcela também. E a erva-mate, então, nem se fala!'], h=(7, 19), acao='ervas')
     pessoa(L, 'guia', 'Jandira', 37.0, 30.0, 2.3, ['Escuta só: isso é barulho de água caindo no basalto.', 'Do outro lado da pinguela tem pinhão que ninguém junta.', 'As araucárias são mais velhas que a vila inteira.'], h=(8, 18))
@@ -279,12 +296,11 @@ def mata():
 
 # ================================================================== Lagoa
 def lagoa():
-    L = Lugar('lagoa', 80, 64, 7, 53, nome='Lagoa dos Barros', chegada=[20, 16.4, -1.57], areia=1.0, borda_livre=1); L.relevo = .22
+    L = Lugar('lagoa', 80, 64, 7, 53, nome='Lagoa dos Barros', areia=1.0, borda_livre=1); L.relevo = .22
     prat = 37.0 + 1.7 * np.sin(L.X * .16 + .5) + .8 * np.sin(L.X * .41) - 7.5 * np.exp(-((L.X - 12) / 7.0) ** 2) + 9.0 * np.exp(-((L.X - 64) / 6.5) ** 2)
     L.pinta('B', prat * 0 - 9 + np.abs(L.Z - prat + 2.6) * 1 + 5.6, 2.0, 1.0); L.agua(prat - L.Z, 1.5, -.3, corre=(.12, -.1), funda_em=7.0, ret=[-60, 26, 140, 130]); L.meta['agua_funda'] = 7.0
     fr = np.clip((2.0 - L.X) / 2.0, 0, 1) + np.clip((L.X - L.w + 2) / 2, 0, 1); L.meta['sem_fora'] = 'sul'
-    L.trilha([(20, -1), (20, 8), (20.6, 16), (24, 23), (30, 29)], 2.4); L.trilha([(24, 22.6), (36, 21), (48, 23), (58, 29), (63, 34)], 1.8); L.trilha([(29.5, 28.6), (31, 33)], 2.0)
-    parada(L, 25.0, 12.8, 16.6, 14.0, 20.3, (20, 8.2))
+    saida(L, 'norte', 20); L.trilha([(20, -1), (20, 8), (20.6, 16), (24, 23), (30, 29)], 2.4); L.trilha([(24, 22.6), (36, 21), (48, 23), (58, 29), (63, 34)], 1.8); L.trilha([(29.5, 28.6), (31, 33)], 2.0)
     L.peca('casa_pesca', 36.4, 27.0); coisa(L, 'Peixaria do Seu Lauro', 37.8, 30.8, 1.7, 'Peixe fresco no gelo. Ele paga melhor que a caixa de remessa.', 'Vender e comprar peixe (F)', acao='peixaria')
     # trapiche: 8 módulos de 2 m para dentro da lagoa, com a ponta larga
     zi = 35.0
@@ -304,7 +320,7 @@ def lagoa():
     pessoa(L, 'guria', 'Luana', 20.4, 33.4, -1.2, ['A água está geladinha! Entra tu primeiro!', 'Achei uma concha que parece um coração.'], h=(9, 18), esc=.72, rota=[[20.4, 33.4], [24.4, 32.4], [26.0, 34.0]])
     pessoa(L, 'vovo', 'Vô Onofre', 40.8, 25.1, -1.57, ['Venho ver o pôr do sol desde guri. Nenhum é igual ao outro.'], 'sentado_cadeira', h=(14, 20), y=.12)
     for x, z in ((12.4, 27.4), (54.6, 32.6), (47.4, 33.2), (69.4, 34.6)): L.coleta.append(dict(tipo='concha', x=x, z=z)); L.occ |= np.hypot(L.X - x, L.Z - z) < .7
-    m = int(L.m * 2); L.cel[:m] = 1; L.cel[:, :m] = np.where(L.cel[:, :m] == 2, 2, 1); L.cel[:, -m:] = np.where(L.cel[:, -m:] == 2, 2, 1)
+    m = int(L.m * 2); L.cel[:m] = 1; L.cel[:, :m] = np.where(L.cel[:, :m] == 2, 2, 1); L.cel[:, -m:] = np.where(L.cel[:, -m:] == 2, 2, 1); L.abre()
     # juncos na água rasa
     ok = 0
     for _ in range(4000):
@@ -316,15 +332,14 @@ def lagoa():
 
 # ================================================================== Ruínas das Missões
 def missoes():
-    L = Lugar('missoes', 70, 72, 7, 71, nome='Ruínas das Missões', chegada=[34, 56.8, 1.57], terra_vermelha=1.0); L.relevo = .24
-    L.trilha([(34, 72), (34, 50), (34, 30)], 2.6); L.trilha([(34, 38), (46, 38.6), (54, 39.4)], 1.8); L.trilha([(33.6, 40), (24, 38), (14, 32), (13, 27)], 1.6); L.trilha([(34, 30), (34, 24), (34, 18)], 1.9)
+    L = Lugar('missoes', 70, 72, 7, 71, nome='Ruínas das Missões', terra_vermelha=1.0); L.relevo = .24
+    L.trilha([(34, 30), (34, 44), (34.6, 52), (37.4, 57), (42, 58.3)], 2.2); L.trilha([(34, 38), (46, 38.6), (54, 39.4)], 1.8); saida(L, 'oeste', 38.6, [(33.6, 40), (24, 38), (16, 37.8), (8, 38.6), (-1, 38.6)]); L.trilha([(18, 37.6), (14, 32), (13, 27)], 1.6); L.trilha([(34, 30), (34, 24), (34, 18)], 1.9)
     L.pinta('B', L.ret(26.5, 25.6, 45, 30.5), 2.4, .8); L.pinta('B', L.ret(27.5, 16, 40.4, 25), 1.6, .7)
     L.peca('igreja_missoes', 34, 25.0); L.meta['ruina'] = 1
     L.peca('cruz_missioneira', 34, 40.6); L.pinta('R', L.elipse(34, 40.6, 2.8, 2.8), 1.2)
     L.peca('museu', 54.6, 36.2); L.portas.append(dict(id='museu', x=54.6, z=39.8)); L.peca('estatua', 49.4, 40.6); L.peca('estatua', 59.8, 40.6)
     L.peca('arcada', 14.4, 24.0); L.peca('arcada', 13.0, 17.2, 0)
     for n, x, z, r in (('muro_a', 20.4, 20.6, 90), ('muro_b', 10.0, 33.2, 12), ('muro_a', 24.0, 33.6, -4), ('muro_b', 49.0, 27.0, 80), ('muro_a', 55.4, 24.2, 5), ('muro_b', 60.4, 28.4, 100), ('muro_a', 16.6, 44.8, 8), ('muro_b', 24.6, 49.0, -20), ('muro_b', 47.8, 49.4, 14), ('muro_a', 48.0, 16.6, 0)): L.peca(n, x, z, r)
-    parada(L, 38.6, 57.6, 30.8, 58.2, 34, (34, 64))
     pessoa(L, 'guia', 'Guia Tainá', 37.6, 31.6, 2.2, ['Esta igreja é de 1745. Os guaranis ergueram pedra por pedra, sem cimento.', 'Dizem que há cinco relíquias de cerâmica perdidas nas ruínas. O museu dá prêmio a quem achar.', 'No fim da tarde a pedra fica cor de fogo.'], h=(8, 19))
     pessoa(L, 'professora', 'Arqueóloga Lígia', 21.8, 35.6, 1.2, ['Cuidado onde pisa: ainda tem caco de cerâmica por tudo.', 'Olha atrás dos muros, dentro da nave e perto da arcada velha.'], h=(8, 18), anim='cavando')
     pessoa(L, 'guarda', 'Seu Aparício', 45.6, 33.0, -2.2, ['Quarenta anos cuidando destas pedras. Elas falam, sabia?', 'De noite, quando venta, parece coral.'], h=(6, 23), rota=[[45.6, 33], [28.6, 32.6], [28.4, 29], [45.4, 29]])
@@ -333,12 +348,92 @@ def missoes():
     for i, (x, z) in enumerate(((30.0, 17.4), (13.2, 20.0), (57.6, 22.6), (22.4, 47.4), (49.8, 47.4))): L.coleta.append(dict(tipo='reliquia', i=i, x=x, z=z)); L.occ |= np.hypot(L.X - x, L.Z - z) < .9
     for x, z in ((29.2, 32), (39.6, 32), (31.4, 46), (36.6, 50), (49.6, 42.6), (59.4, 42.6)): L.peca('poste', x, z); L.luzes.append([x, 2.9, z, 7.5])
     L.luzes += [[34, 2.2, 28.0, 9.0], [34, 2.5, 20.0, 9.0]]
-    for x, z in ((11.6, 40), (16, 38), (59, 48), (61, 51)): L.bichos.append(dict(tipo='ovelha', x=x, z=z, area=[x - 3.0, z - 3.0, x + 3.0, z + 3.0]))
+    for x, z in ((12, 49), (18, 53), (59, 48), (61, 51)): L.bichos.append(dict(tipo='ovelha', x=x, z=z, area=[x - 3.0, z - 3.0, x + 3.0, z + 3.0]))
     L.plantas['umbu'] = [24.6, 41.8, .4, .95]; sd = np.hypot(L.X - 24.6, L.Z - 41.8) - 1.2; L.occ |= sd < 1.8; L.marca_min(sd < 0, 1)
     L.fecha(); L.beirada(ARV + ['ara_a', 'pin2'], 140, (.5, .85)); L.semeia(ARV, 16, (.5, .8), 2.6, lambda x, z: 1.0 if (z < 20 or x < 14 or x > 58) else .15, 5.0, .45)
     L.semeia(['arb1', 'touceira', 'pedra1', 'pedra4', 'arbflor'], 46, (.7, 1.1), .8, None, 1.8, .4); L.capim(1.0, .6); return L
 
-LUGARES = dict(vila=vila, ctg=ctg, mata=mata, lagoa=lagoa, missoes=missoes)
+# ================================================================== Acampamento Farroupilha
+# Parque Harmonia, em Porto Alegre, no mês de setembro: avenida de chão batido, ruas de piquetes, palco com a
+# Chama Crioula na frente, pavilhão da agricultura familiar, parque de diversões e o Guaíba a oeste, com a usina do Gasômetro.
+# Os piquetes são inventados; [nome da placa, modelo, x, z, o que se vê].
+PIQUETES = [
+    ('1', 'piquete_a', 63.6, 29.6, 'O assador vira a costela desde as quatro da manhã. Ninguém mexe no fogo dele.'),
+    ('2', 'piquete_d', 72.4, 29.6, 'Laços de couro trançado pendurados na parede. O mais velho tem oitenta anos.'),
+    ('3', 'piquete_b', 81.0, 29.6, 'Três gerações da mesma família acampam aqui todo setembro.'),
+    ('4', 'piquete_b', 55.4, 43.4, 'A chaleira nunca sai do fogo. Quem chega ganha a próxima cuia.'),
+    ('5', 'piquete_a', 64.0, 43.4, 'O pealo é o laço nas patas do boi. O patrão explica com uma cadeira no lugar do boi.'),
+    ('6', 'piquete_c', 72.6, 43.4, 'Vestidos de prenda no varal e bolinho de chuva na panela.'),
+    ('7', 'piquete_d', 81.2, 43.4, 'Bruacas de couro, sinos de mula e histórias da estrada das tropas.'),
+    ('8', 'piquete_c', 55.4, 57.2, 'Um painel conta dos Lanceiros Negros, que lutaram na Revolução Farroupilha pela promessa de liberdade.'),
+    ('9', 'piquete_a', 64.0, 57.2, 'O tropeiro põe uma brasa dentro da cambona e o pó assenta no fundo. Nada de coador.'),
+    ('10', 'piquete_b', 72.6, 57.2, 'Dois trovadores se desafiam em verso, de improviso, até um rir primeiro.'),
+    ('11', 'piquete_d', 22.6, 57.2, 'Cestos de taquara, bichinhos de madeira e a lembrança de quem já tomava mate antes de todos.'),
+    ('12', 'piquete_c', 31.4, 57.2, 'Gaita de botão, gaita piano e uma roda de cadeiras que nunca esvazia.')]
+def acampamento():
+    L = Lugar('acampamento', 92, 80, 7, 1835, nome='Acampamento Farroupilha', borda_livre=1, sem_fora='oeste'); L.relevo = .1
+    prat = 12.4 + .8 * np.sin(L.Z * .13) + .4 * np.sin(L.Z * .37 + 1); L.agua(L.X - prat, 1.3, -.3, corre=(.03, .1), funda_em=6.0, ret=[-60, -60, 24, 140]); L.meta['agua_funda'] = 6.0
+    # calçadão da orla, avenida de chão batido, ruas dos piquetes e o pátio do palco
+    L.pinta('G', L.ret(15.2, 9, 18.0, 71), .5)
+    saida(L, 'sul', 46); saida(L, 'leste', 48.6, [(84, 48.6), (93, 48.6)]); L.trilha([(46, 80), (46, 36)], 4.2); L.trilha([(18, 48.6), (85, 48.6)], 2.8); L.trilha([(18, 62.4), (77, 62.4)], 2.8); L.trilha([(18, 35.0), (85, 35.0)], 2.8); L.trilha([(56, 25.0), (84, 24.4)], 2.4); L.trilha([(84, 24.4), (85.4, 30), (85, 48.6)], 1.8)
+    L.trilha([(18, 21.6), (35, 22.4)], 2.0); L.pinta('B', L.elipse(46.5, 29.6, 13.0, 7.6), 2.2, 1.0); L.arena |= L.elipse(46.5, 29.6, 12.4, 7.0) < 0
+    for z in (35.0, 48.6, 62.4): L.pinta('B', L.ret(19, z - 2.4, 84 if z < 60 else 76, z + 1.8), 1.6, .62)
+    # entrada
+    L.peca('portico', 46, 62.8, letreiros=[['ACAMPAMENTO FARROUPILHA', 4.05, .34, 4.8, 1.3], ['BEM-VINDOS', 2.95, .49, 2.3, .7]]); L.peca('mastro_br', 39.4, 63.4); L.peca('mastro_rs', 37.6, 63.4)
+    # palco, Chama Crioula, costelão e roda de chimarrão
+    L.peca('palco_acamp', 46, 19.2); coisa(L, 'Palco', 46, 24.0, 2.6, 'Trova, chula, declamação e baile. Os shows vão das quatro da tarde à meia-noite.', 'Assistir ao show (F)', acao='show')
+    L.luzes += [[42.4, 4.4, 21.4, 9.0], [49.6, 4.4, 21.4, 9.0], [27.2, 3.4, 32.6, 8.0], [30.0, 3.0, 47.0, 7.0]]
+    L.peca('pira', 46, 32.6); L.luzes.append([46, 2.6, 32.6, 9.0]); coisa(L, 'Chama Crioula', 46, 34.9, 1.8, 'A centelha chega a cavalo no 7 de setembro e fica acesa até o dia 20.', 'Fazer um pedido à chama (F)', acao='chama')
+    L.peca('costelao', 55.4, 29.2); L.luzes.append([55.4, 1.2, 29.2, 8.0]); coisa(L, 'Costelão', 55.4, 30.9, 2.0, 'Doze costelas inteiras em volta da vala de fogo. O cheiro atravessa o parque.', 'Comer costelão (F)', acao='costelao')
+    for x, z, r in ((51.8, 32.3, 0), (58.8, 32.6, 0)): L.peca('mesa_campo', x, z, r)
+    L.peca('cuia_gigante', 38.4, 28.6); coisa(L, 'Chimarrão', 38.4, 30.6, 2.0, 'Uma cuia do tamanho de um guri e lugar para todo mundo sentar.', 'Oficina de chimarrão (F)', acao='oficina_mate')
+    for k in range(8): a = math.radians(k * 45 + 22.5); L.peca('banco_toco', 38.4 + math.cos(a) * 2.6, 28.6 + math.sin(a) * 2.3)
+    # lado do Guaíba: usina, pavilhão, Galpão da Hospitalidade
+    L.peca('gasometro', 27.0, 15.6); coisa(L, 'Usina', 27.0, 20.4, 1.9, 'A usina de 1928. A chaminé se vê de longe, na beira do rio.', 'Só olhar', acao='')
+    L.peca('pavilhao', 27.2, 29.6, letreiros=[['FEIRA', 2.95, 3.64, 5.0, 1.15]]); coisa(L, 'Feira', 27.2, 33.7, 2.4, 'Queijo, salame, cuca e rapadura de todo canto do estado. Compram a colheita do Juca 20% acima da caixa de remessa.', 'Comprar e vender (F)', acao='feira')
+    L.peca('estancia', 30.0, 42.6, letreiros=[['GALPÃO', 2.72, 4.14, 4.6, 1.0]]); L.portas.append(dict(id='hospitalidade', x=30.0, z=45.2))
+    for k in range(4): L.peca('trapiche', 13.2 - k * 2, 40.0, 90, 1, -.1, solto=1)
+    L.pisos.append([6.1, 39.05, 14.8, 40.95, .42]); L.marca(L.ret(6.6, 39.0, 15.4, 41.0) < 0, 0); coisa(L, 'Trapiche', 8.0, 40.0, 1.8, 'O sol entra na água atrás das ilhas. No fim da tarde, todo mundo para.', 'Olhar o pôr do sol (F)', acao='por_do_sol')
+    for z in (26.0, 31.4, 46.6, 53.0, 59.4): L.peca('banco', 18.7, z, -90)
+    # feira e parque de diversões
+    for n, x, z, t, d in (('barraca_cuia', 38.6, 43.6, 'Cuias', 'Cuias, bombas e mateiras. Tem cuia do tamanho de um dedal.'), ('barraca_doce', 38.8, 57.6, 'Doces', 'Rapadura, pé de moleque e doce de leite de tacho.'), ('barraca_pilcha', 58.8, 20.6, 'Pilchas', 'Bombacha, lenço, guaiaca e vestido de prenda.')):
+        L.peca(n, x, z); coisa(L, t, x, z + 1.9, 1.3, d, {'barraca_doce': 'Comprar doces (F)'}.get(n, 'Só olhar'), acao={'barraca_doce': 'doces'}.get(n, ''))
+    L.peca('roda_base', 72.4, 17.6); L.luzes.append([72.4, 4.5, 20.0, 11.0]); coisa(L, 'Roda-gigante', 70.0, 20.2, 2.6, 'Lá de cima dá para ver o parque inteiro, o rio e a usina.', 'Dar uma volta (F)', acao='roda_gigante')
+    L.varanda |= L.ret(64.3, 64.9, 71.7, 67.1) < 0; L.peca('cancha_osso', 68.0, 66.0); coisa(L, 'Jogo do osso', 68.0, 66.0, 2.0, 'O osso do garrão do boi voa e cai de pé ou deitado. De pé é suerte, tchê!', 'Jogar o osso (F)', acao='osso')
+    # potreiro dos cavalarianos
+    L.cercado(79, 54, 85, 62); [L.bichos.append(dict(tipo='cavalo', x=x, z=z, area=[79.9, 54.9, 84.1, 61])) for x, z in ((81, 56.5), (83, 60))]
+    coisa(L, 'Cavalos', 78.3, 58, 1.5, 'Os cavalos que trouxeram a centelha da Chama Crioula pela estrada.', 'Só admirar', acao='')
+    # os piquetes: placa com o nome e carimbo do passaporte
+    for i, (nome, mod, x, z, d) in enumerate(PIQUETES):
+        L.peca(mod, x, z, placa='PIQUETE ' + nome); coisa(L, 'Piquete ' + nome, x, z + 2.7, 1.7, d, 'Visitar e carimbar o passaporte (F)', acao='piquete:%d' % i)
+    for x, z, r in ((46, 40.6, 0), (46, 54.6, 0), (59.7, 48.6, 90), (68.3, 48.6, 90), (76.9, 48.6, 90), (59.7, 62.4, 90), (68.3, 61.8, 90), (68.0, 35.0, 90), (76.7, 35.0, 90), (27.0, 62.4, 90), (35.8, 48.6, 90)): L.peca('bandeirinhas', x, z, r)
+    for x, z in ((42.6, 37.6), (49.6, 37.6), (42.6, 50.8), (49.6, 50.8), (42.4, 60.2), (49.8, 60.2), (18.8, 23.6), (18.8, 37.6), (18.8, 50.8), (18.8, 64.4), (59.7, 38.0), (76.8, 38.2), (59.7, 52.0), (76.6, 52.2), (64.6, 23.0), (80.4, 22.0), (27.0, 66.0), (61.4, 65.6)): L.peca('poste', x, z); L.luzes.append([x, 2.9, z, 7.5])
+    L.peca('carroca', 33.6, 66.4, -12); L.peca('carroca', 78.6, 66.0, 160)
+    # gente
+    pessoa(L, 'patrao', 'Patrão Honório', 42.8, 35.6, -1.2, ['Bem-vindo ao Acampamento Farroupilha, tchê! São duzentos e tantos piquetes no parque de verdade; aqui a gente juntou os melhores.', 'A Chama Crioula não apaga até o 20 de Setembro. Eu durmo do lado dela.', 'Pega o passaporte no Galpão da Hospitalidade e visita os piquetes. Quem completa os doze ganha prêmio.'], h=(8, 24), anim='parado_pe')
+    pessoa(L, 'assador', 'Seu Ramão', 59.4, 29.4, 2.9, ['Costela de janela, doze horas de fogo. Quem tem pressa come lanche.', 'O segredo é a distância: a mão tem que aguentar dez segundos.'], h=(8, 24), acao='costelao', anim='trabalhando')
+    pessoa(L, 'padeira', 'Dona Iolanda', 31.8, 34.2, -1.4, ['Vim de Estrela com quarenta cucas. Voltar com cuca eu não volto!', 'Aqui quem planta é quem vende. Traz a tua colheita também.'], h=(8, 23), acao='feira')
+    pessoa(L, 'vovo', 'Seu Pedroca', 36.0, 30.9, -.6, ['Mate não se agradece antes de terminar: quem diz obrigado não quer mais.', 'Senta, guri. Cevar mate se aprende olhando.'], h=(8, 23), acao='oficina_mate', anim='parado_pe')
+    pessoa(L, 'peao', 'Osório', 64.0, 67.6, 1.2, ['Osso bem jogado dá volta e meia no ar.', 'Já perdi um chapéu neste jogo. Ganhei dois.'], h=(9, 24), acao='osso')
+    pessoa(L, 'guarda', 'Guarda Valério', 46, 52, 1.57, ['Movimento bom hoje. Só achei um guri perdido, e ele não queria ir embora.', 'Perdeu alguma coisa? Às vezes o delegado da tua vila liga para cá.'], h=(7, 24), rota=[[46, 52], [46, 46.8], [54, 49.6], [76, 49.6], [54, 49.6], [46, 46.8]])
+    pessoa(L, 'guri', 'Guto', 49, 36, -.5, ['Já fui na roda-gigante três vezes! A mãe disse que era uma só.', 'Quando eu crescer vou ter um piquete com piscina.'], h=(9, 22), esc=.74, rota=[[49, 36], [61, 34.6], [70, 34.6], [61, 34.6]])
+    pessoa(L, 'guria', 'Nina', 40, 49, 3.6, ['Meu vestido de prenda gira assim, ó!', 'Eu danço a chimarrita com o pé esquerdo primeiro.'], h=(9, 22), esc=.72, rota=[[40, 49], [22, 49], [21, 47.6], [38, 48]])
+    pessoa(L, 'prenda_rosa', 'Rosaura', 44.8, 19.6, -1.57, ['Boa noite, gauchada!'], 'parado_pe', h=(16, 24), y=1.1, livre=True, raio=3.9)
+    pessoa(L, 'gaiteiro', 'Chico da Gaita', 46.3, 19.4, -1.57, ['Essa é pra dançar juntinho!'], 'segurando', h=(16, 24), y=1.1, livre=True, raio=3.9)
+    pessoa(L, 'peao', 'Bento do Violão', 47.6, 19.6, -1.57, ['Mais uma, mais uma!'], 'segurando', h=(16, 24), y=1.1, livre=True, raio=3.9)
+    for i, (q, nm, x, z, f) in enumerate((('prenda_azul', 'Clarice', 42.6, 26.4, 1.57), ('peao', 'Tadeu', 43.7, 26.8, 1.57), ('guia', 'Turista do Uruguai', 48.4, 27.0, 1.57), ('bolicheiro', 'Seu Adão', 50.0, 26.2, 1.57))):
+        pessoa(L, q, nm, x, z, f, [('Eu venho pelo baile e fico pelo carreteiro.', 'Dancei tanto que a sola da bota abriu.', 'Qué lindo! Lá em Rivera a gente também toma mate.', 'Acampo aqui desde o tempo em que o piquete era de lona.')[i]], 'parado', h=(16, 24), alterna=['comemorar', 'parado', 'parado_pe'])
+    for x, z in ((82.6, 34.4), (21.4, 24.0), (35.6, 65.0)): L.occ |= np.hypot(L.X - x, L.Z - z) < .8   # achados do delegado
+    # árvores do parque: nos fundos dos piquetes e na orla, nunca na frente deles
+    m = int(L.m * 2); L.fecha(); L.beirada(ARV, 150, (.45, .75), 3.4); fundo = lambda x, z: 1.0 if (z < 24 or 37.0 < z < 40.0 or 51 < z < 54 or x > 84) and not 34 < x < 58 else .0
+    L.semeia(ARV, 16, (.42, .6), 1.2, fundo, 3.6, .4); L.semeia(['arb1', 'arb2', 'arbflor', 'touceira'], 46, (.6, .95), .6, None, 1.8, .35); L.capim(.7, .9)
+    for _ in range(3000):   # junco na água rasa
+        x, z = L.r.uniform(8, 13), L.r.uniform(1, 79); q = prat[int(z * PPM), int(x * PPM)] - x
+        if .2 < q < 1.4 and abs(z - 40) > 3 and math.sin(z * .8) > .35 and L.r.random() < .5: L.plantas.setdefault('junco', []).extend([round(x, 2), round(z, 2), round(L.r.uniform(0, 6), 2), round(L.r.uniform(.6, 1.0), 2)])
+        if len(L.plantas.get('junco', [])) > 400: break
+    return L
+
+LUGARES = dict(vila=vila, ctg=ctg, mata=mata, lagoa=lagoa, missoes=missoes, acampamento=acampamento)
 if __name__ == '__main__':
     a = sys.argv[1:]; prev = None
     if '--previa' in a: i = a.index('--previa'); prev = a[i + 1]; del a[i:i + 2]
