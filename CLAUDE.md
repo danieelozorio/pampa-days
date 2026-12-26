@@ -43,6 +43,7 @@ O ambiente instala tudo com `preparar_nuvem.sh` (veja o README). Se faltar algo,
 - `blender/` — scripts que geram os modelos (.glb) e prévias.
 - `sitio/gerar.py` → `kit.json` → `projeto/ferramentas/construir_sitio.gd` monta `cenas/Mundo.tscn`.
 - `sitio/lugares.py` → `projeto/dados/lugar_<id>.json`: Vila, CTG, mata, lagoa e Missões (`lugares.gd`, `atividades.gd`, `paineis.gd`, `salas_lugares.gd`).
+- `.claude/agents/mapas.md` — agente só dos mapas: passe a ele os pedidos de mapa (lugar novo, ruas, prédios, relevo, moradores, fotos do mapa).
 - `migracao/`, `prototipo-web/` — histórico do protótipo three.js, só referência.
 - Créditos e licenças: `CREDITOS.md` (atualize ao trazer modelo novo do Tripo ou de kit).
 
