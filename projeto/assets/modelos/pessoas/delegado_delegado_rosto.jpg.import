@@ -2,16 +2,19 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://4fm36axr5amt"
-path="res://.godot/imported/dona_cida.jpg-bd110471737695b52be06344b40d5d29.ctex"
+uid="uid://b3l1klk3opyl4"
+path="res://.godot/imported/delegado_delegado_rosto.jpg-9362372832bb74e2daf8671de0e29742.ctex"
 metadata={
 "vram_texture": false
+}
+generator_parameters={
+"md5": "aa6f6f483cb84bc66e8d38a2a8b41445"
 }
 
 [deps]
 
-source_file="res://assets/modelos/pessoas/dona_cida.jpg"
-dest_files=["res://.godot/imported/dona_cida.jpg-bd110471737695b52be06344b40d5d29.ctex"]
+source_file="res://assets/modelos/pessoas/delegado_delegado_rosto.jpg"
+dest_files=["res://.godot/imported/delegado_delegado_rosto.jpg-9362372832bb74e2daf8671de0e29742.ctex"]
 
 [params]
 

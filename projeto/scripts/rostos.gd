@@ -18,12 +18,11 @@ const TIPOS := {
 	"helena": {"olho": 1.14, "dist": .005, "nariz": -.004, "boca": .92, "queixo_l": .88, "queixo_z": .0, "bochecha": .0, "testa": .0, "larg": .97},
 	"lucia": {"olho": 1.2, "dist": -.004, "nariz": .01, "boca": 1.06, "queixo_l": .96, "queixo_z": .002, "bochecha": .06, "testa": -.004, "larg": 1.04},
 	"juca": {"olho": 1.08, "dist": .0, "nariz": .0, "boca": 1.0, "queixo_l": .97, "queixo_z": .006, "bochecha": .02, "testa": .0}}
-const TIPO_DE := {"anita": "anita", "jandira": "jandira", "ligia": "ligia", "isadora": "isadora", "helena": "helena", "lucia": "lucia", "dona_cida": "mae", "guri": "crianca", "guria": "crianca", "vovo": "idoso", "padre": "idoso", "patrao": "idoso", "pescador": "idoso",
+const TIPO_DE := {"anita": "anita", "jandira": "jandira", "ligia": "ligia", "isadora": "isadora", "helena": "helena", "lucia": "lucia", "dona_cida": "mae", "guri": "crianca", "guria": "crianca", "vovo": "idoso", "aparicio": "idoso", "padre": "idoso", "patrao": "idoso", "pescador": "idoso",
 	"padeira": "mulher", "enfermeira": "mulher", "medica": "mulher", "farmaceutica": "mulher", "professora": "mulher",
 	"erveira": "mulher", "prenda_azul": "mulher", "prenda_rosa": "mulher", "guia": "mulher"}
 
-const CHAPEU := ["juca", "peao", "patrao", "pecuarista", "pescador", "gaiteiro", "guarda", "delegado", "padre", "ferreiro", "bolicheiro", "assador"]
-const BARBADOS := ["ferreiro", "peao", "gaiteiro", "assador", "pescador", "patrao", "vovo", "guarda", "delegado"]
+const CHAPEU := ["juca", "peao", "patrao", "pecuarista", "pescador", "gaiteiro", "guarda", "aparicio", "delegado", "padre", "ferreiro", "bolicheiro", "assador"]
 const OLHO := Vector3(.05, 1.14, .185)
 const NARIZ := Vector3(0, 1.09, .2)
 const BOCA := Vector3(0, 1.03, .185)
@@ -64,6 +63,11 @@ static func modelar(malha: Mesh, skin: Skin, id: String) -> Mesh:
 		var dist: float = cfg.dist + rng.randf_range(-.003, .003)
 		var nariz: float = j.call(cfg.nariz)
 		var boca: float = j.call(cfg.boca)
+		var pintado := id != "juca"      # morador: olhos, sobrancelhas e boca já vêm pintados (rosto_pintado.py); aqui só a forma da cabeça
+		if pintado:
+			olho = 1.0
+			dist = 0.0
+			nariz *= .35
 		var tem_chapeu := id in CHAPEU
 		var aba := .85 if id == "juca" else .62
 		for i in v.size():
@@ -106,21 +110,23 @@ static func modelar(malha: Mesh, skin: Skin, id: String) -> Mesh:
 			p.z += cfg.queixo_z * f
 			# bochechas: cheias (criança, mulher) ou fundas (idoso)
 			f = _w(p, Vector3(BOCHECHA.x * lado, BOCHECHA.y, BOCHECHA.z), .06)
-			p.x += lado * cfg.bochecha * f
+			p.x += lado * cfg.bochecha * (.45 if pintado else 1.0) * f
 			p.z += cfg.bochecha * .5 * f
 			# sobrancelhas mais grossas (a textura estica junto)
-			f = _w(p, Vector3(OLHO.x * lado, 1.215, .19), .035)
-			p.y = 1.215 + (p.y - 1.215) * (1.0 + .7 * f)
-			# barba cheia: incha o queixo e a mandíbula de quem tem barba
-			if id in BARBADOS and p.y < 1.0:
-				f = _w(p, Vector3(0, .96, .12), .09)
-				p.z += .035 * f
-				p.x *= 1.0 + .12 * f
+			if not pintado:
+				f = _w(p, Vector3(OLHO.x * lado, 1.215, .19), .035)
+				p.y = 1.215 + (p.y - 1.215) * (1.0 + .7 * f)
 			# testa
 			f = _w(p, Vector3(0, 1.22, .17), .07)
 			p.z += cfg.testa * f
 			v[i] = p
 		ar[Mesh.ARRAY_VERTEX] = v
+		var mat_s := malha.surface_get_material(s)
+		if mat_s != null and mat_s.resource_name.begins_with("rosto_"):      # alfa 0 = sem contorno (contorno.gdshader): de longe o traço riscava o rosto
+			var sem := PackedColorArray()
+			sem.resize(v.size())
+			sem.fill(Color(1, 1, 1, 0))
+			ar[Mesh.ARRAY_COLOR] = sem
 		nova.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, ar)
 		nova.surface_set_material(s, malha.surface_get_material(s))
 	return nova

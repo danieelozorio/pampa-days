@@ -939,7 +939,7 @@ func _criar_personagens() -> void:
 	Acessorios.equipar_juca(jogador)
 	Rostos.aplicar(jogador.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D, "juca")
 	Contorno.tamanho(jogador, 1.3)      # o protagonista aparece mais (a câmera é alta)
-	Contorno.aplicar(jogador, 0.6, Color(0.22, 0.15, 0.11))
+	Contorno.aplicar(jogador, 1.2, Color(0.22, 0.15, 0.11), true)
 	for n in mapa.npcs:
 		var o := _cena(CENAS_NPC[n.kind])
 		add_child(o)

@@ -4,7 +4,8 @@ class_name Contorno
 static var _sombreador: Shader
 
 ## Põe o contorno em todas as malhas do personagem. `pixels` é a espessura na tela.
-static func aplicar(raiz: Node, pixels: float, cor := Color(.16, .09, .05)) -> void:
+## na_tela (gente): pixels exatos em qualquer zoom; sem isso o traço engrossa com a distância da câmera e risca o rosto.
+static func aplicar(raiz: Node, pixels: float, cor := Color(.16, .09, .05), na_tela := false) -> void:
 	if _sombreador == null:
 		_sombreador = load("res://assets/shaders/contorno.gdshader")
 	for m in raiz.find_children("*", "MeshInstance3D", true, false):
@@ -12,6 +13,7 @@ static func aplicar(raiz: Node, pixels: float, cor := Color(.16, .09, .05)) -> v
 		mt.shader = _sombreador
 		mt.set_shader_parameter("pixels", pixels)
 		mt.set_shader_parameter("cor", cor)
+		mt.set_shader_parameter("na_tela", na_tela)
 		(m as MeshInstance3D).material_overlay = mt
 
 ## Muda o tamanho do corpo (o nó "Juca" da cena Jogador, ou a própria raiz nos bichos).
