@@ -364,9 +364,46 @@ def na_classe(C, quais):
     N = C.shape[0]
     return lambda u, v: C[min(N - 1, max(0, int((1 - v) * N))), min(N - 1, max(0, int(u * N)))] in quais
 
+def tirar_cordao(me, C):
+    """O chapéu do Juca tem um cordão que desce pela bochecha e dá um laço na frente do pescoço. Nos moradores ele sai: o laço é
+    apagado, o buraco do queixo é fechado e o relevo da bochecha é alisado pelos pontos em volta."""
+    tira = na_classe(C, (TIRA,)); bm = bmesh.new(); bm.from_mesh(me); uv = bm.loops.layers.uv.active; dw = bm.verts.layers.deform.active
+    meio = lambda f: sum((l[uv].uv for l in f.loops), Vector((0, 0))) / len(f.loops)
+    # o laço fica pendurado no queixo: das pontas para cima, só pelas faces ligadas (a gola logo atrás não entra)
+    caixa = {f for f in bm.faces if (lambda c: .904 < c.z < .983 and abs(c.x) < .045 and c.y < -.075)(f.calc_center_median())}
+    laco = {f for f in caixa if .925 < f.calc_center_median().z < .955 and f.calc_center_median().y < -.095 and tira(*meio(f))}; fila = list(laco)
+    while fila:
+        for e in fila.pop().edges:
+            for g in e.link_faces:
+                if g in caixa and g not in laco: laco.add(g); fila.append(g)
+    antes = {e for e in bm.edges if e.is_boundary}
+    bmesh.ops.delete(bm, geom=list(laco), context='FACES')
+    borda = {e for e in bm.edges if e.is_boundary and e not in antes}; novas = set()
+    while borda:      # cada buraco fecha com um leque de triângulos na cor da pele em volta
+        fila = [borda.pop()]; anel = list(fila)
+        while fila:
+            for v in fila.pop().verts:
+                for e in v.link_edges:
+                    if e in borda: borda.discard(e); anel.append(e); fila.append(e)
+        pts = {v for e in anel for v in e.verts}; c = bm.verts.new(sum((v.co for v in pts), Vector()) / len(pts))
+        for g, w in anel[0].verts[0][dw].items(): c[dw][g] = w
+        cores = [meio(f) for v in pts for f in v.link_faces if not tira(*meio(f))]
+        for e in anel:
+            l = e.link_loops[0]; f = bm.faces.new((l.link_loop_next.vert, l.vert, c)); f.smooth = True; novas.add(f)
+            for x in f.loops: x[uv].uv = cores[0] if cores else l[uv].uv
+    def cordao(f):
+        m = f.calc_center_median()
+        return .965 < m.z < 1.12 and m.y < -.055 and tira(*meio(f))
+    pts = {v for f in bm.faces if f in novas or cordao(f) for v in f.verts}
+    for _ in range(80):
+        novo = {v: sum((e.other_vert(v).co for e in v.link_edges), Vector()) / len(v.link_edges) for v in pts if v.link_edges}
+        for v, c in novo.items(): v.co = c
+    bm.normal_update(); bm.to_mesh(me); bm.free()
+
 def montar(nome, d, base, P, T, C):
     ob = base.copy(); ob.data = base.data.copy(); ob.name = 'Pessoa'; bpy.context.collection.objects.link(ob)
     me = ob.data
+    tirar_cordao(me, C)
     b = d.get('barriga', 0)
     if b:
         for v in me.vertices:
@@ -430,7 +467,7 @@ def montar(nome, d, base, P, T, C):
     pele = lambda u, v, z: na_pele(u, v) or z > .965 and na_tira(u, v)      # abaixo do queixo a tira é o laço do pescoço
     for tipo, cor, g in p.pelos:
         if tipo == 'bigode': rp.pelo(p, ob, lambda v, g=g: rp.forma_bigode(v.x, v.z, g) if v.y < -.08 else 0, cor, .013, pele, 2)
-        else: rp.pelo(p, ob, lambda v: rp.forma_barba(v.x, v.z, v.y), cor, .02, pele, 0, .03 * g)
+        else: rp.pelo(p, ob, lambda v: rp.forma_barba(v.x, v.z, v.y) if v.z > .975 else 0, cor, .02, pele, 0, .03 * g)
     if d.get('avental'): avental(p, d['avental'], me, d.get('saia_r', 0))
     if p.v:
         mp = bpy.data.meshes.new('pecas'); mp.from_pydata(p.v, [], p.f); mp.update()
@@ -445,7 +482,7 @@ def montar(nome, d, base, P, T, C):
         bpy.ops.object.select_all(action='DESELECT'); op.select_set(True); ob.select_set(True); bpy.context.view_layer.objects.active = ob
         bpy.ops.object.join()
     if nome in PALAS:
-        c = PALAS[nome]; pl.soltar_camisa(ob, na_classe(C, (CAMISA,)))
+        c = PALAS[nome]
         op = pl.fazer(ob, POSES, c[:2], f'/tmp/pessoas_tex/{nome}_pala.jpg', na_classe(C, (LENCO,)), na_classe(C, (CAMISA,)), len(c) > 2)
         op.data.materials[0].name = 'pala_' + nome
         bpy.ops.object.select_all(action='DESELECT'); op.select_set(True); ob.select_set(True); bpy.context.view_layer.objects.active = ob
