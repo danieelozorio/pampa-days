@@ -500,7 +500,6 @@ func pessoa(id: String, nome := "") -> Node3D:
 			mv.albedo_color = vr.cor
 			corpo.mesh.surface_set_material(i, mv)
 	Vida.instalar(o, true, CABECA_CRIANCA if id in ["guri", "guria"] else CABECA, BARRIGA.get(id, 1.0) * float(vr.get("barriga", 1.0)))
-	Acessorios.vestir(o, rid)
 	Contorno.tamanho(o, 1.0, 1.0)
 	var ref := _altura_osso(jogo.jogador)      # o Juca como aparece no mapa (com o 1,3 do main.gd)
 	Contorno.tamanho(o, float(ALVO.get(id, 1.0)) * ref / _altura_osso(o), float(LARGURA.get(id, 1.0)))

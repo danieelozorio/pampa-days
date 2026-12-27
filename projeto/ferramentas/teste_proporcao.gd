@@ -1,5 +1,6 @@
 extends SceneTree
 ## Teste sem tela: todos os adultos têm a cabeça e o corpo na proporção do Juca e altura parecida; as crianças são menores.
+## Também confere o pala: vem na malha, com textura, e preso ao peito e aos dois braços.
 ## godot --headless --path projeto --script res://ferramentas/teste_proporcao.gd
 const Rostos_ := preload("res://ferramentas/captura_rostos.gd")
 var falhas := 0
@@ -8,6 +9,28 @@ func _conferir(nome: String, ok: bool) -> void:
 	print(("ok    " if ok else "FALHOU ") + nome)
 	if not ok:
 		falhas += 1
+
+const DE_PALA := ["peao", "patrao", "pecuarista", "pescador", "gaiteiro", "guia", "vovo", "dona_cida"]
+
+## Ossos com peso de verdade no pala da pessoa (vazio = sem pala, ou pala sem textura).
+func _ossos_do_pala(o: Node) -> Dictionary:
+	var r := {}
+	for n in o.find_children("*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		var esq := mi.get_node_or_null(mi.skeleton) as Skeleton3D
+		if esq == null or mi.skin == null:
+			continue
+		for s in mi.mesh.get_surface_count():
+			var mt := mi.mesh.surface_get_material(s) as BaseMaterial3D
+			if mt == null or not mt.resource_name.begins_with("pala_") or mt.albedo_texture == null:
+				continue
+			var a := mi.mesh.surface_get_arrays(s)
+			for i in a[Mesh.ARRAY_BONES].size():
+				if a[Mesh.ARRAY_WEIGHTS][i] > .3:
+					var b: int = a[Mesh.ARRAY_BONES][i]
+					var osso := mi.skin.get_bind_bone(b)
+					r[esq.get_bone_name(osso) if osso >= 0 else String(mi.skin.get_bind_name(b))] = true
+	return r
 
 func _vida(o: Node) -> Node:
 	for n in o.find_children("*", "", true, false):
@@ -34,6 +57,11 @@ func _initialize() -> void:
 		_conferir("%s: largura %.2f" % [quem, esc.x / esc.y], esc.x / esc.y > .95 and esc.x / esc.y < 1.1)
 		if not crianca:
 			_conferir("%s: cabeça igual à do Juca" % quem, is_equal_approx(_vida(o).cabeca_maior, m.lugares.CABECA))
+		var pala := _ossos_do_pala(o)
+		if g[0] in DE_PALA and g[1] == "":      # as moças têm malha própria, sem pala
+			_conferir("%s: pala acompanha o peito e os braços" % quem, pala.has("chest") and pala.has("upperarm.l") and pala.has("upperarm.r"))
+		else:
+			_conferir("%s: sem pala" % quem, pala.is_empty())
 		o.free()
 	print("FALHAS ", falhas)
 	quit(1 if falhas > 0 else 0)

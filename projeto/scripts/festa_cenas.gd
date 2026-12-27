@@ -337,7 +337,8 @@ static func _natacao(F: Node, f: Dictionary, tela: Control, mundo: Node) -> void
 	mundo.peca("barco_b", Vector3(11.0, -.1, 8.0), 80.0)
 	m3.plateia = decorar(F, mundo, "agua")
 	var ids := ["juca", "guarda", "enfermeira", "guarda"]
-	var ids2 := ["juca", "pescador", "enfermeira", "guarda"]
+	# quem usa pala não serve aqui: a malha não tem os ombros da camisa debaixo do pano (blender/scripts/lugares/pala.py)
+	var ids2 := ["juca", "delegado", "enfermeira", "guarda"]
 	var corr: Array = []
 	for i in 4:
 		var o: Node3D = _gente(F, mundo, "juca" if i == 0 else ids2[i], "" if i == 0 else String(f.riv[i - 1]), Vector3(0, -.8, 0), 0.0)

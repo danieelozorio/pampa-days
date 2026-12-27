@@ -59,8 +59,8 @@ static func vestir(o: Node3D, cor: Color, feminino: bool, cor_cabelo := Color("#
 	var texs: Array = []
 	for s in malha.get_surface_count():
 		var mt := malha.surface_get_material(s) as StandardMaterial3D
-		if mt != null and mt.albedo_texture == null:
-			continue      # peça de roupa sem textura (saia, vestido): sai do banho
+		if mt != null and (mt.albedo_texture == null or mt.resource_name.begins_with("pala_")):
+			continue      # peça de roupa por cima do corpo (saia, vestido, pala): fica na toalha
 		var a := malha.surface_get_arrays(s)
 		var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
 		var nrm: PackedVector3Array = a[Mesh.ARRAY_NORMAL]

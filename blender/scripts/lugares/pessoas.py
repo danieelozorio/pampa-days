@@ -13,6 +13,7 @@ from mathutils import Vector, Matrix
 AQUI = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, AQUI)
 import rosto_pintado as rp
+import pala as pl
 RAIZ = os.path.abspath(os.path.join(AQUI, '..', '..', '..'))
 ARQ = os.path.join(RAIZ, 'blender', 'modelos', 'juca.blend')
 TEX = os.path.join(RAIZ, 'blender', 'modelos', 'juca_cor.png')
@@ -194,11 +195,12 @@ def gomos(p, cor, pontos, r0, r1, osso):
         t = k / (n - 1); r = r0 + (r1 - r0) * t; l = 1 if k % 2 else -1
         p.bola((c[0] + l * r * .3, c[1], c[2]), (r * .85, r * .8, r * 1.15), cor, rot=('Y', l * .55), osso=osso(t), seg=10, an=7)
 
-def tranca(p, cor, lado, laco):
-    pts = [(lado * (.178 + .016 * math.sin(k / 9 * 2)), .05 - .024 * k + .0006 * k * k, 1.075 - k * .036) for k in range(10)]
+def tranca(p, cor, lado, laco, fora=0):
+    # fora: quanto a ponta vai para a frente, para cair por cima do pala
+    pts = [(lado * (.178 + .016 * math.sin(k / 9 * 2)), .05 - .024 * k + .0006 * k * k - fora * k / 9, 1.075 - k * .036) for k in range(10)]
     gomos(p, cor, pts, .042, .028, lambda t: {'head': 1 - t * .6, 'chest': t * .6})
-    p.bola((lado * .18, -.13, .72), (.03, .02, .022), laco, osso={'head': .4, 'chest': .6}, seg=8, an=6)
-    tubo(p, [((lado * .18, -.13, .715), .014), ((lado * .18, -.13, .69), .024), ((lado * .18, -.13, .655), .004)], cor, lambda t: {'head': .4, 'chest': .6})
+    p.bola((lado * .18, -.13 - fora, .72), (.03, .02, .022), laco, osso={'head': .4, 'chest': .6}, seg=8, an=6)
+    tubo(p, [((lado * .18, -.13 - fora, .715), .014), ((lado * .18, -.13 - fora, .69), .024), ((lado * .18, -.13 - fora, .655), .004)], cor, lambda t: {'head': .4, 'chest': .6})
 
 def longo(p, cor):
     p.bola((0, .115, 1.02), (.185, .095, .2), cor, onda=.06, freq=7, osso={'head': .8, 'chest': .2}, seg=20, an=12)
@@ -308,7 +310,7 @@ GENTE = {
  # outros lugares
  'pescador': dict(pele='#cf8f66', cam='#e0a83c', lenco='#3f6f8a', calca='#3f5a6a', bota='#e0a83c', cab='#d8d4cc', p=lambda p: (boina(p, '#2f4a63'), barba(p, '#d8d4cc', 1.2), bigode(p, '#d8d4cc')), solto=1),
  'erveira': dict(pele='#b87c54', cam='#8a5a8c', lenco='#e2b23c', calca='#5a6a3a', bota='#6a4028', cab='#8f8a84', p=lambda p: (touca_cabelo(p, '#8f8a84'), franja(p, '#8f8a84'), tranca(p, '#8f8a84', 1, '#e2b23c'), tranca(p, '#8f8a84', -1, '#e2b23c'), saia(p, '#6a7a42', .13, .26)), solto=1),
- 'dona_cida': dict(pele='#c98d66', cam='#ece2c8', lenco='#c8352e', calca='#2f6f73', bota='#6a4028', cab='#4a2d1e', p=lambda p: (touca_cabelo(p, '#4a2d1e'), franja(p, '#4a2d1e'), tranca(p, '#4a2d1e', 1, '#c8352e'), tranca(p, '#4a2d1e', -1, '#c8352e'), saia(p, '#2f6f73', .13, .26)), solto=1),
+ 'dona_cida': dict(pele='#c98d66', cam='#ece2c8', lenco='#c8352e', calca='#2f6f73', bota='#6a4028', cab='#4a2d1e', p=lambda p: (touca_cabelo(p, '#4a2d1e'), franja(p, '#4a2d1e'), tranca(p, '#4a2d1e', 1, '#c8352e', .05), tranca(p, '#4a2d1e', -1, '#c8352e', .05), saia(p, '#2f6f73', .13, .26)), solto=1),
  'aparicio': dict(pele='#b47a55', cam='#8792a3', lenco='#22304a', calca='#2b3a54', bota='#1e1e22', cab='#a39c94', p=lambda p: (quepe(p, '#2b3a54', '#e2b23c'), bigode(p, '#cfcac2', 1.2), p.bola((.085, -.14, .8), (.022, .012, .026), '#e2b23c', osso='chest', seg=8, an=6)), solto=1),
  'guia': dict(pele='#a8693f', cam='#c98a4a', lenco='#4a6a3a', calca='#7a6a4a', bota='#5a3a24', cab='#1c1411', p=lambda p: (touca_cabelo(p, '#1c1411', 1.0, .015), franja(p, '#1c1411'), longo(p, '#1c1411')), solto=1),
 }
@@ -322,6 +324,10 @@ GENTE.update({
  'moca_ligia': dict(pele='#dfb092', cam='#f0e6b4', lenco='#3fb7c4', calca='#6e2a44', bota='#7a4a42', cab='#4a2a1c', chap='#b79a62', p=lambda p: (ondas(p, '#4a2a1c'), saia(p, '#6e2a44', .16, .24), bolsa(p, '#8a5a34'))),
  'moca_isadora': dict(pele='#d2a486', cam='#5f87bd', lenco='#1f2c4a', calca='#2f4268', bota='#20252f', cab='#b8803e', p=lambda p: (quepe(p, '#2f4268', '#c9a24a'), rabo(p, '#b8803e', '#1f2c4a'), mechas(p, '#b8803e', 1.02), p.bola((.085, -.14, .8), (.022, .012, .026), '#e2b23c', osso='chest', seg=8, an=6)), solto=1),
 })
+
+# Pala de quem usa: cor do pano, cor das listras e da franja, e se é curto (xale).
+PALAS = {'peao': ('#b8322a', '#2a1a16'), 'patrao': ('#27406f', '#d9c08a'), 'pecuarista': ('#7a5230', '#dcc79a'), 'pescador': ('#4f6b3a', '#e4d9a8'),
+         'gaiteiro': ('#7a2440', '#e2cc98'), 'guia': ('#d09a30', '#3a2418'), 'vovo': ('#7d6a9a', '#efe6e4', True), 'dona_cida': ('#8f1f28', '#ecd6a4', True)}
 
 def vestido(p, cor, renda):
     """Vestido de prenda: saia rodada até o tornozelo, com três babados e renda."""
@@ -438,6 +444,12 @@ def montar(nome, d, base, P, T, C):
             for o_, k in w.items(): op.vertex_groups[o_].add([i], k, 'REPLACE')
         bpy.ops.object.select_all(action='DESELECT'); op.select_set(True); ob.select_set(True); bpy.context.view_layer.objects.active = ob
         bpy.ops.object.join()
+    if nome in PALAS:
+        c = PALAS[nome]; pl.soltar_camisa(ob, na_classe(C, (CAMISA,)))
+        op = pl.fazer(ob, POSES, c[:2], f'/tmp/pessoas_tex/{nome}_pala.jpg', na_classe(C, (LENCO,)), na_classe(C, (CAMISA,)), len(c) > 2)
+        op.data.materials[0].name = 'pala_' + nome
+        bpy.ops.object.select_all(action='DESELECT'); op.select_set(True); ob.select_set(True); bpy.context.view_layer.objects.active = ob
+        bpy.ops.object.join()
     ob.data.validate()
     for x in list(me.attributes):
         if x.name == 'av': me.attributes.remove(x)
@@ -450,7 +462,7 @@ def main():
     P = posicoes(base.data); C = classes(P, T)
     global FRENTE; FRENTE = rp.Frente(base.data, T, C, plano_chapeu, CABELO, PELE, CHAPEU)
     os.makedirs(SAIDA, exist_ok=True)
-    arm.animation_data_clear(); arm.data.pose_position = 'REST'
+    global POSES; POSES = pl.poses(arm)
     feitos = []
     for nome, d in GENTE.items():
         if SO and nome not in SO: continue
