@@ -222,4 +222,5 @@ Tudo modelado por script em scripts/lugares (sem modelo de IA). Uso: `python3 sc
 - acampamento.py: piquetes, palco, pira, costelão, cuia gigante, pavilhão, pórtico, Usina do Gasômetro, roda-gigante (base, aro e cabines separados, o jogo gira) e barracas do Acampamento Farroupilha. As placas saem em branco: o texto é do jogo.
 - moveis.py: móveis das lojas (projeto/assets/modelos/lugares/moveis).
 - rosto_pintado.py: a pintura do rosto de cada pessoa (ROSTOS), mais barba e bigode; usado por pessoas.py. Depois de regerar os .glb, apague os .jpg extraídos junto com os .import deles, importe no Godot e deixe `compress/mode=1` nos .import novos.
+- pala.py: o pala (poncho) de quem está em PALAS no pessoas.py: mede o corpo de braços abaixados (animação `parado`), monta o pano com gola em V, listras e franja e passa os pesos do corpo para ele. Também solta a camisa do osso da cabeça, que o jogo aumenta.
 - pessoas.py: os 25 moradores e as seis moças (`moca_<nome>`), com o corpo, o esqueleto e os pesos do Juca e roupa, cabelo e chapéu próprios (projeto/assets/modelos/pessoas). As animações são as do Juca: lugares.pessoa() troca só a malha.

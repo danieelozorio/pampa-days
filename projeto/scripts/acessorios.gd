@@ -1,13 +1,6 @@
 class_name Acessorios
-## Poncho e adereços presos aos ossos do esqueleto do Juca. Os moradores já têm rosto, cabelo, bigode e roupa
-## de base na própria malha (assets/modelos/pessoas); aqui entra só o que falta: poncho com forma de verdade nos que
-## o usam e os adereços do Juca (facão, cuia, esporas). Medidas no espaço do esqueleto (frente = +Z).
-
-## [cor do poncho, cor da barra e das franjas]
-const PONCHOS := {"peao": [Color(.72, .12, .1), Color(.15, .1, .08)], "patrao": [Color(.12, .18, .42), Color(.85, .75, .5)],
-	"pecuarista": [Color(.45, .3, .15), Color(.8, .7, .5)], "pescador": [Color(.3, .4, .2), Color(.9, .85, .6)],
-	"gaiteiro": [Color(.45, .1, .22), Color(.9, .8, .55)], "guia": [Color(.82, .6, .15), Color(.2, .12, .08)],
-	"vovo": [Color(.55, .4, .7), Color(.95, .9, .95)], "dona_cida": [Color(.55, .08, .12), Color(.95, .85, .6)]}
+## Adereços presos aos ossos do esqueleto do Juca (facão, cuia, esporas). Os moradores já têm rosto, cabelo, bigode,
+## roupa e pala na própria malha (assets/modelos/pessoas). Medidas no espaço do esqueleto (frente = +Z).
 
 static func _mat(c: Color, rugo := .85, metal := 0.0) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
@@ -46,65 +39,6 @@ static func _bola(r: float) -> SphereMesh:
 	s.rings = 6
 	return s
 
-## Poncho de verdade: gola no pescoço, abertura em V na frente, dobras que crescem para baixo, barra colorida e franjas.
-static func poncho_malha(base: Color, barra: Color, alto := .42, r_topo := .15, r_base := .37) -> ArrayMesh:
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var seg := 40
-	var aneis := 14
-	var ponto := func(t: float, k: int) -> Vector3:
-		var meia := .1 + .5 * t                              # meia abertura da frente (rad): em V
-		var ang := meia + (TAU - 2.0 * meia) * k / seg      # de um lado da abertura até o outro
-		var r := lerpf(r_topo, r_base, pow(t, .75)) * (1.0 + .045 * t * sin(ang * 7.0))
-		return Vector3(sin(ang) * r * 1.05, -t * alto, cos(ang) * r)    # ang 0 = frente (+Z)
-	for a in aneis:
-		var t0 := float(a) / aneis
-		var t1 := float(a + 1) / aneis
-		var cor := barra if (t1 > .9 or (t0 >= .5 and t1 <= .6) or (t0 >= .7 and t1 <= .77)) else base      # barra e duas listras
-		st.set_color(cor)
-		for k in seg:
-			var p00: Vector3 = ponto.call(t0, k)
-			var p01: Vector3 = ponto.call(t0, k + 1)
-			var p10: Vector3 = ponto.call(t1, k)
-			var p11: Vector3 = ponto.call(t1, k + 1)
-			var uvs := [Vector2(k, t0), Vector2(k, t1), Vector2(k + 1, t0), Vector2(k + 1, t0), Vector2(k, t1), Vector2(k + 1, t1)]
-			var q := 0
-			for v in [p00, p10, p01, p01, p10, p11]:
-				st.set_uv((uvs[q] as Vector2) * Vector2(.5, 6.0))
-				q += 1
-				st.add_vertex(v)
-	# franjas: tirinhas curtas na barra, uma sim, uma não
-	st.set_color(barra)
-	for k in range(0, seg, 2):
-		var f0: Vector3 = ponto.call(1.0, k)
-		var f1: Vector3 = ponto.call(1.0, k + 1)
-		var dir := Vector3(0, -.07, 0)
-		var meio := (f0 + f1) * .5
-		for v in [f0, f0 + dir, meio, meio, f0 + dir, meio + dir * .9]:
-			st.add_vertex(v)
-	st.generate_normals()
-	return st.commit()
-
-static func _mat_poncho() -> StandardMaterial3D:
-	var m := StandardMaterial3D.new()
-	m.vertex_color_use_as_albedo = true
-	m.roughness = .95
-	m.cull_mode = BaseMaterial3D.CULL_DISABLED
-	m.albedo_texture = _trama()
-	m.uv1_scale = Vector3(1, 1, 1)
-	return m
-
-## Poncho dos moradores que usam (id da pessoa).
-static func vestir(raiz: Node, id: String) -> void:
-	for e in raiz.find_children("*", "Skeleton3D", true, false):
-		var esq := e as Skeleton3D
-		if PONCHOS.has(id):
-			var c: Array = PONCHOS[id]
-			if id == "vovo" or id == "dona_cida":      # xale curto
-				_prender(esq, "chest", poncho_malha(c[0], c[1], .26, .14, .27), _mat_poncho(), Vector3(0, .87, 0))
-			else:
-				_prender(esq, "chest", poncho_malha(c[0], c[1]), _mat_poncho(), Vector3(0, .88, 0))
-
 ## Adereços do Juca: facão curto nas costas, cuia de chimarrão no esquerdo e esporas nas botas.
 static func equipar_juca(raiz: Node) -> void:
 	var aco := _mat(Color(.8, .82, .86), .3, .9)
@@ -133,20 +67,6 @@ static func equipar_juca(raiz: Node) -> void:
 			t.ring_segments = 6
 			var x := .09 if lado == "l" else -.09
 			_prender(esq, "foot." + lado, t, aco, Vector3(x, .075, -.085), Basis(Vector3.RIGHT, PI / 2))
-
-static var _trama_tex: ImageTexture
-## Trama de lã (fios cruzados e xadrez fino) em tons de cinza: multiplica a cor do poncho.
-static func _trama() -> ImageTexture:
-	if _trama_tex == null:
-		var im := Image.create(64, 64, false, Image.FORMAT_RGB8)
-		for y in 64:
-			for x in 64:
-				var fio := .9 if (x + y) % 2 == 0 else 1.0                   # urdidura e trama
-				var xadrez := .82 if ((x / 8) + (y / 8)) % 2 == 0 and (x % 8 < 2 or y % 8 < 2) else 1.0
-				var g := fio * xadrez
-				im.set_pixel(x, y, Color(g, g, g))
-		_trama_tex = ImageTexture.create_from_image(im)
-	return _trama_tex
 
 ## Rabo de cavalo preso atrás da cabeça (cabo Isadora).
 static func rabo_de_cavalo(raiz: Node, cor: Color) -> void:

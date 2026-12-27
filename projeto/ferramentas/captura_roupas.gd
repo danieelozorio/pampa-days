@@ -35,7 +35,6 @@ func _initialize() -> void:
 		var lug := load("res://scripts/lugares.gd") as GDScript
 		var cabeca: float = float(a[3]) if a.size() > 3 else lug.CABECA
 		Vida.instalar(o, false, cabeca, lug.BARRIGA.get(ids[i], 1.0))
-		Acessorios.vestir(o, ids[i])
 		Contorno.tamanho(o, 1.3 * float(lug.ALVO.get(ids[i], 1.0)), float(lug.LARGURA.get(ids[i], 1.0)))
 		Contorno.aplicar(o, 1.2, Color(.16, .09, .05), true)
 		o.position = Vector3((i - (ids.size() - 1) * .5) * 1.0, 0, 0)
