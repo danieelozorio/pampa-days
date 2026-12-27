@@ -16,6 +16,8 @@ OSSOS = ['hips', 'spine', 'chest', 'upperarm.l', 'upperarm.r', 'lowerarm.l', 'lo
 def rgb(c): return np.array([int(c[i:i + 2], 16) for i in (1, 3, 5)], float)
 def suave(a, b, x): t = np.clip((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t)
 
+CABECA = 1.25      # igual a lugares.CABECA: o jogo aumenta o osso da cabeça, e a gola e os ombros da camisa vão junto
+
 def poses(arm, acao='parado', quadro=1):
     """Matriz de cada osso: descanso -> pose da ação."""
     arm.data.pose_position = 'POSE'; ad = arm.animation_data or arm.animation_data_create()
@@ -23,6 +25,8 @@ def poses(arm, acao='parado', quadro=1):
     if hasattr(ad, 'action_slot') and ad.action.slots: ad.action_slot = ad.action.slots[0]
     bpy.context.scene.frame_set(quadro); bpy.context.view_layer.update()
     r = {b.name: np.array(b.matrix @ b.bone.matrix_local.inverted()) for b in arm.pose.bones}
+    h = np.array(arm.data.bones['head'].matrix_local.translation); S = np.eye(4) * CABECA; S[3, 3] = 1; S[:3, 3] = h * (1 - CABECA)
+    r['head'] = r['head'] @ S
     arm.animation_data_clear()
     for b in arm.pose.bones: b.matrix_basis = Matrix.Identity(4)
     arm.data.pose_position = 'REST'; bpy.context.view_layer.update()
@@ -42,23 +46,6 @@ def textura(arq, base, barra, tam=512):
     im *= (np.where((x // 3 + y // 3) % 2 == 0, .93, 1.0) * (.97 + .03 * np.sin(y * 1.05)))[..., None]      # trama
     Image.fromarray(np.clip(im, 0, 255).astype(np.uint8)).save(arq, quality=90)
 
-def soltar_camisa(ob, camisa):
-    """No Juca, parte da camisa está presa ao osso da cabeça, que o jogo aumenta: os ombros cresciam e furavam o pala.
-    Passa esse peso para os outros ossos do ponto (ou para o peito)."""
-    me = ob.data; uv = me.uv_layers.active.data; so = {}
-    for f in me.polygons:
-        m = sum((uv[i].uv for i in f.loop_indices), Vector((0, 0))) / len(f.loop_indices)
-        c = f.material_index == 0 and camisa(m.x, m.y)
-        for i in f.vertices: so[i] = so.get(i, True) and c
-    cab = ob.vertex_groups['head']; peito = ob.vertex_groups['chest']
-    for v in me.vertices:
-        if not so.get(v.index): continue
-        g = {x.group: x.weight for x in v.groups}; h = g.pop(cab.index, 0)
-        if h <= 0: continue
-        cab.remove([v.index]); t = sum(g.values())
-        if t < .15: g[peito.index] = g.get(peito.index, 0) + h; t = sum(g.values())
-        for i, w in g.items(): ob.vertex_groups[i].add([v.index], w / t, 'REPLACE')
-
 def fazer(ob, M, cores, arq, roupa_solta, camisa, curto=False, folga=.016):
     """Cria o objeto do pala para o corpo `ob` (malha em pose de descanso). M = poses(arm). roupa_solta(u, v): lenço, que fica por cima."""
     me = ob.data; grupos = [g.name for g in ob.vertex_groups]; uv = me.uv_layers.active.data
@@ -68,44 +55,43 @@ def fazer(ob, M, cores, arq, roupa_solta, camisa, curto=False, folga=.016):
     W /= np.maximum(W.sum(1, keepdims=True), 1e-6)
     Ms = np.array([M[g] for g in grupos]); T = np.einsum('vg,gij->vij', W, Ms)
     pos = np.einsum('vij,vj->vi', T, np.c_[co, np.ones(len(co))])[:, :3]
-    ic = grupos.index('head'); ignora = [grupos.index(g) for g in grupos if g.startswith(('head', 'hand', 'wrist', 'lowerleg', 'foot', 'toes'))]
+    ic = grupos.index('head'); ignora = [grupos.index(g) for g in grupos if g.startswith(('hand', 'wrist', 'lowerleg', 'foot', 'toes'))]
     faces = []
     for f in me.polygons:
-        if W[list(f.vertices)][:, ic].mean() > .5: continue
         m = sum((uv[i].uv for i in f.loop_indices), Vector((0, 0))) / len(f.loop_indices)
+        if W[list(f.vertices)][:, ic].mean() > .5 and not (f.material_index == 0 and camisa(m.x, m.y)): continue
         if f.material_index == 0 and roupa_solta(m.x, m.y) and f.center.z > .72: continue
         faces.append(f.vertices[:])
     bvh = BVHTree.FromPolygons([Vector(p) for p in pos], faces)
-    # a camisa dos ombros fica toda debaixo do pano: sai da malha (só fica a que aparece no V da gola)
+    # a camisa dos ombros fica toda debaixo do pano: sai da malha (só fica a que está em volta do pescoço, por dentro do lenço)
     tirar = set()
     for f in me.polygons:
         c = pos[list(f.vertices)].mean(0)
-        if f.material_index or c[2] < .745 or abs(math.atan2(c[0], -c[1])) < .5: continue
+        if f.material_index or c[2] < (.69 if abs(c[0]) > .16 else .745) or math.hypot(c[0], c[1]) < .135: continue
         m = sum((uv[i].uv for i in f.loop_indices), Vector((0, 0))) / len(f.loop_indices)
         if camisa(m.x, m.y): tirar.add(f.index)
     # raio do corpo por ângulo e altura (de fora para dentro)
-    zt, zg, zb = .935, .885, .40; nz = 66      # alto da gola (escondido no lenço), pé da gola, fim
+    zt, zg, zb = 1.0, .885, .40; nz = 74      # alto da gola (escondido no lenço), pé da gola, fim
     zs = np.linspace(zt, zb, nz); ang = np.arange(SEG) / SEG * math.tau      # ang 0 = frente (-Y)
     R = np.full((nz, SEG), .07)
     for j, z in enumerate(zs):
         for k, a in enumerate(ang):
             d = Vector((math.sin(a), -math.cos(a), 0)); h = bvh.ray_cast(Vector((0, 0, z)) + d * .9, -d, .9)
             if h[0] is not None: R[j, k] = max(.07, math.hypot(h[0].x, h[0].y))
-    R = ndimage.maximum_filter(R, size=(5, 5), mode=('nearest', 'wrap')); R = ndimage.gaussian_filter1d(R, 2.2, axis=1, mode='wrap')
+    R = ndimage.maximum_filter(R, size=(3, 5), mode=('nearest', 'wrap')); R = ndimage.gaussian_filter1d(R, 2.2, axis=1, mode='wrap')
     R = np.maximum.accumulate(R, 0)                                    # o pano cai reto: nunca volta para dentro
     queda = np.clip((zg - zs) / (zg - .5), 0, 1.2)[:, None]
-    R = ndimage.gaussian_filter1d(R, 1.4, axis=0, mode='nearest') + folga + .05 * queda ** 1.6
-    # gola justa: do pescoço (debaixo do lenço) o pano desce em rampa até a ponta do ombro
-    R = np.minimum(R, (.088 + .27 * (np.clip(zg - zs, 0, 1) / .10) ** 1.25)[:, None])
-    R = ndimage.gaussian_filter1d(R, 1.5, axis=0, mode='nearest')
+    R = ndimage.gaussian_filter1d(R, 1.4, axis=0, mode='nearest') + np.where(zs > .93, .010, folga)[:, None] + .05 * queda ** 1.6
+    R -= .011 * np.exp(-(np.minimum(ang, math.tau - ang) / .4) ** 2) * suave(.76, .8, zs)[:, None]      # no peito o pano cola, para as pontas do lenço ficarem por cima
     # barra mais curta sobre os braços (as mãos aparecem) e comprida na frente e atrás
     frente = np.abs(np.cos(ang)) ** 1.4
     barra = (.655 - .05 * frente) if curto else (.60 - .125 * frente)
+    # a gola nasce debaixo do lenço: nos ombros, a .115 do pescoço; na frente desce em V até atrás do nó
+    dv = np.minimum(ang, math.tau - ang); alto = np.array([np.interp(.115, R[:, k], zs) for k in range(SEG)])
+    gola = ndimage.gaussian_filter1d(np.minimum(alto, .875 + .135 * dv), 1.5, mode='wrap')
     V = np.zeros((ANEIS, SEG, 3)); vv = np.zeros((ANEIS, SEG))
     for k, a in enumerate(ang):
-        # gola em V na frente
-        dv = min(a, math.tau - a); z0 = zt - (.165 if not curto else .14) * max(0, 1 - dv / .42)
-        z = np.linspace(z0, barra[k], 200); r = np.interp(-z, -zs, R[:, k])
+        z = np.linspace(gola[k], barra[k], 200); r = np.interp(-z, -zs, R[:, k])
         s = np.r_[0, np.cumsum(np.hypot(np.diff(z), np.diff(r)))]; t = np.linspace(0, s[-1], ANEIS)
         zz = np.interp(t, s, z); rr = np.interp(t, s, r); q = t / s[-1]
         rr = rr * (1 + .035 * suave(.45, 1, q) * math.sin(a * 9 + .6)) + .012 * suave(.5, 1, q) * math.sin(a * 5 + 1)      # dobras
