@@ -98,6 +98,7 @@ void fragment() {
 
 	// ---- calçamento: paralelepípedo nas ruas, lajota grande na praça, com grama nas juntas
 	vec2 inc_calc = vec2(0.0);
+	float fresta = 0.0;
 	if (calc > 0.0) {
 		float na_praca = step(praca.x, p.x) * step(p.x, praca.z) * step(praca.y, p.y) * step(p.y, praca.w);
 		vec2 tam = mix(vec2(0.34, 0.22), vec2(0.8, 0.8), na_praca);
@@ -105,6 +106,11 @@ void fragment() {
 		vec3 pd = pedras(p, tam, mix(1.0, 0.12, na_praca), fora);
 		float beira = clamp(pd.x / 0.05, 0.0, 1.0);
 		inc_calc = -fora * beira * (1.0 - beira) * 1.44;   // derivada da quina arredondada
+		if (qualidade > 1) {
+			// cada pedra assentada um pouco torta (a lajota da praça, quase nada) e a junta funda
+			inc_calc += (pd.yz - 0.5) * mix(0.30, 0.05, na_praca) * beira;
+			fresta = (1.0 - smoothstep(0.0, 0.028, pd.x)) * mix(0.5, 0.35, na_praca) * calc;
+		}
 		vec3 c_par = mix(vec3(0.41, 0.40, 0.39), vec3(0.63, 0.60, 0.55), pd.y);
 		c_par = mix(c_par, vec3(0.56, 0.45, 0.37), step(0.82, pd.z) * 0.6);
 		c_par = mix(c_par, vec3(0.38, 0.41, 0.44), step(pd.z, 0.12) * 0.6);
@@ -158,10 +164,23 @@ void fragment() {
 	ROUGHNESS = mix(ROUGHNESS, mix(mix(0.80, 0.55, barro_m), 0.48, duro), molhado);
 	ROUGHNESS = mix(ROUGHNESS, 0.3, poca);
 
-	// ---- normal: micro-relevo (mais forte na terra) e as quinas das pedras
+	// ---- altura: um campo só. Formas largas em metros (trilha e terreiro pisados abaixo da grama), rachadura
+	// e torrão da imagem, folha e pedrisco do detalhe, quina e assento das pedras
+	vec2 largo = vec2(0.0);
+	if (qualidade > 1) {
+		float tl = m.r + (r.c.b - 0.5) * 0.14 + (r.b.g - 0.5) * 0.14;   // a borda sem o grão
+		float h = -0.07 * smoothstep(0.42, 0.58, tl) - 0.03 * d_mix * (1.0 - trilha);
+		largo = inclinacao(h * (1.0 - calc), p);
+		// areia não racha; debaixo das árvores a terra não seca
+		vec3 rac = rachaduras(p, r, max(d_mix, trilha * 0.6) * (1.0 - calc) * (1.0 - ba) * (1.0 - areia) * (1.0 - mata), molhado);
+		largo += rac.xy;
+		fresta = max(fresta, rac.z);
+	}
 	float k = relevo * (0.35 + 0.65 * max(trilha, max(d_mix, ba)));
-	vec2 inc = micro_relevo(p, r, gd.a, td.a, terra_peso, k, 0.02 * (1.0 - n_geada * 0.3)) + inc_calc * calc * 0.7;
+	vec2 inc = largo + micro_relevo(p, r, gd.a, td.a, terra_peso, k, 0.02 * (1.0 - n_geada * 0.3)) + inc_calc * calc * 0.7;
 	inc *= 1.0 - max(smoothstep(0.0, 0.4, poca), molhado * 0.4 * max(barro_m, duro));   // a água alisa o relevo
-	NORMAL_MAP = normalize(vec3(-inc, 1.0)) * 0.5 + 0.5;
-	NORMAL_MAP_DEPTH = 1.0;
+	NORMAL = normalize((VIEW_MATRIX * vec4(normal_chao((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz, inc), 0.0)).xyz);
+	// fresta: o fundo pega menos luz. No AO (e não na cor) sai igual nos dois renderizadores
+	AO = 1.0 - clamp(fresta, 0.0, 1.0) * 0.75;
+	AO_LIGHT_AFFECT = 0.8;
 }

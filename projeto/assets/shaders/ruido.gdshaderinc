@@ -12,12 +12,16 @@
 // (sem filtro anisotrópico: são manchas macias e a leitura fica bem mais barata)
 uniform sampler2D ruido : filter_linear_mipmap, repeat_enable;
 // detalhe de perto (ferramentas/texturas_chao.py): folhas de grama e pedrisco/torrões.
-// São lidas com textureLod(0) porque não têm mipmap; assim cabem dentro de um if.
+// São lidas com textureLod, dentro de um if (ali a derivada automática não vale): o nível do mipmap sai de
+// Ruidos.passo. De longe as folhas menores que um pixel viram a cor média em vez de cintilar.
 uniform sampler2D grama_det : filter_linear_mipmap, repeat_enable;
 uniform sampler2D terra_det : filter_linear_mipmap, repeat_enable;
 uniform float forca_detalhe = 0.85;
 // opção "Texturas" (graficos/ruido.gd): 0 baixa (sem micro-relevo nem segunda escala), 1 média, 2 alta
 uniform int qualidade = 2;
+// rachaduras e torrões da terra seca (ferramentas/texturas_altura.py): RG = inclinação, B = fresta.
+// Só na opção 2; graficos/micro.gd carrega a imagem.
+uniform sampler2D terra_seca : filter_linear_mipmap, repeat_enable;
 
 // grama (main.aplicar_estacao troca as três a cada estação)
 uniform vec3 grama_quente : source_color = vec3(0.588, 0.686, 0.243);   // #96AF3E
@@ -37,10 +41,14 @@ struct Ruidos {
 	vec4 b;
 	vec4 c;
 	float grao;
+	float passo;   // tamanho de um pixel no chão, em metros
 };
 
 Ruidos ler_ruidos(vec2 p) {
 	Ruidos r;
+	vec2 dx = dFdx(p);
+	vec2 dy = dFdy(p);
+	r.passo = sqrt(abs(dx.x * dy.y - dx.y * dy.x)) + 1e-5;
 	r.a = texture(ruido, p / 46.0);
 	r.b = texture(ruido, p / 11.0 + (r.a.ba - 0.5) * 0.09);
 	r.c = texture(ruido, p / 2.6);
@@ -51,27 +59,37 @@ Ruidos ler_ruidos(vec2 p) {
 	return r;
 }
 
+// nível do mipmap de uma imagem de 512 que cobre `metros`; meio nível mais nítida que o normal
+float nivel_mip(float passo, float metros) {
+	return max(log2(passo * 512.0 / metros) - 0.5, 0.0);
+}
+
+// o mipmap também tira contraste: devolve parte (nunca mais do que a imagem tinha de perto)
+float contraste_mip(float passo) {
+	return 1.0 + 0.22 * clamp(log2(passo / 0.004), 0.0, 4.0);
+}
+
 // ---- detalhe em duas escalas giradas. O peso de cada uma varia com o ruído: onde uma repetiria, entra a outra.
 // devolve (brilho, tom ou pedra, altura, altura só da primeira escala: micro_relevo parte dela)
 vec4 detalhe_grama(vec2 p, Ruidos r) {
-	vec3 d = textureLod(grama_det, p / 1.5, 0.0).rgb;
+	vec3 d = textureLod(grama_det, p / 1.5, nivel_mip(r.passo, 1.5)).rgb;
 	float h = d.b;
 	if (qualidade > 0) {
-		d = mix(d, textureLod(grama_det, GIRO * p / 0.85 + 0.37, 0.0).rgb, mix(0.12, 0.72, smoothstep(0.35, 0.65, r.b.b)));
+		d = mix(d, textureLod(grama_det, GIRO * p / 0.85 + 0.37, nivel_mip(r.passo, 0.85)).rgb, mix(0.12, 0.72, smoothstep(0.35, 0.65, r.b.b)));
 	}
-	d.r = mix(1.0, d.r * 2.0, forca_detalhe);
+	d.r = mix(1.0, 1.0 + (d.r - 0.5) * 2.0 * contraste_mip(r.passo), forca_detalhe);
 	return vec4(d, h);
 }
 
 vec4 detalhe_terra(vec2 p, Ruidos r) {
-	vec3 d = textureLod(terra_det, p / 1.2, 0.0).rgb;
+	vec3 d = textureLod(terra_det, p / 1.2, nivel_mip(r.passo, 1.2)).rgb;
 	float h = d.b;
 	if (qualidade > 0) {
-		vec3 d2 = textureLod(terra_det, GIRO * p / 2.3 + 0.61, 0.0).rgb;
+		vec3 d2 = textureLod(terra_det, GIRO * p / 2.3 + 0.61, nivel_mip(r.passo, 2.3)).rgb;
 		float s = mix(0.1, 0.65, smoothstep(0.35, 0.65, r.b.b));
 		d = vec3(mix(d.r, d2.r, s), max(d.g * (1.0 - s * 0.6), d2.g * (0.4 + s)), d.b);
 	}
-	d.r = mix(1.0, d.r * 2.0, forca_detalhe);
+	d.r = mix(1.0, 1.0 + (d.r - 0.5) * 2.0 * contraste_mip(r.passo), forca_detalhe);
 	return vec4(d, h);
 }
 
@@ -155,14 +173,50 @@ vec2 micro_relevo(vec2 p, Ruidos r, float h_grama, float h_terra, float terra, f
 		const float e = 0.06;
 		inc = (vec2(texture(ruido, (p + vec2(e, 0.0)) / 2.6).b, texture(ruido, (p + vec2(0.0, e)) / 2.6).b) - r.c.b) / e * k * 0.06;
 	}
-	const float ed = 0.004;
+	// a diferença é tirada entre pixels, não entre texels: o relevo fica do tamanho que a tela mostra
+	float ed = max(0.004, r.passo * 0.7);
+	forca *= 1.0 + 60.0 * (ed - 0.004);   // o mipmap achata a altura; devolve parte
+	float lg = nivel_mip(r.passo, 1.5);
+	float lt = nivel_mip(r.passo, 1.2);
 	vec2 g = vec2(0.0);
 	vec2 t = vec2(0.0);
 	if (terra < 0.98) {
-		g = vec2(textureLod(grama_det, (p + vec2(ed, 0.0)) / 1.5, 0.0).b, textureLod(grama_det, (p + vec2(0.0, ed)) / 1.5, 0.0).b) - h_grama;
+		g = vec2(textureLod(grama_det, (p + vec2(ed, 0.0)) / 1.5, lg).b, textureLod(grama_det, (p + vec2(0.0, ed)) / 1.5, lg).b) - h_grama;
 	}
 	if (terra > 0.02) {
-		t = vec2(textureLod(terra_det, (p + vec2(ed, 0.0)) / 1.2, 0.0).b, textureLod(terra_det, (p + vec2(0.0, ed)) / 1.2, 0.0).b) - h_terra;
+		t = vec2(textureLod(terra_det, (p + vec2(ed, 0.0)) / 1.2, lt).b, textureLod(terra_det, (p + vec2(0.0, ed)) / 1.2, lt).b) - h_terra;
 	}
 	return inc + mix(g * 0.35, t * 0.5, terra) / ed * forca * forca_detalhe;
+}
+
+// ---- terra seca rachada: devolve (inclinação x, z, fresta). `onde` = quanto de terra firme há no pixel.
+// Só aparece nas manchas mais secas (as mesmas de poeira clara da trilha); a chuva fecha as rachaduras.
+vec3 rachaduras(vec2 p, Ruidos r, float onde, float molhado) {
+	float seca = smoothstep(0.46, 0.60, (1.0 - r.b.r) * 0.6 + r.a.a * 0.25 + r.c.r * 0.15);
+	float peso = onde * seca * (1.0 - 0.75 * molhado);
+	if (qualidade < 2 || peso < 0.02) {
+		return vec3(0.0);
+	}
+	vec3 d = textureLod(terra_seca, p / 3.2, nivel_mip(r.passo, 3.2)).rgb;
+	return vec3((d.rg - 0.5) * 2.0, d.b) * peso;
+}
+
+// ---- inclinação (x, z) de uma altura em metros já calculada no pixel, pela diferença com o vizinho
+// na tela: nenhuma leitura. Serve só para formas largas e macias (beira da trilha, trilho de roda).
+vec2 inclinacao(float h, vec2 p) {
+	vec2 dx = dFdx(p);
+	vec2 dy = dFdy(p);
+	float hx = dFdx(h);
+	float hy = dFdy(h);
+	float det = dx.x * dy.y - dx.y * dy.x;
+	if (abs(det) < 1e-9) {
+		return vec2(0.0);
+	}
+	return clamp(vec2(hx * dy.y - hy * dx.y, hy * dx.x - hx * dy.x) / det, vec2(-0.8), vec2(0.8));
+}
+
+// ---- normal do chão no mundo já com a inclinação. Não passa pelo NORMAL_MAP: a tangente das malhas do
+// chão deixa a binormal em -z, e o relevo saía com a luz trocada no eixo z.
+vec3 normal_chao(vec3 n, vec2 inc) {
+	return normalize(n - vec3(inc.x, 0.0, inc.y) * n.y);
 }
