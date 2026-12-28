@@ -1227,7 +1227,6 @@ func _luz_do_dia(h: float) -> void:
 	luz_casa.visible = n > 0
 	var env := amb.environment
 	env.background_color = Color("#3f571a").lerp(Color("#141c2e"), n * .8)
-	env.fog_light_color = (ceu.sky_horizon_color if ceu != null else Color("#cfe6ff")).lerp(Color("#cfe6ff"), 0.25 * (1.0 - n)).lerp(Color("#1B2A4A"), n * 0.5)
 	graficos.atualizar(get_process_delta_time())   # os módulos dos efeitos ajustam por cima
 
 # ---------------------------------------------------------------- laço
