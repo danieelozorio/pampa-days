@@ -82,17 +82,34 @@ func rarear(on: bool) -> void:
 ## câmera só desenhar os pedaços que aparecem na tela. Um MultiMesh só tem uma caixa
 ## para o mapa inteiro, então sem dividir o jogo desenha todas as cópias sempre.
 ## Chamar depois de tudo que mexe em `dados` pela ordem (barranco, pedras do arroio).
-func dividir(tam: float, lod := false) -> Array:
+## `min_tris`: pedaço com poucos triângulos não vale uma chamada de desenho (e outra na
+## sombra): se a média por pedaço ficar abaixo disso, o pedaço dobra de lado até valer.
+## Árvores esparsas na Vila viravam pedaços de 1 ou 2 cópias (mil nós para 15 mil cópias).
+static var _tris := {}
+static func _triangulos(m: Mesh) -> int:
+	if not _tris.has(m):
+		_tris[m] = m.get_faces().size() / 3
+	return _tris[m]
+
+func dividir(tam: float, lod := false, min_tris := 0) -> Array:
 	var pai := get_parent()
 	if pai == null or dados.is_empty() or malha == null:
 		return [self]
 	var passo := 16 if usa_cor else 12
 	var celas := {}
-	for i in range(0, dados.size() - passo + 1, passo):
-		var c := Vector2i(int(floor((dados[i + 3] + position.x) / tam)), int(floor((dados[i + 11] + position.z) / tam)))
-		if not celas.has(c):
-			celas[c] = []
-		(celas[c] as Array).append(i)
+	var copias := dados.size() / passo
+	while true:
+		celas.clear()
+		for i in range(0, dados.size() - passo + 1, passo):
+			var c := Vector2i(int(floor((dados[i + 3] + position.x) / tam)), int(floor((dados[i + 11] + position.z) / tam)))
+			if not celas.has(c):
+				celas[c] = []
+			(celas[c] as Array).append(i)
+		if celas.size() <= 1 or min_tris <= 0 or tam > 80.0:
+			break
+		if float(copias) * _triangulos(malha) / celas.size() >= min_tris:
+			break
+		tam *= 2.0
 	if celas.size() <= 1:
 		return [self]
 	var novos: Array = []
