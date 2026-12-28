@@ -310,7 +310,7 @@ GENTE = {
  # outros lugares
  'pescador': dict(pele='#cf8f66', cam='#e0a83c', lenco='#3f6f8a', calca='#3f5a6a', bota='#e0a83c', cab='#d8d4cc', p=lambda p: (boina(p, '#2f4a63'), barba(p, '#d8d4cc', 1.2), bigode(p, '#d8d4cc')), solto=1),
  'erveira': dict(pele='#b87c54', cam='#8a5a8c', lenco='#e2b23c', calca='#5a6a3a', bota='#6a4028', cab='#8f8a84', p=lambda p: (touca_cabelo(p, '#8f8a84'), franja(p, '#8f8a84'), tranca(p, '#8f8a84', 1, '#e2b23c'), tranca(p, '#8f8a84', -1, '#e2b23c'), saia(p, '#6a7a42', .13, .26)), solto=1),
- 'dona_cida': dict(pele='#c98d66', cam='#ece2c8', lenco='#c8352e', calca='#2f6f73', bota='#6a4028', cab='#4a2d1e', p=lambda p: (touca_cabelo(p, '#4a2d1e'), franja(p, '#4a2d1e'), tranca(p, '#4a2d1e', 1, '#c8352e', .05), tranca(p, '#4a2d1e', -1, '#c8352e', .05), saia(p, '#2f6f73', .13, .26)), solto=1),
+ 'dona_cida': dict(pele='#c98d66', cam='#ece2c8', lenco='#c8352e', calca='#2f6f73', bota='#6a4028', cab='#b4b0aa', p=lambda p: (touca_cabelo(p, '#b4b0aa'), franja(p, '#b4b0aa'), tranca(p, '#b4b0aa', 1, '#c8352e', .05), tranca(p, '#b4b0aa', -1, '#c8352e', .05), saia(p, '#2f6f73', .13, .26)), solto=1),
  'aparicio': dict(pele='#b47a55', cam='#8792a3', lenco='#22304a', calca='#2b3a54', bota='#1e1e22', cab='#a39c94', p=lambda p: (quepe(p, '#2b3a54', '#e2b23c'), bigode(p, '#cfcac2', 1.2), p.bola((.085, -.14, .8), (.022, .012, .026), '#e2b23c', osso='chest', seg=8, an=6)), solto=1),
  'guia': dict(pele='#a8693f', cam='#c98a4a', lenco='#4a6a3a', calca='#7a6a4a', bota='#5a3a24', cab='#1c1411', p=lambda p: (touca_cabelo(p, '#1c1411', 1.0, .015), franja(p, '#1c1411'), longo(p, '#1c1411')), solto=1),
 }
