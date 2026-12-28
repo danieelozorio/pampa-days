@@ -935,7 +935,7 @@ func _instancias(no: Node3D, malha: Mesh, mat: Material, dados: PackedFloat32Arr
 	n.dividir(jogo.PEDACO, mat != null)
 	if some:
 		g.add_to_group("capim_lugar")
-		if jogo.graficos.modo == "leve" and not jogo.graficos.completo():
+		if jogo.graficos.capim_ralo():
 			for q in g.get_children():
 				(q as InstanciasFixas).rarear(true)
 

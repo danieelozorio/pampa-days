@@ -10,6 +10,7 @@ var hud: Node
 var jogo: Node
 var coluna: VBoxContainer
 var tem_salvo := false
+var _nos_graficos := false
 var baixa := false   # tela baixa: logo, espaços e botões menores
 
 func iniciar(h: Node) -> void:
@@ -119,7 +120,7 @@ func _opcoes() -> void:
 	gl.add_theme_color_override("font_color", hud.OURO.lightened(.3))
 	gl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var atual := func():
-		gl.text = "Gráficos: %s · Mouse: %s" % [jogo.graficos.modo, "clicar para andar" if jogo.clique.ligado else "arrastar"]
+		gl.text = "Gráficos: %s · Mouse: %s" % [jogo.graficos.NOMES[jogo.graficos.modo], "clicar para andar" if jogo.clique.ligado else "arrastar"]
 	atual.call()
 	coluna.add_child(gl)
 	var tl: Label = hud._lbl("Teclas: andar com clique ou WASD · usar com F ou clique direito · correr com Shift · item com 1 a 0 ou Q · ver área com E · mapa com M · calendário com C · zoom com a roda do mouse ou − e +", 14)
@@ -127,12 +128,29 @@ func _opcoes() -> void:
 	tl.custom_minimum_size.x = 360
 	tl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	coluna.add_child(tl)
-	var primeiro := _botao("Gráficos altos", "Qualidade máxima", func(): jogo.graficos.escolher("alto"); atual.call())
-	_botao("Gráficos leves", "Para computador fraco", func(): jogo.graficos.escolher("leve"); atual.call())
+	var primeiro := _botao("Gráficos", "Presets e cada opção dos gráficos", func(): _graficos())
 	_botao("Clicar para andar", "Clicar no chão leva o Juca até lá", func(): jogo.clique.escolher(true); atual.call())
 	_botao("Arrastar como joystick", "Arrastar na tela anda", func(): jogo.clique.escolher(false); atual.call())
 	_botao("Voltar", "Voltar ao início", func(): _menu())
 	_foco(primeiro)
+
+## A janela Gráficos do jogo por cima da tela inicial; ao voltar, a tela inicial reaparece.
+func _graficos() -> void:
+	visible = false
+	_nos_graficos = true
+	hud.abrir_graficos(_dos_graficos)
+
+func _dos_graficos() -> void:
+	_nos_graficos = false
+	hud.fechar_painel()
+	hud.painel_aberto = true   # a tela inicial continua segurando o jogo
+	visible = true
+	_opcoes()
+
+## Fechou a janela Gráficos por outro caminho (Esc ou o X): volta para a tela inicial.
+func _process(_dt: float) -> void:
+	if _nos_graficos and not hud.painel.visible:
+		_dos_graficos()
 
 func _entrar() -> void:
 	vista = true
