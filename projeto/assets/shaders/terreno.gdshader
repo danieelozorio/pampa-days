@@ -16,6 +16,8 @@ uniform float estrada_z = 14.5;      // a estrada principal corre de oeste a les
 uniform float relevo = 0.55;
 // geada: 0 sem geada, 1 geada forte logo cedo (main.gd; derrete com o sol)
 uniform float geada = 0.0;
+// chuva: 0 seco, 1 encharcado (scripts/graficos/rugosidade.gd)
+uniform float molhado = 0.0;
 // leito do arroio: o chão afunda onde a máscara marca o barranco (canal A).
 // main.gd (altura_chao) repete esta conta para assentar pedras, capim e o Juca.
 uniform float fundo_arroio = 0.5;   // metros abaixo do chão no meio do leito
@@ -127,14 +129,22 @@ void fragment() {
 		cor = com_geada(cor, p, n_geada, mix(0.5 + 0.6 * gd.b, 0.6 + 0.5 * td.b, max(trilha, arado)), r);
 	}
 
+	// ---- molhado: terra e pedra escurecem mais que a grama; poças nas baixadas da terra e do calçamento
+	float duro = 0.0;
+	float barro_m = max(max(trilha, d_mix), max(ba, arado));
+	float poca = smoothstep(0.55, 0.65, 1.0 - r.b.g * 0.8 - r.c.b * 0.2) * max(trilha, duro) * smoothstep(0.45, 1.0, molhado);
+	cor *= mix(1.0, mix(mix(0.90, 0.68, barro_m), 0.74, duro), molhado) * mix(1.0, 0.82, poca);
 	ALBEDO = cor * luz_nuvem(wpos.xz, TIME);
 	ROUGHNESS = mix(0.97, 0.62, n_geada);
-	SPECULAR = mix(0.25, 0.5, n_geada);
+	SPECULAR = mix(0.25, 0.5, max(n_geada, molhado * max(barro_m, duro)));
+	ROUGHNESS = mix(ROUGHNESS, mix(mix(0.80, 0.55, barro_m), 0.48, duro), molhado);
+	ROUGHNESS = mix(ROUGHNESS, 0.3, poca);
 
 	// ---- normal: micro-relevo (mais forte na terra) e os sulcos do canteiro
 	float k = relevo * (0.35 + 0.65 * max(trilha, max(d_mix, ba)));
 	vec2 inc = micro_relevo(p, r, gd.a, td.a, terra_peso, k, 0.012 * (1.0 - n_geada * 0.3));
 	inc.y += arado * cos(p.y * 6.2832 * 2.0) * 0.35;
+	inc *= 1.0 - max(smoothstep(0.0, 0.4, poca), molhado * 0.4 * max(barro_m, duro));   // a água alisa o relevo
 	NORMAL_MAP = normalize(vec3(-inc, 1.0)) * 0.5 + 0.5;
 	NORMAL_MAP_DEPTH = 1.0;
 }
