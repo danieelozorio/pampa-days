@@ -37,6 +37,7 @@ func _montar() -> void:
 func esconder_em(rets: Array) -> void:
 	if dados.is_empty():
 		return
+	_anotar(rets)
 	var passo := 16 if usa_cor else 12
 	var d := dados
 	var mudou := false
@@ -55,6 +56,17 @@ func esconder_em(rets: Array) -> void:
 		_sem_montar = true
 		dados = d
 		_sem_montar = false
+
+## Guarda no Mundo (avô deste nó) os retângulos já escondidos: a vegetação criada depois
+## (graficos/vegetacao.gd) também não nasce ali.
+func _anotar(rets: Array) -> void:
+	var mundo := get_parent().get_parent() if get_parent() != null else null
+	if mundo == null:
+		return
+	var l: Array = mundo.get_meta("escondidos", [])
+	if l.is_empty() or not is_same(l[-1], rets):
+		l.append(rets)
+		mundo.set_meta("escondidos", l)
 
 ## Modo leve dos gráficos: some com uma de cada duas cópias (o capim é o que mais pesa
 ## na placa de vídeo, porque cobre a tela toda). A cópia some no lugar (escala zero),
@@ -78,10 +90,13 @@ func rarear(on: bool) -> void:
 			b = Basis(Vector3(d[k], d[k + 4], d[k + 8]), Vector3(d[k + 1], d[k + 5], d[k + 9]), Vector3(d[k + 2], d[k + 6], d[k + 10]))
 		mm.set_instance_transform(j, Transform3D(b, o))
 
-## Divide as cópias em pedaços de `tam` metros (nós irmãos, um por pedaço), para a
-## câmera só desenhar os pedaços que aparecem na tela. Um MultiMesh só tem uma caixa
-## para o mapa inteiro, então sem dividir o jogo desenha todas as cópias sempre.
+## Divide as cópias em pedaços (nós irmãos), para a câmera só desenhar os que aparecem na tela. Um MultiMesh
+## só tem uma caixa para o mapa inteiro, então sem dividir o jogo desenha todas as cópias sempre.
+## `tam` é o menor pedaço, em metros. Cada pedaço é uma chamada de desenho (duas, se faz sombra), então o que
+## tem poucos triângulos (seixos, trevos, cercas) fica em pedaços de 2 x 2, 4 x 4... até somar PESO.
 ## Chamar depois de tudo que mexe em `dados` pela ordem (barranco, pedras do arroio).
+const PESO := 4000.0      # triângulos por pedaço: menos que isso custa mais em chamada do que em vértice
+const MAIOR := 8          # lado do maior pedaço, em pedaços de `tam`
 func dividir(tam: float, lod := false) -> Array:
 	var pai := get_parent()
 	if pai == null or dados.is_empty() or malha == null:
@@ -93,13 +108,26 @@ func dividir(tam: float, lod := false) -> Array:
 		if not celas.has(c):
 			celas[c] = []
 		(celas[c] as Array).append(i)
-	if celas.size() <= 1:
+	var peso := triangulos(malha) * (0.5 if lod else 1.0) * (2.0 if cast_shadow != SHADOW_CASTING_SETTING_OFF else 1.0)
+	var blocos := {}   # canto do bloco -> [lado em celas, celas]
+	for c in celas:
+		var canto := Vector2i(floori(c.x / float(MAIOR)) * MAIOR, floori(c.y / float(MAIOR)) * MAIOR)
+		if not blocos.has(canto):
+			blocos[canto] = []
+		blocos[canto].append(c)
+	var prontos: Array = []
+	for canto in blocos:
+		_partir(canto, MAIOR, blocos[canto], celas, peso, prontos)
+	if lod:
+		malha = InstanciasFixas.com_lod(malha)
+	if prontos.size() <= 1:
+		custom_aabb = _caixa()
 		return [self]
 	var novos: Array = []
 	var idx := get_index()
-	for c in celas:
+	for bl in prontos:
 		var n := InstanciasFixas.new()
-		n.name = "%s_%d_%d" % [name, c.x, c.y]
+		n.name = "%s_%d_%d" % [name, bl[0].x, bl[0].y]
 		n.transform = transform
 		n.cast_shadow = cast_shadow
 		n.material_override = material_override
@@ -107,25 +135,68 @@ func dividir(tam: float, lod := false) -> Array:
 		n.usa_cor = usa_cor
 		n._sem_montar = true
 		var d := PackedFloat32Array()
-		d.resize((celas[c] as Array).size() * passo)
-		var j := 0
-		for i in celas[c]:
-			for k in passo:
-				d[j + k] = dados[i + k]
-			j += passo
+		for c in bl[1]:
+			for i in celas[c]:
+				d.append_array(dados.slice(i, i + passo))
 		n.dados = d
 		n._sem_montar = false
-		n.malha = InstanciasFixas.com_lod(malha) if lod else malha
-		# caixa do pedaço (com folga para a peça e a escala); a do MultiMesh pode vir vazia
-		var r := malha.get_aabb()
-		var folga := maxf(maxf(r.size.x, r.size.z), r.size.y) * 2.0 + 1.0
-		n.custom_aabb = AABB(Vector3(c.x * tam - position.x - folga, -4.0, c.y * tam - position.z - folga), Vector3(tam + folga * 2.0, 12.0 + folga * 2.0, tam + folga * 2.0))
+		n.malha = malha
+		n.custom_aabb = n._caixa()
 		pai.add_child(n)
 		pai.move_child(n, idx)
 		novos.append(n)
 	pai.remove_child(self)
 	queue_free()
 	return novos
+
+## Fica com o bloco inteiro se ele é leve ou já é o menor; senão divide em quatro.
+static func _partir(canto: Vector2i, lado: int, cs: Array, celas: Dictionary, peso: float, saida: Array) -> void:
+	var n := 0
+	for c in cs:
+		n += (celas[c] as Array).size()
+	if lado == 1 or n * peso <= PESO:
+		saida.append([canto, cs])
+		return
+	var meio := lado / 2
+	var partes := {}
+	for c in cs:
+		var q := canto + Vector2i(meio if c.x >= canto.x + meio else 0, meio if c.y >= canto.y + meio else 0)
+		if not partes.has(q):
+			partes[q] = []
+		partes[q].append(c)
+	for q in partes:
+		_partir(q, meio, partes[q], celas, peso, saida)
+
+## Caixa justa em volta das cópias (com folga para o vento). Com a câmera inclinada, caixa alta demais
+## faz desenhar pedaço que está fora da tela.
+func _caixa() -> AABB:
+	var passo := 16 if usa_cor else 12
+	var r := malha.get_aabb()
+	var raio := Vector2(maxf(absf(r.position.x), absf(r.end.x)), maxf(absf(r.position.z), absf(r.end.z))).length()
+	var a := Vector3.INF
+	var b := -Vector3.INF
+	for i in range(0, dados.size() - passo + 1, passo):
+		var o := Vector3(dados[i + 3], dados[i + 7], dados[i + 11])
+		var ey := Vector3(dados[i + 1], dados[i + 5], dados[i + 9]).length()
+		var e := maxf(Vector3(dados[i], dados[i + 4], dados[i + 8]).length(), Vector3(dados[i + 2], dados[i + 6], dados[i + 10]).length())
+		# peça deitada ou inclinada: a altura também gira
+		var deita := maxf(absf(r.position.y), absf(r.end.y)) * Vector2(dados[i + 1], dados[i + 9]).length()
+		var sobe := raio * Vector2(dados[i + 4], dados[i + 6]).length()
+		var h := Vector3(raio * e + deita, 0, raio * e + deita)
+		a = a.min(o - h + Vector3(0, minf(r.position.y * ey, 0.0) - sobe, 0))
+		b = b.max(o + h + Vector3(0, maxf(r.end.y * ey, 0.0) + sobe, 0))
+	if a.x > b.x:
+		return AABB()
+	return AABB(a, b - a).grow(0.4)
+
+static func triangulos(m: Mesh) -> int:
+	if not (m is ArrayMesh):
+		return m.get_faces().size() / 3
+	var n := 0
+	for s in m.get_surface_count():
+		var ix := (m as ArrayMesh).surface_get_array_index_len(s)
+		n += (ix if ix > 0 else (m as ArrayMesh).surface_get_array_len(s)) / 3
+	return n
 
 static var _lods := {}
 ## A mesma malha com níveis de detalhe (LOD): de longe a placa de vídeo desenha
@@ -141,5 +212,7 @@ static func com_lod(m: Mesh) -> Mesh:
 		im.add_surface(am.surface_get_primitive_type(s), am.surface_get_arrays(s), [], {}, am.surface_get_material(s), am.surface_get_name(s))
 	im.generate_lods(25.0, 60.0, [])
 	var nova := im.get_mesh()
+	nova.resource_name = m.resource_path.get_file().trim_suffix(".res")
 	_lods[m] = nova
+	_lods[nova] = nova   # pedir de novo não refaz
 	return nova
