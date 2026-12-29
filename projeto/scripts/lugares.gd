@@ -100,6 +100,7 @@ const COLETA_GLB := {"pinhao": "pinhao", "marcela": "marcela", "reliquia": "reli
 
 var jogo: Node
 var ativo := ""            # "" = no sítio
+var _fontes := {}          # id do lugar -> chafariz no mundo (para o som)
 var _aguas_mundo := {}     # id do lugar -> retângulos de água no mundo (para o som)
 
 ## 0 a 1: quão perto de água corrente o Juca está neste lugar (1 = na beira ou a menos de 2 m).
@@ -109,7 +110,10 @@ func agua_perto(x: float, z: float) -> float:
 		var dx := maxf(maxf(r[0] - x, x - r[2]), 0.0)
 		var dz := maxf(maxf(r[1] - z, z - r[3]), 0.0)
 		dmin = minf(dmin, sqrt(dx * dx + dz * dz))
-	return clampf(1.0 - (dmin - 2.0) / 10.0, 0.0, 1.0)
+	var perto := clampf(1.0 - (dmin - 2.0) / 10.0, 0.0, 1.0)
+	if _fontes.has(ativo):   # o chafariz é um fio d'água: soa mais baixo e some mais cedo
+		perto = maxf(perto, .55 * clampf(1.0 - ((_fontes[ativo] as Vector2).distance_to(Vector2(x, z)) - 2.5) / 6.0, 0.0, 1.0))
+	return perto
 var d := {}                # dados do lugar ativo (JSON)
 var origem := Vector2.ZERO
 var W := 0
@@ -518,6 +522,7 @@ func _altura_osso(raiz: Node3D) -> float:
 
 # ---------------------------------------------------------------- materiais
 const PARTICULAS := preload("res://scripts/graficos/particulas.gd")
+const CHAFARIZ := preload("res://scripts/graficos/chafariz.gd")
 const LUZES := preload("res://scripts/graficos/luzes.gd")
 const TEX := ["reboco", "madeira", "telha", "pedra", "metal", "palha"]
 ## Material pelo nome da superfície do .glb: cor no vértice, textura cinza por cima.
@@ -527,7 +532,9 @@ func material(nome: String) -> Material:
 	if nome == "folha_a":
 		var sm := ShaderMaterial.new()
 		sm.resource_name = nome
-		sm.shader = load("res://assets/shaders/folhagem.gdshader")
+		var sf := Shader.new()   # variante que some com o prédio; as árvores ficam sem o discard, que pesa no celular
+		sf.code = (load("res://assets/shaders/folhagem.gdshader") as Shader).code.replace("shader_type spatial;", "shader_type spatial;\n#define SOME")
+		sm.shader = sf
 		sm.set_meta("janela", false)
 		_mats[nome] = sm
 		return sm
@@ -855,6 +862,9 @@ func _montar_pecas(no: Node3D, dd: Dictionary, p: Dictionary) -> void:
 				_placa(mi, q.placa)
 			for lt in q.get("letreiros", []):
 				_placa(mi, lt[0], lt[1], lt[2], lt[3], lt[4])
+			if nome == "chafariz":
+				mi.add_child(CHAFARIZ.agua())
+				_fontes[dd.id] = origem + Vector2(q.x, q.z)
 			if nome == "roda_base":
 				_roda_gigante(mi, p)
 			elif nome == "pira":

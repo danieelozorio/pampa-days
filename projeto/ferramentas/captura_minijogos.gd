@@ -1,6 +1,6 @@
 extends SceneTree
 ## Capturas dos 12 minijogos das festas: começo, meio e fim (xvfb-run + opengl3):
-## xvfb-run -a godot --rendering-driver opengl3 --path projeto --script res://ferramentas/captura_minijogos.gd -- <pasta> [id]
+## xvfb-run -a godot --rendering-driver opengl3 --fixed-fps 60 --path projeto --script res://ferramentas/captura_minijogos.gd -- <pasta> [id,id...]
 var m: Node
 var F: Node
 var saida := "/tmp/minijogos"
@@ -19,6 +19,7 @@ func _initialize() -> void:
 	Salvar.apagar()
 	root.size = Vector2i(1280, 720)
 	m = (load("res://cenas/Main.tscn") as PackedScene).instantiate()
+	m.set_meta("sem_abertura", true)
 	root.add_child(m)
 
 ## Joga como um jogador mediano até o segundo s do jogo.
@@ -64,15 +65,25 @@ func _process(_dt: float) -> bool:
 	if t == 3:
 		F = m.atividades.festas
 		m.dormindo = false
+		m.historia._ocupado = true
+		m.graficos.escolhido = true   # a medição automática baixaria o preset no meio das fotos
+		m.graficos.aplicar("alto")
+		for c in m.hud.find_children("*", "Control", true, false):
+			if c.get_script() != null and str(c.get_script().resource_path).ends_with("tela_inicial.gd"):
+				c._entrar()
+				c.visible = false
 		m.liberar_tudo()
 		for f in F.FESTAS:
-			if so == "" or so == f.id:
+			if so == "" or f.id in so.split(","):
 				fila.append(f)
 		fila.reverse()
 		return false
 	if t < 8 or fila.is_empty():
 		return false
 	var f: Dictionary = fila.back()
+	# só desenha os quadros das fotos (precisa de --fixed-fps 60); se o jogo ganhar GPUParticles, tirar
+	var q := (t - 8) % 30
+	RenderingServer.render_loop_enabled = q in [2, 3, 4, 8, 9, 10, 14, 15, 16, 20, 21, 22] or f.id == "saco"
 	match (t - 8) % 30:
 		0:
 			m.hud.fechar_painel()

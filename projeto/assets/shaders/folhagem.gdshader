@@ -14,6 +14,9 @@ uniform float ganho = 1.0;
 uniform bool cor_srgb = true;   // kit dos lugares grava a cor em sRGB; natureza/graficos.glb, em luz linear
 uniform vec3 tinta = vec3(1.0);      // em luz linear
 varying float variacao;
+#ifdef SOME
+uniform float fade = 1.0;        // trepadeira: some em pontinhos junto com o prédio (lugares.gd liga o SOME)
+#endif
 
 // No navegador (Compatibility) o motor lê ALBEDO como sRGB; no Forward+, como luz linear. As contas são em
 // luz linear nos dois, para a árvore ter a mesma cor (antes ela saía quase preta no navegador).
@@ -35,6 +38,9 @@ void vertex() {
 }
 
 void fragment() {
+#ifdef SOME
+	if (fade < 1.0 && fract(52.9829189 * fract(dot(FRAGCOORD.xy, vec2(0.06711056, 0.00583715)))) > fade) { discard; }
+#endif
 	// a normal é a da massa de folhas: o verso da folha recebe a mesma luz da frente
 	if (!FRONT_FACING) NORMAL = -NORMAL;
 	vec3 c = (cor_srgb ? para_linear(max(COLOR.rgb, vec3(0.0))) : max(COLOR.rgb, vec3(0.0))) * mix(vec3(0.88, 0.97, 0.9), vec3(1.14, 1.04, 0.82), variacao);

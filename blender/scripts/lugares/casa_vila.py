@@ -48,7 +48,8 @@ def casa(nivel):
         m.caixa(br, (w + .3, d + .3, .12), (0, cy, zt), var=.02)
         zt2 = zt + 2.4
         for yy in (y2 - d2 / 2 - .03, y2 + d2 / 2 + .03): m.prisma(cor[0], [(-w2 / 2, 0), (w2 / 2, 0), (0, 0)], .01, (0, yy, zt2), 'madeira') if False else None
-        m.telhado2(-w2 / 2, w2 / 2, y2 - d2 / 2, y2 + d2 / 2, zt2 - .05, zt2 + 1.55, 'x', .4, cor[0], cores=TEL)
+        m.telhado2(-w2 / 2, w2 / 2, y2 - d2 / 2, y2 + d2 / 2, zt2 - .05, zt2 + 1.55, 'x', .4, cor[0], cores=TEL, testeira='branco', renda='branco')
+        m.mansarda(0, y2 - 1.15, zt2 + .52, 1.6 / 1.7, .95, .75, cor[0], ver, br)
         for x in (-1.8, 1.8): janela_casa(m, x, y2 - d2 / 2 - .02, zt + 1.4, ver, br, velho)
         # sacada sobre a varanda
         m.caixa('madeira_c', (3.0, 1.2, .1), (0, y2 - d2 / 2 - .6, zt + .05))
@@ -65,7 +66,8 @@ def casa(nivel):
         for yy in (y0 - .03, cy + d / 2 + .03): m.prisma(cor[0], [(-w / 2 - .02, 0), (w / 2 + .02, 0), (0, 0)], .01, (0, yy, h), 'madeira') if False else None
         # oitões triangulares nas pontas (para os lados leste e oeste)
         for sx in (-1, 1): m.prisma(cor[0], [(y0, 0), (cy + d / 2, 0), (cy, 1.55)], .06, (sx * (w / 2 + .03), 0, h - .05), 'madeira', var=.04, rz=90) if False else None
-        m.telhado2(-w / 2, w / 2, y0, cy + d / 2, h - .05, h + 1.6, 'x', .45, cor[0], cores=TEL_VELHA if velho else TEL)
+        m.telhado2(-w / 2, w / 2, y0, cy + d / 2, h - .05, h + 1.6, 'x', .45, cor[0], cores=TEL_VELHA if velho else TEL, galbo=0 if velho else None, testeira='madeira_e' if velho else 'branco', renda=None if velho else 'branco')
+        if not velho: m.mansarda(1.1, cy - .95, h + .82, 1.65 / 2.1, .95, .75, cor[0], ver, br)
         pico = h + 1.6
     # varanda: piso, postes, telhadinho de uma água, degraus, porta e janelas
     m.caixa('madeira_c' if not velho else '#8a7a62', (4.6, 1.3, .22), (0, y0 - .6, .11), var=.05, sub=.5)
@@ -93,8 +95,9 @@ def casa(nivel):
         for x in (-1.8, 1.8): m.janela(x, 1.35, .8, 1.0, 0, ver, br, folhas=True)
     # chaminé de pedra no oeste, fumaça fica por conta do jogo
     m.caixa('pedra_e', (.8, .8, pico + .5), (-3.0, cy, (pico + .5) / 2 + 1.0), mat='pedra', sub=.5) if False else None
-    m.caixa('pedra_e', (.8, .8, 3.4), (-2.6, cy + .5, h + 1.0), mat='pedra', sub=.5)
-    m.caixa('pedra_c', (1.0, 1.0, .14), (-2.6, cy + .5, h + 2.75), mat='pedra')
+    if velho:   # sem o chapéu, que o tempo levou
+        m.caixa('pedra_e', (.8, .8, 3.4), (-2.6, cy + .5, h + 1.0), mat='pedra', sub=.5); m.caixa('pedra_c', (1.0, 1.0, .14), (-2.6, cy + .5, h + 2.75), mat='pedra')
+    else: m.chamine(-2.6, cy + .5, h - .7, h + 2.35, .8, 'pedra_e', TEL)
     # caixote das ferramentas do pai na varanda e vasos
     m.caixote(-1.7, y0 - .8, .22, .8, .5)
     for x in (1.7, 2.1): m.vaso(x, y0 - .9, .22, .2, None if velho else '#d9453a')

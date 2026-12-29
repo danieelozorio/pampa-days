@@ -350,6 +350,8 @@ static func _natacao(F: Node, f: Dictionary, tela: Control, mundo: Node) -> void
 		var apn := o.find_child("AnimationPlayer", true, false) as AnimationPlayer
 		if apn != null:
 			apn.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
+		for q in o.find_children("SombraContato", "", true, false):
+			q.queue_free()            # a mancha do chão ficaria em pé atrás dele, como uma tábua preta
 		o.rotation.z = -PI / 2.0      # de bruços: a cabeça vai para a frente
 		o.scale = Vector3.ONE * 1.5   # maiores, para o jogador reconhecer quem é quem na água
 		o.position = Vector3(-1.3, -.18, 0)
@@ -879,17 +881,9 @@ static func _natal(F: Node, f: Dictionary, tela: Control, mundo: Node) -> void:
 	mundo.peca("mesa_campo", Vector3(5.6, 0, -1.8))
 	mundo.peca("bandeirinhas", Vector3(-4.0, 0, -3.8))
 	mundo.peca("bandeirinhas", Vector3(1.0, 0, -3.8))
-	# a árvore de Natal: três cones de verde, estrela e luzinhas
+	# a árvore de Natal: o pinheiro do mapa enfeitado
 	var tx := -2.6
-	mundo.caixa(Vector3(tx, .3, -1.6), Vector3(.35, .6, .35), Color("#5a3b22"))
-	for k in 3:
-		mundo.cone(Vector3(tx, 1.15 + k * .8, -1.6), 1.25 - k * .3, 1.4, Color("#2d6a35").lightened(k * .06))
-	mundo.esfera(Vector3(tx, 3.7, -1.6), .2, Color("#ffd36b"), 3.0)
-	for i in 14:
-		var ang := i * 2.4
-		var alt := 1.0 + float(i) * .19
-		var rr := (1.25 - (alt - .5) / 3.0 * 1.0) * .8
-		mundo.esfera(Vector3(tx + cos(ang) * rr, alt, -1.6 + sin(ang) * rr + .3), .07, [Color("#e8584a"), Color("#ffd36b"), Color("#5bc0de")][i % 3], 2.5)
+	F.jogo.graficos.modulos.modelos.arvore_natal(mundo.raiz, Vector3(tx, 0, -1.6))
 	var luz := OmniLight3D.new()
 	luz.light_color = Color("#ffd9a0")
 	luz.light_energy = 2.0

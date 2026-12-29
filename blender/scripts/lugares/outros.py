@@ -35,7 +35,7 @@ def galpao_ctg():
     for rz in (90, -90):
         with m.em(((w / 2 + .08) * (1 if rz > 0 else -1), 0, 0), rz): m.janela(-1.6, 1.8, .85, 1.1, 0, '#6b2f24', '#c9a878'); m.janela(1.6, 1.8, .85, 1.1, 0, '#6b2f24', '#c9a878')
     for sx in (-1, 1): m.lampiao(sx * 1.35, 2.5, f - .05); m.barril(sx * 5.6, f - .55)
-    m.caixa('pedra', (1.3, 1.1, 3.4), (4.2, 1.2, h + 1.6), mat='pedra', sub=.45); m.caixa('pedra_c', (1.5, 1.3, .16), (4.2, 1.2, h + 3.35), mat='pedra')
+    m.chamine(4.2, 1.2, h, h + 3.2, 1.15, 'pedra', ('#b98d58', '#c49a62', '#a87e4c', '#b98d58')); m.lanternim(-2.4, 0, h + 2.45, 1.7, 1.3, .7, '#7e5535', '#a87e4c', cores=('#b98d58', '#c49a62', '#a87e4c', '#b98d58'), mat='palha')
     return m
 
 def fogo_chao():
@@ -136,7 +136,8 @@ def casa_pesca():
     for k in range(n):
         for (W, y, rz) in ((w, d / 2, 0), (d, w / 2, 90), (d, w / 2, -90)):
             with m.em((0, 0, 0), rz): m.caixa(['#6a9ab0', '#6394aa', '#719fb4'][k % 3], (W + .04, .05, h / n * 1.05), (0, -y - .02, .2 + (k + .5) * (h - .2) / n), (-6, 0, 0), var=.05)
-    m.caixa('pedra_e', (w + .15, d + .15, .25), (0, 0, .12), mat='pedra', sub=.6); m.telhado2(-w / 2, w / 2, f, d / 2, h, h + 1.5, 'x', .45, oitao='#6394aa', cores=('zinco', '#98a0a3', '#a08c78', 'zinco'), passo=.2, alto=.035, mat='metal')
+    m.caixa('pedra_e', (w + .15, d + .15, .25), (0, 0, .12), mat='pedra', sub=.6); m.telhado2(-w / 2, w / 2, f, d / 2, h, h + 1.5, 'x', .45, oitao='#6394aa', cores=('zinco', '#98a0a3', '#a08c78', 'zinco'), passo=.2, alto=.035, mat='metal', testeira='branco', renda='#e8e2d2')
+    m.cil('ferro', .11, 1.5, (2.0, .9, h + .7), mat='metal', lados=10); m.torno('ferro', [(.22, h + 2.2), (.03, h + 2.4), (0, h + 2.4)], (2.0, .9, 0), 'metal', 10)
     m.porta(-1.3, .15, 1.0, 1.95, f - .04, '#e8e2d2', '#e8e2d2'); m.janela(1.4, 1.65, 1.5, 1.05, f - .05, folhas=False, vidros=3); m.placa('PEIXARIA', 0, h + .15, 2.8, .55, '#24506a', 'branco', f - .42)
     m.caixa('madeira_c', (2.0, .7, .08), (1.4, f - .75, .85)); 
     for x in (.55, 2.25): m.caixa('madeira', (.08, .6, .82), (x, f - .75, .41))
