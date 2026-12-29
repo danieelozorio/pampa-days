@@ -15,9 +15,10 @@ uniform float fade = 1.0;        // < 1: some em pontinhos quando o Juca passa a
 uniform float granulado = 0.3;   // 0 = textura crua, 1 = só a cor média
 
 varying vec3 mundo;
+varying flat vec3 cor_canto;  // cor de um canto do triângulo, sem interpolar
 
 float h21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
-void vertex() { mundo = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
+void vertex() { mundo = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; cor_canto = COLOR.rgb; }
 
 void fragment() {
 	if (fade < 1.0 && fract(52.9829189 * fract(dot(FRAGCOORD.xy, vec2(0.06711056, 0.00583715)))) > fade) { discard; }
@@ -30,7 +31,11 @@ void fragment() {
 	// uma leitura, quatro escalas (r 3 m, g 1,5 m, b 0,75 m, a 0,4 m)
 	vec4 n = texture(ruido, mundo.xz / 12.0 + vec2(mundo.y * 0.11, mundo.y * 0.07));
 	float tom = 1.0 + por_telha * 0.26 + (n.r - 0.5) * 0.5;
-	vec3 cs = clamp(COLOR.rgb, 0.0, 1.0);  // o MSAA extrapola a cor na beira da telha: negativa, o pow dá ponto preto ou branco
+	// Com MSAA, a cor na beira da telha é calculada fora do triângulo e estoura (ponto preto ou branco nas emendas).
+	// Numa telha a cor varia no máximo 2,6 vezes de um canto ao outro: fora disso vale a do canto.
+	vec3 cs = COLOR.rgb;
+	if (any(greaterThan(cs, min(cor_canto * 2.7 + 0.02, vec3(0.96)))) || any(lessThan(cs, cor_canto * 0.37 - 0.02))) { cs = cor_canto; }
+	cs = clamp(cs, 0.0, 1.0);
 	// no Compatibility o ALBEDO é lido em sRGB: converter aqui escurecia o telhado duas vezes
 	vec3 base = OUTPUT_IS_SRGB ? cs : mix(cs / 12.92, pow((cs + 0.055) / 1.055, vec3(2.4)), step(0.04045, cs));
 	vec3 cor = c * base * tom * (OUTPUT_IS_SRGB ? 1.15 : 1.35);

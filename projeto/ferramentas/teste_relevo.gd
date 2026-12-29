@@ -73,7 +73,7 @@ func _process(_dt: float) -> bool:
 				break
 		_ok(copia != null, "a casa do sítio tem relevo")
 		g.aplicar("baixo")
-		_ok(copia != null and not copia.has_meta(&"relevo_antes") and not copia.normal_enabled, "a cópia feita com relevo também desliga")
+		_ok(copia != null and not copia.has_meta(&"relevo_antes") and _estado(copia) == antes.get(original), "a cópia feita com relevo também desliga")
 		casa.set_surface_override_material(qual, original)
 		g.aplicar("alto")
 		g.aplicar("baixo")
