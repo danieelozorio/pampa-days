@@ -148,9 +148,7 @@ var sorteio := RandomNumberGenerator.new()
 var chuva_fx: CPUParticles3D
 
 # luzes da noite e materiais animados
-var mats_janela: Array = []
-var lampioes: Array = []
-var luz_casa: OmniLight3D
+var mats_janela: Array = []   # acendem em graficos/luzes.gd, com os lampiões do sítio
 var mat_arroio: ShaderMaterial   # agua.gdshader: anima sozinho; "gelo" congela
 var mat_acude: ShaderMaterial    # açude do campo do sul: mesma água, quase parada; congela junto
 var predios: Array = []   # {x,z,w,d,h,mats:[]}
@@ -644,16 +642,6 @@ func _preparar_cenario() -> void:
 		elif m and m.get_meta("janela", false) and not vistos.has(m):
 			vistos[m] = true
 			mats_janela.append(m)
-	for l in mapa.lamps:
-		var o := OmniLight3D.new()
-		o.light_color = Color("#ffd36b"); o.omni_range = 7.0; o.omni_attenuation = 1.6; o.light_energy = 0.0
-		o.position = Vector3(l[0], l[1], l[2])
-		add_child(o)
-		lampioes.append(o)
-	luz_casa = OmniLight3D.new()
-	luz_casa.light_color = Color("#ffd36b"); luz_casa.omni_range = 9.0; luz_casa.omni_attenuation = 1.6
-	luz_casa.position = Vector3(26.5, 1.9, 9.4)
-	add_child(luz_casa)
 
 ## Materiais próprios de um prédio (.glb com meta "predio"), para ficar transparente
 ## quando o Juca passa atrás. Usado também quando um prédio consertado troca de modelo.
@@ -1218,13 +1206,6 @@ func _luz_do_dia(h: float) -> void:
 		geada_agora = g
 		_aplicar_geada()
 	var n: float = sol.noite
-	for m in mats_janela:
-		m.emission_energy_multiplier = n * 1.6
-	for l in lampioes:
-		l.light_energy = n * 6.0 * K_LUZ
-		l.visible = n > 0
-	luz_casa.light_energy = n * 5.0 * K_LUZ
-	luz_casa.visible = n > 0
 	var env := amb.environment
 	env.background_color = Color("#3f571a").lerp(Color("#141c2e"), n * .8)
 	env.fog_light_color = (ceu.sky_horizon_color if ceu != null else Color("#cfe6ff")).lerp(Color("#cfe6ff"), 0.25 * (1.0 - n)).lerp(Color("#1B2A4A"), n * 0.5)
