@@ -287,9 +287,9 @@ class M:
     def janela(s, x, z, w=.8, h=1.1, y=0, cor='verde_e', mold='branco', arco=False, folhas=True, floreira=False, vidros=2):
         """z = centro. Fica encostada na parede em y."""
         with s.em((x, y, z)):
-            s.caixa('vidro', (w, .05, h), (0, -.015, 0), mat='janela', bevel=0, var=.03); t = .09
+            s.caixa('vidro', (w, .05, h), (0, -.045, 0), mat='janela', bevel=0, var=.03); t = .09
             if arco:
-                n = 10; s.prisma('vidro', [(math.cos(math.pi * i / n) * w / 2, h / 2 + math.sin(math.pi * i / n) * w / 2) for i in range(n + 1)], .05, (0, -.015, 0), 'janela'); s.arco(mold, w / 2, w / 2 + t, .12, (0, -.05, h / 2), 'reboco')
+                n = 10; s.prisma('vidro', [(math.cos(math.pi * i / n) * w / 2, h / 2 + math.sin(math.pi * i / n) * w / 2) for i in range(n + 1)], .05, (0, -.045, 0), 'janela'); s.arco(mold, w / 2, w / 2 + t, .12, (0, -.05, h / 2), 'reboco')
             else: s.caixa(mold, (w + 2 * t + .06, .15, t * 1.1), (0, -.06, h / 2 + t / 2), mat='reboco', var=.02)
             s.caixa(mold, (w + 2 * t + .12, .2, t), (0, -.08, -h / 2 - t / 2), mat='reboco', var=.02)
             if not arco and w > .5:   # sobreverga e mãos-francesas do peitoril
