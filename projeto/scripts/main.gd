@@ -579,10 +579,9 @@ func _ajustar_camera() -> void:
 		cam.keep_aspect = Camera3D.KEEP_WIDTH
 		cam.size = 26.0 / (zoom_u * zoom_conversa)
 	# a sombra cobre só o que a câmera vê: de um pouco antes do chão mais próximo
-	# (topo das árvores e casas) até o chão mais distante
+	# (topo das árvores e casas) até o chão mais distante (cam.far: graficos/sombras.gd, todo quadro)
 	var prof := _meia_altura() / tan(pitch)
 	cam.near = maxf(1.0, DIST - prof - 10.0)
-	sol_luz.directional_shadow_max_distance = DIST + prof + 5.0
 
 func _meia_largura() -> float:
 	var s := get_viewport().get_visible_rect().size
