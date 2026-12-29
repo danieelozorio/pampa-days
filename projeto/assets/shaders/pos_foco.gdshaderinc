@@ -21,15 +21,22 @@ const vec2 FOCO_DISCO[16] = {
 	vec2(-0.765, -0.443), vec2(0.898, -0.197), vec2(-0.547, 0.779), vec2(-0.127, -0.976)
 };
 
+// Raio do disco em pixels neste ponto, 0 = nítido (o desfoque de movimento compara com o rastro)
+#define FOCO_BORRAO
+float foco_borrao(vec2 uv, vec2 px) {
+	if (foco_raio <= 0.0) {
+		return 0.0;
+	}
+	float d = max(max(foco_faixa.x - uv.y, uv.y - foco_faixa.y), 0.0);
+	// d*d/(d+folga): sai do zero sem deixar uma linha na beira da faixa
+	float r = min(foco_subida * d * d / (d + 0.04), foco_raio) / px.y;
+	return r < 0.35 ? 0.0 : r;
+}
+
 vec3 foco(vec2 uv, vec2 px) {
 	vec3 c = textureLod(tela, uv, 0.0).rgb;
-	if (foco_raio <= 0.0) {
-		return c;
-	}
-	float d = max(foco_faixa.x - uv.y, uv.y - foco_faixa.y);
-	// d*d/(d+folga): sai do zero sem deixar uma linha na beira da faixa
-	float r = d <= 0.0 ? 0.0 : min(foco_subida * d * d / (d + 0.04), foco_raio) / px.y;
-	if (r < 0.35) {
+	float r = foco_borrao(uv, px);
+	if (r <= 0.0) {
 		return c;
 	}
 	const vec3 LUMA = vec3(0.299, 0.587, 0.114);

@@ -37,7 +37,7 @@ void vertex() {
 void fragment() {
 	// a normal é a da massa de folhas: o verso da folha recebe a mesma luz da frente
 	if (!FRONT_FACING) NORMAL = -NORMAL;
-	vec3 c = (cor_srgb ? para_linear(COLOR.rgb) : COLOR.rgb) * mix(vec3(0.88, 0.97, 0.9), vec3(1.14, 1.04, 0.82), variacao);
+	vec3 c = (cor_srgb ? para_linear(max(COLOR.rgb, vec3(0.0))) : max(COLOR.rgb, vec3(0.0))) * mix(vec3(0.88, 0.97, 0.9), vec3(1.14, 1.04, 0.82), variacao);
 	c = min(c * tinta * ganho, vec3(1.0));
 	ALBEDO = OUTPUT_IS_SRGB ? para_srgb(c) : c;
 	ROUGHNESS = 1.0;

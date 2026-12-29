@@ -93,6 +93,8 @@ void fragment() {
 	c_barr = mix(c_barr, vec3(0.55, 0.52, 0.47) * td.r, td.g * 0.45);
 	c_barr = mix(c_barr, mix(areia_c, vec3(0.55, 0.50, 0.36), smoothstep(0.2, 0.6, m.a)) * mix(1.0, td.r, 0.4), areia);
 	cor = mix(cor, c_barr, ba);
+	// faixa molhada onde a água lambe a margem
+	cor *= mix(1.0, 0.72, smoothstep(0.05, 0.17, m.a) * (1.0 - smoothstep(0.22, 0.30, m.a)));
 
 	// ---- trilhas
 	vec3 c_terra = cor_trilha(t, r, td) * tinta_t;

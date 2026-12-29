@@ -30,7 +30,7 @@ void fragment() {
 	// uma leitura, quatro escalas (r 3 m, g 1,5 m, b 0,75 m, a 0,4 m)
 	vec4 n = texture(ruido, mundo.xz / 12.0 + vec2(mundo.y * 0.11, mundo.y * 0.07));
 	float tom = 1.0 + por_telha * 0.26 + (n.r - 0.5) * 0.5;
-	vec3 cs = COLOR.rgb; 
+	vec3 cs = clamp(COLOR.rgb, 0.0, 1.0);  // o MSAA extrapola a cor na beira da telha: negativa, o pow dá ponto preto ou branco
 	// no Compatibility o ALBEDO é lido em sRGB: converter aqui escurecia o telhado duas vezes
 	vec3 base = OUTPUT_IS_SRGB ? cs : mix(cs / 12.92, pow((cs + 0.055) / 1.055, vec3(2.4)), step(0.04045, cs));
 	vec3 cor = c * base * tom * (OUTPUT_IS_SRGB ? 1.15 : 1.35);
