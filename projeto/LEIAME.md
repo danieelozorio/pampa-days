@@ -268,3 +268,8 @@ Butiá, espinilho, salgueiro (beira do açude), figueira (potreiro) e capim-dos-
 `blender/scripts/natureza/pampa.py` (`python3 pampa.py -- <saida> [--previa]`) e postos pelo `sitio/gerar.py`
 (bloco "plantas do Pampa", sorteio próprio). Para refazer: `malhas_natureza.gd` → `gerar.py` → `construir_sitio.gd`.
 A direção artística completa fica em `direcao-artistica.md` na pasta do projeto.
+
+## Orvalho e paleta nova (2026-12-29)
+Em manhã sem geada nem chuva o capim amanhece molhado (mais escuro e brilhante) e seca até ~4 h depois do sol nascer
+(`Calendario.orvalho_na_hora`, uniform `orvalho` do `capim_vento.gdshader`). Cores do campo de verão agora seguem a
+paleta da direção artística (pastagem #A3B968, campo #78954A).
