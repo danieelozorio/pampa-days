@@ -10,7 +10,7 @@ extends Node
 ## Navegador: no nível 3, oclusao_tela.gdshader lê a profundidade. O SSAO do motor existe no Compatibility,
 ## mas supõe perspectiva: na câmera ortogonal escurece o alto da tela e não acha os cantos.
 ##
-## Com a oclusão ligada, as manchas ovais dos prédios (graficos.gd, SombraPredio*) somem: a daqui as substitui.
+## Com a oclusão ligada, as manchas ovais dos prédios (sombras.gd, SombrasPredios) somem: a daqui as substitui.
 
 const ATLAS := "res://assets/texturas/oclusao/chao.png"
 const DADOS := "res://dados/oclusao.json"
@@ -150,7 +150,6 @@ func _apagar() -> void:
 	_lugar = ""
 	if jogo.mundo != null:
 		_tirar(jogo.mundo, NOME)
-		_ovais(true)
 	if jogo.lugares != null:
 		for p in jogo.lugares._prontos.values():
 			_tirar(p.no, NOME)
@@ -163,11 +162,6 @@ func _tirar(pai: Node, nome: String) -> void:
 	if n != null:
 		pai.remove_child(n)
 		n.queue_free()
-
-func _ovais(mostra: bool) -> void:
-	for c in jogo.mundo.get_children():
-		if c is MeshInstance3D and String(c.name).contains("SombraPredio"):
-			c.visible = mostra
 
 # ---------------------------------------------------------------- chão
 class Malha:
@@ -218,7 +212,6 @@ func _sitio() -> void:
 					_peca(m, "mourao", Transform3D(Vector3(d[i], d[i + 4], d[i + 8]), Vector3(d[i + 1], d[i + 5], d[i + 9]),
 						Vector3(d[i + 2], d[i + 6], d[i + 10]), Vector3(d[i + 3], d[i + 7], d[i + 11])), Vector2.ZERO)
 	m.fechar(jogo.mundo, NOME, _mat_chao)
-	_ovais(false)
 
 func _montar_lugar(id: String) -> void:
 	var p: Dictionary = jogo.lugares._prontos.get(id, {})

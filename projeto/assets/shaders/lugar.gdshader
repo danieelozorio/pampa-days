@@ -28,6 +28,9 @@ void vertex() {
 	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 }
 
+// As cores do calçamento foram escritas em sRGB: no Forward+ viram luz linear (senão a pedra sai lavada)
+vec3 tom(vec3 c) { return OUTPUT_IS_SRGB ? c : pow((c + 0.055) / 1.055, vec3(2.4)); }
+
 vec2 sorteio(vec2 p) {
 	return fract(sin(vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)))) * 43758.5453);
 }
@@ -106,16 +109,11 @@ void fragment() {
 		vec3 pd = pedras(p, tam, mix(1.0, 0.12, na_praca), fora);
 		float beira = clamp(pd.x / 0.05, 0.0, 1.0);
 		inc_calc = -fora * beira * (1.0 - beira) * 1.44;   // derivada da quina arredondada
-		if (qualidade > 1) {
-			// cada pedra assentada um pouco torta (a lajota da praça, quase nada) e a junta funda
-			inc_calc += (pd.yz - 0.5) * mix(0.30, 0.05, na_praca) * beira;
-			fresta = (1.0 - smoothstep(0.0, 0.028, pd.x)) * mix(0.5, 0.35, na_praca) * calc;
-		}
-		vec3 c_par = mix(vec3(0.41, 0.40, 0.39), vec3(0.63, 0.60, 0.55), pd.y);
-		c_par = mix(c_par, vec3(0.56, 0.45, 0.37), step(0.82, pd.z) * 0.6);
-		c_par = mix(c_par, vec3(0.38, 0.41, 0.44), step(pd.z, 0.12) * 0.6);
+		vec3 c_par = mix(tom(vec3(0.41, 0.40, 0.39)), tom(vec3(0.63, 0.60, 0.55)), pd.y);
+		c_par = mix(c_par, tom(vec3(0.56, 0.45, 0.37)), step(0.82, pd.z) * 0.6);
+		c_par = mix(c_par, tom(vec3(0.38, 0.41, 0.44)), step(pd.z, 0.12) * 0.6);
 		// praça: xadrez discreto de lajota clara e rosada
-		vec3 c_laj = mix(vec3(0.76, 0.70, 0.60), vec3(0.67, 0.53, 0.44), step(0.5, fract((floor(p.x / 0.8 + 0.25) + floor(p.y / 0.8)) * 0.5)) * 0.55) * (0.94 + 0.1 * pd.y);
+		vec3 c_laj = mix(tom(vec3(0.76, 0.70, 0.60)), tom(vec3(0.67, 0.53, 0.44)), step(0.5, fract((floor(p.x / 0.8 + 0.25) + floor(p.y / 0.8)) * 0.5)) * 0.55) * (0.94 + 0.1 * pd.y);
 		// mosaico da praça: borda escura em volta, anel de pedra com estrela de oito pontas ao redor do chafariz
 		vec2 rel = p - fonte;
 		float rd = length(rel);
@@ -124,8 +122,8 @@ void fragment() {
 		float anel = smoothstep(0.55, 0.45, abs(rd - 4.4)) + smoothstep(0.26, 0.2, abs(rd - 5.4));
 		float miolo = smoothstep(4.3, 4.0, rd) * smoothstep(2.2, 2.6, rd) * step(rd * 0.18, estrela * 1.0 + 0.0);
 		float borda = 1.0 - smoothstep(0.0, 0.1, min(min(p.x - praca.x, praca.z - p.x), min(p.y - praca.y, praca.w - p.y)) - 0.55);
-		vec3 c_mos = vec3(0.36, 0.24, 0.18);
-		c_laj = mix(c_laj, vec3(0.95, 0.90, 0.78), miolo * 1.0);
+		vec3 c_mos = tom(vec3(0.36, 0.24, 0.18));
+		c_laj = mix(c_laj, tom(vec3(0.95, 0.90, 0.78)), miolo * 1.0);
 		c_laj = mix(c_laj, c_mos, clamp(anel + borda * 0.8, 0.0, 1.0) * 0.9);
 		c_laj *= 0.93 + 0.1 * pd.z;
 		vec3 c_ped = mix(c_par, c_laj, na_praca) * (0.9 + 0.14 * r.c.b) * mix(1.0, td.r, 0.5);

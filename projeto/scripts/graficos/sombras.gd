@@ -80,6 +80,7 @@ func _copa(n: Node) -> void:
 
 func aplicar(cfg: Dictionary, completo: bool) -> void:
 	_ssao = int(cfg.get("oclusao", 0)) > 0
+	get_node("SombrasPredios").visible = not _ssao   # oclusao.gd põe a mancha assada no lugar
 	var n := clampi(int(cfg.get("sombras", 2)), 0, 4)
 	if n == nivel:
 		return

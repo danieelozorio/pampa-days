@@ -112,13 +112,8 @@ func iniciar(l: DirectionalLight3D, ambiente: Environment, juca: Node3D, kl: flo
 	ceu = env.sky.sky_material
 	k_luz = kl
 	k_amb = ka
-	# sombras: suaves, mas sem borrar o contorno das cercas
+	# nitidez, viés e alcance da sombra ficam em graficos/sombras.gd
 	luz.shadow_enabled = true
-	luz.shadow_blur = 1.6
-	luz.shadow_bias = 0.04
-	luz.shadow_normal_bias = 1.2
-	luz.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
-	luz.directional_shadow_fade_start = 1.0   # main.gd já ajusta o alcance ao que a câmera vê
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_sky_contribution = 0.0
 	# o Juca fica numa camada a mais para receber a luz de preenchimento

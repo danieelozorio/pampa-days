@@ -54,7 +54,7 @@ func _process(_dt: float) -> bool:
 	for c in ["madeira", "telha", "pedra", "metal", "vidro", "palha", "pintado", "reboco", "assoalho", "pele"]:
 		_ok(por.has(c), "tem material da classe " + c)
 	var seco := _foto(r)
-	_ok(seco.keys().all(func(b): return b.metallic <= .25), "sem céu refletido nenhum metal passa de 0,25 (não fica preto)")
+	_ok(seco.keys().all(func(b): return b.metallic <= (.601 if r._reflete else .251)), "metal na medida do céu refletido (até 0,60 com céu, 0,25 sem)")
 	r._no(m.interiores._salas.casa.find_children("*", "MeshInstance3D", true, false)[0])
 	_ok(_foto(r).hash() == seco.hash(), "passar de novo pelo mesmo nó não ajusta duas vezes")
 	# chuva aos poucos
