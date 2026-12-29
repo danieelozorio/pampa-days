@@ -14,8 +14,8 @@ OLHO_X, OLHO_Z = .087, 1.143
 
 # olho: tamanho; iris; cilio (0 = homem, 1 = mulher); palpebra (0 aberta, 1 caída); sobr: (grossura, altura, inclinação, arco);
 # boca: (largura, sorriso, lábio ou None, altura); corar: 0-1; rugas: 0-1; sardas; sombra: barba por fazer 0-1; batom
-def R(olho=1.0, alto=1.0, iris='#6a3a1c', cilio=0, palpebra=.1, sobr=(1.0, 1.214, 0, 1.0), boca=(1.0, 1.0, None, 1.047), corar=.45, rugas=0, sardas=0, sombra=0, canto=0, espaco=1.0, nariz=(1.0, 1.0), pinta=None, covinha=0, sombra_olho=None, cheio=1.0, iris_k=1.0, cicatriz=None, queixo=0):
-    return dict(canto=canto, espaco=espaco, nariz=nariz, pinta=pinta, covinha=covinha, sombra_olho=sombra_olho, cheio=cheio, iris_k=iris_k, cicatriz=cicatriz, queixo=queixo, olho=olho, alto=alto, iris=iris, cilio=cilio, palpebra=palpebra, sobr=sobr, boca=boca, corar=corar, rugas=rugas, sardas=sardas, sombra=sombra)
+def R(olho=1.0, alto=1.0, iris='#6a3a1c', cilio=0, palpebra=.1, sobr=(1.0, 1.214, 0, 1.0), boca=(1.0, 1.0, None, 1.047), corar=.45, rugas=0, sardas=0, sombra=0):
+    return dict(olho=olho, alto=alto, iris=iris, cilio=cilio, palpebra=palpebra, sobr=sobr, boca=boca, corar=corar, rugas=rugas, sardas=sardas, sombra=sombra)
 
 ROSTOS = {
     'peao': R(.95, .92, '#5a3015', sobr=(1.1, 1.212, .1, .9), boca=(1.1, 1.0, None, 1.047), sombra=.45),
@@ -43,13 +43,13 @@ ROSTOS = {
     'guia': R(1.0, .9, '#5a3216', cilio=.8, sobr=(.8, 1.214, .06, 1.1), boca=(1.05, 1.2, '#8c4038', 1.047), corar=.5),
     'prenda_azul': R(1.08, 1.04, '#7a4a22', cilio=1, sobr=(.6, 1.221, -.04, 1.2), boca=(.85, 1.2, '#cc5560', 1.047), corar=.9),
     'prenda_rosa': R(1.06, 1.0, '#4a2612', cilio=1, sobr=(.65, 1.219, .03, 1.3), boca=(.92, 1.2, '#a83c4c', 1.047), corar=.6),
-    # as seis moças: cada uma com rosto próprio (olho, inclinação, distância, nariz, boca, marcas)
-    'moca_helena': R(1.08, .96, '#7a4a22', cilio=1, palpebra=.28, canto=.8, espaco=1.08, sobr=(.85, 1.219, .05, 1.0), nariz=(1.15, 1.05), boca=(1.0, .55, '#9a3e40', 1.047), cheio=1.35, corar=.4, pinta=(.052, 1.045)),
-    'moca_anita': R(1.16, 1.2, '#3f86c8', cilio=1, palpebra=0, canto=-.7, espaco=.94, iris_k=1.12, sobr=(.45, 1.226, -.12, 1.5), nariz=(.7, .75), boca=(.72, 1.7, '#d25f64', 1.043), corar=.95, sardas=22, covinha=1),
-    'moca_lucia': R(.88, .8, '#6e4822', cilio=.5, palpebra=.4, canto=-.5, espaco=.97, sobr=(.5, 1.226, -.18, 1.7), nariz=(.9, 1.25), boca=(.8, .6, '#a8484a', 1.045), cheio=.65, rugas=.55, corar=.35, sombra_olho='#7ab5ad'),
-    'moca_jandira': R(.9, .78, '#46260f', cilio=.4, palpebra=.15, canto=1.0, espaco=.96, sobr=(1.25, 1.212, .22, .55), nariz=(1.3, 1.1), boca=(1.15, .9, '#7a3a36', 1.045), cheio=.9, corar=.3, cicatriz=(.1, 1.085), queixo=.5),
-    'moca_ligia': R(1.02, 1.12, '#3f8a56', cilio=1, palpebra=.1, canto=.35, espaco=1.14, sobr=(.5, 1.226, .12, 1.9), nariz=(.8, 1.15), boca=(.8, 1.0, '#a84650', 1.05), cheio=1.15, corar=.6, sardas=12, pinta=(-.075, 1.072)),
-    'moca_isadora': R(.96, .84, '#6d8aa6', cilio=.8, palpebra=.35, canto=.6, espaco=.92, sobr=(.45, 1.209, .24, .7), nariz=(.8, 1.3), boca=(.95, .12, '#b05452', 1.045), cheio=.75, corar=.2, queixo=1.0),
+    # as seis moças
+    'moca_helena': R(1.04, .98, '#7a4a22', cilio=1, sobr=(.6, 1.218, .02, 1.3), boca=(.88, 1.1, '#b04a48', 1.047), corar=.55),
+    'moca_anita': R(1.1, 1.06, '#3f86c8', cilio=1, palpebra=0, sobr=(.55, 1.222, -.05, 1.2), boca=(.9, 1.5, '#d25f64', 1.047), corar=.85, sardas=16),
+    'moca_lucia': R(1.0, .95, '#6e4822', cilio=.9, palpebra=.15, sobr=(.6, 1.218, -.08, 1.2), boca=(.95, 1.2, '#b8504c', 1.047), corar=.7),
+    'moca_jandira': R(1.02, .94, '#46260f', cilio=1, palpebra=.15, sobr=(.75, 1.214, .06, 1.1), boca=(1.0, 1.1, '#8e3c38', 1.047), corar=.5),
+    'moca_ligia': R(1.02, .96, '#3f8a56', cilio=1, palpebra=.15, sobr=(.55, 1.219, .06, 1.4), boca=(.85, .9, '#a84650', 1.047), corar=.55, sardas=7),
+    'moca_isadora': R(1.0, .93, '#6d8aa6', cilio=.9, palpebra=.15, sobr=(.65, 1.214, .06, .9), boca=(.9, .8, '#b05452', 1.047), corar=.5),
 }
 
 def rgb(c): return tuple(int(c[i:i + 2], 16) for i in (1, 3, 5))
@@ -121,16 +121,14 @@ def pintar(fr, pele, cab, r, arq, tam=512):
         d.polygon([px(a + b * e, c + g * e) for a, b, c, g, e in zip(xs, nx, zs, nz, w)] + [px(a - b * e, c - g * e) for a, b, c, g, e in list(zip(xs, nx, zs, nz, w))[::-1]], fill=cor)
     quente = (222, 84, 66) if not escura else (168, 62, 44)
     # sombra das órbitas, do queixo e barba por fazer
-    OX = OLHO_X * r['espaco']
-    camada(lambda d: [elipse(d, l * OX, OLHO_Z + .007, .05, .045, mult(P, .8) + (70,)) for l in (-1, 1)], .012)
+    camada(lambda d: [elipse(d, l * OLHO_X, OLHO_Z + .007, .05, .045, mult(P, .8) + (70,)) for l in (-1, 1)], .012)
     if r['sombra']:
         camada(lambda d: (elipse(d, 0, .985, .125, .06, mult(P, .55) + (int(150 * r['sombra']),)), elipse(d, 0, 1.066, .05, .01, mult(P, .55) + (int(130 * r['sombra']),))), .012)
     camada(lambda d: [elipse(d, l * .118, 1.078, .034, .022, quente + (int(150 * r['corar']),)) for l in (-1, 1)], .014)
     # nariz: brilho em cima, sombra e narinas embaixo
-    nl, nc = r['nariz']
-    camada(lambda d: elipse(d, 0, 1.103 + (nc - 1) * .006, .009 * nl, .008 * nc, mult(P, 1.25) + (120,)), .004)
-    camada(lambda d: elipse(d, 0, 1.077 + (nc - 1) * .004, .018 * nl, .005 * nc, mult(P, .68) + (100,)), .004)
-    camada(lambda d: risco(d, [(x * nl, z + (nc - 1) * .004) for x, z in ((-.012, 1.08), (-.006, 1.0758), (0, 1.075), (.006, 1.0758), (.012, 1.08))], .0028, linha + (150,)))
+    camada(lambda d: elipse(d, 0, 1.103, .009, .008, mult(P, 1.25) + (120,)), .004)
+    camada(lambda d: elipse(d, 0, 1.077, .018, .005, mult(P, .68) + (100,)), .004)
+    camada(lambda d: risco(d, [(x, z) for x, z in ((-.012, 1.08), (-.006, 1.0758), (0, 1.075), (.006, 1.0758), (.012, 1.08))], .0028, linha + (150,)))
     if r['sardas']:
         rng = np.random.default_rng(r['sardas']); cor = mult(P, .68) + (150,)
         pts = [(l * rng.uniform(.03, .13), rng.uniform(1.068, 1.1), rng.uniform(.0014, .0024)) for l in (-1, 1) for _ in range(r['sardas'])]
@@ -144,26 +142,22 @@ def pintar(fr, pele, cab, r, arq, tam=512):
                 for a in (0, 1): risco(d, [(l * .134, 1.142 - a * .014), (l * .143, 1.146 - a * .022), (l * .152, 1.151 - a * .028)], .003, cor)
             if g > .7: risco(d, [(-.05, 1.243), (0, 1.247), (.05, 1.243)], .003, cor)
         camada(rug, .0009)
-    if r['sombra_olho']:
-        se = rgb(r['sombra_olho'])
-        camada(lambda d: [elipse(d, l * OX, OLHO_Z + .02, .045, .016, se + (95,)) for l in (-1, 1)], .008)
     # olhos
     w, h = .034 * r['olho'], .037 * r['alto']
     ir = rgb(r['iris']); cil = r['cilio']; preto = (34, 20, 15)
     for l in (-1, 1):
-        cx = l * OX; cz = OLHO_Z
+        cx = l * OLHO_X; cz = OLHO_Z
         olho = Image.new('RGB', (S, S), (250, 247, 241)); o = ImageDraw.Draw(olho)
         o.rectangle([0, 0, S, px(0, cz + h * .62)[1]], fill=(216, 206, 200))                          # sombra da pálpebra no branco
-        ri = .0275 * (r['olho'] + r['alto']) / 2 * r['iris_k']; ix = cx - l * .0035; iz = cz - .001
+        ri = .0275 * (r['olho'] + r['alto']) / 2; ix = cx - l * .0035; iz = cz - .001
         elipse(o, ix, iz, ri, ri * 1.1, mult(ir, .42)); elipse(o, ix, iz, ri * .88, ri * .98, mult(ir, .8))
         elipse(o, ix, iz - ri * .3, ri * .66, ri * .62, mult(ir, 1.25)); elipse(o, ix, iz - ri * .52, ri * .42, ri * .34, mult(ir, 1.6))
         elipse(o, ix, iz + ri * .05, ri * .48, ri * .56, (22, 13, 10))
         elipse(o, ix - ri * .36, iz + ri * .46, ri * .27, ri * .27, (255, 255, 255)); elipse(o, ix + ri * .4, iz - ri * .42, ri * .12, ri * .12, (255, 250, 240))
         # contorno do olho: meia-lua de cima (com a pálpebra) e de baixo
         topo = h * (1 - .42 * r['palpebra'])
-        tl = lambda a: r['canto'] * .0085 * l * math.cos(a)            # canto de fora sobe (canto > 0) ou desce
-        cima = [(cx + math.cos(a) * w, cz + math.sin(a) ** .8 * topo + tl(a)) for a in np.linspace(math.pi, 0, 40)]
-        baixo = [(cx + math.cos(a) * w, cz - math.sin(a) ** .9 * h * .92 + tl(a)) for a in np.linspace(0, math.pi, 40)]
+        cima = [(cx + math.cos(a) * w, cz + math.sin(a) ** .8 * topo) for a in np.linspace(math.pi, 0, 40)]
+        baixo = [(cx + math.cos(a) * w, cz - math.sin(a) ** .9 * h * .92) for a in np.linspace(0, math.pi, 40)]
         m = Image.new('L', (S, S), 0); ImageDraw.Draw(m).polygon([px(*p) for p in cima + baixo], fill=255)
         img.paste(olho, (0, 0), m)
         fora = cima if l > 0 else cima[::-1]          # de dentro para fora
@@ -180,7 +174,7 @@ def pintar(fr, pele, cab, r, arq, tam=512):
     if cc[0] > 165 and not r['cilio']: cc = mult(cc, 1.1)
     def sobr(d):
         for l in (-1, 1):
-            pts = [(l * (OX + (t - .5) * .078), bz + arco * .013 * math.sin(math.pi * min(1, t * .85 + .12)) - .006 + inc * .06 * (t - .5)) for t in np.linspace(0, 1, 12)]
+            pts = [(l * (OLHO_X + (t - .5) * .078), bz + arco * .013 * math.sin(math.pi * min(1, t * .85 + .12)) - .006 + inc * .06 * (t - .5)) for t in np.linspace(0, 1, 12)]
             risco(d, pts, lambda t: .0155 * gr * (min(1, (t + .12) * 5) * (1 - t) ** .55 * .95 + .1), cc + (255,))
     camada(sobr)
     # boca
@@ -189,18 +183,14 @@ def pintar(fr, pele, cab, r, arq, tam=512):
     ts = np.linspace(0, 1, 24); meio = [((2 * t - 1) * L, curva(t)) for t in ts]
     def boca(d):
         if labio:
-            c = rgb(labio); f = .62 + (r['cheio'] - 1) * .1
-            cima = [((2 * t - 1) * L * f, curva(.5 + (t - .5) * f) + .0062 * r['cheio'] * math.sin(math.pi * t) ** .8 - .0022 * math.exp(-((t - .5) / .09) ** 2)) for t in ts]
-            bx = [((2 * t - 1) * L * f, curva(.5 + (t - .5) * f) - .0098 * r['cheio'] * math.sin(math.pi * t) ** .8) for t in ts]
+            c = rgb(labio); f = .62
+            cima = [((2 * t - 1) * L * f, curva(.5 + (t - .5) * f) + .0062 * math.sin(math.pi * t) ** .8 - .0022 * math.exp(-((t - .5) / .09) ** 2)) for t in ts]
+            bx = [((2 * t - 1) * L * f, curva(.5 + (t - .5) * f) - .0098 * math.sin(math.pi * t) ** .8) for t in ts]
             d.polygon([px(*p) for p in cima + bx[::-1]], fill=c + (255,))
             elipse(d, 0, curva(.5) - .0052, .009, .0018, mult(c, 1.3) + (170,))
         risco(d, meio, .0046, mult(linha, .85) + (255,))
         for l in (0, 1): risco(d, [(meio[-l][0] - (1 - 2 * (1 - l)) * -.001, meio[-l][1] - .003), (meio[-l][0] + (2 * l - 1) * .0028, meio[-l][1] + .0005), (meio[-l][0] + (2 * l - 1) * .002, meio[-l][1] + .0045)], .003, linha + (190,))
     camada(boca)
-    if r['covinha']: camada(lambda d: [elipse(d, l * (L + .008), meio[-1][1] - .001, .004, .006, mult(P, .6) + (int(120 * r['covinha']),)) for l in (-1, 1)], .003)
-    if r['pinta']: camada(lambda d: elipse(d, r['pinta'][0], r['pinta'][1], .0027, .0027, mult(P, .3) + (235,)), .0008)
-    if r['cicatriz']: camada(lambda d: risco(d, [(r['cicatriz'][0] + a * .012, r['cicatriz'][1] + a * .02) for a in (-1, 0, 1)], .0022, mult(P, 1.12) + (230,)), .0006)
-    if r['queixo']: camada(lambda d: elipse(d, 0, .995, .004, .012, mult(P, .62) + (int(130 * r['queixo']),)), .003)
     if not labio: camada(lambda d: elipse(d, 0, bzz - .021, .02, .004, mult(P, .7) + (130,)), .004)
     # cabelo que cai na testa
     m = Image.fromarray((fr.cab * 255).astype(np.uint8)).resize((S, S), Image.BICUBIC)
