@@ -273,3 +273,4 @@ A direção artística completa fica em `direcao-artistica.md` na pasta do proje
 Em manhã sem geada nem chuva o capim amanhece molhado (mais escuro e brilhante) e seca até ~4 h depois do sol nascer
 (`Calendario.orvalho_na_hora`, uniform `orvalho` do `capim_vento.gdshader`). Cores do campo de verão agora seguem a
 paleta da direção artística (pastagem #A3B968, campo #78954A).
+Terreno (2026-12-29): `RELEVO_CAMPO` subiu de 0,14 para 0,22 m: mais ondulação no campo (coxilhas suaves), sem mexer na colisão.
