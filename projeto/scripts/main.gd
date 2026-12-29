@@ -129,6 +129,7 @@ var caixa := {}              # item -> quantidade (paga na manhã seguinte)
 var chuva := false
 var choveu_ontem := false
 var geada := 0.0           # força da geada desta manhã (0 = sem geada); derrete com o sol
+var orvalho_agora := 0.0   # grama molhada de orvalho de manhã (0 a 1)
 var geada_agora := 0.0     # quanto dela ainda está no chão nesta hora
 var acude_gelado := false  # geada forte: lâmina de gelo no açude de manhã
 var dormindo := false
@@ -1185,6 +1186,12 @@ func _luz_do_dia(h: float) -> void:
 	if absf(g - geada_agora) > 0.01 or (g == 0.0 and geada_agora > 0.0):
 		geada_agora = g
 		_aplicar_geada()
+	var o := Calendario.orvalho_na_hora(dia, geada, chuva, h)
+	if absf(o - orvalho_agora) > 0.02 or (o == 0.0 and orvalho_agora > 0.0):
+		orvalho_agora = o
+		var cv := load("res://assets/materiais/mat_capim_vento.tres") as ShaderMaterial
+		if cv:
+			cv.set_shader_parameter("orvalho", o)
 	var n: float = sol.noite
 	var env := amb.environment
 	env.background_color = Color("#3f571a").lerp(Color("#141c2e"), n * .8)

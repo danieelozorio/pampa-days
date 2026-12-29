@@ -51,6 +51,13 @@ static func sortear_geada(dia: int, choveu_hoje: bool, choveu_ontem: bool, r: fl
 		return 0.0
 	return 0.45 + 0.55 * r_forca
 
+## Orvalho: a grama amanhece molhada em manhã sem geada nem chuva; seca até umas 4 horas depois do sol nascer.
+static func orvalho_na_hora(dia: int, geada_forca: float, chovendo: bool, hora: float) -> float:
+	if geada_forca > 0.0 or chovendo:
+		return 0.0
+	var nasce := nascer_por(dia).x
+	return smoothstep(nasce - 1.0, nasce, hora) * (1.0 - smoothstep(nasce + 0.8, nasce + 4.0, hora))
+
 ## Quanto da geada ainda está no chão nesta hora: inteira até meia hora depois do
 ## sol nascer, some até umas 3 horas e meia depois.
 static func geada_na_hora(dia: int, forca: float, hora: float) -> float:
@@ -63,7 +70,7 @@ static func geada_na_hora(dia: int, forca: float, hora: float) -> float:
 ## capim alto (multiplica a textura) e chão de fora do sítio.
 ## O verão é a paleta original do conceito.
 const CAMPO := [
-	["96AF3E", "7F9831", "637B2C", "6E7A2C", "ffffff", "4d621c"],   # verão
+	["A3B968", "78954A", "55703A", "6E7A2C", "ffffff", "4d621c"],   # verão: paleta nova (pastagem, campo, mata clara)
 	["B5A847", "94913A", "6F7530", "7E7634", "f4e2a8", "5f6420"],   # outono: dourado
 	["B7A66C", "9A9160", "76784A", "807456", "e2d6a8", "5d5a34"],   # inverno: campo queimado da geada
 	["8FC24A", "77AA36", "5A8A2E", "6A8A30", "e4ffd0", "4f6e1e"],   # primavera: verde novo

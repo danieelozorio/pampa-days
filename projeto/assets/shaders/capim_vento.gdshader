@@ -13,6 +13,8 @@ uniform vec2 direcao = vec2(0.8, 0.35);
 uniform vec3 tinta : source_color = vec3(1.0);
 // geada: as pontas do capim ficam brancas de cristal (0 a 1)
 uniform float geada = 0.0;
+// orvalho: grama molhada de manhã, mais escura e brilhante (0 a 1)
+uniform float orvalho = 0.0;
 // posição do Juca (x, z, raio): o capim se deita para longe dele ao ser pisado
 uniform vec3 pe = vec3(0.0, 0.0, -1.0);
 // cores do chão, copiadas do material do terreno por vegetacao.gd quando a estação muda
@@ -85,6 +87,8 @@ void fragment() {
 	ALBEDO = mix(mix(cor_base, cor_ponta, smoothstep(0.05, 0.95, t)), vec3(0.82, 0.87, 0.92), g * 0.8);
 	// luz do campo e não da lâmina: sem isso metade de cada tufo fica preta
 	NORMAL = normalize(mix(NORMAL, (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz, 0.75));
-	ROUGHNESS = mix(0.9, 0.6, g);
-	SPECULAR = mix(0.2, 0.45, g);
+	float ov = orvalho * (0.4 + 0.6 * smoothstep(0.1, 0.8, t));
+	ALBEDO *= 1.0 - 0.14 * orvalho;
+	ROUGHNESS = mix(mix(0.9, 0.6, g), 0.38, ov);
+	SPECULAR = mix(mix(0.2, 0.45, g), 0.6, ov);
 }
