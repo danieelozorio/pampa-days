@@ -10,7 +10,7 @@ func _mat(cam: String, tex: String) -> void:
 func _init() -> void:
 	_mat("res://assets/materiais/mat_natureza_misto.tres", "res://assets/texturas/natureza_misto.png")
 	_mat("res://assets/materiais/mat_natureza_umbu.tres", "res://assets/texturas/natureza_umbu.png")
-	for glb in ["kit_misto", "umbu"]:
+	for glb in ["kit_misto", "umbu", "pampa"]:
 		var c := (load("res://assets/modelos/natureza/%s.glb" % glb) as PackedScene).instantiate()
 		for mi in c.find_children("*", "MeshInstance3D", true, false):
 			var malha: Mesh = (mi as MeshInstance3D).mesh.duplicate()
