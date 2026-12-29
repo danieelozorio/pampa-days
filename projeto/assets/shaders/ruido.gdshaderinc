@@ -21,7 +21,7 @@ uniform float forca_detalhe = 0.85;
 uniform int qualidade = 2;
 // rachaduras e torrões da terra seca (ferramentas/texturas_altura.py): RG = inclinação, B = fresta.
 // Só na opção 2; graficos/micro.gd carrega a imagem.
-uniform sampler2D terra_seca : filter_linear_mipmap, repeat_enable;
+uniform sampler2D terra_seca : hint_default_black, filter_linear_mipmap, repeat_enable;
 
 // grama (main.aplicar_estacao troca as três a cada estação)
 uniform vec3 grama_quente : source_color = vec3(0.588, 0.686, 0.243);   // #96AF3E

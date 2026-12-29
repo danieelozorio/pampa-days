@@ -48,6 +48,8 @@ func _process(_dt: float) -> bool:
 	outro.iniciar(m)
 	_ok(outro.modo == "personalizado" and outro.cfg.sombras == 1 and outro.cfg.vsync == 1, "as preferências voltam na próxima vez")
 	outro.free()
+	g.escolher("alto")
+	_ok((load("res://assets/shaders/lugar.gdshader") as Shader).get_default_texture_parameter("terra_seca") != null, "o chão dos lugares ainda não visitados já tem a imagem da terra rachada")
 	for nome in g.modulos:
 		_ok(g.modulos[nome].has_method("aplicar") and g.modulos[nome].has_method("atualizar"), "módulo %s segue o contrato" % nome)
 	if guardado == "":

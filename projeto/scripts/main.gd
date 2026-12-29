@@ -686,7 +686,7 @@ func altura_chao(x: float, z: float) -> float:
 	return (leito + RELEVO_CAMPO * onda * livre) * borda
 
 ## Capim, flores e árvores vêm num MultiMesh por peça, do tamanho do mapa: a câmera
-## desenhava todas as cópias mesmo fora da tela. Divididos em pedaços de 8 m, só
+## desenhava todas as cópias mesmo fora da tela. Divididos em pedaços de 14 m ou mais, conforme o peso, só
 ## os pedaços visíveis vão para a placa de vídeo (e para a sombra).
 const PEDACO := 14.0
 func _dividir_instancias() -> void:

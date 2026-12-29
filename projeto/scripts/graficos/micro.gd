@@ -10,9 +10,11 @@ const IMAGEM := "res://assets/texturas/altura/terra_seca.png"
 const CHAO := ["res://assets/shaders/terreno.gdshader", "res://assets/shaders/lugar.gdshader"]
 
 var ligado := false
+var _shaders: Array[Shader] = []   # guardados: sem dono, o do lugar.gdshader sai da memória e perde a imagem padrão
 
 func iniciar(_jogo: Node, _graficos: Node) -> void:
-	pass
+	for arq in CHAO:
+		_shaders.append(load(arq))
 
 func aplicar(cfg: Dictionary, _completo: bool) -> void:
 	var on := int(cfg.get("texturas", 2)) >= 2
@@ -20,8 +22,8 @@ func aplicar(cfg: Dictionary, _completo: bool) -> void:
 		return
 	ligado = on
 	var img: Texture2D = load(IMAGEM) if on else null
-	for arq in CHAO:
-		(load(arq) as Shader).set_default_texture_parameter("terra_seca", img)
+	for sh in _shaders:
+		sh.set_default_texture_parameter("terra_seca", img)
 
 func atualizar(_dt: float) -> void:
 	pass

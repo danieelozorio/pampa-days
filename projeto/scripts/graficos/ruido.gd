@@ -13,6 +13,7 @@ const DESGASTE := "res://assets/texturas/desgaste.png"
 const GASTOS := {"reboco": 5.0, "madeira": 3.6, "pedra": 4.4}
 
 var jogo: Node
+var _telha: Shader        # guardado para não perder a imagem padrão
 var nivel := 2
 var _chao: ShaderMaterial
 var _n_lugares := -1
@@ -26,7 +27,8 @@ func iniciar(j: Node, _graficos: Node) -> void:
 	_chao = load(CHAO) as ShaderMaterial
 	_tex = load(DESGASTE) as Texture2D
 	# padrão do shader: vale para todos os telhados, inclusive os que ainda vão nascer
-	(load(TELHA) as Shader).set_default_texture_parameter("ruido", _chao.get_shader_parameter("ruido"))
+	_telha = load(TELHA)
+	_telha.set_default_texture_parameter("ruido", _chao.get_shader_parameter("ruido"))
 	get_tree().node_added.connect(_entrou)
 
 func aplicar(cfg: Dictionary, _completo: bool) -> void:
