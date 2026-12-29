@@ -649,7 +649,7 @@ func _preparar_cenario() -> void:
 ## máscara marca o barranco. Aqui: mais vértices no chão, o chão de fora vira uma
 ## moldura (senão cobriria o leito), e tudo o que está no barranco desce junto.
 const FUNDO_ARROIO := 0.75
-const RELEVO_CAMPO := 0.14
+const RELEVO_CAMPO := 0.22
 var _mascara: Image
 var _ruido: Image
 var _mapa_tam := Vector2(56, 76)
