@@ -20,11 +20,15 @@ const BARRIGA := {"ferreiro": 1.3, "bolicheiro": 1.35, "patrao": 1.22, "assador"
 ## CABECA é o aumento do osso da cabeça (o Juca usa o mesmo, main.gd). teste_proporcao.gd confere.
 const CABECA := 1.25
 const CABECA_CRIANCA := 1.4
+## Moças do Tripo: a cabeça já vem no tamanho certo.
+const SEM_AUMENTO_CABECA := ["moca_anita"]
+## Passo próprio (saia longa): quanto das pernas do Juca no andar e no correr fica (1 = igual) e quanto do pulso (0 = reto com o antebraço).
+const PASSO_PROPRIO := {"moca_anita": {"perna": .4, "pulso": 0.0}}
 const LARGURA := {"ferreiro": 1.08, "bolicheiro": 1.06, "assador": 1.06, "patrao": 1.04, "pecuarista": 1.04, "delegado": 1.05, "padeira": 1.04}
 ## Altura em relação ao Juca (1 = igual), medida pelo osso da cabeça. Quem não está aqui tem a altura dele.
 const ALVO := {"ferreiro": 1.04, "aparicio": 1.03, "vovo": .94, "guri": .68, "guria": .68, "dona_cida": .94,
 	"padeira": .96, "enfermeira": .96, "medica": .97, "farmaceutica": .95, "professora": .96, "erveira": .95, "guia": .97, "prenda_azul": .96, "prenda_rosa": .96,
-	"moca_helena": .97, "moca_anita": .96, "moca_lucia": .97, "moca_jandira": .97, "moca_ligia": .97, "moca_isadora": .97}
+	"moca_helena": .97, "moca_anita": 1.17, "moca_lucia": .97, "moca_jandira": .97, "moca_ligia": .97, "moca_isadora": .97}
 ## regiao: coluna e linha no mapa do pampa (tecla M). curto: nome nas placas das saídas e nesse mapa.
 const INFO := {
 	"sitio": {"nome": "Sítio do Juca", "curto": "Sítio", "regiao": Vector2i(1, 1), "texto": "A casa, a roça e os bichos."},
@@ -498,16 +502,47 @@ func pessoa(id: String, nome := "") -> Node3D:
 			var mv := (corpo.mesh.surface_get_material(i) as StandardMaterial3D).duplicate() as StandardMaterial3D
 			mv.albedo_color = vr.cor
 			corpo.mesh.surface_set_material(i, mv)
-	Vida.instalar(o, true, CABECA_CRIANCA if id in ["guri", "guria"] else CABECA, BARRIGA.get(id, 1.0) * float(vr.get("barriga", 1.0)))
+	Vida.instalar(o, true, 1.0 if id in SEM_AUMENTO_CABECA else (CABECA_CRIANCA if id in ["guri", "guria"] else CABECA), BARRIGA.get(id, 1.0) * float(vr.get("barriga", 1.0)))
 	Contorno.tamanho(o, 1.0, 1.0)
 	var ref := _altura_osso(jogo.jogador)      # o Juca como aparece no mapa (com o 1,3 do main.gd)
 	Contorno.tamanho(o, float(ALVO.get(id, 1.0)) * ref / _altura_osso(o), float(LARGURA.get(id, 1.0)))
 	Contorno.aplicar(o, 1.2, Color(.16, .09, .05), true)
 	var an := o.find_child("AnimationPlayer", true, false) as AnimationPlayer
+	if PASSO_PROPRIO.has(id):
+		_passo_proprio(o, an, PASSO_PROPRIO[id])
 	for a in ["parado", "parado_pe", "segurando", "sentado_cadeira", "sentado_chao", "trabalhando", "cavando", "andar"]:
 		if an.has_animation(a):
 			an.get_animation(a).loop_mode = Animation.LOOP_LINEAR
 	return o
+
+## Cópia das animações de andar e correr só desta pessoa (as do Juca são compartilhadas): pernas e pulso com menos balanço.
+func _passo_proprio(raiz: Node3D, an: AnimationPlayer, k: Dictionary) -> void:
+	var sk := raiz.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
+	var lib := AnimationLibrary.new()
+	var antiga := an.get_animation_library("")
+	for nome in antiga.get_animation_list():
+		var a := antiga.get_animation(nome)
+		if nome in ["andar", "correr"]:
+			a = a.duplicate() as Animation
+			for t in a.get_track_count():
+				if a.track_get_type(t) != Animation.TYPE_ROTATION_3D:
+					continue
+				var osso := String(a.track_get_path(t).get_concatenated_subnames())
+				var f := -1.0
+				if osso.begins_with("upperleg") or osso.begins_with("lowerleg") or osso.begins_with("foot") or osso.begins_with("toes"):
+					f = float(k.perna)
+				elif osso.begins_with("wrist"):
+					f = float(k.pulso)
+				var bi := sk.find_bone(osso)
+				if f < 0.0 or bi < 0:
+					continue
+				var rep := sk.get_bone_rest(bi).basis.get_rotation_quaternion()
+				for i in a.track_get_key_count(t):
+					var q: Quaternion = a.track_get_key_value(t, i)
+					a.track_set_key_value(t, i, rep.slerp(q, f))
+		lib.add_animation(nome, a)
+	an.remove_animation_library("")
+	an.add_animation_library("", lib)
 
 ## Altura (m) do osso da cabeça com a escala atual dos nós, medida no espaço da raiz (fora da árvore).
 func _altura_osso(raiz: Node3D) -> float:

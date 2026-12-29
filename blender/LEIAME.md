@@ -228,3 +228,10 @@ Tudo modelado por script em scripts/lugares (sem modelo de IA). Uso: `python3 sc
 - pala.py: o pala (poncho) de quem está em PALAS no pessoas.py: mede o corpo de braços abaixados (animação `parado`), monta o pano com gola em V, listras e franja e passa os pesos do corpo para ele. Mede com a cabeça já aumentada como no jogo (CABECA, igual a lugares.CABECA), porque a gola e os ombros da camisa seguem o osso da cabeça; a gola do pala nasce debaixo do lenço.
 - pessoas.py, tirar_cordao: apaga dos moradores o cordão do chapéu do Juca (laço no pescoço e relevo na bochecha). Captura do pescoço de todos: projeto/ferramentas/captura_pescocos.gd.
 - pessoas.py: os 25 moradores e as seis moças (`moca_<nome>`), com o corpo, o esqueleto e os pesos do Juca e roupa, cabelo e chapéu próprios (projeto/assets/modelos/pessoas). As animações são as do Juca: lugares.pessoa() troca só a malha.
+
+## Moças do Tripo (moca_tripo.py)
+`python3 blender/scripts/lugares/moca_tripo.py -- <tripo.glb> <saida.glb> [triangulos]` prepara uma moça gerada no Tripo
+(imagem feita no Gemini) para o jogo: reduz a malha, levanta os braços da pose A até 12° abaixo da pose T do Juca
+(os ossos do braço dele pendem 12° para fora nas animações), escala uniforme para o ombro cair no osso do ombro (z 0,80),
+pesos próprios (ombro macio, mão no osso do pulso, saia presa ao quadril e puxada devagar pelas pernas, botas no pé/canela)
+e exporta com os ossos do Juca. No jogo: `ALVO` em `lugares.gd` (1,17 para a Anita), `SEM_AUMENTO_CABECA` e `Rostos.SEM_MODELAR`.
