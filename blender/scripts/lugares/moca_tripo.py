@@ -37,41 +37,39 @@ print('triangulos', n, '->', len(an.data.polygons))
 for p in an.data.polygons: p.use_smooth = True
 me = an.data
 
-# ---- medidas dela (altura 1, pose A, olha para -Y)
+# ---- medidas dela (altura 1, pose A, olha para -Y). Ombro e ponta da mão, lado +x (medidos na malha adulta do Tripo)
 V = np.array([v.co[:] for v in me.vertices])
-S = np.array([.125, 0, .60]); H = np.array([.292, 0, .45])      # ombro e ponta da mão (lado +x)
+S = np.array([.12, 0, .67]); H = np.array([.285, 0, .455])
 seg = H - S; L2 = float(seg @ seg); TETA = math.atan2(S[2] - H[2], H[0] - S[0])
+DELTA = math.radians(12)      # os ossos do braço do Juca pendem 12° para fora nas animações: a malha já nasce 12° abaixo da horizontal e o braço fica reto junto ao corpo
 def capsula(p):
     q = np.array([abs(p[0]), p[1], p[2]]) - S
     t = float(np.clip(q @ seg / L2, 0, 1)); d = float(np.linalg.norm(q - t * seg))
     return t, d
-F = np.zeros(len(V)); T = np.zeros(len(V))
+F = np.zeros(len(V)); T = np.zeros(len(V)); FW = np.zeros(len(V))
 for i, p in enumerate(V):
     t, d = capsula(p); T[i] = t
-    F[i] = float(ss(.03, .12, t) * (1 - ss(.12, .19, d)))
-# braços sobem até ficar na horizontal (pose T), cada um como peça rígida
+    F[i] = float(ss(.03, .12, t) * (1 - ss(.055, .10, d)))
+    FW[i] = float(ss(-.10, .22, t) * (1 - ss(.07, .13, d)))      # só para os pesos: ombro macio, sem rasgo na axila
+Z0 = V[:, 2].copy(); X0 = V[:, 0].copy(); Y0 = V[:, 1].copy()
+# braços sobem até ficar na horizontal (pose T), cada um como peça rígida em volta do ombro
 for i, p in enumerate(V):
     if F[i] <= 0: continue
     s = 1 if p[0] >= 0 else -1
     piv = np.array([s * S[0], 0, S[2]])
-    a = -TETA * F[i] * s
+    a = -(TETA - DELTA) * F[i] * s
     c, sn = math.cos(a), math.sin(a)
     r = p - piv
     V[i] = piv + np.array([r[0] * c + r[2] * sn, r[1], -r[0] * sn + r[2] * c])
-    g = float(ss(.76, .88, T[i])) * min(1.0, F[i] * 2)      # mãos menores: o Tripo faz mãos grandes
+    g = float(ss(.76, .88, T[i])) * min(1.0, F[i] * 2)      # mãos um pouco menores: o Tripo faz mãos grandes
     if g > 0:
-        P = np.array([s * (S[0] + .8 * math.sqrt(L2)), 0, S[2]]); V[i] = P + (V[i] - P) * (1 - .3 * g)
-# ---- ajusta as medidas aos ossos do Juca
-K = 1.35
-zin = [0, .50, .60, .70, 1.0]; zout = [0, .64, .80, .87, 1.30]
-V[:, 0] *= K; V[:, 1] *= K
-Z = V[:, 2].copy()
-# braço levantado: a altura do ombro segue a do ombro; o resto segue a tabela
-V[:, 2] = np.interp(Z, zin, zout)
-for i in range(len(V)):
-    if F[i] > 0:      # no braço levantado, a altura é a do ombro mais o desvio dela (sem esticar)
-        V[i, 2] = .80 + (Z[i] - S[2]) * K * F[i] + (V[i, 2] - .80) * (1 - F[i])
-zmin = V[:, 2].min(); V[:, 2] -= zmin
+        P = np.array([s * (S[0] + .8 * math.sqrt(L2)), 0, S[2]]); V[i] = P + (V[i] - P) * (1 - .15 * g)
+# ---- tamanho: escala só uniforme (proporção de adulta), o ombro dela cai no osso do ombro do Juca (z 0,80; x 0,18)
+SC = .80 / S[2]
+V *= SC
+for i in range(len(V)):      # o ombro dela é mais estreito que o do Juca: empurra o braço para fora até o osso
+    if F[i] > 0: V[i, 0] += (1 if V[i, 0] >= 0 else -1) * (.18 - S[0] * SC) * F[i]
+V[:, 2] -= V[:, 2].min()
 for i, v in enumerate(me.vertices): v.co = Vector(V[i])
 me.update()
 
@@ -94,35 +92,39 @@ for i in list(bpy.data.images):
 # ---- pesos por região, nos ossos do Juca
 for g in list(an.vertex_groups): an.vertex_groups.remove(g)
 grupos = {b.name: an.vertex_groups.new(name=b.name) for b in arm.data.bones}
-def pesos(p, f, t):
-    x, y, z = p; ax = abs(x); lado = 'l' if x >= 0 else 'r'
+def pesos(zo, xo, yo, f, t):
+    """zo, xo: altura e lado na malha original (altura 1). f: peso de braço."""
+    ax = abs(xo); lado = 'l' if xo >= 0 else 'r'
     w = {}
-    h = float(ss(.80, .88, z)); resto = 1 - h
+    h = float(ss(.74, .80, zo)); resto = 1 - h
     if h > 0: w['head'] = h
     a = f * resto
     if a > 0:
         e = float(ss(.40, .55, t)); m = float(ss(.78, .90, t))
-        w[f'upperarm.{lado}'] = a * (1 - e); w[f'lowerarm.{lado}'] = a * e * (1 - m); w[f'hand.{lado}'] = a * e * m
+        w[f'upperarm.{lado}'] = a * (1 - e); w[f'lowerarm.{lado}'] = a * e * (1 - m); w[f'wrist.{lado}'] = a * e * m      # o osso hand do Juca gira à toa nas animações (palma): a mão segue o pulso
         resto -= a
     if resto > 0:
-        # pernas: botas abaixo da barra; a saia e o tronco ficam nos ossos do quadril
-        perna = float((1 - ss(.20, .27, z)) * (ax < .20)) * resto
-        if perna > 0:
-            c = float(ss(.20, .24, z)); b = float(1 - ss(.08, .13, z))
-            w[f'lowerleg.{lado}'] = w.get(f'lowerleg.{lado}', 0) + perna * (1 - b) * 1.0
-            w[f'foot.{lado}'] = w.get(f'foot.{lado}', 0) + perna * b
-            resto -= perna
+        # botas: abaixo da barra da saia (z 0,08); só aí o pé e a canela mandam por inteiro
+        bota = float((1 - ss(.05, .09, zo)) * (ax < .13)) * resto
+        if bota > 0:
+            b = float(1 - ss(.02, .05, zo))
+            w[f'lowerleg.{lado}'] = w.get(f'lowerleg.{lado}', 0) + bota * (1 - b)
+            w[f'foot.{lado}'] = w.get(f'foot.{lado}', 0) + bota * b
+            resto -= bota
         if resto > 0:
-            ts = float(np.clip((.6 - z) / .45, 0, 1)); lado_f = float(np.clip(.5 + x / .22, 0, 1))
-            quad = 1 - float(ss(.60, .70, z))
-            w['hips'] = w.get('hips', 0) + resto * quad * (1 - .55 * ts)
-            w['upperleg.l'] = w.get('upperleg.l', 0) + resto * quad * .55 * ts * lado_f
-            w['upperleg.r'] = w.get('upperleg.r', 0) + resto * quad * .55 * ts * (1 - lado_f)
-            up = resto * (1 - quad); c = float(ss(.72, .82, z))
-            w['spine'] = w.get('spine', 0) + up * (1 - c); w['chest'] = w.get('chest', 0) + up * c
+            # saia e tronco: quadril manda; as pernas puxam pouco e de forma contínua pelo lado (sem rasgo no meio)
+            ts = float(np.clip((.52 - zo) / .37, 0, 1)) * .6
+            lado_f = float(ss(-.20, .20, xo)); up = float(ss(.15, .30, zo))
+            quad = 1 - float(ss(.50, .58, zo))
+            w['hips'] = w.get('hips', 0) + resto * quad * (1 - ts)
+            for ld, fr in (('l', lado_f), ('r', 1 - lado_f)):
+                w[f'upperleg.{ld}'] = w.get(f'upperleg.{ld}', 0) + resto * quad * ts * fr * up
+                w[f'lowerleg.{ld}'] = w.get(f'lowerleg.{ld}', 0) + resto * quad * ts * fr * (1 - up)
+            top = resto * (1 - quad); c = float(ss(.60, .68, zo))
+            w['spine'] = w.get('spine', 0) + top * (1 - c); w['chest'] = w.get('chest', 0) + top * c
     return w
 for i, v in enumerate(me.vertices):
-    w = pesos(V[i], F[i], T[i])
+    w = pesos(Z0[i], X0[i], Y0[i], FW[i], T[i])
     top = sorted(w.items(), key=lambda kv: -kv[1])[:4]; s = sum(k for _, k in top) or 1
     for nome, k in top:
         if k / s > .01: grupos[nome].add([i], k / s, 'REPLACE')

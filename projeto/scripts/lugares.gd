@@ -26,7 +26,7 @@ const LARGURA := {"ferreiro": 1.08, "bolicheiro": 1.06, "assador": 1.06, "patrao
 ## Altura em relação ao Juca (1 = igual), medida pelo osso da cabeça. Quem não está aqui tem a altura dele.
 const ALVO := {"ferreiro": 1.04, "aparicio": 1.03, "vovo": .94, "guri": .68, "guria": .68, "dona_cida": .94,
 	"padeira": .96, "enfermeira": .96, "medica": .97, "farmaceutica": .95, "professora": .96, "erveira": .95, "guia": .97, "prenda_azul": .96, "prenda_rosa": .96,
-	"moca_helena": .97, "moca_anita": .96, "moca_lucia": .97, "moca_jandira": .97, "moca_ligia": .97, "moca_isadora": .97}
+	"moca_helena": .97, "moca_anita": 1.17, "moca_lucia": .97, "moca_jandira": .97, "moca_ligia": .97, "moca_isadora": .97}
 ## regiao: coluna e linha no mapa do pampa (tecla M). curto: nome nas placas das saídas e nesse mapa.
 const INFO := {
 	"sitio": {"nome": "Sítio do Juca", "curto": "Sítio", "regiao": Vector2i(1, 1), "texto": "A casa, a roça e os bichos."},

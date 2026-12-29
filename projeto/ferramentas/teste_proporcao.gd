@@ -53,7 +53,8 @@ func _initialize() -> void:
 		var alt: float = m.lugares._altura_osso(o) / ref
 		var esc := (o.get_node("Juca") as Node3D).scale
 		var quem := "%s %s" % g
-		_conferir("%s: altura %.2f do Juca" % [quem, alt], alt > .6 and alt < .75 if crianca else alt > .92 and alt < 1.06)
+		var faixa := [.6, .75] if crianca else ([1.1, 1.25] if g[1] == "Anita" else [.92, 1.06])      # a Anita (Tripo) tem corpo de adulta sobre os ossos do Juca: o osso fica mais alto
+		_conferir("%s: altura %.2f do Juca" % [quem, alt], alt > faixa[0] and alt < faixa[1])
 		_conferir("%s: largura %.2f" % [quem, esc.x / esc.y], esc.x / esc.y > .95 and esc.x / esc.y < 1.1)
 		if not crianca:
 			if g[1] != "Anita":      # a Anita (Tripo) já tem a cabeça no tamanho certo: sem aumento
