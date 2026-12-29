@@ -86,7 +86,7 @@ void fragment() {
 		float d = length(q);
 		if (d < queda.z * 3.0) {
 			float ferve = texture(ruido, p / 3.6 + vec2(TIME * 0.05, -TIME * 0.21)).b * 0.55 + texture(ruido, p / 2.3 - vec2(TIME * 0.07, TIME * 0.16)).b * 0.45;
-			esp = max(esp, smoothstep(queda.z * 0.95, queda.z * 0.25, d + (ferve - 0.5) * 2.6) * smoothstep(0.22, 0.58, ferve + 0.16 * smoothstep(queda.z, 0.0, d)) * 0.92);
+			esp = max(esp, smoothstep(queda.z * 0.62, queda.z * 0.10, d + (ferve - 0.5) * 2.2) * smoothstep(0.40, 0.66, ferve + 0.10 * smoothstep(queda.z, 0.0, d)) * 0.72);
 			float foge = exp(-max(d - queda.z * 0.5, 0.0) * 0.75);
 			float x = d * 6.5 - TIME * 4.2 + (r1.g - 0.5) * 2.0;
 			g += q / (d + 0.05) * cos(x) * 0.26 * foge;

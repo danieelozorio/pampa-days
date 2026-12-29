@@ -33,7 +33,7 @@ void fragment() {
 #endif
 	// a camada da frente vem com UV.x de 0,37 a 1,37 (lugares.gd): as duas beiras se desfiam sozinhas
 	float u = frente > 0.5 ? UV.x - 0.37 : UV.x;
-	float beira = smoothstep(0.0, 0.12, min(u, 1.0 - u) + (fio - 0.5) * 0.22);
+	float beira = smoothstep(0.0, 0.24, min(u, 1.0 - u) + (fio - 0.5) * 0.34);
 	float branco = smoothstep(0.38, 0.62, fio + UV.y * 0.15 - 0.02);
 	float pe = smoothstep(0.80, 1.0, UV.y + (fio - 0.5) * 0.25);
 	branco = max(branco, pe * 0.8);
