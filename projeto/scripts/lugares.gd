@@ -20,6 +20,8 @@ const BARRIGA := {"ferreiro": 1.3, "bolicheiro": 1.35, "patrao": 1.22, "assador"
 ## CABECA é o aumento do osso da cabeça (o Juca usa o mesmo, main.gd). teste_proporcao.gd confere.
 const CABECA := 1.25
 const CABECA_CRIANCA := 1.4
+## Moças do Tripo: a cabeça já vem no tamanho certo.
+const SEM_AUMENTO_CABECA := ["moca_anita"]
 const LARGURA := {"ferreiro": 1.08, "bolicheiro": 1.06, "assador": 1.06, "patrao": 1.04, "pecuarista": 1.04, "delegado": 1.05, "padeira": 1.04}
 ## Altura em relação ao Juca (1 = igual), medida pelo osso da cabeça. Quem não está aqui tem a altura dele.
 const ALVO := {"ferreiro": 1.04, "aparicio": 1.03, "vovo": .94, "guri": .68, "guria": .68, "dona_cida": .94,
@@ -498,7 +500,7 @@ func pessoa(id: String, nome := "") -> Node3D:
 			var mv := (corpo.mesh.surface_get_material(i) as StandardMaterial3D).duplicate() as StandardMaterial3D
 			mv.albedo_color = vr.cor
 			corpo.mesh.surface_set_material(i, mv)
-	Vida.instalar(o, true, CABECA_CRIANCA if id in ["guri", "guria"] else CABECA, BARRIGA.get(id, 1.0) * float(vr.get("barriga", 1.0)))
+	Vida.instalar(o, true, 1.0 if id in SEM_AUMENTO_CABECA else (CABECA_CRIANCA if id in ["guri", "guria"] else CABECA), BARRIGA.get(id, 1.0) * float(vr.get("barriga", 1.0)))
 	Contorno.tamanho(o, 1.0, 1.0)
 	var ref := _altura_osso(jogo.jogador)      # o Juca como aparece no mapa (com o 1,3 do main.gd)
 	Contorno.tamanho(o, float(ALVO.get(id, 1.0)) * ref / _altura_osso(o), float(LARGURA.get(id, 1.0)))

@@ -31,6 +31,7 @@ func _initialize() -> void:
 		for i in corpo.mesh.get_surface_count():
 			var mat := corpo.mesh.surface_get_material(i) as StandardMaterial3D
 			pintado = pintado or (mat.resource_name.begins_with("rosto_") and mat.albedo_texture != null)
+		pintado = pintado or nome == "Anita"      # a Anita vem do Tripo: rosto na própria textura do corpo
 		_conferir("%s tem rosto pintado em textura" % nome, pintado)
 		o.free()
 	_conferir("seis ids diferentes", ids.size() == NOMES.size())

@@ -22,6 +22,8 @@ const TIPO_DE := {"anita": "anita", "jandira": "jandira", "ligia": "ligia", "isa
 	"padeira": "mulher", "enfermeira": "mulher", "medica": "mulher", "farmaceutica": "mulher", "professora": "mulher",
 	"erveira": "mulher", "prenda_azul": "mulher", "prenda_rosa": "mulher", "guia": "mulher"}
 
+## Moças feitas no Tripo: a cabeça já vem pronta, não se mexe nela.
+const SEM_MODELAR := ["anita"]
 const CHAPEU := ["juca", "peao", "patrao", "pecuarista", "pescador", "gaiteiro", "guarda", "aparicio", "jandira", "ligia", "isadora", "delegado", "padre", "ferreiro", "bolicheiro", "assador"]
 const OLHO := Vector3(.05, 1.14, .185)
 const NARIZ := Vector3(0, 1.09, .2)
@@ -37,6 +39,8 @@ static func tipo(id: String) -> String:
 
 ## Devolve uma malha nova com o rosto modelado (a original fica como está, é compartilhada).
 static func modelar(malha: Mesh, skin: Skin, id: String) -> Mesh:
+	if id in SEM_MODELAR:
+		return malha
 	var cfg: Dictionary = TIPOS[tipo(id)]
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(id)

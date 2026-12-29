@@ -56,7 +56,8 @@ func _initialize() -> void:
 		_conferir("%s: altura %.2f do Juca" % [quem, alt], alt > .6 and alt < .75 if crianca else alt > .92 and alt < 1.06)
 		_conferir("%s: largura %.2f" % [quem, esc.x / esc.y], esc.x / esc.y > .95 and esc.x / esc.y < 1.1)
 		if not crianca:
-			_conferir("%s: cabeça igual à do Juca" % quem, is_equal_approx(_vida(o).cabeca_maior, m.lugares.CABECA))
+			if g[1] != "Anita":      # a Anita (Tripo) já tem a cabeça no tamanho certo: sem aumento
+				_conferir("%s: cabeça igual à do Juca" % quem, is_equal_approx(_vida(o).cabeca_maior, m.lugares.CABECA))
 		var pala := _ossos_do_pala(o)
 		if g[0] in DE_PALA and g[1] == "":      # as moças têm malha própria, sem pala
 			_conferir("%s: pala acompanha o peito e os braços" % quem, pala.has("chest") and pala.has("upperarm.l") and pala.has("upperarm.r"))
