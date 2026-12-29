@@ -57,8 +57,6 @@ var animais: Array = []
 var familia: Node     # esposa, filhos e as cenas do casamento (familia.gd)
 var amizade: Amizade   # presentes e amizade com os moradores (amizade.gd)
 var caes: Node   # Pingo e o pastor alemão (scripts/caes.gd)
-var fumacas: Array = []
-var folhas: Array = []
 var gato_patos: Node3D    # gato_patos.gd: gato do avôol, ratos e patos do açude
 var abelhas: Node3D     # abelhas.gd: colmeias, mel e abelhas voando entre as flores
 var borboletas: Node3D   # borboletas.gd: monarcas entre as flores, por estação e hora
@@ -84,6 +82,7 @@ const BICHOS := preload("res://scripts/bichos.gd")
 const FAMILIA := preload("res://scripts/familia.gd")
 const CAVALGADA := preload("res://scripts/cavalgada.gd")
 const CAES := preload("res://scripts/caes.gd")
+const PARTICULAS := preload("res://scripts/graficos/particulas.gd")
 const BORBOLETAS := preload("res://scripts/borboletas.gd")
 const SILVESTRES := preload("res://scripts/silvestres.gd")
 const ABELHAS := preload("res://scripts/abelhas.gd")
@@ -145,12 +144,10 @@ var ultimo_salvo := ""
 var _hora_salva := -1
 var _js_salvar: JavaScriptObject
 var sorteio := RandomNumberGenerator.new()
-var chuva_fx: CPUParticles3D
+var chuva_fx: Node3D   # graficos/chuva.gd: riscos e respingos
 
 # luzes da noite e materiais animados
-var mats_janela: Array = []
-var lampioes: Array = []
-var luz_casa: OmniLight3D
+var mats_janela: Array = []   # acendem em graficos/luzes.gd, com os lampiões do sítio
 var mat_arroio: ShaderMaterial   # agua.gdshader: anima sozinho; "gelo" congela
 var mat_acude: ShaderMaterial    # açude do campo do sul: mesma água, quase parada; congela junto
 var predios: Array = []   # {x,z,w,d,h,mats:[]}
@@ -579,10 +576,9 @@ func _ajustar_camera() -> void:
 		cam.keep_aspect = Camera3D.KEEP_WIDTH
 		cam.size = 26.0 / (zoom_u * zoom_conversa)
 	# a sombra cobre só o que a câmera vê: de um pouco antes do chão mais próximo
-	# (topo das árvores e casas) até o chão mais distante
+	# (topo das árvores e casas) até o chão mais distante (cam.far: graficos/sombras.gd, todo quadro)
 	var prof := _meia_altura() / tan(pitch)
 	cam.near = maxf(1.0, DIST - prof - 10.0)
-	sol_luz.directional_shadow_max_distance = DIST + prof + 5.0
 
 func _meia_largura() -> float:
 	var s := get_viewport().get_visible_rect().size
@@ -644,16 +640,6 @@ func _preparar_cenario() -> void:
 		elif m and m.get_meta("janela", false) and not vistos.has(m):
 			vistos[m] = true
 			mats_janela.append(m)
-	for l in mapa.lamps:
-		var o := OmniLight3D.new()
-		o.light_color = Color("#ffd36b"); o.omni_range = 7.0; o.omni_attenuation = 1.6; o.light_energy = 0.0
-		o.position = Vector3(l[0], l[1], l[2])
-		add_child(o)
-		lampioes.append(o)
-	luz_casa = OmniLight3D.new()
-	luz_casa.light_color = Color("#ffd36b"); luz_casa.omni_range = 9.0; luz_casa.omni_attenuation = 1.6
-	luz_casa.position = Vector3(26.5, 1.9, 9.4)
-	add_child(luz_casa)
 
 ## Materiais próprios de um prédio (.glb com meta "predio"), para ficar transparente
 ## quando o Juca passa atrás. Usado também quando um prédio consertado troca de modelo.
@@ -700,7 +686,7 @@ func altura_chao(x: float, z: float) -> float:
 	return (leito + RELEVO_CAMPO * onda * livre) * borda
 
 ## Capim, flores e árvores vêm num MultiMesh por peça, do tamanho do mapa: a câmera
-## desenhava todas as cópias mesmo fora da tela. Divididos em pedaços de 8 m, só
+## desenhava todas as cópias mesmo fora da tela. Divididos em pedaços de 14 m ou mais, conforme o peso, só
 ## os pedaços visíveis vão para a placa de vídeo (e para a sombra).
 const PEDACO := 14.0
 func _dividir_instancias() -> void:
@@ -980,29 +966,11 @@ func _pernas(o: Node) -> Array:
 	return r
 
 func _criar_efeitos() -> void:
-	for i in 14:
-		var f := _cena("Fumaca")
-		var gi := f as GeometryInstance3D
-		gi.material_override = gi.material_override.duplicate()
-		add_child(f)
-		fumacas.append({"m": f, "l": float(i) / 14.0 * 4.0})
+	# fumaça da chaminé: um desenho só (graficos/particulas.gd); as folhas ao vento também são de lá
+	var fumaca: Node3D = PARTICULAS.chamine()
+	fumaca.position = Vector3(23.85, 5.55, 7.55)
+	add_child(fumaca)
 	_criar_cursor()
-	var atlas: Texture2D = load("res://assets/texturas/leaf_atlas.png")
-	for l in mapa.leaves:
-		var sp := Sprite3D.new()
-		sp.texture = atlas
-		sp.region_enabled = true
-		var fw := atlas.get_width() / 4.0
-		sp.region_rect = Rect2(fw * int(l.idx), 0, fw, atlas.get_height())
-		sp.pixel_size = .24 / fw
-		sp.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-		sp.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
-		sp.alpha_scissor_threshold = .2
-		sp.shaded = false
-		sp.modulate = Color("#" + l.color)
-		sp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		add_child(sp)
-		folhas.append({"sp": sp, "t": l.t, "src": l.src, "o": l.o})
 	borboletas = BORBOLETAS.new()
 	borboletas.name = "Borboletas"
 	add_child(borboletas)
@@ -1218,16 +1186,9 @@ func _luz_do_dia(h: float) -> void:
 		geada_agora = g
 		_aplicar_geada()
 	var n: float = sol.noite
-	for m in mats_janela:
-		m.emission_energy_multiplier = n * 1.6
-	for l in lampioes:
-		l.light_energy = n * 6.0 * K_LUZ
-		l.visible = n > 0
-	luz_casa.light_energy = n * 5.0 * K_LUZ
-	luz_casa.visible = n > 0
 	var env := amb.environment
 	env.background_color = Color("#3f571a").lerp(Color("#141c2e"), n * .8)
-	env.fog_light_color = (ceu.sky_horizon_color if ceu != null else Color("#cfe6ff")).lerp(Color("#cfe6ff"), 0.25 * (1.0 - n)).lerp(Color("#1B2A4A"), n * 0.5)
+	graficos.atualizar(get_process_delta_time())   # os módulos dos efeitos ajustam por cima
 
 # ---------------------------------------------------------------- laço
 func _process(delta: float) -> void:
@@ -1260,6 +1221,7 @@ func _process(delta: float) -> void:
 		if acao_meio >= 0 and acao_t <= acao_meio:
 			acao_meio = -1.0
 			acao_efeito.call()
+			graficos.modulos.particulas.acao(anim_jogador.current_animation)
 		if acao_t <= 0:
 			for n in mao_ferr:
 				mao_ferr[n].visible = false
@@ -1271,30 +1233,11 @@ func _process(delta: float) -> void:
 		lugares.atualizar(dt)
 	for i in roupas.size():
 		roupas[i].rotation.x = sin(tm * 2 + i) * .18
-	for i in fumacas.size():
-		var s: Dictionary = fumacas[i]
-		s.l += dt
-		if s.l > 4:
-			s.l -= 4
-		var t: float = s.l / 4
-		s.m.position = Vector3(28.4 + t * 1.2 + sin(tm + i) * .1, 5.0 + t * 3, 5.4 - t * .6)
-		s.m.scale = Vector3.ONE * (.3 + t * .8)
-		(s.m.material_override as StandardMaterial3D).albedo_color.a = .55 * (1 - t)
-	var spots: Array = mapa.leafSpots
-	for l in folhas:
-		l.t += dt
-		if l.t > 9:
-			l.t = 0.0; l.src = spots[rng.randi() % spots.size()]; l.o = rng.randf() * 6
-		var q: float = l.t / 9
-		l.sp.position = Vector3(l.src[0] + sin(l.t * 1.4 + l.o) * .5 + q * 1.6, .05 + 3.3 * (1 - q) * (1 - q * .15), l.src[1] + .3 + q * .5)
-		l.sp.modulate.a = (1 - q) / .15 if q > .85 else minf(1, l.t * 2)
 	borboletas.atualizar(dt, tm)
 	silvestres.atualizar(dt, tm)
 	abelhas.atualizar(dt, tm)
 	gato_patos.atualizar(dt, tm)
 	_atualizar_cursor()
-	if chuva_fx.emitting:
-		chuva_fx.position = Vector3(alvo.x, 9.0, alvo.z + 2.0)
 	hud.atualizar(zona_em(pl.x, pl.z))
 	# câmera e sol seguem o jogador
 	# conversa e loja: a câmera chega perto (zoom e ponto entre o Juca e a pessoa) para o rosto aparecer; solta no fim
@@ -2527,26 +2470,8 @@ func _aviso_fim_estacao() -> String:
 	return quando + " Na virada murcham: %s. Colha antes!" % Itens.juntar(p)
 
 func _criar_chuva() -> void:
-	chuva_fx = CPUParticles3D.new()
-	chuva_fx.amount = 900
-	chuva_fx.lifetime = .8
-	chuva_fx.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
-	chuva_fx.emission_box_extents = Vector3(22, .5, 18)
-	chuva_fx.direction = Vector3(.15, -1, 0)
-	chuva_fx.spread = 2.0
-	chuva_fx.gravity = Vector3.ZERO
-	chuva_fx.initial_velocity_min = 14.0
-	chuva_fx.initial_velocity_max = 16.0
-	var q := QuadMesh.new()
-	q.size = Vector2(.025, .45)
-	var m := StandardMaterial3D.new()
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.albedo_color = Color(.8, .88, 1.0, .45)
-	m.billboard_mode = BaseMaterial3D.BILLBOARD_FIXED_Y
-	q.material = m
-	chuva_fx.mesh = q
-	chuva_fx.emitting = false
+	chuva_fx = load("res://scripts/graficos/chuva.gd").new()
+	chuva_fx.name = "Chuva"
 	add_child(chuva_fx)
 
 ## Posição (x, z) da pessoa mais perto do Juca, até 5 m (sítio ou lugar de fora); Vector2.INF se não houver.

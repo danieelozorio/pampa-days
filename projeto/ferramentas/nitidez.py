@@ -56,8 +56,7 @@ for b in ['cao_filhote', 'cao_pastor', 'cao_pingo', 'porco_rosa'] + \
     RECEITAS[A + b + '.png'] = 'bicho'
 
 # Só liga os mipmaps (são dados para o shader, a imagem fica como está).
-# (grama_detalhe e terra_detalhe ficam SEM mipmap de propósito: o terreno.gdshader tira o relevo das
-# folhas pela diferença entre pixels vizinhos, e o mipmap apaga esse relevo.)
+# (grama_detalhe e terra_detalhe têm mipmap ligado no .import; o nível é escolhido em ruido.gdshaderinc.)
 SO_MIPMAPS = [
     'assets/modelos/sitio/relevo/chiqueiro_n2_relevo.png',
     'assets/modelos/sitio/relevo/estabulo_n2_relevo.png',

@@ -7,6 +7,7 @@ extends RefCounted
 ## O que fica salvo: o andar mais fundo, onde o Juca está e as rochas já quebradas hoje (atividades.gd).
 ## Teste: ferramentas/teste_mina.gd.
 
+const LUZES := preload("res://scripts/graficos/luzes.gd")
 const W := 18.0
 const D := 11.0
 const MAX_ANDAR := 20
@@ -1187,13 +1188,8 @@ static func montar_entrada(it: Node, no: Node3D, p: Dictionary) -> void:
 		lamp.position = lp
 		lamp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		no.add_child(lamp)
-	var dentro_luz := OmniLight3D.new()
-	dentro_luz.light_color = Color("#ffb468"); dentro_luz.omni_range = 4.2; dentro_luz.omni_attenuation = 1.1; dentro_luz.light_energy = 1.8
-	dentro_luz.position = Vector3(c.x - .3, 1.6, z0 - .6)
-	no.add_child(dentro_luz)
-	var om := OmniLight3D.new()
-	om.light_color = Color("#ffc877"); om.omni_range = 6.0; om.omni_attenuation = 1.2; om.light_energy = 0.0
-	om.position = Vector3(c.x + 1.75, 1.6, z0 + .9)
+	no.add_child(LUZES.criar("lampiao", Vector3(c.x - .3, 1.6, z0 - .6), {"energia": 2.0, "dia": 1.8, "alcance": 4.5}))
+	var om: OmniLight3D = LUZES.criar("lampiao", Vector3(c.x + 1.75, 1.6, z0 + .9))
 	no.add_child(om)
 	p.lampadas.append(om)
 	_caminho(it, no)

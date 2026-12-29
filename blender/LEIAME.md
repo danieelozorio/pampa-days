@@ -49,6 +49,7 @@ O gaúcho (gaucho.glb) ficou guardado para virar NPC.
 - scripts/natureza/kit_misto.py: separa a folha "tree (1) misto" (Tripo) em 15 peças (Arvore, Pinheiro, ArvoreSeca, TroncoCaido, Toco, Arbusto1/2, ArbustoFlor, ArbustoFrutas, Touceira, Pedra1-4, Tora), reduz (300 a 3 mil triângulos), base no chão, medidas em metros, textura de cor 1K (verdes puxados para a prancha: natureza_misto.png).
 - scripts/natureza/umbu.py: "ancient tree" reduzida para 12 mil triângulos, 6 m, mais uma copa de bolotas com os verdes da prancha em cor de vértice (UmbuCopa).
 - No Godot: assets/modelos/natureza/*.glb → ferramentas/malhas_natureza.gd grava as malhas em assets/malhas/malha_natureza_*.res; sitio/kit.json tem as entradas Misto/* e Arvores/Umbu; sitio/gerar.py usa nos tocos e pedras das lavouras, no capão e em volta do umbu (grupo Natureza, com sombra).
+- scripts/graficos/natureza.py: natureza redesenhada (araucárias, copas, arbustos, xaxim, pedras, tocos, toras, canteiro, hortênsia), uso python3 natureza.py -- ../../../projeto/assets/modelos/natureza/graficos.glb; quem troca no jogo é projeto/scripts/graficos/modelos.gd.
 
 ## Ferramentas na mão do Juca (2026-12-09)
 - scripts/ferramentas.py: pá, machado, martelo, serrote, picareta e balde da KayKit RPG Tools Bits (CC0, Kay Lousberg), escala 38 a 50%, metal azulado puxado para cinza neutro. Saída modelos/ferramentas.glb → projeto/assets/modelos/ferramentas/.

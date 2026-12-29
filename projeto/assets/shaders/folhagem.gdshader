@@ -1,59 +1,51 @@
-// Copas de árvore em estilo pintado: luz suave (normais puxadas para cima, sem a cara de facetas),
-// degradê claro no topo e escuro por baixo, tom variando de árvore para árvore, luz que atravessa
-// a folha (contraluz quente) e balanço leve ao vento. Funciona no Compatibility (navegador).
+// Copas, arbustos e samambaias de folhas soltas (modelos natureza/graficos.glb) e trepadeiras dos lugares.
+// A forma e o degradê vêm do modelo: folha por folha, com a normal da massa e a sombra de dentro da copa na cor.
+// Aqui: tom que muda de árvore para árvore, sol mais quente nas pontas de cima, luz que atravessa a folha e
+// vento (a copa balança; a ponta de cada folha treme conforme o alfa da cor). Sem textura e sem recorte de
+// transparência, para pesar pouco no navegador.
 shader_type spatial;
-render_mode cull_disabled, diffuse_lambert, specular_schlick_ggx;
+render_mode cull_disabled, diffuse_lambert, specular_disabled;
 
-uniform float suavizar : hint_range(0.0, 1.0) = 0.62;
+uniform float suavizar : hint_range(0.0, 1.0) = 0.25;   // quanto a normal é puxada para cima
 uniform float forca_vento = 0.045;
 uniform float velocidade = 1.1;
-uniform vec3 topo : source_color = vec3(0.9, 0.95, 0.62);
-uniform vec3 base : source_color = vec3(0.36, 0.5, 0.36);
-uniform vec3 tinta : source_color = vec3(1.0);
-varying float altura;
+uniform float tremor = 0.0;      // m que a ponta da folha anda (só nos modelos com alfa de folha)
+uniform float ganho = 1.0;
+uniform bool cor_srgb = true;   // kit dos lugares grava a cor em sRGB; natureza/graficos.glb, em luz linear
+uniform vec3 tinta = vec3(1.0);      // em luz linear
 varying float variacao;
-varying vec3 mpos;
 
-// folhinhas: células pequenas com brilho e direção aleatórios, bordas escuras entre elas
-vec2 h2(vec2 p) { return fract(sin(vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)))) * 43758.5453); }
-float folhinhas(vec3 p) {
-	vec2 q = vec2(p.x + p.z * 0.7, p.y * 1.3 + p.z * 0.4) * 9.0;
-	vec2 c = floor(q);
-	vec2 f = fract(q) - 0.5;
-	vec2 r = h2(c);
-	float a = r.x * 6.2832;
-	vec2 d = vec2(f.x * cos(a) + f.y * sin(a), -f.x * sin(a) + f.y * cos(a));
-	float forma = 1.0 - smoothstep(0.2, 0.46, length(d * vec2(1.0, 1.8)));
-	float nervura = smoothstep(0.05, 0.0, abs(d.x)) * step(abs(d.y), 0.36) * 0.22;   // nervura central
-	return (mix(0.58, 1.12, forma) + nervura * forma) * mix(0.88, 1.12, r.y);
-}
+// No navegador (Compatibility) o motor lê ALBEDO como sRGB; no Forward+, como luz linear. As contas são em
+// luz linear nos dois, para a árvore ter a mesma cor (antes ela saía quase preta no navegador).
+vec3 para_linear(vec3 c) { return mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(vec3(0.04045), c)); }
+vec3 para_srgb(vec3 c) { return mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(vec3(0.0031308), c)); }
 
 void vertex() {
-	vec3 w = (MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
-	altura = clamp(VERTEX.y / 8.0, 0.0, 1.0);
-	variacao = fract(sin(dot(w.xz, vec2(12.9898, 78.233))) * 43758.5453);
-	mpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	vec3 w = MODEL_MATRIX[3].xyz;
+	variacao = fract(sin(dot(floor(w.xz * 4.0), vec2(12.9898, 78.233))) * 43758.5453);
 	float h = max(VERTEX.y, 0.0);
 	float fase = w.x * 0.21 + w.z * 0.17;
 	float onda = sin(TIME * velocidade + fase) * 0.65 + sin(TIME * velocidade * 2.1 + fase * 1.9 + VERTEX.x) * 0.35;
-	vec3 d = inverse(mat3(MODEL_MATRIX)) * vec3(0.8, 0.0, 0.4);
-	VERTEX += d * onda * forca_vento * h * 0.35;
+	float treme = sin(TIME * 3.3 + dot(VERTEX, vec3(5.1, 3.7, 4.3)) + fase * 6.0) * tremor * COLOR.a;
+	// cópias só giram e mudam de tamanho por igual: a transposta serve de inversa
+	mat3 m = mat3(MODEL_MATRIX);
+	vec3 d = transpose(m) * vec3(0.8, 0.0, 0.4) / max(dot(m[1], m[1]), 0.0001);
+	VERTEX += d * onda * forca_vento * h * 0.35 + vec3(0.3, 1.0, 0.2) * treme;
 	NORMAL = normalize(mix(NORMAL, vec3(0.0, 1.0, 0.0), suavizar));
 }
 
 void fragment() {
-	vec3 c = COLOR.rgb;
-	c = mix(c * base, c * topo, smoothstep(0.1, 0.9, altura)) * 1.0;
-	if (-VERTEX.z < 38.0) { c *= folhinhas(mpos); } else { c *= 0.9; }
-	c *= mix(vec3(0.92, 0.98, 0.9), vec3(1.1, 1.04, 0.84), variacao);
-	ALBEDO = c * tinta;
+	// a normal é a da massa de folhas: o verso da folha recebe a mesma luz da frente
+	if (!FRONT_FACING) NORMAL = -NORMAL;
+	vec3 c = (cor_srgb ? para_linear(max(COLOR.rgb, vec3(0.0))) : max(COLOR.rgb, vec3(0.0))) * mix(vec3(0.88, 0.97, 0.9), vec3(1.14, 1.04, 0.82), variacao);
+	c = min(c * tinta * ganho, vec3(1.0));
+	ALBEDO = OUTPUT_IS_SRGB ? para_srgb(c) : c;
 	ROUGHNESS = 1.0;
-	SPECULAR = 0.15;
 }
 
 void light() {
-	float nl = max(dot(NORMAL, LIGHT), 0.0);
+	float nl = max(dot(NORMAL, LIGHT) * 0.85 + 0.15, 0.0);
 	// contraluz: folha fina deixa passar a luz do lado oposto, em verde-amarelado
 	float atravessa = pow(clamp(dot(-LIGHT, VIEW) * 0.5 + 0.5, 0.0, 1.0), 3.0) * (1.0 - nl * 0.5);
-	DIFFUSE_LIGHT += LIGHT_COLOR * ATTENUATION * (nl + 0.28 * atravessa * vec3(0.85, 1.0, 0.35)) / PI;
+	DIFFUSE_LIGHT += LIGHT_COLOR * ATTENUATION * (nl + 0.3 * atravessa * vec3(0.85, 1.0, 0.35)) / PI;
 }

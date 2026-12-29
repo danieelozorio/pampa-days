@@ -34,6 +34,7 @@ func _montar() -> void:
 		{"nome": "bancada", "abrir": func(): h.abrir_bancada()},
 		{"nome": "calendário", "abrir": func(): h.abrir_calendario()},
 		{"nome": "menu Jogo", "abrir": func(): h.abrir_menu_jogo()},
+		{"nome": "gráficos", "abrir": func(): h.abrir_graficos()},
 		{"nome": "caderno", "abrir": func(): m.metas.abrir()},
 		{"nome": "álbum", "abrir": func(): m.metas.abrir_album()},
 		{"nome": "moradores", "abrir": func(): m.paineis.moradores()},

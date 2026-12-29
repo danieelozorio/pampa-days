@@ -1955,17 +1955,21 @@ func abrir_menu_jogo() -> void:
 	p_corpo.move_child(hc, hb.get_index())
 	p_corpo.move_child(tm, hb.get_index())
 	p_corpo.move_child(hm, hb.get_index())
-	# gráficos: alto ou leve
+	# gráficos: presets aqui; as opções uma a uma ficam na janela Gráficos (graficos_menu.gd)
 	if jogo.graficos:
-		var gl := _texto("Gráficos: %s. O modo leve tira o serrilhado mais caro, desenha a cena um pouco menor, simplifica a sombra e põe metade do capim: use se o jogo travar." % jogo.graficos.modo)
-		p_corpo.move_child(gl, 1)
-		var hg := HFlowContainer.new(); hg.add_theme_constant_override("h_separation", 10); hg.add_theme_constant_override("v_separation", 6); hg.alignment = FlowContainer.ALIGNMENT_END
+		var hg := HBoxContainer.new(); hg.add_theme_constant_override("separation", 10)
 		p_corpo.add_child(hg)
-		p_corpo.move_child(hg, 2)
-		for m in [["alto", "Gráficos altos"], ["leve", "Gráficos leves"]]:
-			_botao(hg, m[1], "Trocar a qualidade dos gráficos", func():
-				jogo.graficos.escolher(m[0])
-				gl.text = "Gráficos: %s. O modo leve tira o serrilhado mais caro, desenha a cena um pouco menor, simplifica a sombra e põe metade do capim: use se o jogo travar." % m[0])
+		p_corpo.move_child(hg, 1)
+		var gl := _lbl("Gráficos: %s" % jogo.graficos.NOMES[jogo.graficos.modo], 16)
+		gl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		hg.add_child(gl)
+		_botao(hg, "Ajustar gráficos", "Presets e cada opção dos gráficos", func(): abrir_graficos())
+	_centralizar()
+
+## Janela Gráficos: também abre pela tela inicial (Opções). `ao_voltar` é chamado no botão Voltar.
+func abrir_graficos(ao_voltar := Callable()) -> void:
+	_limpar_painel("Gráficos")
+	GraficosMenu.montar(self, jogo.graficos, ao_voltar if ao_voltar.is_valid() else abrir_menu_jogo)
 	_centralizar()
 
 # ---------------------------------------------------------------- dormir
