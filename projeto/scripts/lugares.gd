@@ -517,6 +517,7 @@ func _altura_osso(raiz: Node3D) -> float:
 	return (t * sk.get_bone_global_rest(i).origin).y
 
 # ---------------------------------------------------------------- materiais
+const PARTICULAS := preload("res://scripts/graficos/particulas.gd")
 const LUZES := preload("res://scripts/graficos/luzes.gd")
 const TEX := ["reboco", "madeira", "telha", "pedra", "metal", "palha"]
 ## Material pelo nome da superfície do .glb: cor no vértice, textura cinza por cima.
@@ -783,6 +784,8 @@ func _montar_cascata(no: Node3D, q: Array) -> void:
 	nv.gravity = Vector3(0, -.5, .2)
 	nv.initial_velocity_min = .7; nv.initial_velocity_max = 1.5
 
+## Névoa no pé da cascata. O material é um só.
+var _mat_nevoa: StandardMaterial3D
 func _particulas(no: Node3D, pos: Vector3, n: int, vida: float, cor: Color, tam: float, caixa: Vector3) -> CPUParticles3D:
 	var c := CPUParticles3D.new()
 	c.amount = n; c.lifetime = vida
@@ -795,18 +798,21 @@ func _particulas(no: Node3D, pos: Vector3, n: int, vida: float, cor: Color, tam:
 	c.color_ramp = g
 	var qm := QuadMesh.new()
 	qm.size = Vector2.ONE * tam
-	var m := StandardMaterial3D.new()
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.vertex_color_use_as_albedo = true
-	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-	var gt := GradientTexture2D.new()
-	gt.width = 32; gt.height = 32; gt.fill = GradientTexture2D.FILL_RADIAL
-	gt.fill_from = Vector2(.5, .5); gt.fill_to = Vector2(1, .5)
-	var gg := Gradient.new(); gg.set_color(0, Color.WHITE); gg.set_color(1, Color(1, 1, 1, 0))
-	gt.gradient = gg
-	m.albedo_texture = gt
-	qm.material = m
+	if _mat_nevoa == null:
+		_mat_nevoa = StandardMaterial3D.new()
+		_mat_nevoa.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_mat_nevoa.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_mat_nevoa.vertex_color_use_as_albedo = true
+		_mat_nevoa.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+		# sem isto a placa ignora a escala, e a partícula que ainda não nasceu (escala zero) saía inteira e preta
+		_mat_nevoa.billboard_keep_scale = true
+		var gt := GradientTexture2D.new()
+		gt.width = 32; gt.height = 32; gt.fill = GradientTexture2D.FILL_RADIAL
+		gt.fill_from = Vector2(.5, .5); gt.fill_to = Vector2(1, .5)
+		var gg := Gradient.new(); gg.set_color(0, Color.WHITE); gg.set_color(1, Color(1, 1, 1, 0))
+		gt.gradient = gg
+		_mat_nevoa.albedo_texture = gt
+	qm.material = _mat_nevoa
 	c.mesh = qm
 	c.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	c.position = pos
@@ -902,12 +908,9 @@ func _girar_roda(r: Dictionary, passo: float) -> void:
 		(r.cabines[k] as Node3D).position = Vector3(cos(a) * RODA_RAIO, RODA_EIXO + sin(a) * RODA_RAIO, 0)
 
 func _fogo(no: Node3D, p: Dictionary, pos: Vector3, tam: float) -> void:
-	var f := _particulas(no, pos, 16, .7, Color(1.0, .55, .15, .85), tam, Vector3(tam * .7, .05, tam * .7))
-	f.gravity = Vector3(0, 1.6, 0)
-	f.initial_velocity_min = .3; f.initial_velocity_max = .8
-	var s := _particulas(no, pos + Vector3(0, .8, 0), 12, 3.0, Color(.8, .78, .75, .22), tam * 1.7, Vector3(tam * .5, .1, tam * .5))
-	s.gravity = Vector3(.25, .5, 0)
-	s.initial_velocity_min = .3; s.initial_velocity_max = .6
+	var f := PARTICULAS.fogo(tam)   # chama, brasas, faíscas e fumaça num desenho só, com o material de todos os fogos
+	f.position = pos
+	no.add_child(f)
 	var l := LUZES.criar("fogueira", pos + Vector3(0, .6, 0), {"energia": 3.0 + 14.0 * tam, "alcance": 5.0 + 8.0 * tam,
 		"sombra": pos.y - altura(origem.x + pos.x, origem.y + pos.z) < 1.5})   # no alto, a sombra da bacia da pira seria uma roda escura no chão
 	no.add_child(l)

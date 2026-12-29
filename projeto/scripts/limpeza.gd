@@ -17,7 +17,6 @@ var jogo: Node
 var lista: Array = []    # {tipo, x, z, q, golpes, mm, i, t}
 var por_q := {}          # Vector2i -> Array de obstáculos
 var total := 0           # quantos havia no começo (idx vai de 0 a total - 1, na ordem do mapa.json)
-var lascas: CPUParticles3D
 
 func iniciar(j: Node) -> void:
 	jogo = j
@@ -47,7 +46,6 @@ func iniciar(j: Node) -> void:
 		if not por_q.has(ob.q):
 			por_q[ob.q] = []
 		por_q[ob.q].append(ob)
-	_criar_lascas()
 
 ## [MultiMesh, índice, transformação, nome da peça] de cada toco/pedra do kit misto.
 func _copias_do_kit() -> Array:
@@ -189,32 +187,7 @@ func _remover(ob: Dictionary) -> void:
 		por_q.erase(ob.q)
 
 # ---------------------------------------------------------------- lascas (efeito)
-func _criar_lascas() -> void:
-	lascas = CPUParticles3D.new()
-	lascas.one_shot = true
-	lascas.emitting = false
-	lascas.amount = 14
-	lascas.lifetime = .7
-	lascas.explosiveness = .95
-	lascas.direction = Vector3.UP
-	lascas.spread = 55.0
-	lascas.initial_velocity_min = 1.6
-	lascas.initial_velocity_max = 3.2
-	lascas.gravity = Vector3(0, -9.0, 0)
-	lascas.scale_amount_min = .6
-	lascas.scale_amount_max = 1.2
-	var bm := BoxMesh.new()
-	bm.size = Vector3(.07, .05, .07)
-	var m := StandardMaterial3D.new()
-	m.vertex_color_use_as_albedo = true
-	m.roughness = 1.0
-	bm.material = m
-	lascas.mesh = bm
-	add_child(lascas)
-
+## Lascas de madeira ou pedra, da piscina de partículas (graficos/particulas.gd).
 func _lascar(ob: Dictionary, quebrou: bool) -> void:
-	var madeira: bool = Itens.OBSTACULOS[ob.tipo].ferramenta == "machado"
-	lascas.color = Color("#9a6a3e") if madeira else Color("#9a9984")
-	lascas.amount = 22 if quebrou else 10
-	lascas.position = Vector3(ob.x, .35, ob.z)
-	lascas.restart()
+	if jogo.graficos != null and jogo.graficos.modulos.has("particulas"):
+		jogo.graficos.modulos.particulas.lascar(Vector3(ob.x, jogo.altura_chao(ob.x, ob.z) + .35, ob.z), Itens.OBSTACULOS[ob.tipo].ferramenta == "machado", quebrou)
