@@ -229,7 +229,7 @@ def vila():
     pessoa(L, 'professora', 'Professora Marlene', 17.6, 20.6, -1.2, ['Bom dia, Juca! Todo dia tenho uma pergunta nova sobre o Rio Grande.', 'Quem estuda a terra planta melhor, sabia?'], h=(7.5, 17.5), acao='escola')
     pessoa(L, 'padre', 'Padre Anselmo', 41.6, 20.9, -1.6, ['Que a chuva venha na hora certa, meu filho.', 'O sino é de 1898. Veio de carreta lá de Pelotas.', 'Teu avô ajudou a pintar esta igreja, sabia?'], h=(7, 19))
     pessoa(L, 'vovo', 'Vô Zeca', 45.8, 32.9, -1.57, ['Senta aqui, guri. Na praça a vida passa mais devagar.', 'Marcela boa é a colhida na Sexta-feira Santa, antes do sol nascer.', 'Na mata da cascata ainda tem pinhão do tempo do meu avô.'], 'sentado_cadeira', h=(8, 18), y=.12)
-    pessoa(L, 'guri', 'Nico', 36.5, 32.0, -.5, ['Tu já viu a cascata? É da altura da igreja!', 'Quando eu crescer vou laçar que nem o patrão do CTG.', 'Aposto que chego no chafariz antes de ti!'], h=(9, 18.5), esc=.74, rota=[[36.5, 32.0], [36.2, 34.6], [41.8, 34.9], [41.9, 31.9]])
+    pessoa(L, 'guri', 'Nico', 36.5, 32.0, -.5, ['Tu já viu a cascata? É da altura da igreja!', 'Quando eu crescer vou laçar que nem o patrão do CTG.', 'Aposto que chego no chafariz antes de ti!'], h=(9, 18.5), esc=.74, rota=[[36.5, 32.0], [37.4, 34.6], [41.8, 34.9], [41.9, 31.9]])
     pessoa(L, 'guria', 'Bel', 42.4, 31.6, 3.6, ['Eu dou comida para as pombas do coreto.', 'A minha vó faz a melhor cuca da vila.', 'No farol da lagoa dá para ver o mundo inteiro!'], h=(9, 18.5), esc=.72, rota=[[42.4, 31.6], [35.9, 31.6], [35.6, 25.9], [42.6, 25.2]])
     pessoa(L, 'gaiteiro', 'Tio Nestor', 39, 28.6, -1.57, ['A gaita chora, mas quem dança ri!', 'Sábado de noite eu toco no CTG. Aparece lá!'], 'segurando', h=(15, 20), y=.86, livre=True, raio=3.4)
     pessoa(L, 'guarda', 'Guarda Moacir', 28.0, 25.0, -1.4, ['Tudo tranquilo na vila, como sempre.', 'Perdeu alguma coisa? O delegado Peixoto guarda os achados.'], h=(6, 22), rota=[[28, 25], [28, 39.3], [50, 39.3], [50, 22.1], [28, 22.1]])
@@ -273,12 +273,13 @@ def mata():
     H = 4.0; topo = suave((lin - .2 - L.Z) / .8); L.alt_extra += H * topo; L.occ |= L.Z < lin + 1.0; L.marca(L.Z < lin + .4, 1); L.plano = np.maximum(L.plano, np.clip(1 - np.abs(L.Z - lin) / 1.5, 0, 1))
     # arroio de cima, queda, poço e o arroio que desce para o oeste
     alto = L.linha([(35, -1), (34.4, 8), (cx, 13), (cx, 19)], 3.0); leito = suave((.5 - alto) / 1.0) * (L.Z < lin + .2); L.alt_extra -= .7 * leito; L.A = np.maximum(L.A, np.clip(.5 - alto / 1.8, 0, 1) * (L.Z < lin - .1)); L.occ |= alto < 1.2
-    L.aguas.append(dict(ret=[28.5, 0, 38.5, 17.0], y=H - .32, corre=[0, .9])); L.meta['queda'] = [cx, 17.1, 3.1, H - .32, -.38, 1.7]
+    L.aguas.append(dict(ret=[28.5, 0, 38.5, 17.6], y=H - .32, corre=[0, .9])); L.meta['queda'] = [cx, 17.1, 3.1, H - .32, -.38, 1.7]
     poco = L.elipse(cx, 22.8, 7.0, 4.6) + .5 * np.sin(L.X * 1.1) * np.cos(L.Z * .9); baixo = L.linha([(29, 25), (25.5, 28.5), (22, 33), (21.4, 38), (21.6, 43), (18, 49), (9, 54), (-2, 56)], 2.9)
     L.agua(np.minimum(poco, baixo) + (L.Z < lin + .1) * 9, 1.0, -.38, corre=(0, .35)); L.marca_min((L.Z < lin + .4), 1)
     for k in range(17):
         x = 1.6 + k * 4.05
         if abs(x - cx) > 2.9: L.peca('basalto_a' if k % 2 else 'basalto_b', x, float(18.4 + 1.6 * math.sin(x * .23) - 1.2 * math.exp(-((x - cx) / 4) ** 2)) + .25, L.r.uniform(-6, 6), 1.12, -.1, solto=1)
+    L.peca('basalto_a', 37.4, float(18.4 + 1.6 * math.sin(37.4 * .23) - 1.2 * math.exp(-((37.4 - cx) / 4) ** 2)) + .25, 15, 1.12, -.1, solto=1)
     for x, z, n, r in ((29.9, 18.6, 'rochedo_a', 20), (36.3, 18.7, 'rochedo_a', 200), (31.0, 20.0, 'rochedo_b', 60), (35.4, 20.2, 'rochedo_b', 10), (27.2, 24.2, 'rochedo_a', 80), (39.6, 24.6, 'rochedo_b', 100), (36.0, 26.6, 'rochedo_b', 30), (24.4, 36, 'rochedo_b', 40), (19.0, 46.5, 'rochedo_a', 0)): L.peca(n, x, z, r)
     # trilhas e pinguela
     saida(L, 'leste', 58.6); L.trilha([(67, 58.6), (58, 58.9), (48, 60.4), (41, 58.6), (37, 53), (33, 46), (33, 38), (34.6, 31), (34, 28.4)], 1.7); L.trilha([(33, 40.6), (28, 40.4), (25, 40.3), (18, 40.3), (13, 38), (12, 31), (15, 27)], 1.4); L.trilha([(33.6, 43), (40, 42), (46, 41.4), (49, 42)], 1.6)
@@ -337,7 +338,7 @@ def missoes():
     L.pinta('B', L.ret(26.5, 25.6, 45, 30.5), 2.4, .8); L.pinta('B', L.ret(27.5, 16, 40.4, 25), 1.6, .7)
     L.peca('igreja_missoes', 34, 25.0); L.meta['ruina'] = 1
     L.peca('cruz_missioneira', 34, 40.6); L.pinta('R', L.elipse(34, 40.6, 2.8, 2.8), 1.2)
-    L.peca('museu', 54.6, 36.2); L.portas.append(dict(id='museu', x=54.6, z=39.8)); L.peca('estatua', 49.4, 40.6); L.peca('estatua', 59.8, 40.6)
+    L.peca('museu', 54.6, 37.4); L.portas.append(dict(id='museu', x=54.6, z=39.8)); L.peca('estatua', 49.4, 40.6); L.peca('estatua', 59.8, 40.6)
     L.peca('arcada', 14.4, 24.0); L.peca('arcada', 13.0, 17.2, 0)
     for n, x, z, r in (('muro_a', 20.4, 20.6, 90), ('muro_b', 10.0, 33.2, 12), ('muro_a', 24.0, 33.6, -4), ('muro_b', 49.0, 27.0, 80), ('muro_a', 55.4, 24.2, 5), ('muro_b', 60.4, 28.4, 100), ('muro_a', 16.6, 44.8, 8), ('muro_b', 24.6, 49.0, -20), ('muro_b', 47.8, 49.4, 14), ('muro_a', 48.0, 16.6, 0)): L.peca(n, x, z, r)
     pessoa(L, 'guia', 'Guia Tainá', 37.6, 31.6, 2.2, ['Esta igreja é de 1745. Os guaranis ergueram pedra por pedra, sem cimento.', 'Dizem que há cinco relíquias de cerâmica perdidas nas ruínas. O museu dá prêmio a quem achar.', 'No fim da tarde a pedra fica cor de fogo.'], h=(8, 19))
