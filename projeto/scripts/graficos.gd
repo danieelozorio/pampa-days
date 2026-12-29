@@ -303,25 +303,25 @@ func _pisar_capim() -> void:
 			return
 	_capim_mat.set_shader_parameter("pe", Vector3(jogo.pl.x, jogo.pl.z, 0.0 if capim_ralo() else 1.5))
 
-## Sombra de contato: mancha escura e macia no chão sob o Juca, para ele não flutuar (um quadrilátero, sem custo de luz).
+## Sombra de contato: mancha escura e macia no chão sob quem anda, para não flutuar (um quadrilátero, sem custo de luz).
+## A força, o tamanho e o lado são os mesmos para todas e mudam com o sol e com a opção Sombras (graficos/sombras.gd).
 static var _mat_sombra: ShaderMaterial
+static var _mat_predio: ShaderMaterial
 
-static func sombra_contato(no: Node3D, raio: float, forca := 0.5) -> void:
+static func sombra_contato(no: Node3D, raio: float, _forca := 0.5) -> void:
 	var q := MeshInstance3D.new()
 	q.name = "SombraContato"
 	var pm := PlaneMesh.new()
 	pm.size = Vector2(raio * 2.0, raio * 2.0)
-	if _mat_sombra == null:
-		_mat_sombra = ShaderMaterial.new()
-		_mat_sombra.shader = load("res://assets/shaders/sombra_contato.gdshader")
-		_mat_sombra.set_shader_parameter("forca", 0.55)
-	pm.material = _mat_sombra
+	pm.material = _material_sombra()
 	q.mesh = pm
 	q.position = Vector3(0, 0.03, 0)
 	q.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# a mancha estica para o lado oposto ao sol: a caixa folgada não deixa sumir na beira da tela
+	q.extra_cull_margin = raio
 	no.add_child(q)
 
-## Sombra de contato do sítio: árvores (um MultiMesh só, uma chamada de desenho) e um halo macio sob cada construção.
+## Sombra de contato das árvores do sítio (um MultiMesh só, uma chamada de desenho). As das construções ficam em graficos/sombras.gd.
 static func sombras_sitio(mundo: Node3D) -> void:
 	var arv := mundo.get_node_or_null("Arvores")
 	if arv != null:
@@ -355,33 +355,19 @@ static func sombras_sitio(mundo: Node3D) -> void:
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			mi.custom_aabb = AABB(Vector3(-300, -5, -300), Vector3(600, 20, 600))
 			mundo.add_child(mi)
-	var obras := mundo.get_node_or_null("Construcoes")
-	if obras != null:
-		for c in obras.get_children():
-			var modelo := c.get_node_or_null("Modelo") as Node3D
-			if modelo == null:
-				continue
-			var caixa := AABB()
-			var primeiro := true
-			for mi2 in modelo.find_children("*", "MeshInstance3D", true, false):
-				var a: AABB = (mi2 as MeshInstance3D).global_transform * (mi2 as MeshInstance3D).get_aabb()
-				caixa = a if primeiro else caixa.merge(a)
-				primeiro = false
-			if primeiro or caixa.size.x < 0.5:
-				continue
-			var q := MeshInstance3D.new()
-			q.name = "SombraPredio"
-			var p2 := PlaneMesh.new()
-			p2.size = Vector2(caixa.size.x * 1.5, caixa.size.z * 1.5)
-			p2.material = _material_sombra()
-			q.mesh = p2
-			q.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			mundo.add_child(q)
-			q.global_position = Vector3(caixa.get_center().x, 0.03, caixa.get_center().z)
 
 static func _material_sombra() -> ShaderMaterial:
 	if _mat_sombra == null:
 		_mat_sombra = ShaderMaterial.new()
 		_mat_sombra.shader = load("res://assets/shaders/sombra_contato.gdshader")
-		_mat_sombra.set_shader_parameter("forca", 0.55)
 	return _mat_sombra
+
+## Halo dos prédios: o mesmo shader, retangular (peça de 2 x 2 m, com a escala dizendo o tamanho).
+static func _material_predio() -> ShaderMaterial:
+	if _mat_predio == null:
+		_mat_predio = _material_sombra().duplicate()
+		_mat_predio.set_shader_parameter("predio", true)
+	return _mat_predio
+
+func materiais_sombra() -> Array:
+	return [_material_sombra(), _material_predio()]
