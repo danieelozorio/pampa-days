@@ -278,9 +278,9 @@ def mata():
     L.agua(np.minimum(poco, baixo) + (L.Z < lin + .1) * 9, 1.0, -.38, corre=(0, .35)); L.marca_min((L.Z < lin + .4), 1)
     for k in range(17):
         x = 1.6 + k * 4.05
-        if abs(x - cx) > 2.9: L.peca('basalto_a' if k % 2 else 'basalto_b', x, float(18.4 + 1.6 * math.sin(x * .23) - 1.2 * math.exp(-((x - cx) / 4) ** 2)) + .25, L.r.uniform(-6, 6), 1.12, -.1, solto=1)
-    L.peca('basalto_a', 37.4, float(18.4 + 1.6 * math.sin(37.4 * .23) - 1.2 * math.exp(-((37.4 - cx) / 4) ** 2)) + .25, 15, 1.12, -.1, solto=1)
-    for x, z, n, r in ((29.9, 18.6, 'rochedo_a', 20), (36.3, 18.7, 'rochedo_a', 200), (31.0, 20.0, 'rochedo_b', 60), (35.4, 20.2, 'rochedo_b', 10), (27.2, 24.2, 'rochedo_a', 80), (39.6, 24.6, 'rochedo_b', 100), (36.0, 26.6, 'rochedo_b', 30), (24.4, 36, 'rochedo_b', 40), (19.0, 46.5, 'rochedo_a', 0)): L.peca(n, x, z, r)
+        if abs(x - cx) > 2.9: L.peca('basalto_a' if k % 2 else 'basalto_b', x, float(18.4 + 1.6 * math.sin(x * .23) - 1.2 * math.exp(-((x - cx) / 4) ** 2)) + .25, L.r.uniform(-6, 6), .8 if abs(x - cx) < 7 else 1.12, -.1, solto=1)
+    L.peca('basalto_a', 37.4, float(18.4 + 1.6 * math.sin(37.4 * .23) - 1.2 * math.exp(-((37.4 - cx) / 4) ** 2)) + .25, 15, .8, -.1, solto=1)
+    for x, z, n, r in ((27.6, 19.4, 'rochedo_a', 20), (39.4, 20.0, 'rochedo_a', 200), (27.2, 24.2, 'rochedo_a', 80), (39.6, 24.6, 'rochedo_b', 100), (36.0, 26.6, 'rochedo_b', 30), (24.4, 36, 'rochedo_b', 40), (19.0, 46.5, 'rochedo_a', 0)): L.peca(n, x, z, r)
     # trilhas e pinguela
     saida(L, 'leste', 58.6); L.trilha([(67, 58.6), (58, 58.9), (48, 60.4), (41, 58.6), (37, 53), (33, 46), (33, 38), (34.6, 31), (34, 28.4)], 1.7); L.trilha([(33, 40.6), (28, 40.4), (25, 40.3), (18, 40.3), (13, 38), (12, 31), (15, 27)], 1.4); L.trilha([(33.6, 43), (40, 42), (46, 41.4), (49, 42)], 1.6)
     L.peca('pinguela', 21.5, 40.3, 0, 1.0, .0, solto=1); L.pisos.append([18.3, 39.55, 24.7, 41.05, .46]); L.marca(L.ret(17.9, 39.5, 25.1, 41.1) < 0, 0)
