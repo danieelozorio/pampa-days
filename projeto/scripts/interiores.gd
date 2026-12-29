@@ -18,7 +18,8 @@ var jogo: Node
 var dentro := ""          # "" = lá fora; senão o id do interior
 var _zoom_fora := 1.0
 var _salas := {}          # id -> Node3D
-var _luzes: Array = []    # {"l": OmniLight3D, "dia": energia de dia, "noite": de noite}
+const LUZES := preload("res://scripts/graficos/luzes.gd")
+var _fundos := {}         # sala -> material da terra em volta (escurece de noite)
 var _vidros: Array = []
 var _abrigados: Array = []   # bichos (entradas de jogo.animais) trazidos para a sala nesta noite
 var _nivel_feito := {}    # id -> nível com que a sala foi montada
@@ -193,7 +194,6 @@ func lugares(id: String) -> int:
 ## (Re)monta a sala no nível atual.
 func _montar(id: String) -> void:
 	var s: Node3D = _salas[id]
-	_luzes = _luzes.filter(func(l): return not s.is_ancestor_of(l.l))
 	for c in s.get_children():
 		s.remove_child(c)
 		c.free()
@@ -594,8 +594,10 @@ func atualizar(_dt: float) -> void:
 	if s.has("lugar"):
 		SalasLugares.atualizar(self, dentro, _salas[dentro])
 	var n: float = jogo.sol.noite
-	for l in _luzes:
-		l.l.light_energy = lerpf(l.dia, l.noite, n) * jogo.K_LUZ
+	var f: ShaderMaterial = _fundos.get(_salas[dentro])
+	if f != null and dentro != "mina":
+		f.set_shader_parameter("perto", Color("#4d3321").lerp(Color("#1a1210"), n))
+		f.set_shader_parameter("longe", Color("#0e0a0d").lerp(Color("#060508"), n))
 	for v in _vidros:
 		v.albedo_color = Color("#bfe0f5").lerp(Color("#1d2a48"), n)
 
@@ -652,14 +654,16 @@ func _cilindro(pai: Node3D, x: float, y: float, z: float, r: float, h: float, co
 	pai.add_child(mi)
 	return mi
 
+## Luz com cor e energia próprias (mina, salas da Vila, enfeites). A brasa (cor bem alaranjada) treme como fogo.
 func _luz(pai: Node3D, pos: Vector3, cor: String, alcance: float, dia: float, noite: float) -> void:
-	var l := OmniLight3D.new()
-	l.light_color = Color(cor)
-	l.omni_range = alcance
-	l.omni_attenuation = 1.4
-	l.position = pos
-	pai.add_child(l)
-	_luzes.append({"l": l, "dia": dia, "noite": noite})
+	var c := Color(cor)
+	pai.add_child(LUZES.criar("fogao" if c.r > .95 and c.b < .35 else "propria", pos,
+		{"cor": c, "alcance": alcance, "queda": 1.4, "dia": dia * jogo.K_LUZ, "noite": noite * jogo.K_LUZ}))
+
+## Lampião aceso na parede do fundo das construções dos bichos.
+func _lampiao_parede(s: Node3D, x: float, y: float, alcance: float) -> void:
+	_caixa(s, x - .02, y + .26, 0, x + .02, y + .3, .24, "#3b3b3b")
+	LUZES.lampiao(s, Vector3(x, y, .2), {"energia": 5.0, "dia": .15, "alcance": alcance, "fora": Vector3(0, 0, .7)}, 1.15)
 
 ## Móveis do Kenney Furniture Kit (CC0, assets/modelos/moveis): centrados em (x, z) no chão
 ## (ou na altura y), girados em graus e na escala dada. As cores do kit (madeira laranja)
@@ -719,6 +723,7 @@ func _paredes(s: Node3D, w: float, d: float, porta: Array, cor: String, rodape: 
 	pm.size = Vector2(90, 90)
 	var sm := ShaderMaterial.new()
 	sm.shader = load("res://assets/shaders/fundo_sala.gdshader")
+	_fundos[s] = sm
 	pm.material = sm
 	fundo.mesh = pm
 	fundo.position = Vector3(w / 2, -.04, d / 2)
@@ -765,18 +770,22 @@ func _montar_casa(s: Node3D) -> void:
 	# cômoda com enfeites (KayKit) e o lampião
 	_kaykit(s, "cabinet_medium_decorated", 2.9, .28, 0.0, Vector3(.6, .5, .55))
 	_cilindro(s, 2.45, .92, .3, .09, .06, "#3b3b3b")
-	_cilindro(s, 2.45, .98, .3, .07, .2, "#ffcf6b", .05)
-	_luz(s, Vector3(2.45, 1.4, .55), "#ffcf7a", 6.5, 1.0, 5.0)
+	var globo := _cilindro(s, 2.45, .98, .3, .07, .2, "#ffcf6b", .05)
+	(globo.mesh as CylinderMesh).material = LUZES.vidro()
+	globo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	s.add_child(LUZES.criar("lampiao", Vector3(2.45, 1.45, .85), {"energia": 1.9, "dia": .06}))
 	# prateleira com livros e enfeites (KayKit)
 	_kaykit(s, "shelf_B_large_decorated", 2.9, .0, 0.0, Vector3.ONE * .65, 1.75, true)
 	# fogão a lenha: base de tijolo, chapa de ferro, chaminé e chaleira
 	_caixa(s, 5.4, 0, .05, 6.9, .72, .85, "#9a4a32")
 	_caixa(s, 5.35, .72, .0, 6.95, .8, .9, "#2b2b2e")
 	_caixa(s, 5.6, .15, .85, 6.0, .45, .88, "#1a1a1c")
-	_caixa(s, 5.65, .2, .86, 5.95, .4, .89, "#ff7a2a")
+	var boca: StandardMaterial3D = (_caixa(s, 5.65, .2, .86, 5.95, .4, .89, "#ff7a2a").mesh as BoxMesh).material
+	boca.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED   # a brasa brilha igual de dia e de noite
+	boca.albedo_color = Color("#ffb547")
 	_cilindro(s, 6.6, .8, .3, .11, 1.8, "#2b2b2e")
 	_cilindro(s, 5.85, .8, .45, .14, .18, "#8a8f96", .1)
-	_luz(s, Vector3(5.8, .5, 1.2), "#ff8a3d", 3.0, .6, 2.5)
+	s.add_child(LUZES.criar("fogao", Vector3(5.8, .4, 2.0), {"energia": 1.7}))
 	# lenha ao lado do fogão
 	for k in 5:
 		var tora := _cilindro(s, 6.6, 0, 1.12 + (k % 3) * .16, .07, .55, "#7a5433")
@@ -790,6 +799,7 @@ func _montar_casa(s: Node3D) -> void:
 	_cilindro(s, 4.7, .745, 2.85, .06, .1, "#6b8a3a", .075)
 	_cilindro(s, 4.7, .845, 2.85, .008, .08, "#c9c9c9")
 	_cilindro(s, 5.0, .745, 2.9, .07, .3, "#c23b2e")
+	_vela(s, Vector3(5.35, .745, 2.72))
 	# pala pendurada na parede da esquerda
 	_caixa(s, .0, .9, 3.4, .05, 1.8, 4.1, "#6b3a2a")
 	for k in 3:
@@ -804,6 +814,31 @@ func _montar_casa(s: Node3D) -> void:
 	# poltrona do avô com abajur de pé, no canto da frente (KayKit)
 	_kaykit(s, "armchair_pillows", .75, 3.95, 90.0, Vector3.ONE * .5)
 	_kaykit(s, "lamp_standing", .4, 4.65, 0.0, Vector3.ONE * .6)
+	# cúpula de pano que acende por dentro, por cima da do modelo; a luz sai pela boca de baixo
+	var cupula := _cilindro(s, .4, 1.072, 4.65, .378, .438, "#d9b98a", .168)
+	var pano := (cupula.mesh as CylinderMesh).material as StandardMaterial3D
+	(cupula.mesh as CylinderMesh).cap_top = false
+	(cupula.mesh as CylinderMesh).cap_bottom = false
+	pano.emission_enabled = true
+	pano.emission = LUZES.cor_de(2500.0, .15)
+	LUZES.acender(pano, .75)
+	cupula.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	s.add_child(LUZES.criar("lampada", Vector3(.66, 1.0, 4.36), {"energia": 1.5, "alcance": 5.0}))
+
+## Vela no pires, com a chama acesa de noite.
+func _vela(s: Node3D, p: Vector3) -> void:
+	_cilindro(s, p.x, p.y, p.z, .075, .015, "#8a8f96")
+	_cilindro(s, p.x, p.y + .015, p.z, .028, .13, "#f3eee2")
+	var chama := MeshInstance3D.new()
+	var sm := SphereMesh.new()
+	sm.radius = .022; sm.height = .075
+	sm.radial_segments = 8; sm.rings = 4
+	sm.material = LUZES.vidro(4.0, 0.0, 1900.0)
+	chama.mesh = sm
+	chama.position = p + Vector3(0, .185, 0)
+	chama.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	s.add_child(chama)
+	s.add_child(LUZES.criar("vela", p + Vector3(0, .42, 0)))
 
 ## Chão de tábuas (tons alternados) ou de terra batida com palha espalhada.
 ## Baú antigo no pé da cama: corpo de tábuas com cantoneiras e cintas de ferro, tampa que gira na dobradiça
@@ -928,7 +963,7 @@ func _montar_galinheiro(s: Node3D) -> void:
 	_cochinhos(s, "galinheiro", "#a07450", "#6b4a2e")
 	_caixa_trato(s, .45, d - .9)
 	_cilindro(s, w - .6, 0, d - .6, .22, .55, "#cdb98a", .18)
-	_luz(s, Vector3(w / 2, 1.8, d / 2), "#ffd9a0", 4.0 + w / 2, .8, 5.0)
+	_lampiao_parede(s, w / 2, 1.75, 5.0 + w / 2)
 
 func _montar_chiqueiro(s: Node3D) -> void:
 	var q: Dictionary = sala("chiqueiro")
@@ -956,7 +991,7 @@ func _montar_chiqueiro(s: Node3D) -> void:
 	var tc: Array = (q.coisas.filter(func(c): return c[0] == "Caixa de trato"))[0]
 	_caixa_trato(s, tc[1], tc[2])
 	_cilindro(s, w - .4, 0, d - .9, .2, .35, "#8a8f96", .23)
-	_luz(s, Vector3(w / 2, 1.8, d / 2), "#ffd9a0", 4.0 + w / 2, .7, 5.0)
+	_lampiao_parede(s, w / 2, 1.75, 5.0 + w / 2)
 
 func _montar_celeiro(s: Node3D) -> void:
 	var q: Dictionary = sala("celeiro")
@@ -995,10 +1030,10 @@ func _montar_celeiro(s: Node3D) -> void:
 			_caixa(s, x - .07, 0, zm - .07, x + .07, 1.25, zm + .07, "#5e3d24")
 		for j in range(1, k, 2):
 			var zm: float = zb + .02 if fundo else za - .02
-			_cilindro(s, x0 + j * passo, 1.05, zm, .06, .14, "#ffcf6b", .045)
+			(_cilindro(s, x0 + j * passo, 1.05, zm, .06, .14, "#ffcf6b", .045).mesh as CylinderMesh).material = LUZES.vidro()
 	_cochinhos(s, "celeiro", "#a07450", "#6b4a2e")
 	for j in int(ceil((w - 2.0) / 5.0)):
-		_luz(s, Vector3(2.5 + j * 5.0, 2.2, d / 2), "#ffd9a0", 6.5, .7, 4.0)
+		s.add_child(LUZES.criar("lampiao", Vector3(2.5 + j * 5.0, 2.2, d / 2), {"energia": 5.0, "dia": .1, "alcance": 7.5}))
 	# feno empilhado na ponta oeste, dos dois lados do corredor
 	for lado in [[0.05, c0 - .05], [c1 + .05, d - .05]]:
 		for k in 2:
@@ -1051,4 +1086,4 @@ func _montar_estabulo(s: Node3D) -> void:
 	var porta_x: float = (q.porta[0] + q.porta[1]) / 2.0
 	_movel(s, "bench", porta_x + .02, .3, 0.0, Vector3.ONE * 2.25)
 	_kaykit(s, "shelf_A_small", 1.5, .0, 0.0, Vector3.ONE * .6, 1.5, true)
-	_luz(s, Vector3(w / 2, 1.9, d / 2), "#ffd9a0", 3.0 + w / 2, .7, 5.0)
+	_lampiao_parede(s, w / 2 - .6, 1.95, 4.5 + w / 2)

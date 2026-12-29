@@ -422,11 +422,6 @@ func atualizar(dt: float) -> void:
 		(mf as Node3D).visible = jogo.atividades.festas.ativa_aqui()   # a seta só aparece em dia de festa
 	if _prontos[ativo].has("roda") and hora >= 10.0:   # a roda-gigante gira das 10h à meia-noite
 		_girar_roda(_prontos[ativo].roda, dt * .22)
-	for l in _prontos[ativo].lampadas:
-		(l as OmniLight3D).light_energy = jogo.sol.noite * 2.4
-		(l as OmniLight3D).visible = jogo.sol.noite > .02
-	for l in _fogos:
-		(l as OmniLight3D).light_energy = (2.6 + sin(jogo.tm * 11.0) * .3 + sin(jogo.tm * 7.3) * .3) * (.35 + jogo.sol.noite) * .5
 
 ## As setas sobem e descem, planas e de frente para a câmera.
 func _balancar(marcos: Array) -> void:
@@ -522,6 +517,7 @@ func _altura_osso(raiz: Node3D) -> float:
 	return (t * sk.get_bone_global_rest(i).origin).y
 
 # ---------------------------------------------------------------- materiais
+const LUZES := preload("res://scripts/graficos/luzes.gd")
 const TEX := ["reboco", "madeira", "telha", "pedra", "metal", "palha"]
 ## Material pelo nome da superfície do .glb: cor no vértice, textura cinza por cima.
 func material(nome: String) -> Material:
@@ -558,9 +554,7 @@ func material(nome: String) -> Material:
 		m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	elif nome == "janela":
 		m.roughness = .25
-		m.emission_enabled = true
-		m.emission = Color("#ffcf70")
-		m.emission_energy_multiplier = 0.0
+		LUZES.janela(m)
 		jogo.mats_janela.append(m)
 	elif nome == "folha_a":
 		m.roughness = 1.0
@@ -579,7 +573,7 @@ func _malha_glb(nome: String) -> Mesh:
 		if nome in ["fogo_chao", "pira", "costelao"] and sn == "janela":
 			mt = mt.duplicate()   # brasa: acesa dia e noite
 			mt.emission = Color("#ff6a1c")
-			mt.emission_energy_multiplier = 1.4
+			LUZES.brasa(mt)
 		m.surface_set_material(i, mt)
 	c.free()
 	_malhas_ok[nome] = m
@@ -630,9 +624,12 @@ func _montar(id: String) -> void:
 	_montar_gente(no, dd, p)
 	_montar_bichos(no, dd, p)
 	for l in dd.luzes:
-		var om := OmniLight3D.new()
-		om.light_color = Color("#ffc877"); om.omni_range = l[3]; om.omni_attenuation = 1.2; om.light_energy = 0.0
-		om.position = Vector3(l[0], l[1], l[2])
+		var lp := Vector3(l[0], l[1], l[2])
+		if p.fogos.any(func(f): return Vector2(f.position.x - lp.x, f.position.z - lp.z).length() < 2.6):
+			continue   # a fogueira já ilumina ali
+		# quanto mais alta a lâmpada, mais forte: a claridade no chão embaixo dela fica a mesma
+		var alta := clampf(lp.y, 1.6, 6.0)
+		var om := LUZES.criar("poste" if is_equal_approx(lp.y, 2.9) else "lampada", lp, {"energia": 1.5 * alta * alta, "alcance": maxf(l[3] + 1.0, lp.y * 1.6)})
 		no.add_child(om)
 		p.lampadas.append(om)
 	var fp: Dictionary = jogo.atividades.festas.ponto(id)
@@ -911,8 +908,8 @@ func _fogo(no: Node3D, p: Dictionary, pos: Vector3, tam: float) -> void:
 	var s := _particulas(no, pos + Vector3(0, .8, 0), 12, 3.0, Color(.8, .78, .75, .22), tam * 1.7, Vector3(tam * .5, .1, tam * .5))
 	s.gravity = Vector3(.25, .5, 0)
 	s.initial_velocity_min = .3; s.initial_velocity_max = .6
-	var l := OmniLight3D.new()
-	l.light_color = Color("#ff9a45"); l.omni_range = 5.0; l.position = pos + Vector3(0, .6, 0)
+	var l := LUZES.criar("fogueira", pos + Vector3(0, .6, 0), {"energia": 3.0 + 14.0 * tam, "alcance": 5.0 + 8.0 * tam,
+		"sombra": pos.y - altura(origem.x + pos.x, origem.y + pos.z) < 1.5})   # no alto, a sombra da bacia da pira seria uma roda escura no chão
 	no.add_child(l)
 	p.fogos.append(l)
 
