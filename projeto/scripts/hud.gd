@@ -773,9 +773,10 @@ func atualizar_barra() -> void:
 			lbl_item.text = jogo.nome_item(s.id)
 
 ## Modo de teste: mostra o que é só de bastidor (Liberar tudo, metas). Fica ligado no editor,
-## nos testes sem tela, na web com `?teste` no endereço e no Windows/Linux com `--teste`.
+## nos testes sem tela, na web com `?teste` no endereço, no Windows/Linux com `--teste` e
+## no executável de teste (preset "Windows teste", que exporta com a marca "teste").
 func modo_teste() -> bool:
-	if OS.has_feature("editor") or "--teste" in OS.get_cmdline_user_args() or "--teste" in OS.get_cmdline_args():
+	if OS.has_feature("editor") or OS.has_feature("teste") or "--teste" in OS.get_cmdline_user_args() or "--teste" in OS.get_cmdline_args():
 		return true
 	if OS.has_feature("web"):
 		return bool(JavaScriptBridge.eval("new URLSearchParams(location.search).has('teste')"))
