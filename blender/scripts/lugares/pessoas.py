@@ -317,12 +317,12 @@ GENTE = {
 
 # As seis moças com quem o Juca pode casar: mesmo corpo e mesma cabeça dos moradores, com o cabelo, a roupa e as cores de cada uma.
 GENTE.update({
- 'moca_helena': dict(pele='#c08a68', cam='#ece0c2', lenco='#c97b4a', calca='#2f5d63', bota='#4a2f22', cab='#3a2318', saia_r=.25, avental='#f2e9d2', p=lambda p: (touca_cabelo(p, '#3a2318'), franja(p, '#3a2318'), coque(p, '#3a2318', 1.4, .06, .085), mechas(p, '#3a2318'), saia(p, '#2f5d63', .13, .25)), solto=1),
- 'moca_anita': dict(pele='#f0c8ac', cam='#4e8fd4', lenco='#f5f0e6', calca='#4e8fd4', bota='#f1ead8', cab='#a04f28', p=lambda p: (touca_cabelo(p, '#a04f28'), franja(p, '#a04f28'), tranca(p, '#a04f28', 1, '#f5f0e6'), tranca(p, '#a04f28', -1, '#f5f0e6'), vestido(p, '#4e8fd4', '#d9e3f1')), solto=1),
- 'moca_lucia': dict(pele='#e0b08e', cam='#e8eef0', lenco='#4fb2a8', calca='#3b4a5c', bota='#3a2a22', cab='#5a3826', p=lambda p: (touca_cabelo(p, '#5a3826'), franja(p, '#5a3826'), chanel(p, '#5a3826'), oculos(p, '#3f9d94'), jaleco(p, '#eef3f4')), solto=1),
- 'moca_jandira': dict(pele='#a8714d', cam='#e0a247', lenco='#8a3a24', calca='#35552f', bota='#5a3b28', cab='#1a1210', chap='#3b2b22', p=lambda p: (tranca_unica(p, '#1a1210', '#c4503a'), mechas(p, '#1a1210'))),
- 'moca_ligia': dict(pele='#dfb092', cam='#f0e6b4', lenco='#3fb7c4', calca='#6e2a44', bota='#7a4a42', cab='#4a2a1c', chap='#b79a62', p=lambda p: (ondas(p, '#4a2a1c'), saia(p, '#6e2a44', .16, .24), bolsa(p, '#8a5a34'))),
- 'moca_isadora': dict(pele='#d2a486', cam='#5f87bd', lenco='#1f2c4a', calca='#2f4268', bota='#20252f', cab='#b8803e', p=lambda p: (quepe(p, '#2f4268', '#c9a24a'), rabo(p, '#b8803e', '#1f2c4a'), mechas(p, '#b8803e', 1.02), p.bola((.085, -.14, .8), (.022, .012, .026), '#e2b23c', osso='chest', seg=8, an=6)), solto=1),
+ 'moca_helena': dict(cinto='#ece0c2', pele='#c08a68', cam='#ece0c2', lenco='#c97b4a', calca='#2f5d63', bota='#4a2f22', cab='#3a2318', saia_r=.25, avental='#f2e9d2', p=lambda p: (touca_cabelo(p, '#3a2318'), franja(p, '#3a2318'), coque(p, '#3a2318', 1.4, .06, .085), mechas(p, '#3a2318'), saia(p, '#2f5d63', .13, .25)), solto=1),
+ 'moca_anita': dict(cinto='#4e8fd4', pele='#f0c8ac', cam='#4e8fd4', lenco='#f5f0e6', calca='#4e8fd4', bota='#f1ead8', cab='#a04f28', p=lambda p: (touca_cabelo(p, '#a04f28'), franja(p, '#a04f28'), tranca(p, '#a04f28', 1, '#f5f0e6'), tranca(p, '#a04f28', -1, '#f5f0e6'), vestido(p, '#4e8fd4', '#d9e3f1')), solto=1),
+ 'moca_lucia': dict(cinto='#e8eef0', pele='#e0b08e', cam='#e8eef0', lenco='#4fb2a8', calca='#3b4a5c', bota='#3a2a22', cab='#5a3826', p=lambda p: (touca_cabelo(p, '#5a3826'), franja(p, '#5a3826'), chanel(p, '#5a3826'), oculos(p, '#3f9d94'), jaleco(p, '#eef3f4'), saia(p, '#3b4a5c', .1, .27)), solto=1),
+ 'moca_jandira': dict(cinto='#e0a247', pele='#a8714d', cam='#e0a247', lenco='#8a3a24', calca='#35552f', bota='#5a3b28', cab='#1a1210', chap='#3b2b22', p=lambda p: (tranca_unica(p, '#1a1210', '#c4503a'), mechas(p, '#1a1210'), saia(p, '#35552f', .12, .27), babado(p, '#c4503a', .16, .27 * .93, .03))),
+ 'moca_ligia': dict(cinto='#f0e6b4', pele='#dfb092', cam='#f0e6b4', lenco='#3fb7c4', calca='#6e2a44', bota='#7a4a42', cab='#4a2a1c', chap='#b79a62', p=lambda p: (ondas(p, '#4a2a1c'), saia(p, '#6e2a44', .16, .24), bolsa(p, '#8a5a34'))),
+ 'moca_isadora': dict(cinto='#5f87bd', pele='#d2a486', cam='#5f87bd', lenco='#1f2c4a', calca='#2f4268', bota='#20252f', cab='#b8803e', p=lambda p: (quepe(p, '#2f4268', '#c9a24a'), rabo(p, '#b8803e', '#1f2c4a'), mechas(p, '#b8803e', 1.02), saia(p, '#2f4268', .12, .26), p.bola((.085, -.14, .8), (.022, .012, .026), '#e2b23c', osso='chest', seg=8, an=6)), solto=1),
 })
 
 # Pala de quem usa: cor do pano, cor das listras e da franja, e se é curto (xale).
@@ -436,7 +436,7 @@ def montar(nome, d, base, P, T, C):
     ob.vertex_groups.remove(ob.vertex_groups['leve_g'])
     # textura
     cab = d['cab']
-    cores = {PELE: d['pele'], CAMISA: d['cam'], LENCO: d['lenco'], CALCA: d['calca'], BOTA: d['bota'], CABELO: cab, CHAPEU: d.get('chap', cab)}
+    cores = {PELE: d['pele'], CAMISA: d['cam'], LENCO: d['lenco'], CALCA: d['calca'], BOTA: d['bota'], CABELO: cab, CHAPEU: d.get('chap', cab), CINTO: d.get('cinto')}
     R = pintar(T, C, cores)
     m_ = C == TIRA; R[m_] = hexa(d['pele'])      # a tira do chapéu do Juca some do rosto
     m_ &= P[..., 2] < .965; R[m_] = hexa(d['cam'])      # e o laço dela no pescoço vira gola
