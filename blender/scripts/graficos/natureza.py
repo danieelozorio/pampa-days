@@ -99,20 +99,20 @@ def esfera_fib(n):
     for i in range(n):
         z = 1 - 2 * (i + .5) / n; r = math.sqrt(1 - z * z); a = i * 2.39996; yield np.array((math.cos(a) * r, math.sin(a) * r, z))
 
-def copa(nome, sem, blocos, folhas, comp, larg, tons, miolo, flores=None, sub=1, zmin=-.35):
+def copa(nome, sem, blocos, folhas, comp, larg, tons, miolo, flores=None, sub=1, zmin=-.35, nucleo=.84, fundo=(.8, .95)):
     """Massa de folhas larga: um miolo por bloco e folhas espalhadas por fora, viradas para cima e caídas na ponta."""
     m = Peca(nome, sem); r = m.r
     B = [(np.array(b[:3]), np.array(b[3:])) for b in blocos]; P = np.array([b[0] for b in B]); R = np.array([b[1] for b in B])
     lo, hi = (P - R).min(0), (P + R).max(0); cen = (lo + hi) / 2; meio = (hi - lo) / 2; area = [(q[0] * q[1] + q[0] * q[2] + q[1] * q[2]) for q in R]
     def luz(p):   # sombra de dentro para fora e de baixo para cima
         return (.5 + .5 * suave(.45, 1.0, float(np.linalg.norm((p - cen) / meio)))) * (.62 + .48 * suave(0, 1, (p[2] - lo[2]) / (hi[2] - lo[2])))
-    for i, (c, q) in enumerate(B): m.miolo(c, q * .84, np.array(miolo) * luz(c + (0, 0, q[2] * .5)), zmin - .1, sub, [B[j] for j in range(len(B)) if j != i])
+    for i, (c, q) in enumerate(B): m.miolo(c, q * nucleo, np.array(miolo) * luz(c + (0, 0, q[2] * .5)), zmin - .1, sub, [B[j] for j in range(len(B)) if j != i])
     tot = sum(area)
     for i, (c, q) in enumerate(B):
         n = int(folhas * area[i] / tot * 1.45); tom_b = r.uniform(-.12, .12)
         for d in esfera_fib(n):
             if d[2] < zmin: continue
-            d = uni(d + np.array([r.uniform(-.16, .16) for _ in range(3)])); p = c + d * q * r.uniform(.8, .95)
+            d = uni(d + np.array([r.uniform(-.16, .16) for _ in range(3)])); p = c + d * q * r.uniform(*fundo)
             if any(np.sum(((p - B[j][0]) / (B[j][1] * .88)) ** 2) < 1 for j in range(len(B)) if j != i): continue
             nm = uni(d / q); t = uni(np.cross(nm, uni([r.uniform(-1, 1) for _ in range(3)])))
             dire = t * .85 + nm * .45 + np.array((0, 0, -.25)); L = comp * r.uniform(.75, 1.25)
@@ -196,7 +196,7 @@ def copa_umbu(nome, sem):
     r = random.Random(sem); B = [(.62, .4, 5.15, 1.5, 1.4, .92)]
     for k in range(5): a = k * math.tau / 5 + .4; B.append((.62 + math.cos(a) * 1.45, .4 + math.sin(a) * 1.4, 4.75 + r.uniform(-.12, .15), 1.18, 1.12, .82))
     for k in range(9): a = k * math.tau / 9 + r.uniform(-.1, .1); q = r.uniform(.94, 1.06); B.append((.62 + math.cos(a) * 2.35 * q, .4 + math.sin(a) * 2.2 * q, 3.98 + r.uniform(-.2, .16), r.uniform(.86, 1.02), r.uniform(.84, .98), r.uniform(.62, .74)))
-    return copa(nome, sem, B, 1750, .33, .2, [lin(h) for h in ('#4f7f35', '#5d8d3b', '#457334', '#74a048')], lin('#35552b'))
+    return copa(nome, sem, B, 2300, .5, .27, [lin(h) for h in ('#5a8a36', '#4f7f33', '#6a993e', '#7ba447')], lin('#35552b'), nucleo=.62, fundo=(.5, 1.0))
 def tronco_pinheiro(nome, sem, H):
     m = Peca(nome, sem); fase = m.r.random() * 6; c = srgb('#6d4a35')
     m.tubo([(0, 0, -.2), (0, 0, .08), (0, 0, .45), (0, 0, 1.4), (0, 0, H * .55), (0, 0, H * .96)], [.44, .32, .235, .205, .14, .03], 9, c * .85, srgb('#8d6143'), lobo=lambda i, a: 1 + (.3, .2, .07, .03, .02, 0)[i] * math.sin(a * 4 + fase) + .04 * math.sin(a * 9 + i))
