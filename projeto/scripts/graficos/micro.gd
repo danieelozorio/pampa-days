@@ -1,6 +1,6 @@
 extends Node
 ## Mapas de altura do chão: rachaduras e torrões da terra seca, trilha e trilho de roda afundados, junta
-## funda do calçamento. As contas ficam em ruido.gdshaderinc (rachaduras, inclinacao, micro_relevo) e no
+## funda do calçamento. As contas ficam em ruido.gdshaderinc (rachaduras, beira_trilha, micro_relevo) e no
 ## fim de terreno.gdshader e lugar.gdshader; o nível chega aos shaders pelo ruido.gd (`qualidade`).
 ## Aqui só entra e sai a imagem da terra rachada (ferramentas/texturas_altura.py): cfg "texturas" abaixo
 ## de 2 não a carrega. Vai como padrão do shader, então vale também para os lugares ainda não visitados.

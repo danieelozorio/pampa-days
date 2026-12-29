@@ -140,15 +140,17 @@ void fragment() {
 	ROUGHNESS = mix(ROUGHNESS, mix(mix(0.80, 0.55, barro_m), 0.48, duro), molhado);
 	ROUGHNESS = mix(ROUGHNESS, 0.3, poca);
 
-	// ---- altura: um campo só. Formas largas em metros (trilha e terreiro pisados abaixo da grama, trilho de
+	// ---- altura: um campo só. Formas largas em metros (trilha abaixo da grama, trilho de
 	// roda fundo, filete do meio alto), rachadura e torrão da imagem, folha e pedrisco do detalhe, sulcos do canteiro
 	float fresta = 0.0;
 	vec2 largo = vec2(0.0);
 	if (qualidade > 1) {
 		float tl = m.r + (r.c.b - 0.5) * 0.14 + (r.b.g - 0.5) * 0.14;   // a borda sem o grão
-		float h = -0.07 * smoothstep(0.42, 0.58, tl) - 0.03 * d_mix * (1.0 - trilha) - 0.05 * trilho * na_estrada + 0.02 * filete;
-		largo = inclinacao(h * (1.0 - arado), p);
-		vec3 rac = rachaduras(p, r, max(d_mix, trilha * 0.6) * (1.0 - arado) * (1.0 - ba) * (1.0 - trilho * na_estrada) * (1.0 - filete * falhas), molhado);
+		largo = beira_trilha(mascara, p, tamanho, m.r, tl) * (1.0 - arado);
+		float lado = sign(p.y - estrada_z + (r.a.a - 0.5) * 0.3);
+		float roda = rampa(0.06, 0.2, abs(dz - 0.42)) * sign(dz - 0.42) * smoothstep(0.25, 0.6, r.b.g);
+		largo.y += lado * na_estrada * trilha * (0.05 * roda - 0.02 * rampa(0.05, 0.22, dz + (r.c.b - 0.5) * 0.16));
+		vec3 rac = rachaduras(p, r, fora_da_beira(tl) * max(d_mix, trilha * 0.6) * (1.0 - arado) * (1.0 - ba) * (1.0 - trilho * na_estrada) * (1.0 - filete * falhas), molhado);
 		largo += rac.xy;
 		fresta = max(rac.z, trilho * na_estrada * trilha * 0.22);
 	}

@@ -201,18 +201,28 @@ vec3 rachaduras(vec2 p, Ruidos r, float onde, float molhado) {
 	return vec3((d.rg - 0.5) * 2.0, d.b) * peso;
 }
 
-// ---- inclinação (x, z) de uma altura em metros já calculada no pixel, pela diferença com o vizinho
-// na tela: nenhuma leitura. Serve só para formas largas e macias (beira da trilha, trilho de roda).
-vec2 inclinacao(float h, vec2 p) {
-	vec2 dx = dFdx(p);
-	vec2 dy = dFdy(p);
-	float hx = dFdx(h);
-	float hy = dFdy(h);
-	float det = dx.x * dy.y - dx.y * dy.x;
-	if (abs(det) < 1e-9) {
+// ---- derivada do smoothstep(a, b, x)
+float rampa(float a, float b, float x) {
+	float u = clamp((x - a) / (b - a), 0.0, 1.0);
+	return 6.0 * u * (1.0 - u) / (b - a);
+}
+
+// ---- beira da trilha: 7 cm abaixo da grama. `t` = máscara da trilha roída, sem o grão. A inclinação sai da
+// máscara lida 12 cm adiante (duas leituras, só nesta faixa); dFdx/dFdy mostraria em listras os degraus
+// de 8 bits da imagem.
+const float BEIRA_A = 0.42;
+const float BEIRA_B = 0.58;
+vec2 beira_trilha(sampler2D masc, vec2 p, vec2 tam, float m, float t) {
+	float d = rampa(BEIRA_A, BEIRA_B, t);
+	if (d < 0.05) {
 		return vec2(0.0);
 	}
-	return clamp(vec2(hx * dy.y - hy * dx.y, hy * dx.x - hx * dy.x) / det, vec2(-0.8), vec2(0.8));
+	vec2 g = vec2(textureLod(masc, (p + vec2(0.12, 0.0)) / tam, 0.0).r, textureLod(masc, (p + vec2(0.0, 0.12)) / tam, 0.0).r) - m;
+	return clamp(g / 0.12 * d * -0.07, vec2(-0.6), vec2(0.6));
+}
+// 0 na faixa da beira, para rachadura e beira nunca lerem no mesmo pixel
+float fora_da_beira(float t) {
+	return 1.0 - smoothstep(BEIRA_A - 0.08, BEIRA_A, t) * (1.0 - smoothstep(BEIRA_B, BEIRA_B + 0.08, t));
 }
 
 // ---- normal do chão no mundo já com a inclinação. Não passa pelo NORMAL_MAP: a tangente das malhas do
