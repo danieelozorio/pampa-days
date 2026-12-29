@@ -900,5 +900,155 @@
    "esc": 0.68966,
    "y": 0.0
   }
+ ],
+ "Pampa/Butia1": [
+  {
+   "malha": "res://assets/malhas/malha_natureza_butia1.res",
+   "mat": "res://assets/modelos/mat_pintado.tres",
+   "cor": true,
+   "sombra": true,
+   "esc": 1.0,
+   "y": 0.0
+  }
+ ],
+ "Pampa/Butia2": [
+  {
+   "malha": "res://assets/malhas/malha_natureza_butia2.res",
+   "mat": "res://assets/modelos/mat_pintado.tres",
+   "cor": true,
+   "sombra": true,
+   "esc": 1.0,
+   "y": 0.0
+  }
+ ],
+ "Pampa/Butia3": [
+  {
+   "malha": "res://assets/malhas/malha_natureza_butia3.res",
+   "mat": "res://assets/modelos/mat_pintado.tres",
+   "cor": true,
+   "sombra": true,
+   "esc": 1.0,
+   "y": 0.0
+  }
+ ],
+ "Pampa/Espinilho1": [
+  {
+   "malha": "res://assets/malhas/malha_natureza_espinilho1.res",
+   "mat": "res://assets/modelos/mat_pintado.tres",
+   "cor": true,
+   "sombra": true,
+   "esc": 1.0,
+   "y": 0.0
+  }
+ ],
+ "Pampa/Espinilho2": [
+  {
+   "malha": "res://assets/malhas/malha_natureza_espinilho2.res",
+   "mat": "res://assets/modelos/mat_pintado.tres",
+   "cor": true,
+   "sombra": true,
+   "esc": 1.0,
+   "y": 0.0
+  }
+ ],
+ "Pampa/Espinilho3": [
+  {
+   "malha": "res://assets/malhas/malha_natureza_espinilho3.res",
+   "mat": "res://assets/modelos/mat_pintado.tres",
+   "cor": true,
+   "sombra": true,
+   "esc": 1.0,
+   "y": 0.0
+  }
+ ],
+ "Pampa/Salgueiro1": [
+  {
+   "malha": "res://assets/malhas/malha_natureza_salgueiro1.res",
+   "mat": "res://assets/modelos/mat_pintado.tres",
+   "cor": true,
+   "sombra": true,
+   "esc": 1.0,
+   "y": 0.0
+  }
+ ],
+ "Pampa/Salgueiro2": [
+  {
+   "malha": "res://assets/malhas/malha_natureza_salgueiro2.res",
+   "mat": "res://assets/modelos/mat_pintado.tres",
+   "cor": true,
+   "sombra": true,
+   "esc": 1.0,
+   "y": 0.0
+  }
+ ],
+ "Pampa/Salgueiro3": [
+  {
+   "malha": "res://assets/malhas/malha_natureza_salgueiro3.res",
+   "mat": "res://assets/modelos/mat_pintado.tres",
+   "cor": true,
+   "sombra": true,
+   "esc": 1.0,
+   "y": 0.0
+  }
+ ],
+ "Pampa/Figueira1": [
+  {
+   "malha": "res://assets/malhas/malha_natureza_figueira1.res",
+   "mat": "res://assets/modelos/mat_pintado.tres",
+   "cor": true,
+   "sombra": true,
+   "esc": 1.0,
+   "y": 0.0
+  }
+ ],
+ "Pampa/Figueira2": [
+  {
+   "malha": "res://assets/malhas/malha_natureza_figueira2.res",
+   "mat": "res://assets/modelos/mat_pintado.tres",
+   "cor": true,
+   "sombra": true,
+   "esc": 1.0,
+   "y": 0.0
+  }
+ ],
+ "Pampa/Figueira3": [
+  {
+   "malha": "res://assets/malhas/malha_natureza_figueira3.res",
+   "mat": "res://assets/modelos/mat_pintado.tres",
+   "cor": true,
+   "sombra": true,
+   "esc": 1.0,
+   "y": 0.0
+  }
+ ],
+ "Pampa/CapimPampas1": [
+  {
+   "malha": "res://assets/malhas/malha_natureza_capimpampas1.res",
+   "mat": "res://assets/modelos/mat_pintado.tres",
+   "cor": true,
+   "sombra": true,
+   "esc": 1.0,
+   "y": 0.0
+  }
+ ],
+ "Pampa/CapimPampas2": [
+  {
+   "malha": "res://assets/malhas/malha_natureza_capimpampas2.res",
+   "mat": "res://assets/modelos/mat_pintado.tres",
+   "cor": true,
+   "sombra": true,
+   "esc": 1.0,
+   "y": 0.0
+  }
+ ],
+ "Pampa/CapimPampas3": [
+  {
+   "malha": "res://assets/malhas/malha_natureza_capimpampas3.res",
+   "mat": "res://assets/modelos/mat_pintado.tres",
+   "cor": true,
+   "sombra": true,
+   "esc": 1.0,
+   "y": 0.0
+  }
  ]
 }

@@ -262,3 +262,9 @@ Abra `index.html?cena=<id>` (ex.: `?cena=vila_chegada`). Entre no jogo (Continua
 - Começo do jogo (2026-12-25): jogo novo começa com a mochila vazia; o kit (enxada, regador, machado, picareta, cuia, 1 semente de cenoura) está no "Baú do avô" na casa (`main.pegar_bau`, uma vez só; saves antigos já contam como pegos). Abertura encenada `abertura_jogo` (historia_dados.gd, Esc pula). Dona Cida agora é a avó do Juca; o sítio era do avô Olavo. Teste: `teste_abertura.gd`.
 - Abertura (2026-12-25, 2ª parte): o Juca chega andando pela trilha e a avó sai de casa (passo `anda` em cena.gd, com `espera_anda`); a loja (aba Materiais) vende enxada, regador, machado e picareta nível 1. Capturas: `captura_abertura.gd`, `captura_bau.gd`.
 - Começo do jogo, 3ª parte (2026-12-25): o baú dá só enxada, regador, machado e 1 semente; picareta e cuia se compram na caixa de remessa (aba Materiais, 120 e 60 pilas, o dinheiro do começo paga as duas). O antigo "Primeiro canteiro" arado virou mato como o resto da lavoura de cá (gerar.py; capim novo com sorteio próprio `rnd4`); a horta da avó continua. Na abertura a mala fica presa à mão do Juca e os cães somem durante a cena.
+
+## Plantas do Pampa (2026-12-29)
+Butiá, espinilho, salgueiro (beira do açude), figueira (potreiro) e capim-dos-pampas, 3 variações cada, feitos em
+`blender/scripts/natureza/pampa.py` (`python3 pampa.py -- <saida> [--previa]`) e postos pelo `sitio/gerar.py`
+(bloco "plantas do Pampa", sorteio próprio). Para refazer: `malhas_natureza.gd` → `gerar.py` → `construir_sitio.gd`.
+A direção artística completa fica em `direcao-artistica.md` na pasta do projeto.

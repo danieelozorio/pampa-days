@@ -656,6 +656,34 @@ for _ in range(int(CANTEIRO[2] * CANTEIRO[3] * 2.2)):
     elif q < .93: esp4('Vegetacao/Fern_1', x, z, rnd4.uniform(.8, 1.1))
     else: esp4('Vegetacao/Plant_1_Big', x, z, rnd4.uniform(.8, 1.1))
 
+# ------------------------------------------------------------------ plantas do Pampa (direção artística 2026-12-29)
+# Butiá, espinilho, salgueiro, figueira e capim-dos-pampas (blender/scripts/natureza/pampa.py).
+# Sorteio próprio (rnd5): o resto do mapa não muda. Três variações de cada, tamanho e giro sorteados.
+rnd5 = random.Random(2912)
+def planta_pampa(nome, n, area, raio, f=(.85, 1.15), solido_r=0.0, tentativas=80, extra=None):
+    for _ in range(n):
+        for _ in range(tentativas):
+            x, z = rnd5.uniform(area[0], area[2]), rnd5.uniform(area[1], area[3])
+            if no_acude(x, z, .35 if solido_r else -.1) or (extra and not extra(x, z)):
+                continue
+            if livre_capao(x, z, raio):
+                v = rnd5.randint(1, 3)
+                tipo = f'Pampa/{nome}{v}'
+                e = kit[tipo][0]['esc'] * rnd5.uniform(*f)
+                por(f'{tipo}#0', x, 0, z, rnd5.uniform(0, 6.28), (e, e, e))
+                postos.append((x, z, raio))
+                if solido_r:
+                    solido(x - solido_r, z - solido_r, x + solido_r, z + solido_r)
+                break
+# salgueiros na beira do açude, figueira à sombra do potreiro, espinilhos e butiás nas bordas, capim em touceiras
+planta_pampa('Salgueiro', 4, (ACUDE[0] - ACUDE[2] - 1.5, ACUDE[1] - ACUDE[3] - 1.8, ACUDE[0] + ACUDE[2] + 1.5, ACUDE[1] + ACUDE[3] + 1.8), 1.6, (.9, 1.1), .3)
+planta_pampa('Figueira', 1, (POTREIRO[0] + 3, POTREIRO[1] + 2, POTREIRO[0] + POTREIRO[2] - 3, POTREIRO[1] + POTREIRO[3] - 3), 3.0, (.9, 1.05), .5)
+planta_pampa('Espinilho', 4, (POTREIRO[0], POTREIRO[1], POTREIRO[0] + POTREIRO[2] - 1, POTREIRO[1] + POTREIRO[3] - 1.5), 2.0, (.85, 1.1), .25)
+planta_pampa('Butia', 4, (MW - 3.5, 20, MW - .8, 46), 1.8, (.9, 1.2), .25)
+planta_pampa('Butia', 2, (.8, 20, 3.0, 46), 1.8, (.9, 1.2), .25)
+planta_pampa('CapimPampas', 14, (.5, 17, MW - .5, MH - 2), .8, (.8, 1.3), 0.0,
+             extra=lambda x, z: x < 3.2 or x > MW - 4.2 or z > 50)
+
 # ------------------------------------------------------------------ chão (textura, só para o mapa do HUD)
 W, H = MW * PX, MH * PX
 img = Image.new('RGB', (W, H), '#7F9831')
