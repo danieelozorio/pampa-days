@@ -274,3 +274,6 @@ Em manhã sem geada nem chuva o capim amanhece molhado (mais escuro e brilhante)
 (`Calendario.orvalho_na_hora`, uniform `orvalho` do `capim_vento.gdshader`). Cores do campo de verão agora seguem a
 paleta da direção artística (pastagem #A3B968, campo #78954A).
 Terreno (2026-12-29): `RELEVO_CAMPO` subiu de 0,14 para 0,22 m: mais ondulação no campo (coxilhas suaves), sem mexer na colisão.
+
+## Modo fotografia (2026-12-29)
+F10 esconde e mostra toda a interface (HUD) para fotografar a paisagem; F10 de novo traz tudo de volta.

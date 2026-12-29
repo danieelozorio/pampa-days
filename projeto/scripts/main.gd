@@ -521,6 +521,9 @@ func _unhandled_input(ev: InputEvent) -> void:
 		if ev.is_action_pressed("vaga%d" % i):
 			escolher(i)
 			return
+	if ev is InputEventKey and ev.pressed and not ev.echo and ev.physical_keycode == KEY_F10:
+		hud.visible = not hud.visible   # modo fotografia: F10 esconde e mostra a interface
+		return
 	if clique.entrada(ev):
 		return
 	if ev is InputEventKey and ev.pressed and not ev.echo and _tecla_teste(ev.physical_keycode):
