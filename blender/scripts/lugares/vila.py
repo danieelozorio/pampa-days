@@ -31,7 +31,7 @@ def platibanda(m, w, d, h, cor, mold, topo=.9, curva=True, y=0):
         m.torno('terracota', [(.06, 0), (.13, .06), (.15, .18), (.07, .3), (.03, .4), (0, .42)], (sx * (w / 2 - .02), f + .08, h + b + .1), 'telha', 10)
 
 def telhado_atras(m, w, d, h, y=0, zc=None):   # baixo: a fachada é que aparece
-    m.telhado2(-w / 2, w / 2, y - d / 2 + .5, y + d / 2, h - .05, zc or h + d * .2, 'x', .28, oitao='cal')
+    m.telhado2(-w / 2, w / 2, y - d / 2 + .5, y + d / 2, h - .05, zc or h + d * .2, 'x', .28, oitao='cal', testeira='branco')
 
 def farmacia():
     m = M('farmacia', 11); w, d, h = 7.2, 5.6, 3.3; f = -d / 2
@@ -71,14 +71,15 @@ def armazem():
 def padaria():
     m = M('padaria', 13); w, d, h = 6.4, 5.0, 3.6; f = -d / 2
     m.corpo(w, d, h, '#f0cfa8', barrado='#c98a5c', quinas='#f7ecd8')
-    m.telhado2(-w / 2, w / 2, -d / 2, d / 2, h - .02, h + 1.45, 'x', .22, oitao='#f0cfa8')
+    m.telhado2(-w / 2, w / 2, -d / 2, d / 2, h - .02, h + 1.45, 'x', .22, oitao='#f0cfa8', testeira='#f7ecd8', calha='#b98a5a')
+    m.mansarda(-1.5, -1.55, h + .52, 1.47 / 2.5, .95, .8, '#f0cfa8', '#a8653a', '#f7ecd8')
     m.porta(-1.7, .12, 1.05, 2.05, f, '#a8653a', vidro=True, arco=False); m.janela(1.1, 1.55, 2.5, 1.35, f, folhas=False, vidros=4)
     m.toldo(1.1, 2.85, 2.95, .95, '#d2573f', '#f5f1e6', f); m.toldo(-1.7, 2.85, 1.6, .8, '#d2573f', '#f5f1e6', f)
     # vitrine com pães
     for k in range(7): m.esf(['#c98a45', '#d9a05a', '#b87838'][k % 3], .13, (.15 + k * .32, f - .16, 1.02), (1.25, .8, .8), 'pintado', 8, 6)
     m.caixa('branco', (2.6, .3, .06), (1.1, f - .12, .9), mat='reboco')
     # chaminé do forno, com o forno de barro ao lado
-    m.caixa('tijolo', (.75, .75, 2.3), (1.9, 1.1, h + 1.1), mat='pedra', sub=.5); m.caixa('pedra_c', (.92, .92, .14), (1.9, 1.1, h + 2.28), mat='pedra')
+    m.chamine(1.9, 1.1, h, h + 2.25, .75)
     # placa redonda de pão
     m.placa('PADARIA DA NENA', 0, h + .12, 4.2, .6, '#8a4a2a', 'creme', f - .22)
     with m.em((w / 2 + .75, .3, 0)):
@@ -97,7 +98,7 @@ def ferraria():
             z = .15 + (k % 9) * .31; x = r.uniform(-w_ / 2 + .2, w_ / 2 - .2); m.pedra(r.choice(['pedra', 'pedra_c', 'pedra_e', '#a88f78']), (r.uniform(.35, .6), .16, r.uniform(.22, .3)), (x, -.02, z), seg=1, ruga=.1)
     with m.em((-1.2, f, 0)): muro(w, 60)
     with m.em((-1.2 - w / 2, 0, 0), -90): muro(d, 50)
-    m.telhado2(-1.2 - w / 2, -1.2 + w / 2 + .1, -d / 2, d / 2, h, h + 1.8, 'x', .4, oitao='pedra_e')
+    m.telhado2(-1.2 - w / 2, -1.2 + w / 2 + .1, -d / 2, d / 2, h, h + 1.8, 'x', .4, oitao='pedra_e'); m.lanternim(-1.9, 0, h + 1.62, 1.2, .9, .5, 'madeira_e', 'madeira')
     # puxado aberto da forja
     X0, X1 = 1.45, 5.0
     m.agua((X0, f - .5, 2.35), (X1 + .3, f - .5, 2.35), (X0, .4, 3.35), (X1 + .3, .4, 3.35)); m.agua((X1 + .3, d / 2 + .3, 2.5), (X0, d / 2 + .3, 2.5), (X1 + .3, .4, 3.35), (X0, .4, 3.35)); m.cumeeira((X0, .4, 3.37), (X1 + .3, .4, 3.37))
@@ -144,7 +145,8 @@ def pecuaria():
     for a, b in (((-w / 2 - .15, .38), (-2.9, 1.03)), ((2.9, 1.03), (w / 2 + .15, .38))):
         L = math.hypot(b[0] - a[0], b[1] - a[1]); m.caixa('branco', (L, .28, .1), ((a[0] + b[0]) / 2, f, h + (a[1] + b[1]) / 2), (0, -math.degrees(math.atan2(b[1] - a[1], b[0] - a[0])), 0))
     m.caixa('branco', (6.0, .28, .12), (0, f, h + 1.8))
-    m.telhado2(-w / 2, w / 2, f + .1, d / 2, h - .02, h + 1.6, 'x', .25, cores=('zinco', '#98a0a3', '#8f9698', 'zinco', '#9c8f84'), passo=.2, alto=.035, mat='metal')
+    m.telhado2(-w / 2, w / 2, f + .1, d / 2, h - .02, h + 1.6, 'x', .25, cores=('zinco', '#98a0a3', '#8f9698', 'zinco', '#9c8f84'), passo=.2, alto=.035, mat='metal', testeira='branco')
+    m.lanternim(0, .05, h + 1.45, 1.5, 1.2, .8, '#9a4632', 'branco', cores=('zinco', '#98a0a3', '#8f9698', 'zinco'), alto=.03, mat='metal')
     m.placa('PECUÁRIA CAMPO BOM', 0, h + 1.05, 5.3, .8, '#f1e4c4', '#7d2620', f - .06, .52)
     # portão largo aberto com X branco
     m.caixa('#241c18', (2.6, .1, 2.5), (0, f - .02, 1.25), mat='pintado', bevel=0)
@@ -171,10 +173,11 @@ def pecuaria():
 
 def hospital():
     m = M('hospital', 16); w, d, h = 10.5, 6.6, 3.5; f = -d / 2
-    m.corpo(w, d, h, '#f3efe4', barrado='#8fb9c4', quinas='#dfe8e6'); m.telhado4(-w / 2, w / 2, -d / 2, d / 2, h, h + 1.9, .5)
+    m.corpo(w, d, h, '#f3efe4', barrado='#8fb9c4', quinas='#dfe8e6'); m.telhado4(-w / 2, w / 2, -d / 2, d / 2, h, h + 1.9, .5, calha='zinco')
+    for x in (-3.0, 3.0): m.mansarda(x, -2.1, h + .72, 1.9 / 3.3, .95, .75, '#f3efe4', '#5d97a8', '#dfe8e6')
     # corpo do meio avançado, com frontão
     with m.em((0, f - .7, 0)):
-        m.corpo(4.0, 1.8, h + .35, '#f8f5ec', barrado='#8fb9c4', quinas='#dfe8e6'); m.telhado2(-2.0, 2.0, -.9, 2.6, h + .35, h + 1.65, 'y', .35, oitao='#f8f5ec')
+        m.corpo(4.0, 1.8, h + .35, '#f8f5ec', barrado='#8fb9c4', quinas='#dfe8e6'); m.telhado2(-2.0, 2.0, -.9, 2.6, h + .35, h + 1.65, 'y', .35, oitao='#f8f5ec', testeira='branco')
         g = -.9; m.prisma('#f8f5ec', [(-2, 0), (2, 0), (0, 1.22)], .12, (0, g + .08, h + .33), 'reboco'); m.porta(0, .3, 1.5, 2.1, g, '#5d97a8', dupla=True, vidro=True, arco=True)
         m.cil('branco', .42, .1, (0, g + .0, h + .72), (90, 0, 0), 'reboco', 22)
         for t in ((.54, .06, .17), (.17, .06, .54)): m.caixa('#cf2f2a', t, (0, g - .12, h + .72), mat='pintado', var=0)
@@ -209,7 +212,7 @@ def delegacia():
 
 def igreja():
     m = M('igreja', 18); w, d, h = 6.2, 10.0, 4.6; f = -d / 2; A = '#4f86b3'
-    m.corpo(w, d, h, '#f7f3e8', barrado=A, quinas='#e8e2d0', hb=.4); m.telhado2(-w / 2, w / 2, f, d / 2, h, h + 2.7, 'y', .4, oitao='#f7f3e8')
+    m.corpo(w, d, h, '#f7f3e8', barrado=A, quinas='#e8e2d0', hb=.4); m.telhado2(-w / 2, w / 2, f, d / 2, h, h + 2.7, 'y', .4, oitao='#f7f3e8', testeira='branco')
     # torre
     with m.em((0, f - .5, 0)):
         m.corpo(2.9, 2.6, 7.2, '#f7f3e8', barrado=A, quinas='#e8e2d0', hb=.4); g = -1.3
@@ -239,11 +242,12 @@ def igreja():
 
 def escola():
     m = M('escola', 19); w, d, h = 9.6, 5.8, 3.2; f = -d / 2
-    m.corpo(w, d, h, '#f1d98a', barrado='#4f7fa6', quinas='branco'); m.telhado2(-w / 2, w / 2, -d / 2, d / 2, h, h + 1.9, 'x', .5, oitao='#f1d98a')
+    m.corpo(w, d, h, '#f1d98a', barrado='#4f7fa6', quinas='branco'); m.telhado2(-w / 2, w / 2, -d / 2, d / 2, h, h + 1.9, 'x', .5, oitao='#f1d98a', testeira='branco', calha='zinco')
+    for x in (-2.9, 2.9): m.mansarda(x, -1.75, h + .78, 1.9 / 2.9, 1.0, .8, '#f1d98a', '#4f7fa6')
     for x in (-3.7, -2.1, 2.1, 3.7): m.janela(x, 1.75, .95, 1.3, f, '#4f7fa6', vidros=2, floreira=abs(x) < 3)
     with m.em((0, f - .6, 0)):
         for sx in (-1, 1): m.cil('branco', .11, 2.6, (sx * 1.15, -.4, .15), mat='reboco', lados=12); m.caixa('branco', (.32, .32, .12), (sx * 1.15, -.4, 2.72), mat='reboco'); m.caixa('branco', (.32, .32, .14), (sx * 1.15, -.4, .2), mat='reboco')
-        m.telhado2(-1.35, 1.35, -.6, 1.2, 2.8, 3.75, 'y', .25); m.prisma('#f1d98a', [(-1.35, 0), (1.35, 0), (0, .92)], .1, (0, -.5, 2.8), 'reboco'); m.caixa('pedra_c', (3.0, 1.4, .18), (0, 0, .09), mat='pedra', sub=.5)
+        m.telhado2(-1.35, 1.35, -.6, 1.2, 2.8, 3.75, 'y', .25, testeira='branco', renda='branco'); m.prisma('#f1d98a', [(-1.35, 0), (1.35, 0), (0, .92)], .1, (0, -.5, 2.8), 'reboco'); m.caixa('pedra_c', (3.0, 1.4, .18), (0, 0, .09), mat='pedra', sub=.5)
     m.porta(0, .18, 1.3, 2.0, f, '#4f7fa6', dupla=True, vidro=True); m.placa('ESCOLA', 0, 2.5, 1.9, .4, '#36618a', 'branco', f)
     m.torno('#c79a3c', [(0, .3), (.08, .28), (.12, .1), (.18, 0), (0, .02)], (0, f - 1.0, 2.35), 'metal', 12)
     m.mastro(-4.2, f - 1.4, 4.6, RS, 1.2)
@@ -256,6 +260,7 @@ def casa(nome, sem, cor, barr, jan, w=5.6, d=5.0, tel=2, enx=False):
     if enx:   # enxaimel da serra: madeirame aparente e telhado alto
         m.corpo(w, d, h, '#f3ead6', hb=.4); Z = 'madeira_e'; zc = h + 2.7
         m.telhado2(-w / 2, w / 2, f, d / 2, h, zc, 'x', .5, oitao='#f3ead6')
+        for x in (-1.45, 1.25): m.mansarda(x, -1.55, h + 1.0, 2.7 / 2.5, .95, .9, '#f3ead6', jan, 'madeira_e')
         for (W, y, rz) in ((w, d / 2, 0), (d, w / 2, 90), (d, w / 2, -90)):
             with m.em((0, 0, 0), rz):
                 for z in (.46, 1.6, h - .06): m.caixa(Z, (W + .06, .1, .15), (0, -y - .02, z))
@@ -267,11 +272,15 @@ def casa(nome, sem, cor, barr, jan, w=5.6, d=5.0, tel=2, enx=False):
                     m.caixa(Z, (.14, .1, 2.4), (0, -y - .02, h + 1.2)); m.janela(0, h + .75, .6, .7, -y - .02, jan, folhas=False) if 0 else None
     else:
         m.corpo(w, d, h, cor, barrado=barr, quinas='branco')
-        (m.telhado4 if tel == 4 else m.telhado2)(-w / 2, w / 2, f, d / 2, h, h + 1.7, .45, **({} if tel == 4 else {})) if tel == 4 else m.telhado2(-w / 2, w / 2, f, d / 2, h, h + 1.65, 'x', .45, oitao=cor)
+        if tel == 4: m.telhado4(-w / 2, w / 2, f, d / 2, h, h + 1.7, .45, calha='zinco')
+        else:
+            m.telhado2(-w / 2, w / 2, f, d / 2, h, h + 1.65, 'x', .45, oitao=cor, testeira='branco', renda='branco' if nome == 'casa_amarela' else None, calha=None if nome == 'casa_amarela' else 'zinco')
+            if nome == 'casa_rosa': m.mansarda(-.5, -1.55, h + .58, 1.65 / 2.5, 1.05, .85, cor, jan)
+        if nome != 'casa_amarela': m.trepadeira(-w / 2 + .32, .3, 1.0, 2.5, f - .1, '#d0487e' if nome == 'casa_azul' else '#e08a3c')
     m.porta(-.55, .15, .95, 1.95, f - (.04 if enx else 0), jan); m.janela(1.5, 1.65, .8, 1.05, f - (.04 if enx else 0), jan, floreira=True); m.janela(-2.05, 1.65, .62, 1.05, f - (.04 if enx else 0), jan) if w > 5.2 else None
     for rz in (90, -90):
         with m.em((w / 2 * (1 if rz > 0 else -1), 0, 0), rz): m.janela(0, 1.65, .8, 1.05, -(.04 if enx else 0), jan)
-    m.caixa('tijolo', (.6, .6, 1.7), (w * .28, d * .2, h + 1.55), mat='pedra', sub=.4); m.caixa('pedra_c', (.74, .74, .1), (w * .28, d * .2, h + 2.42), mat='pedra')
+    m.chamine(w * .28, d * .2, h + .7, h + (3.0 if enx else 2.35), .6)
     m.vaso(.35, f - .35, 0, .2, m.r.choice(['#d9453a', '#e58fb0', '#f2c14e'])); m.lampiao(.25, 2.15, f)
     return m
 
@@ -295,10 +304,17 @@ def coreto():
     return m
 
 def chafariz():
-    m = M('chafariz', 31)
-    m.torno('pedra_c', [(1.9, 0), (1.9, .12), (1.65, .14), (1.62, .5), (1.75, .54), (1.75, .66), (1.45, .66), (1.42, .3), (0, .3)], mat='pedra', lados=16)
-    m.torno('pedra_c', [(.35, .3), (.3, .5), (.16, .7), (.14, 1.25), (.25, 1.35), (.85, 1.5), (.9, 1.6), (.78, 1.6), (.2, 1.46), (.12, 1.7), (.1, 2.1), (.18, 2.16), (.45, 2.25), (.47, 2.32), (.38, 2.32), (.1, 2.25), (.06, 2.5), (.1, 2.6), (0, 2.75)], mat='pedra', lados=16)
-    for k in range(8): a = k * math.tau / 8; m.esf('pedra', .09, (math.cos(a) * 1.68, math.sin(a) * 1.68, .33), mat='pedra', seg=8, an=6)
+    """Tanque de pedra com duas bacias. A água (com nome de material 'agua') quem anima é graficos/chafariz.gd."""
+    m = M('chafariz', 31); n = 32
+    m.torno('pedra', [(2.12, 0), (2.12, .1), (2.05, .14), (1.8, .16)], mat='pedra', lados=n)
+    m.torno('pedra_c', [(1.8, .14), (1.74, .2), (1.68, .28), (1.66, .5), (1.72, .55), (1.82, .58), (1.85, .64), (1.82, .7), (1.74, .72), (1.54, .72), (1.48, .69), (1.46, .6), (1.45, .2), (0, .2)], mat='pedra', lados=n)
+    for k in range(16):   # almofadas de pedra em volta do tanque
+        a = (k + .5) * math.tau / 16
+        with m.em((math.cos(a) * 1.68, math.sin(a) * 1.68, .4), math.degrees(a) + 90): m.caixa('pedra_c' if k % 2 else '#c9c1ae', (.5, .07, .2), (0, 0, 0), mat='pedra', bevel=.02, var=.05)
+    m.torno('pedra_c', [(.52, .2), (.5, .34), (.36, .42), (.24, .56), (.17, .8), (.15, 1.1), (.2, 1.22), (.26, 1.28), (.22, 1.34), (.42, 1.4), (.72, 1.48), (.92, 1.6), (.98, 1.7), (.96, 1.75), (.89, 1.75), (.84, 1.68), (.6, 1.58), (.2, 1.53)], mat='pedra', lados=n)
+    m.torno('pedra_c', [(.24, 1.5), (.2, 1.62), (.12, 1.76), (.1, 2.05), (.15, 2.14), (.12, 2.2), (.3, 2.26), (.47, 2.36), (.51, 2.44), (.49, 2.48), (.44, 2.48), (.4, 2.42), (.12, 2.36), (.1, 2.5), (.15, 2.58), (.11, 2.68), (.04, 2.74), (0, 2.76)], mat='pedra', lados=24)
+    for k in range(8):   # gomos na bacia de baixo e o bico por onde a água cai
+        a = k * math.tau / 8; c, q = math.cos(a), math.sin(a); m.esf('pedra', .1, (c * .8, q * .8, 1.5), (1.2, 1.2, .8), 'pedra', 8, 6); m.esf('pedra_c', .085, (c * .95, q * .95, 1.73), (1, 1, .55), 'pedra', 8, 5)
     return m
 
 def poste():

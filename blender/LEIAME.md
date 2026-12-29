@@ -49,7 +49,7 @@ O gaúcho (gaucho.glb) ficou guardado para virar NPC.
 - scripts/natureza/kit_misto.py: separa a folha "tree (1) misto" (Tripo) em 15 peças (Arvore, Pinheiro, ArvoreSeca, TroncoCaido, Toco, Arbusto1/2, ArbustoFlor, ArbustoFrutas, Touceira, Pedra1-4, Tora), reduz (300 a 3 mil triângulos), base no chão, medidas em metros, textura de cor 1K (verdes puxados para a prancha: natureza_misto.png).
 - scripts/natureza/umbu.py: "ancient tree" reduzida para 12 mil triângulos, 6 m, mais uma copa de bolotas com os verdes da prancha em cor de vértice (UmbuCopa).
 - No Godot: assets/modelos/natureza/*.glb → ferramentas/malhas_natureza.gd grava as malhas em assets/malhas/malha_natureza_*.res; sitio/kit.json tem as entradas Misto/* e Arvores/Umbu; sitio/gerar.py usa nos tocos e pedras das lavouras, no capão e em volta do umbu (grupo Natureza, com sombra).
-- scripts/graficos/natureza.py: natureza redesenhada (araucárias, copas, arbustos, xaxim, pedras, tocos, toras, canteiro, hortênsia), uso python3 natureza.py -- ../../../projeto/assets/modelos/natureza/graficos.glb; quem troca no jogo é projeto/scripts/graficos/modelos.gd.
+- scripts/graficos/natureza.py: natureza redesenhada (araucárias, umbu, pinheiros, copas, arbustos, xaxim, pedras, tocos, toras, canteiro, hortênsia), uso python3 natureza.py -- ../../../projeto/assets/modelos/natureza/graficos.glb; quem troca no jogo é projeto/scripts/graficos/modelos.gd.
 
 ## Ferramentas na mão do Juca (2026-12-09)
 - scripts/ferramentas.py: pá, machado, martelo, serrote, picareta e balde da KayKit RPG Tools Bits (CC0, Kay Lousberg), escala 38 a 50%, metal azulado puxado para cinza neutro. Saída modelos/ferramentas.glb → projeto/assets/modelos/ferramentas/.
@@ -218,6 +218,8 @@ O `casa_kit` do sitio.py ficou como `casa_kit*.glb`, fora do jogo.
 ## Vila, CTG, mata, lagoa, Missões e Acampamento (2026-12-23)
 Tudo modelado por script em scripts/lugares (sem modelo de IA). Uso: `python3 scripts/lugares/<script>.py -- <saida> [nomes] [--previa imagem.png]`.
 - kit_lugares.py: as ferramentas de modelar (telhado de telha, janela, porta, placa, pedra) e o exportador. A cor vai no vértice e o material leva só o nome da textura (reboco, madeira, telha, pedra, metal, palha, janela); lugares.gd troca pelo material do jogo.
+  Forma dos telhados: telhado2/telhado4 têm `galbo` (a curva do telhado antigo), cumeeira com argamassa, `testeira`, `renda` (lambrequim) e `calha`; há ainda chamine (com chapéu de telha), mansarda (água-furtada), lanternim (com galo dos ventos) e trepadeira. Peça fina e solta (renda, folha) leva uma face só: com frente e verso o LOD do Godot junta as duas e ela some.
+  Mudou uma construção? Rode ferramentas/assar_oclusao.gd, `--import` e as fotos do mapa (captura_lugares_novos.gd ... mapas:<id>).
 - texturas.py: texturas cinza que se repetem e o relevo delas (projeto/assets/texturas/lugares).
 - vila.py: prédios e peças da Vila. outros.py: CTG, lagoa, mata, Missões e a placa da estrada. Saída em projeto/assets/modelos/lugares.
 - acampamento.py: piquetes, palco, pira, costelão, cuia gigante, pavilhão, pórtico, Usina do Gasômetro, roda-gigante (base, aro e cabines separados, o jogo gira) e barracas do Acampamento Farroupilha. As placas saem em branco: o texto é do jogo.

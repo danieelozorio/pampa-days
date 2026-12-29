@@ -60,28 +60,26 @@ func montar(j: Node, pai: Control, tam: Vector2, chao_cor: Color, chao_tex := ""
 	cam.fov = 42.0
 	cam.far = 200.0
 	raiz.add_child(cam)
-	var mt := StandardMaterial3D.new()
+	var mt: Material
 	if chao_tex != "":
-		mt.albedo_texture = load(chao_tex)
+		var liso := StandardMaterial3D.new()
+		liso.albedo_texture = load(chao_tex)
+		liso.albedo_color = Color(chao_cor.r * .72, chao_cor.g * .72, chao_cor.b * .72)
+		liso.uv1_scale = Vector3(30, 30, 1)
+		liso.roughness = 1.0
+		liso.metallic_specular = 0.0
+		liso.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+		mt = liso
 	else:
-		# manchas suaves de capim/terra: ruído claro e escuro sobre a cor do chão
-		var rd := FastNoiseLite.new()
-		rd.frequency = .035
-		rd.fractal_octaves = 3
-		var nt := NoiseTexture2D.new()
-		nt.noise = rd
-		nt.width = 512; nt.height = 512
-		nt.seamless = true
-		var gr := Gradient.new()
-		gr.set_color(0, Color(.62, .62, .62))
-		gr.set_color(1, Color(1.2, 1.2, 1.2))
-		nt.color_ramp = gr
-		mt.albedo_texture = nt
-	mt.albedo_color = Color(chao_cor.r * .72, chao_cor.g * .72, chao_cor.b * .72)   # o sol do mapa é forte: cor lisa precisa ser mais escura
-	mt.uv1_scale = Vector3(5.0, 5.0, 1) if chao_tex == "" else Vector3(30, 30, 1)
-	mt.roughness = 1.0
-	mt.metallic_specular = 0.0
-	mt.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+		var sm_chao := ShaderMaterial.new()
+		sm_chao.shader = load("res://assets/shaders/festa_chao.gdshader")
+		# o sol do mapa é forte: a cor precisa ser mais escura
+		sm_chao.set_shader_parameter("cor", Vector3(chao_cor.r, chao_cor.g, chao_cor.b) * .72)
+		# quem chama já misturou campo e terra na cor (festas._cor_chao): mais vermelho que verde é terra
+		sm_chao.set_shader_parameter("terra", 1.0 - smoothstep(-.10, .04, chao_cor.g - chao_cor.r))
+		for k in ["ruido", "grama_det", "terra_det"]:
+			sm_chao.set_shader_parameter(k, _do_mapa(k))
+		mt = sm_chao
 	# nuvens: cada uma é um monte de bolas macias de tamanhos diferentes
 	nuvens = Node3D.new()
 	raiz.add_child(nuvens)
@@ -111,6 +109,10 @@ func montar(j: Node, pai: Control, tam: Vector2, chao_cor: Color, chao_tex := ""
 	chao.material_override = mt
 	chao.position.y = chao_y
 	raiz.add_child(chao)
+
+## Textura do chão do mapa (ruído, detalhe do capim e da terra).
+func _do_mapa(nome: String) -> Texture2D:
+	return (load("res://assets/materiais/mat_terreno_sitio.tres") as ShaderMaterial).get_shader_parameter(nome)
 
 ## Câmera que acompanha a prova (corridas): guarda o enquadramento relativo e anda junto com x.
 var _de_rel := Vector3.ZERO
@@ -142,6 +144,8 @@ func peca(nome: String, pos: Vector3, rot_y := 0.0, esc := 1.0) -> MeshInstance3
 	mi.position = pos
 	mi.rotation.y = deg_to_rad(rot_y)
 	mi.scale = Vector3.ONE * esc
+	if nome == "chafariz":
+		mi.add_child(jogo.lugares.CHAFARIZ.agua())
 	raiz.add_child(mi)
 	return mi
 
@@ -614,12 +618,10 @@ func agua(centro: Vector3, tam: Vector2, cor := Color(.25, .52, .72, .82)) -> Me
 	var pm := PlaneMesh.new()
 	pm.size = tam
 	mi.mesh = pm
-	var m := StandardMaterial3D.new()
-	m.albedo_texture = load("res://assets/texturas/agua.png")
-	m.albedo_color = cor
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.roughness = .12
-	m.uv1_scale = Vector3(10, 6, 1)
+	var m := ShaderMaterial.new()
+	m.shader = load("res://assets/shaders/festa_agua.gdshader")
+	m.set_shader_parameter("cor", Vector4(cor.r, cor.g, cor.b, cor.a))
+	m.set_shader_parameter("ruido", _do_mapa("ruido"))
 	mi.material_override = m
 	mi.position = centro
 	raiz.add_child(mi)
@@ -748,3 +750,13 @@ func _cenario_longe() -> void:
 		peca(casas[i % casas.size()], Vector3(-70.0 + i * 24.0 + rn.randf_range(-5, 5), 0, -62.0 + rn.randf_range(-8, 6)), rn.randf_range(-20, 20), 1.3)
 	for i in 26:
 		peca("araucaria_a" if i % 2 == 0 else "araucaria_b", Vector3(-90.0 + i * 7.2 + rn.randf_range(-3, 3), 0, -34.0 - rn.randf_range(0, 22)), rn.randf_range(0, 360), rn.randf_range(1.2, 1.9))
+	# moitas, flores e pinheiros atrás da torcida
+	var mod: Node = jogo.graficos.modulos.modelos
+	for i in 44:
+		var nome: String = ["arbusto1", "arbustoflor", "arbusto2", "pedra1_1", "arbustofrutas", "arbustoflor", "hortensia_1"][i % 7]
+		mod.planta(raiz, nome, Vector3(-46.0 + i * 2.5 + rn.randf_range(-1, 1), 0, -10.5 - rn.randf_range(0, 14)), rn.randf_range(1.0, 1.7), rn.randf() * TAU)
+	for i in 9:
+		var pos := Vector3(-70.0 + i * 17.0 + rn.randf_range(-4, 4), 0, -27.0 - rn.randf_range(0, 18))
+		var esc := rn.randf_range(1.1, 1.6)
+		mod.planta(raiz, "pinheiro_tronco", pos, esc, i * 1.3)
+		mod.planta(raiz, ["pinheiro_a1", "pinheiro_b1", "pinheiro_a2"][i % 3], pos, esc, i * 1.3)

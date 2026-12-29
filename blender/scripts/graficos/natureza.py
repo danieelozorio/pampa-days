@@ -167,6 +167,59 @@ def araucaria(nome, sem, H, andares, raio_t=.27):
                 tufo(m, p, s * H * e * r.uniform(.9, 1.1), d, uni((p[0], p[1], .2)), 24 if t == 1.0 else 17, tom, ao)
     tufo(m, eixo(H * 1.08), .075 * H, np.zeros(3), np.array((0, 0, 1.)), 22, PINHO[1], 1.0); return m
 
+# ------------------------------------------------------------------ umbu e pinheiro
+def umbu(nome, sem):
+    """Tronco de umbu velho: base inchada que escorre em raízes, e vários troncos que abrem para segurar a copa."""
+    m = Peca(nome, sem); r = m.r; c0, c1 = srgb('#d6c2a8'), srgb('#e8d8c0'); musgo = srgb('#a3b368'); N = 28; raizes = 7; fase = .6
+    sulco = [r.uniform(-.04, .04) for _ in range(N)]
+    def lobo(i, a):   # gomos fundos embaixo, que somem para cima
+        g = max(0, .5 + .5 * math.cos(a * raizes + fase + .5 * math.sin(a * 2))); return 1 + (.62, .5, .34, .22, .14, .09, .06)[i] * (g ** 1.5 - .3) + sulco[int(round(a / math.tau * N)) % N]
+    m.tubo([(0, 0, -.12), (0, 0, .08), (.0, .01, .3), (.02, .02, .62), (.03, .02, 1.0), (.04, .02, 1.4), (.05, .02, 1.62)], [1.32, 1.12, .93, .8, .72, .68, .5], N, c0 * .8, c1, lobo=lobo)
+    # raízes que saem do pé e afundam na grama
+    for k in range(raizes):
+        a = (k * math.tau - fase) / raizes + r.uniform(-.1, .1); L = r.uniform(1.65, 2.2); w = r.choice((-1, 1)) * r.uniform(.12, .3); P = []
+        for t, z in ((.28, .42), (.42, .27), (.6, .17), (.8, .08), (1.0, -.1)): b = a + w * (t - .3) * 1.4; P.append((math.cos(b) * L * t, math.sin(b) * L * t, z))
+        m.tubo(P, [.26, .23, .17, .115, .05], 7, c0 * .95, c0 * .72, lobo=lambda i, g: 1 + .08 * math.sin(g * 3 + i))
+        if k % 2: b = a - w * .8; p = np.array(P[2]); d = np.array((math.cos(b - w), math.sin(b - w), 0)); m.tubo([p, p + d * .35 - (0, 0, .06), p + d * .75 - (0, 0, .24)], [.12, .09, .04], 6, c0 * .85, c0 * .7)
+    # troncos: cada um sai da base, abre em curva e se divide em dois dentro da copa
+    for k, (a, ab, h, g) in enumerate(((.3, 1.9, 3.9, .33), (1.7, 1.75, 4.1, .29), (2.9, 1.8, 3.8, .32), (4.1, 1.85, 4.0, .3), (5.3, 1.6, 4.2, .27), (.9, .35, 4.7, .3))):
+        d = np.array((math.cos(a), math.sin(a), 0)); l = np.array((-d[1], d[0], 0)); tor = r.uniform(-.2, .2); cen = np.array((.04, .02, 0))
+        P = [cen + d * .3 + (0, 0, .95), cen + d * (.36 + ab * .1) + (0, 0, 1.6), cen + d * ab * .5 + l * tor + (0, 0, 2.35), cen + d * ab * .82 + l * tor * .6 + (0, 0, h - .75), cen + d * ab * 1.1 + (.3, .2, h)]
+        m.tubo(P, [g * 1.45, g * 1.12, g * .86, g * .62, g * .3], 9, c1 * .95, c1 * .8, lobo=lambda i, q, f=k: 1 + .07 * math.sin(q * 3 + f + i * .8))
+        for s in (-1, 1): p = P[2] if s > 0 else P[3]; q = uni(d * .7 + l * s * .9 + np.array((0, 0, 1.0))); m.tubo([p, p + q * .7, p + q * 1.35 + d * .2], [g * .55, g * .38, g * .15], 6, c1 * .88, c1 * .75)
+    for i, (x, y, z) in enumerate(m.v):   # sombra na dobra e no pé, musgo do lado sul
+        q = np.array(m.c[i][:3]) * (.62 + .38 * suave(-.05, .7, z)) * (.72 + .28 * suave(4.2, 2.4, z)); t = .5 * suave(.1, .9, m.n[i][2] * .7 - y * .35 + .35 * math.sin(x * 4 + z * 3)) * suave(1.5, .1, z)
+        m.c[i] = (*np.clip(q * (1 - t) + musgo * t * .8, 0, 1), 1.0)
+    return m
+def copa_umbu(nome, sem):
+    """Guarda-chuva largo e baixo, de folha miúda e fechada, em almofadas."""
+    r = random.Random(sem); B = [(.62, .4, 5.15, 1.5, 1.4, .92)]
+    for k in range(5): a = k * math.tau / 5 + .4; B.append((.62 + math.cos(a) * 1.45, .4 + math.sin(a) * 1.4, 4.75 + r.uniform(-.12, .15), 1.18, 1.12, .82))
+    for k in range(9): a = k * math.tau / 9 + r.uniform(-.1, .1); q = r.uniform(.94, 1.06); B.append((.62 + math.cos(a) * 2.35 * q, .4 + math.sin(a) * 2.2 * q, 3.98 + r.uniform(-.2, .16), r.uniform(.86, 1.02), r.uniform(.84, .98), r.uniform(.62, .74)))
+    return copa(nome, sem, B, 1750, .33, .2, [lin(h) for h in ('#4f7f35', '#5d8d3b', '#457334', '#74a048')], lin('#35552b'))
+def tronco_pinheiro(nome, sem, H):
+    m = Peca(nome, sem); fase = m.r.random() * 6; c = srgb('#6d4a35')
+    m.tubo([(0, 0, -.2), (0, 0, .08), (0, 0, .45), (0, 0, 1.4), (0, 0, H * .55), (0, 0, H * .96)], [.44, .32, .235, .205, .14, .03], 9, c * .85, srgb('#8d6143'), lobo=lambda i, a: 1 + (.3, .2, .07, .03, .02, 0)[i] * math.sin(a * 4 + fase) + .04 * math.sin(a * 9 + i))
+    return m
+def pinheiro(nome, sem, H, z0, R, andares, tons):
+    """Pinheiro de galhos em andares: cada galho cai e levanta a ponta, com dedos de agulha dos dois lados."""
+    m = Peca(nome, sem); r = m.r; giro = r.random() * 6
+    for i in range(andares):
+        q = i / (andares - 1); z = z0 + (H - z0) * (q ** .92) * .93; Ra = R * (1 - q) ** .82 + .2; n = max(5, round(11 - 6 * q)); giro += 1.1; ao = .62 + .42 * q
+        m.miolo((0, 0, z - .05), np.array((Ra * .56, Ra * .56, (H - z0) / andares * .85)), lin('#24421f') * ao, -1, 0, (), .5, .1)
+        for k in range(n):
+            a = giro + (k + r.uniform(-.2, .2)) * math.tau / n; L = Ra * r.uniform(.86, 1.1); d = np.array((math.cos(a), math.sin(a), 0)); l = np.array((-d[1], d[0], 0)); cai = L * r.uniform(.3, .4) * (1 - q * .5); tom = r.choice(tons) * r.uniform(.88, 1.14)
+            ponto = lambda t: d * L * t + np.array((0, 0, z + .12 - cai * math.sin(min(1, t * 1.1) * 1.75)))
+            fora = uni(d * .55 + np.array((0, 0, .8)))
+            m.folha(ponto(.12), ponto(.8) - ponto(.12), (0, 0, 1), L * .8, L * .46, tom * .34 * ao, tom * .75 * ao, fora, .22, .6)   # massa do galho
+            D = 4 if q < .75 else 3
+            for g in range(D):
+                t = .34 + .58 * g / D; p = ponto(t); w = L * (.46 - .3 * (t - .3))
+                for s in (-1, 1): m.folha(p, d * (.62 + .3 * t) + l * s * (.8 - .3 * t) + np.array((0, 0, -.2 + r.uniform(-.1, .12))), (0, 0, 1), w * r.uniform(.85, 1.12), w * .36, tom * (.5 + .2 * t) * ao, tom * (1.02 + .28 * t) * ao, uni(fora + l * s * .35), .3, .42)
+            m.folha(ponto(.76), d + np.array((0, 0, -.05)), (0, 0, 1), L * .34, L * .15, tom * .75 * ao, tom * 1.38 * ao, fora, .3, .4)
+    for k in range(6): a = k * math.tau / 6; m.folha((0, 0, H * .93), (math.cos(a) * .35, math.sin(a) * .35, 1), (math.cos(a), math.sin(a), 0), H * .085, .12, tons[0] * .7, tons[0] * 1.35, uni((math.cos(a), math.sin(a), .7)))
+    return m
+
 # ------------------------------------------------------------------ xaxim (samambaia-açu)
 def xaxim(nome, sem, H=1.62, n=11):
     m = Peca(nome, sem); r = m.r; fase = r.random() * 6
@@ -298,8 +351,13 @@ def arvores():
     C = json.load(open(AQUI + '/copas.json')); s = {}
     # um verde para cada árvore do sítio, perto do que cada uma já tinha
     TONS = {'commontree_1_2': VERDE, 'commontree_2_2': [lin(h) for h in ('#5a8a36', '#4f7f33', '#6a993e', '#7ba447')], 'commontree_3_2': [lin(h) for h in ('#6b9a35', '#7ba83c', '#5f8d32', '#93b849')],
-            'commontree_4_2': [lin(h) for h in ('#5d8c35', '#6c9a3c', '#527f31', '#80a846')], 'commontree_5_2': [lin(h) for h in ('#7a9f38', '#8bae41', '#688f34', '#a2bd50')], 'natureza_umbucopa': [lin(h) for h in ('#54813a', '#639044', '#49743a', '#77a04c')]}
-    for k, t in TONS.items(): s[k] = (lambda k=k, t=t: copa(k, 3 + len(k), C[k], 900 if 'umbu' in k else 500, .47, .26, t, lin('#3f6430')))
+            'commontree_4_2': [lin(h) for h in ('#5d8c35', '#6c9a3c', '#527f31', '#80a846')], 'commontree_5_2': [lin(h) for h in ('#7a9f38', '#8bae41', '#688f34', '#a2bd50')]}
+    for k, t in TONS.items(): s[k] = (lambda k=k, t=t: copa(k, 3 + len(k), C[k], 500, .47, .26, t, lin('#3f6430')))
+    s['natureza_umbucopa'] = lambda: copa_umbu('natureza_umbucopa', 17); s['natureza_umbu'] = lambda: umbu('natureza_umbu', 9)
+    PA, PB = [lin(h) for h in ('#4a7a3c', '#558741', '#3f6d38')], [lin(h) for h in ('#4f8048', '#447340', '#5c8c4a')]
+    s['pinheiro_tronco'] = lambda: tronco_pinheiro('pinheiro_tronco', 5, 6.8)
+    s['pinheiro_a1'] = lambda: pinheiro('pinheiro_a1', 21, 7.1, 1.75, 2.3, 9, PA); s['pinheiro_a2'] = lambda: pinheiro('pinheiro_a2', 33, 7.2, 1.55, 2.15, 9, PB)
+    s['pinheiro_b1'] = lambda: pinheiro('pinheiro_b1', 26, 7.15, 1.3, 2.65, 9, PB); s['pinheiro_b2'] = lambda: pinheiro('pinheiro_b2', 38, 7.05, 1.4, 2.5, 8, PA)
     F = lambda *h: [lin(x) for x in h]
     s['arbusto1'] = lambda: copa('arbusto1', 11, C['natureza_arbusto1'], 195, .2, .115, F('#5c8a36', '#6b9a3e', '#4f7c33'), lin('#2f4f28'), sub=0, zmin=-.6)
     s['arbusto2'] = lambda: copa('arbusto2', 12, C['natureza_arbusto2'], 210, .19, .12, F('#6f9540', '#7fa548', '#5f8638'), lin('#38542b'), sub=0, zmin=-.6)

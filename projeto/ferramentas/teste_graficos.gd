@@ -50,6 +50,23 @@ func _process(_dt: float) -> bool:
 	outro.free()
 	g.escolher("alto")
 	_ok((load("res://assets/shaders/lugar.gdshader") as Shader).get_default_texture_parameter("terra_seca") != null, "o chão dos lugares ainda não visitados já tem a imagem da terra rachada")
+	# as cópias divididas em pedaços com LOD não têm caminho de arquivo e já ficaram de fora da troca uma vez
+	var mod: Node = g.modulos.modelos
+	var velhas := {}
+	var novas := 0
+	for n in m.find_children("*", "GeometryInstance3D", true, false):
+		var malha: Mesh = n.mesh if n is MeshInstance3D else (n.multimesh.mesh if n is MultiMeshInstance3D and n.multimesh != null else null)
+		if malha == null:
+			continue
+		var arq: String = mod._caminho(malha).get_slice("::", 0).get_file()
+		if mod.TROCAS.has(arq):
+			velhas[arq] = true
+		elif malha in mod._novas.values():
+			novas += 1
+	_ok(velhas.is_empty() and novas > 20, "nenhuma planta ou pedra do sítio ficou com o modelo antigo %s" % [velhas.keys()])
+	for k in mod.TROCAS:
+		for nova in mod.TROCAS[k]:
+			_ok(mod._novas.has(nova), "modelo novo %s existe no graficos.glb" % nova)
 	for nome in g.modulos:
 		_ok(g.modulos[nome].has_method("aplicar") and g.modulos[nome].has_method("atualizar"), "módulo %s segue o contrato" % nome)
 	if guardado == "":

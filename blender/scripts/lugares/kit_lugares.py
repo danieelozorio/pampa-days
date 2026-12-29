@@ -23,6 +23,9 @@ def rgb(h):
     if not isinstance(h, str): return np.array(h[:3], float)
     h = C.get(h, h).lstrip('#'); return np.array([int(h[i:i + 2], 16) / 255 for i in (0, 2, 4)])
 
+TEL_CAPA = ('telha', 'telha2', 'telha3', 'telha', 'telha')
+L_MIN = 2.2   # telhadinho menor que isso não leva argamassa no cume
+
 class M:
     """Modelo em construção."""
     def __init__(s, nome, semente=7):
@@ -122,12 +125,13 @@ class M:
         with s.em(pos, rot[2], rot[0], rot[1]): s.bruto(vs, [list(f) for f in fs], [[(0, 0)] * len(f) for f in fs], cor, 'pintado', 0)
         o.to_mesh_clear(); bpy.data.objects.remove(o)
     # ---- telhado
-    def agua(s, a, b, c, d, cores=('telha', 'telha2', 'telha3', 'telha', 'telha'), passo=.27, fila=.42, alto=.055, mat='telha', forro='madeira_e'):
-        """Uma água de telha colonial. a, b: beiral (esq, dir olhando de fora); c, d: cume (esq, dir)."""
+    def agua(s, a, b, c, d, cores=('telha', 'telha2', 'telha3', 'telha', 'telha'), passo=.27, fila=.42, alto=.055, mat='telha', forro='madeira_e', galbo=0):
+        """Uma água de telha colonial. a, b: beiral (esq, dir olhando de fora); c, d: cume (esq, dir).
+        galbo: quanto (m) o meio da água desce, como no telhado antigo, mais em pé no cume e mais deitado no beiral."""
         a, b, c, d = map(Vector, (a, b, c, d)); L = (b - a).length; ux = (b - a).normalized(); meio0 = (a + b) / 2; meio1 = (c + d) / 2
         up = (meio1 - ux * (meio1 - meio0).dot(ux)) - meio0; H = up.length; uy = up.normalized(); n = ux.cross(uy); n = n if n.z > 0 else -n
         nf = max(1, round(H / fila)); nt = max(1, round(L / passo)); w = L / nt; SEG = 6; e = ESC['telha']
-        ca, da = (c - a).dot(ux), (d - a).dot(ux)
+        ca, da = (c - a).dot(ux), (d - a).dot(ux); cai = lambda t: Vector((0, 0, -4 * galbo * t * (1 - t)))
         for f in range(nf):
             t0, t1 = f / nf, min(1, (f + 1.18) / nf); vs = []; fs = []; uv = []; cs = []
             l0, r0 = ca * t0, L + (da - L) * t0; l1, r1 = ca * t1, L + (da - L) * t1
@@ -138,9 +142,9 @@ class M:
                 for q in range(SEG + 1):
                     u = q / SEG; h = alto * abs(math.sin(math.pi * u)) ** .7 if u < 1 else 0
                     for (t, l_, r_, dz) in ((t0, l0, r0, .045), (t1, l1, r1, .0)):
-                        x = min(max(x0 + u * w, l_), r_); vs.append(a + ux * x + uy * (t * H) + n * (h + dz + sob)); cs.append(cor * (.8 if u in (0, 1) else 1.03))
+                        x = min(max(x0 + u * w, l_), r_); vs.append(a + ux * x + uy * (t * H) + n * (h + dz + sob) + cai(t)); cs.append(cor * (.8 if u in (0, 1) else 1.03))
                     # beirada da telha (espessura)
-                    x = min(max(x0 + u * w, l0), r0); vs.append(a + ux * x + uy * (t0 * H) + n * (h + .008)); cs.append(cor * .62)
+                    x = min(max(x0 + u * w, l0), r0); vs.append(a + ux * x + uy * (t0 * H) + n * (h + .008) + cai(t0)); cs.append(cor * .62)
                 for q in range(SEG):
                     i0, i1 = k0 + q * 3, k0 + (q + 1) * 3
                     fs += [[i0, i1, i1 + 1, i0 + 1], [i0 + 2, i1 + 2, i1, i0]]
@@ -148,38 +152,126 @@ class M:
             if vs: s.bruto(vs, fs, uv, cor, mat, 0, True, cs)
         # forro e testeira
         z = n * -.03
-        s.bruto([a + z, b + z, d + z, c + z], [[3, 2, 1, 0], [0, 1, 2, 3]], [[(0, 0), (L / 2, 0), (L / 2, H / 2), (0, H / 2)]] * 2, forro, 'madeira', 0)
-    def cumeeira(s, a, b, r=.12, cor='telha3'):
-        a, b = Vector(a), Vector(b); L = (b - a).length; n = max(1, round(L / .42)); d = (b - a) / n; q = d.to_track_quat('X', 'Z').to_euler()
+        N = nf if galbo else 1; z = n * (-.06 if galbo else -.03)
+        for k in range(N):
+            t0, t1 = k / N, (k + 1) / N; q = [a.lerp(c, t0) + cai(t0), b.lerp(d, t0) + cai(t0), b.lerp(d, t1) + cai(t1), a.lerp(c, t1) + cai(t1)]
+            s.bruto([v + z for v in q], [[3, 2, 1, 0], [0, 1, 2, 3]], [[(0, 0), (L / 2, 0), (L / 2, H / 2 / N), (0, H / 2 / N)]] * 2, forro, 'madeira', 0)
+    def cumeeira(s, a, b, r=.14, cor='telha3', massa=None, galbo=0):
+        """Capas de telha no cume. massa: cor da argamassa que aparece dos dois lados. galbo: acompanha a água curva."""
+        a, b = Vector(a), Vector(b)
+        if galbo:
+            P = [a.lerp(b, k / 4) - Vector((0, 0, galbo * k * (4 - k) / 4)) for k in range(5)]
+            for p, q in zip(P, P[1:]): s.cumeeira(p, q, r, cor, massa)
+            return
+        L = (b - a).length; n = max(1, round(L / .42)); d = (b - a) / n; q = d.to_track_quat('X', 'Z').to_euler()
+        if massa:
+            with s.em((a + b) / 2, math.degrees(q.z), math.degrees(q.x), math.degrees(q.y)): s.prisma(massa, [(-r * 1.55, -.05), (r * 1.55, -.05), (r * .9, r * .42), (-r * .9, r * .42)], L, (0, 0, 0), 'reboco', .02, 90)
         for k in range(n):
             with s.em(a + d * (k + .5), math.degrees(q.z), math.degrees(q.x), math.degrees(q.y)):
                 pf = [(math.cos(t) * r, math.sin(t) * r * .8) for t in [math.pi * i / 6 for i in range(7)]]
                 s.prisma(cor, pf, L / n * 1.1, (0, 0, 0), 'telha', .1, 90)
-    def telhado2(s, x0, x1, y0, y1, zb, zc, eixo='x', beiral=.4, oitao=None, esp=.12, **k):
-        """Duas águas. eixo: direção do cume. oitao: cor da parede triangular."""
+    def telhado2(s, x0, x1, y0, y1, zb, zc, eixo='x', beiral=.4, oitao=None, esp=.12, galbo=None, testeira='madeira_e', renda=None, calha=None, **k):
+        """Duas águas. eixo: direção do cume. oitao: cor da parede triangular. testeira: tábua das pontas.
+        renda: cor do lambrequim nos beirais. calha: cor da calha da frente, com o cano na quina."""
         if eixo == 'y':
-            with s.em(rz=90): s.telhado2(y0, y1, -x1, -x0, zb, zc, 'x', beiral, oitao, esp, **k)
+            with s.em(rz=90): s.telhado2(y0, y1, -x1, -x0, zb, zc, 'x', beiral, oitao, esp, galbo, testeira, renda, calha, **k)
             return
-        ym = (y0 + y1) / 2; i = (zc - zb) / (ym - y0); a, b = x0 - beiral, x1 + beiral; yb = y0 - beiral; zq = zb - beiral * i
-        s.agua((a, yb, zq), (b, yb, zq), (a, ym, zc), (b, ym, zc), **k); s.agua((b, y1 + beiral, zq), (a, y1 + beiral, zq), (b, ym, zc), (a, ym, zc), **k)
-        s.cumeeira((a, ym, zc + .02), (b, ym, zc + .02), cor=(k.get('cores') or ['', '', 'telha3'])[2])
+        ym = (y0 + y1) / 2; i = (zc - zb) / (ym - y0); a, b = x0 - beiral, x1 + beiral; yb = y0 - beiral; zq = zb - beiral * i; g = min(.13, (zc - zq) * .04) if galbo is None else galbo
+        zq += 4 * g * beiral / (ym - yb)   # levanta o beiral para a curva não descer abaixo do topo da parede
+        s.agua((a, yb, zq), (b, yb, zq), (a, ym, zc), (b, ym, zc), galbo=g, **k); s.agua((b, y1 + beiral, zq), (a, y1 + beiral, zq), (b, ym, zc), (a, ym, zc), galbo=g, **k)
+        barro = k.get('mat', 'telha') == 'telha' and L_MIN < x1 - x0
+        s.cumeeira((a, ym, zc + .02), (b, ym, zc + .02), .15 if barro else .12, cor=(k.get('cores') or ['', '', 'telha3'])[2], massa='#cbbba0' if barro else None)
+        cai = lambda t: -4 * g * t * (1 - t)
         if oitao:
-            for x in (x0 + esp / 2, x1 - esp / 2): s.prisma(oitao, [(y0, zb - .02), (y1, zb - .02), (ym, zc - .04)], esp, (x, 0, 0), 'reboco', 0, 90)
-        ang = math.degrees(math.atan(i)); L = math.hypot(ym - yb, zc - zq)
+            for x in (x0 + esp / 2, x1 - esp / 2):
+                meio = [(y0 + (ym - y0) * t, zb - .02 + (zc - .04 - zb) * t + cai(t)) for t in (.33, .66)]
+                s.prisma(oitao, [(y0, zb - .02), (y1, zb - .02)] + [(2 * ym - y, z) for y, z in meio] + [(ym, zc - .04)] + meio[::-1], esp, (x, 0, 0), 'reboco', 0, 90)
         for x in (a + .03, b - .03):
-            for sg in (-1, 1): s.caixa('madeira_e', (.06, L, .13), (x, ym + sg * (ym - yb) / 2, (zc + zq) / 2 - .04), (-sg * ang, 0, 0))
-    def telhado4(s, x0, x1, y0, y1, zb, zc, beiral=.4, **k):
+            for sg in (-1, 1):
+                P = [(ym + sg * (ym - yb) * (1 - t), zq + (zc - zq) * t + cai(t) - .04) for t in (0, .34, .67, 1)]
+                for (ya, za), (yc, zd) in zip(P, P[1:]): s.caixa(testeira, (.07, math.hypot(yc - ya, zd - za) + .02, .17), (x, (ya + yc) / 2, (za + zd) / 2), (math.degrees(math.atan2(zd - za, yc - ya)), 0, 0), bevel=0, var=.03)
+        if renda:
+            for y, e in ((yb, 1), (y1 + beiral, -1)): s.renda((a, y + .02 * e, zq - .02), (b, y + .02 * e, zq - .02), renda, fora=(0, -e, 0))
+            for x in (a, b):
+                for sg in (-1, 1): s.renda((x, ym + sg * (ym - yb), zq - .1), (x, ym, zc - .12), renda, g, fora=(-1 if x == a else 1, 0, 0))
+        if calha: s.calha((a, yb, zq), (b, yb, zq), calha, y0)
+    def telhado4(s, x0, x1, y0, y1, zb, zc, beiral=.4, galbo=None, calha=None, **k):
         """Quatro águas (cume no eixo mais comprido)."""
         if (y1 - y0) > (x1 - x0):
-            with s.em(rz=90): s.telhado4(y0, y1, -x1, -x0, zb, zc, beiral, **k)
+            with s.em(rz=90): s.telhado4(y0, y1, -x1, -x0, zb, zc, beiral, galbo, calha, **k)
             return
-        ym = (y0 + y1) / 2; m = (y1 - y0) / 2; i = (zc - zb) / m; X0, X1, Y0, Y1 = x0 - beiral, x1 + beiral, y0 - beiral, y1 + beiral; z = zb - beiral * i
+        ym = (y0 + y1) / 2; m = (y1 - y0) / 2; i = (zc - zb) / m; X0, X1, Y0, Y1 = x0 - beiral, x1 + beiral, y0 - beiral, y1 + beiral; z = zb - beiral * i; g = min(.13, (zc - z) * .04) if galbo is None else galbo; k['galbo'] = g
+        z += 4 * g * beiral / (m + beiral)
         c0, c1 = min(x0 + m, (x0 + x1) / 2 - .001), max(x1 - m, (x0 + x1) / 2 + .001)
         s.agua((X0, Y0, z), (X1, Y0, z), (c0, ym, zc), (c1, ym, zc), **k); s.agua((X1, Y1, z), (X0, Y1, z), (c1, ym, zc), (c0, ym, zc), **k)
         s.agua((X1, Y0, z), (X1, Y1, z), (c1, ym, zc), (c1, ym, zc), **k); s.agua((X0, Y1, z), (X0, Y0, z), (c0, ym, zc), (c0, ym, zc), **k)
-        cc = (k.get('cores') or ['', '', 'telha3'])[2]
-        s.cumeeira((c0, ym, zc + .03), (c1, ym, zc + .03), cor=cc)
-        for p, q in (((X0, Y0), c0), ((X0, Y1), c0), ((X1, Y0), c1), ((X1, Y1), c1)): s.cumeeira((p[0], p[1], z + .04), (q, ym, zc + .03), .1, cc)
+        cc = (k.get('cores') or ['', '', 'telha3'])[2]; barro = k.get('mat', 'telha') == 'telha' and L_MIN < x1 - x0; ms = '#cbbba0' if barro else None
+        if c1 - c0 > .1: s.cumeeira((c0, ym, zc + .03), (c1, ym, zc + .03), .15 if barro else .12, cc, ms)
+        for p, q in (((X0, Y0), c0), ((X0, Y1), c0), ((X1, Y0), c1), ((X1, Y1), c1)): s.cumeeira((p[0], p[1], z + .04), (q, ym, zc + .03), .13 if barro else .1, cc, ms, g)
+        if calha: s.calha((X0, Y0, z), (X1, Y0, z), calha, y0)
+    def renda(s, a, b, cor='branco', galbo=0, passo=.19, alto=.17, fora=(0, -1, 0)):
+        """Lambrequim: tábua recortada em pontas, pendurada no beiral. fora: lado que aparece (com as duas faces, o LOD do
+        Godot junta uma na outra e a renda some)."""
+        a, b = Vector(a), Vector(b); n = max(3, round((b - a).length / passo)); vs = []; fs = []
+        P = lambda u: a.lerp(b, u) - Vector((0, 0, 4 * galbo * u * (1 - u)))
+        dentro = (b - a).cross(Vector((0, 0, -1))).dot(Vector(fora)) < 0
+        for k in range(n):
+            p, q, r = P(k / n), P((k + 1) / n), P((k + .5) / n); i = len(vs)
+            vs += [p, q, q - Vector((0, 0, alto * .45)), r - Vector((0, 0, alto)), p - Vector((0, 0, alto * .45))]; f = [i, i + 1, i + 2, i + 3, i + 4]; fs.append(f[::-1] if dentro else f)
+        s.bruto(vs, fs, [[(0, 0)] * 5] * len(fs), cor, 'pintado', 0)
+    def calha(s, a, b, cor='zinco', parede=None):
+        """Calha de meia-cana no beiral da frente e o cano que desce pela quina até o chão."""
+        a, b = Vector(a), Vector(b); r = .075; pf = [(math.cos(t) * r, math.sin(t) * r) for t in [math.pi + math.pi * i / 5 for i in range(6)]]
+        vs = [Vector((x, a.y - r * .6 + u, a.z - .02 + v)) for x in (a.x, b.x) for u, v in pf]; fs = []
+        for k in range(5): f = [k, k + 1, k + 7, k + 6]; fs += [f, f[::-1]]
+        s.bruto(vs, fs, [[(0, 0), (.1, 0), (.1, 2), (0, 2)]] * len(fs), cor, 'metal', 0, True)
+        if parede is not None:
+            x = b.x - .42; y = parede - .06; d = Vector((x, y, a.z - .42)) - Vector((x, a.y - r * .6, a.z - .08))
+            s.caixa(cor, (.08, d.length, .08), Vector((x, a.y - r * .6, a.z - .08)) + d / 2, (math.degrees(math.atan2(d.z, d.y)), 0, 0), 'metal', 0); s.cil(cor, .045, a.z - .4, (x, y, 0), mat='metal', lados=6, tampa=False)
+            for z in (.6, a.z - .7): s.caixa('ferro', (.13, .1, .04), (x, y, z), mat='metal', bevel=0)
+    def chamine(s, x, y, z0, z1, w=.6, cor='tijolo', capa=TEL_CAPA):
+        """Chaminé de tijolo: corpo, cinta, boca em degraus e o chapéu de telha apoiado em quatro pezinhos."""
+        s.caixa(cor, (w, w, z1 - z0), (x, y, (z0 + z1) / 2), mat='pedra', sub=.45, var=.04)
+        for q in (.02, .1): s.caixa('pedra_c', (w + .2 - q, w + .2 - q, .07), (x, y, z1 - .02 + q * .7), mat='pedra', bevel=0)
+        s.caixa(cor, (w + .1, w + .1, .1), (x, y, z1 - .32), mat='pedra', bevel=0); s.caixa('#1d1712', (w * .62, w * .62, .02), (x, y, z1 + .1), mat='pintado', bevel=0)
+        q = w / 2 - .02; h = z1 + .09
+        for sx in (-1, 1):
+            for sy in (-1, 1): s.caixa(cor, (.1, .1, .22), (x + sx * q, y + sy * q, h + .1), mat='pedra', bevel=0)
+        e = q + .16; zb, zc = h + .19, h + .19 + w * .42; k = dict(cores=capa, passo=.2, fila=.26, alto=.04)
+        s.agua((x - e, y - e, zb), (x + e, y - e, zb), (x - e, y, zc), (x + e, y, zc), **k); s.agua((x + e, y + e, zb), (x - e, y + e, zb), (x + e, y, zc), (x - e, y, zc), **k); s.cumeeira((x - e, y, zc + .01), (x + e, y, zc + .01), .08, capa[2])
+        for sx in (-1, 1): s.prisma(cor, [(-e + .1, 0), (e - .1, 0), (0, zc - zb - .03)], .05, (x + sx * (e - .1), y, zb + .02), 'pedra', 0, 90)
+    def mansarda(s, x, y, z, i, w=1.0, h=.95, cor='cal', jan='verde_e', mold='branco', **k):
+        """Água-furtada: janelinha com telhado próprio saindo da água da frente. (y, z): pé da janela no telhado; i: inclinação dele."""
+        zt = z + h; alto = w * .42; fundo = (h + alto) / i + .5
+        with s.em((x, y, 0)):
+            s.prisma(cor, [(0, z - .12), (h / i, zt), (0, zt)], w, (0, 0, 0), 'reboco', 0, 90); s.prisma(cor, [(-w / 2, 0), (w / 2, 0), (0, alto * .94)], .1, (0, .06, zt - .01), 'reboco', 0)
+            s.janela(0, z + h * .52, w * .56, h * .62, 0, jan, mold, folhas=False)
+            for sx in (-1, 1): s.caixa(mold, (.1, .1, h + .05), (sx * (w / 2 - .02), -.02, z + h / 2), mat='reboco', var=.02, bevel=0)
+            s.telhado2(-w / 2, w / 2, -.02, fundo, zt, zt + alto, 'y', .16, testeira=mold, galbo=0, **{**dict(passo=.24, fila=.34), **k})
+    def lanternim(s, x, y, z, w=1.1, d=1.1, h=.7, cor='madeira', mold='branco', galo=True, **k):
+        """Torrezinha de ventilação no cume, com venezianas, telhado de quatro águas e galo dos ventos."""
+        with s.em((x, y, 0)):
+            s.caixa(cor, (w, d, h + .5), (0, 0, z + h / 2 - .2), bevel=0, var=.03)
+            for sx in (-1, 1):
+                for sy in (-1, 1): s.caixa(mold, (.12, .12, h + .4), (sx * w / 2, sy * d / 2, z + h / 2 - .15), var=.02, bevel=0)
+            for rz, L, q in ((0, w, d), (90, d, w), (180, w, d), (-90, d, w)):
+                with s.em(rz=rz):
+                    s.caixa('#2a211b', (L * .74, .03, h * .66), (0, -q / 2 - .01, z + h * .52), mat='pintado', bevel=0)
+                    for j in range(4): s.caixa(mold, (L * .74, .03, .09), (0, -q / 2 - .04, z + h * (.27 + .165 * j)), (32, 0, 0), bevel=0, var=.03)
+            s.telhado4(-w / 2, w / 2, -d / 2 + .001, d / 2 - .001, z + h, z + h + w * .55, .2, galbo=0, **{**dict(passo=.22, fila=.3), **k}); zt = z + h + w * .55
+            if galo:
+                s.cil('ferro', .022, .85, (0, 0, zt), mat='metal', lados=6); s.esf('ouro', .07, (0, 0, zt + .16), mat='metal', seg=8, an=5)
+                s.caixa('ferro', (.62, .025, .03), (0, 0, zt + .4), mat='metal', bevel=0); s.prisma('ferro', [(.3, -.07), (.44, 0), (.3, .07)], .025, (0, 0, zt + .4), 'metal')
+                s.prisma('ferro', [(-.3, .1), (-.18, 0), (.08, 0), (.2, .14), (.22, .3), (.3, .27), (.22, .36), (.15, .38), (.08, .2), (-.12, .17), (-.24, .36), (-.34, .26)], .03, (0, 0, zt + .5), 'metal')
+    def trepadeira(s, x, z, w, h, y=0, flor='#d0487e', n=130):
+        """Primavera subindo a parede: ramos finos e folhas soltas, com as flores em cachos no alto."""
+        r = s.r; vs = []; fs = []; cs = []
+        for k in range(4): s.caixa('madeira_e', (.035, .03, h * r.uniform(.7, .95)), (x + (k - 1.5) * w * .16, y - .03, z + h * .42), (0, r.uniform(-14, 14), 0), bevel=0)
+        for k in range(n):
+            u = r.random() ** .7; larg = w * (.22 + .78 * u) / 2; px = x + r.uniform(-larg, larg); pz = z + h * u * r.uniform(.88, 1.06); py = y - r.uniform(.04, .1 + .14 * u); fl = flor and u > .45 and r.random() < .42
+            c = rgb(flor if fl else r.choice(['folha', 'folha_c', '#547a33'])) * r.uniform(.78, 1.12); t = r.uniform(.09, .15); a = r.random() * 6.28; e1 = Vector((math.cos(a), -.35, math.sin(a))) * t; e2 = Vector((-math.sin(a), -.35, math.cos(a))) * t * .62; p = Vector((px, py, pz)); i = len(vs)
+            vs += [p - e1, p + e2, p + e1, p - e2]; cs += [c * .8, c, c * 1.12, c]; fs.append([i, i + 1, i + 2, i + 3])
+        s.bruto(vs, fs, [[(0, 0)] * 4] * len(fs), 'folha', 'folha_a', 0, False, cs)   # folha_a: sem verso, balança com o vento
     # ---- arquitetura (parede em y = 0, olhando para -Y)
     def corpo(s, w, d, h, cor, base='pedra_e', hb=.35, z0=0, quinas=None, barrado=None, cy=0):
         """Paredes de reboco com base e, se pedir, cunhais e barrado pintado."""
@@ -190,6 +282,8 @@ class M:
         if quinas:
             for sx in (-1, 1):
                 for sy in (-1, 1): s.caixa(quinas, (.3, .3, h - hb - .02), (sx * (w / 2 - .1), cy + sy * (d / 2 - .1), z0 + hb / 2 + h / 2), mat='reboco', var=0, sub=.7)
+                n = max(3, round((h - hb) / .4)); a = (h - hb) / n   # pedras do cunhal da frente, uma larga e uma estreita
+                for k in range(n): e = .27 if k % 2 else .4; s.caixa(quinas, (e, .335, a - .045), (sx * (w / 2 + .058 - e / 2), cy - d / 2 + .1, z0 + hb + a * (k + .5)), mat='reboco', var=.035, bevel=.02)
     def janela(s, x, z, w=.8, h=1.1, y=0, cor='verde_e', mold='branco', arco=False, folhas=True, floreira=False, vidros=2):
         """z = centro. Fica encostada na parede em y."""
         with s.em((x, y, z)):
@@ -198,6 +292,9 @@ class M:
                 n = 10; s.prisma('vidro', [(math.cos(math.pi * i / n) * w / 2, h / 2 + math.sin(math.pi * i / n) * w / 2) for i in range(n + 1)], .05, (0, -.015, 0), 'janela'); s.arco(mold, w / 2, w / 2 + t, .12, (0, -.05, h / 2), 'reboco')
             else: s.caixa(mold, (w + 2 * t + .06, .15, t * 1.1), (0, -.06, h / 2 + t / 2), mat='reboco', var=.02)
             s.caixa(mold, (w + 2 * t + .12, .2, t), (0, -.08, -h / 2 - t / 2), mat='reboco', var=.02)
+            if not arco and w > .5:   # sobreverga e mãos-francesas do peitoril
+                s.caixa(mold, (w + 2 * t + .2, .24, .05), (0, -.09, h / 2 + t + .05), mat='reboco', var=.02, bevel=0)
+                for sx in (-1, 1): s.caixa(mold, (.08, .13, .13), (sx * w * .42, -.05, -h / 2 - t - .06), mat='reboco', var=.02, bevel=0)
             for sx in (-1, 1): s.caixa(mold, (t, .12, h), (sx * (w / 2 + t / 2), -.05, 0), mat='reboco', var=.02)
             for k in range(1, vidros): s.caixa(mold, (.04, .06, h), (-w / 2 + w * k / vidros, -.04, 0), mat='pintado', bevel=0)
             for zz in (-.17, .17): s.caixa(mold, (w, .06, .035), (0, -.04, zz * h), mat='pintado', bevel=0)

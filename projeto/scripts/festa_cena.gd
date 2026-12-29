@@ -440,7 +440,8 @@ func _central(festa: String, no: Node3D, o: Vector2, c: Array, cores: Array) -> 
 				_caixa(no, o, x - 1.2 + k * .48, .9, z, Vector3(.08, .04, .74), Color("#ff6a1c"), 1.6)
 			_peca(no, o, "mesa_campo", x, z + 1.8, 0.0)
 		"fandango":   # pista de dança de tábua com as luzes no alto
-			_caixa(no, o, x, 0, z, Vector3(5.4, .14, 4.0), Color("#c9a06a"))
+			for k in 16:   # tábua por tábua, com a cor variando e a junta aparecendo
+				_caixa(no, o, x - 2.53 + k * .3375, 0, z, Vector3(.32, .14, 4.0), Color("#c9a06a").lerp(Color("#8a6238"), fposmod(k * .37, 1.0) * .55))
 			for q in [[-2.7, -2.0], [2.7, -2.0], [-2.7, 2.0], [2.7, 2.0]]:
 				_cil(no, o, x + q[0], 0, z + q[1], .06, 2.9, madeira)
 			_festao(no, o, [x - 2.7, z - 2.0], [x + 2.7, z - 2.0], 2.9, cores, .5)
@@ -456,7 +457,9 @@ func _central(festa: String, no: Node3D, o: Vector2, c: Array, cores: Array) -> 
 			for k in 5:
 				_caixa(no, o, x - 1.8 + k * .9, 1.55, z - .55, Vector3(.5, .12, .02), cores[k % 2])
 		"chula":   # tablado com as bandeiras do Rio Grande e do Brasil
-			_caixa(no, o, x, 0, z, Vector3(4.4, .45, 3.2), Color("#a27a4a"))
+			_caixa(no, o, x, 0, z, Vector3(4.3, .4, 3.1), Color("#6e4c2c"))
+			for k in 13:
+				_caixa(no, o, x - 2.03 + k * .3385, .4, z, Vector3(.32, .05, 3.2), Color("#b0854f").lerp(Color("#7a5632"), fposmod(k * .37, 1.0) * .55))
 			_peca(no, o, "mastro_rs", x - 1.5, z, 0.0)
 			_peca(no, o, "mastro_br", x + 1.5, z, 0.0)
 			for k in 3:
@@ -464,16 +467,7 @@ func _central(festa: String, no: Node3D, o: Vector2, c: Array, cores: Array) -> 
 			_cil(no, o, x - 1.2, .45, z - 1.4, .05, 2.5, madeira)
 			_cil(no, o, x + 1.2, .45, z - 1.4, .05, 2.5, madeira)
 		"natal":   # pinheiro de Natal com bolas acesas, estrela e presentes
-			var verde := Color("#1f6a3a")
-			_cil(no, o, x, 0, z, .18, .5, madeira)
-			for k in 4:
-				_cone(no, o, x, .4 + k * .8, z, 1.5 - k * .32, 1.5, verde)
-			for k in 16:
-				var a := k * 2.4
-				var h := .9 + (k % 8) * .35
-				var r := 1.2 - (h - .6) * .2
-				_bola(no, o, x + cos(a) * r, h, z + sin(a) * r, .09, [Color("#c8372d"), ouro, Color("#fff1d0"), Color("#3f78c4")][k % 4], 2.0)
-			_bola(no, o, x, 4.0, z, .2, ouro, 3.0)
+			jogo.graficos.modulos.modelos.arvore_natal(no, Vector3(x, jogo.lugares.altura(o.x + x, o.y + z), z))
 			for k in 5:
 				_caixa(no, o, x - 1.4 + k * .7, 0, z + 1.3 + (k % 2) * .3, Vector3(.4, .35 + (k % 3) * .1, .4), [Color("#c8372d"), Color("#1f7a3b"), ouro][k % 3])
 		"virada":   # três mastros de foguete com as estrelas de fogos acesas

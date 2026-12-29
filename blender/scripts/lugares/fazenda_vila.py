@@ -60,7 +60,7 @@ def galinheiro(estado):
     tabuas(m, w, d, h, cy, cor, base)
     zb = base + h
     for yy in (y0 - .03, y0 + d + .03): m.prisma(cor[0], [(-w / 2, 0), (w / 2, 0), (0, .8)], .06, (0, yy, zb), 'madeira', var=.04)
-    m.telhado2(-w / 2, w / 2, y0, y0 + d, zb - .02, zb + .8, 'y', .35, None, cores=TEL_VELHA if velho else TEL)
+    m.telhado2(-w / 2, w / 2, y0, y0 + d, zb - .02, zb + .8, 'y', .35, None, cores=TEL_VELHA if velho else TEL, galbo=0 if velho else None, testeira='madeira_e' if velho else 'branco')
     dx = 0.0 if n2 else .55
     m.caixa('#241c18', (.95, .08, 1.35), (dx, y0 - .03, base + .68), mat='pintado', bevel=0)
     if velho: m.caixa(ver, (.85, .06, 1.3), (dx + .3, y0 - .3, base + .62), (0, 24, 0), var=.04)   # porta caída
@@ -143,7 +143,8 @@ def estabulo(estado):
             m.caixa('pedra_e', (ww + .12, d + .12, .35), (0, cy, .17), mat='pedra', sub=.6)
             tabuas(m, ww, d, he - .3, cy, cor, .3)
             for yy in (cy - d / 2 - .03, cy + d / 2 + .03): m.prisma(cor[0], [(-ww / 2, 0), (ww / 2, 0), (0, zp - he)], .07, (0, yy, he), 'madeira', var=.04)
-            m.telhado2(-ww / 2, ww / 2, cy - d / 2, cy + d / 2, he - .05, zp, 'y', .4, None, cores=tel)
+            m.telhado2(-ww / 2, ww / 2, cy - d / 2, cy + d / 2, he - .05, zp, 'y', .4, None, cores=tel, galbo=0 if velho else None, testeira='madeira_e' if velho else 'branco')
+            if not velho and ww > 4: m.lanternim(0, cy + .3, zp - .12, .95, .95, .55, cor[0], br, cores=tel)
             for sx in (-1, 1): m.caixa(br, (.18, .18, he - .3), (sx * (ww / 2 + .02), cy - d / 2 - .02, .3 + (he - .3) / 2))
             for x in portas:
                 m.caixa('#241c18', (1.0, .1, 2.0), (x, cy - d / 2 - .02, 1.0), mat='pintado', bevel=0)
