@@ -253,11 +253,13 @@ def animacao(arm_ob, nome, quadros, fn, passo=1):
             pb.rotation_mode = 'QUATERNION'
             pb.rotation_quaternion = (1, 0, 0, 0)
             pb.location = (0, 0, 0)
+            pb.scale = (1, 1, 1)
         fn(q / quadros if q < quadros else 0.0)
         bpy.context.view_layer.update()
         for pb in arm_ob.pose.bones:
             pb.keyframe_insert('rotation_quaternion', frame=q + 1)
             pb.keyframe_insert('location', frame=q + 1)
+            pb.keyframe_insert('scale', frame=q + 1)
     acao.use_fake_user = True
     return acao
 

@@ -130,12 +130,13 @@ def voar(t):
     s = math.sin(t * 2 * math.pi)
     # asas abertas e batendo; pernas recolhidas para trás
     for lado, sg in (('l', 1), ('r', -1)):
-        gira(arm, 'asa.' + lado, 'z', -sg * 78)
-        gira(arm, 'asa.' + lado, 'x', sg * (s * 38 + 8))
+        gira(arm, 'asa.' + lado, 'z', -sg * 84)
+        gira(arm, 'asa.' + lado, 'x', sg * (s * 52 + 8))
+        arm.pose.bones['asa.' + lado].scale = (1.5, 2.8, 1.5)   # asa aberta: o dobro do comprimento da dobrada
         gira(arm, 'coxa.' + lado, 'y', -40)
         gira(arm, 'canela.' + lado, 'y', 50)
     gira(arm, 'corpo', 'y', -6)
-    mover(arm, 'corpo', 0, 0, -s * .01)
+    mover(arm, 'corpo', 0, 0, -s * .02)
     gira(arm, 'cauda', 'y', s * 4)
 
 animacao(arm, 'parado', 48, parado, 4)

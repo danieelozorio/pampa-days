@@ -111,7 +111,9 @@ def casa(nivel):
         m.agua((px1 + .5, py1 + .3, 2.15), (px1 + .5, py0 - .3, 2.15), (px0 - .1, py1 + .3, h - .15), (px0 - .1, py0 - .3, h - .15), cores=TEL)
         m.janela(px1 + .03, 1.2, .6, .8, 0, ver, br) if False else None
     if velho:
-        buraco(m, -1.0, cy + .8, h + .7, 1.0, .8, (-22, 0, 0)); buraco(m, 2.0, cy - .9, h + .75, .8, .8, (20, 0, 0))
+        # o rombo fica NO plano do telhado (inclinação e altura da água, mais as telhas): antes ficava enterrado e as telhas furavam a mancha
+        inc = 1.6 / (d / 2); ang = math.degrees(math.atan(inc)); zs = lambda y: h + 1.6 - inc * abs(y - cy) + .27
+        buraco(m, -1.0, cy + .8, zs(cy + .8), 1.0, .8, (-ang, 0, 0)); buraco(m, 2.0, cy - .9, zs(cy - .9), .8, .8, (ang, 0, 0))
         mato(m, rd, -3.4, y0 - .3, 8, .5); mato(m, rd, 3.3, cy + d / 2, 8, .4)
         m.caixa(ver, (.4, .05, 1.0), (-2.2 - .75, y0 - .3, 1.3), (0, 0, 0)) if False else None
     return m
