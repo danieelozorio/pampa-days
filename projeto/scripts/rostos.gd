@@ -122,24 +122,6 @@ static func modelar(malha: Mesh, skin: Skin, id: String) -> Mesh:
 			v[i] = p
 		ar[Mesh.ARRAY_VERTEX] = v
 		var mat_s := malha.surface_get_material(s)
-		if pintado and not (mat_s != null and mat_s.resource_name.begins_with("rosto_")):
-			# a frente da cabeça nas outras malhas (pele, cabelo) também fica sem contorno: o casco vazava em volta do rosto pintado, como máscara
-			var cor_v: PackedColorArray = ar[Mesh.ARRAY_COLOR] if ar[Mesh.ARRAY_COLOR] != null else PackedColorArray()
-			if cor_v.size() != v.size():
-				cor_v = PackedColorArray()
-				cor_v.resize(v.size())
-				cor_v.fill(Color(1, 1, 1, 1))
-			for i in v.size():
-				var pw2 := 0.0
-				for k in nb:
-					if b[i * nb + k] == cabeca:
-						pw2 += w[i * nb + k]
-				var q := v[i]
-				if pw2 >= .6 and q.z > .02 and q.y > .93 and q.y < 1.2 and absf(q.x) < .2:
-					var cc := cor_v[i]
-					cc.a = 0.0
-					cor_v[i] = cc
-			ar[Mesh.ARRAY_COLOR] = cor_v
 		if mat_s != null and mat_s.resource_name.begins_with("rosto_"):      # alfa 0 = sem contorno (contorno.gdshader): de longe o traço riscava o rosto
 			var sem := PackedColorArray()
 			sem.resize(v.size())
