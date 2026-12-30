@@ -342,7 +342,7 @@ static func vitrine(it: Node, s: Node3D) -> void:
 		velho.free()
 	var cheia: bool = not d.vitrine.is_empty()
 	for c in s.get_children():   # a estante de secos da direita dá lugar à dos produtores
-		if String(c.name).contains("estante_secos") and absf((c as Node3D).position.x - 6.75) < .1:
+		if c is MeshInstance3D and (c as Node3D).position.is_equal_approx(Vector3(6.75, 0, .3)):
 			(c as Node3D).visible = not cheia
 	if not cheia:
 		return
