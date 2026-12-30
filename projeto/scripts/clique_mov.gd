@@ -43,7 +43,10 @@ var _preso_t := 0.0
 var _preso_pos := Vector2.ZERO
 var _preso_n := 0
 var marca: MeshInstance3D
+var _marca_mat: ShaderMaterial
 var _marca_t := 0.0
+var _marca_f := 0.0       # força da marca (0 a 1): acende no clique, apaga ao chegar
+var _marca_onde := ""     # sala e lugar do clique: trocou de mapa, a marca some
 
 func iniciar(j: Node) -> void:
 	jogo = j
@@ -51,16 +54,13 @@ func iniciar(j: Node) -> void:
 	if cfg.load(ARQ) == OK:
 		ligado = bool(cfg.get_value("mouse", "clicar_andar", true))
 	marca = MeshInstance3D.new()
-	var tor := TorusMesh.new()
-	tor.inner_radius = .26; tor.outer_radius = .36; tor.rings = 24; tor.ring_segments = 6
-	marca.mesh = tor
-	var mt := StandardMaterial3D.new()
-	mt.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mt.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mt.albedo_color = Color(1.0, .88, .3, 1.0)
-	mt.no_depth_test = true   # o capim não esconde a marca
-	mt.render_priority = 1
-	marca.material_override = mt
+	var pl := PlaneMesh.new()
+	pl.size = Vector2(1.5, 1.5)
+	marca.mesh = pl
+	_marca_mat = ShaderMaterial.new()
+	_marca_mat.shader = preload("res://assets/shaders/marca_clique.gdshader")   # sem teste de profundidade: o capim não esconde
+	_marca_mat.render_priority = 1
+	marca.material_override = _marca_mat
 	marca.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	marca.visible = false
 	jogo.add_child(marca)
@@ -210,6 +210,8 @@ func ir(p: Vector2, a: Dictionary) -> void:
 		return
 	marca.visible = true
 	_marca_t = 0.0
+	_marca_f = 0.0
+	_marca_onde = _onde()
 
 ## Refaz o caminho até p. Falso se o Juca já está lá.
 func _rota(p: Vector2) -> bool:
@@ -292,7 +294,10 @@ func _vigiar_mapa() -> void:
 		_mapa_n = 0
 
 func _process(dt: float) -> void:
-	if not ligado or jogo == null or jogo.interiores.dentro != "" or jogo.lugares.ativo != "":
+	if jogo == null:
+		return
+	_marca(dt)
+	if not ligado or jogo.interiores.dentro != "" or jogo.lugares.ativo != "":
 		return
 	_chave_t -= dt
 	if _chave_t <= 0:
@@ -315,7 +320,6 @@ func _reta_livre(a: Vector2, b: Vector2) -> bool:
 
 ## Direção pedida neste quadro (main._mover), ou zero.
 func direcao(dt: float) -> Vector2:
-	_marca(dt)
 	if not ativo:
 		return Vector2.ZERO
 	if _dentro != jogo.interiores.dentro:
@@ -375,7 +379,6 @@ func _chegou(pos: Vector2) -> void:
 	var a := alvo
 	ativo = false
 	segurando = false
-	marca.visible = false
 	if not a.get("usar", false):
 		return
 	# vira para o alvo e faz o mesmo que o F
@@ -392,14 +395,26 @@ func _chegou(pos: Vector2) -> void:
 	jogo.usar()
 	alvo = {}
 
+func _onde() -> String:
+	return "%s/%s" % [jogo.lugares.ativo, jogo.interiores.dentro]
+
+## A marca acende macia com uma onda que abre, fica quieta e apaga quando o Juca vai chegando
+## (para não ficar desenhada por cima dos pés dele).
 func _marca(dt: float) -> void:
 	if not marca.visible:
 		return
+	if _marca_onde != _onde():
+		marca.visible = false
+		return
 	_marca_t += dt
 	marca.position = Vector3(destino.x, jogo.deck_y(destino.x, destino.y) + .06, destino.y)
-	# no clique a marca chega grande e fecha (como nos jogos de ação), depois pulsa de leve
-	var k := minf(_marca_t / .25, 1.0)
-	marca.scale = Vector3(1, 1, 1) * (lerpf(2.2, 1.0, k) + .12 * sin(_marca_t * 6.0) * k)
-	(marca.material_override as StandardMaterial3D).albedo_color.a = lerpf(.5, .95, k)
-	if not ativo:
+	var quer := 0.0
+	if ativo:
+		quer = smoothstep(.35, 1.1, Vector2(jogo.pl.x, jogo.pl.z).distance_to(destino))
+	_marca_f = move_toward(_marca_f, quer, dt / (.12 if quer > _marca_f else .25))
+	var k := minf(_marca_t / .55, 1.0)
+	_marca_mat.set_shader_parameter("forca", _marca_f)
+	_marca_mat.set_shader_parameter("noite", float(jogo.sol.noite))
+	_marca_mat.set_shader_parameter("onda", 1.0 - (1.0 - k) * (1.0 - k))   # abre rápido e freia
+	if not ativo and _marca_f <= 0.0:
 		marca.visible = false
