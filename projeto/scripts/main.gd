@@ -1583,7 +1583,7 @@ func _atualizar_cursor() -> void:
 		return
 	quadrado_sel = q
 	cursor.visible = acao_t <= 0
-	cursor.position = Vector3(q.x + .5, .07, q.y + .5)
+	cursor.position = Vector3(q.x + .5, .115, q.y + .5)   # por cima do camalhão
 	cursor.scale = Vector3.ONE * (1.0 + sin(tm * 5) * .03)
 	_rotulo_planta(q)
 	var it = mochila[sel]
@@ -2457,6 +2457,8 @@ func _aplicar_geada() -> void:
 	var capim := load("res://assets/materiais/mat_capim_vento.tres") as ShaderMaterial
 	if capim:
 		capim.set_shader_parameter("geada", geada_agora)
+	if roca != null and roca.mat_terra != null:
+		roca.gear(geada_agora)
 	for m in ["mat_vegetacao_grass_common_short", "mat_vegetacao_clover_1"]:
 		var sm := load("res://assets/materiais/%s.tres" % m) as StandardMaterial3D
 		if sm:
