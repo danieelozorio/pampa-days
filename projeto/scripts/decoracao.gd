@@ -26,9 +26,19 @@ const CATALOGO := {
 	"roda_carroca": {"nome": "Roda de carroça", "preco": 150, "onde": "fora", "codigo": "roda"},
 	"lampiao": {"nome": "Poste com lampião", "preco": 180, "onde": "fora", "codigo": "lampiao"},
 	"canteiro": {"nome": "Canteiro de flores", "preco": 100, "onde": "fora", "codigo": "canteiro"},
+	# do Festival do Chimarrão e da ervateira (não se compram na caixa de remessa)
+	"trofeu_bronze": {"nome": "Troféu de bronze do mate", "preco": 0, "onde": "ambos", "erv": "erv_trofeu_1", "esc": Vector3.ONE, "premio": true},
+	"trofeu_prata": {"nome": "Troféu de prata do mate", "preco": 0, "onde": "ambos", "erv": "erv_trofeu_2", "esc": Vector3.ONE, "premio": true},
+	"trofeu_ouro": {"nome": "Troféu de ouro do mate", "preco": 0, "onde": "ambos", "erv": "erv_trofeu_3", "esc": Vector3.ONE, "premio": true},
+	"cuia_prata": {"nome": "Cuia de prata no pedestal", "preco": 0, "onde": "ambos", "codigo": "cuia_prata", "premio": true},
+	"cuia_gigante": {"nome": "Cuia gigante de jardim", "preco": 900, "onde": "fora", "erv": "erv_cuia_festa", "esc": Vector3.ONE * .5, "premio": true},
+	"barrica_erva": {"nome": "Saco de erva aberto", "preco": 160, "onde": "ambos", "erv": "erv_saco_aberto", "esc": Vector3.ONE, "premio": true},
+	"pilao_antigo": {"nome": "Pilão antigo", "preco": 240, "onde": "ambos", "erv": "erv_pilao", "esc": Vector3.ONE * .85, "premio": true},
+	"bandeira_mate": {"nome": "Banca do festival", "preco": 650, "onde": "fora", "erv": "erv_barraca_a", "esc": Vector3.ONE * .8, "premio": true},
 }
 const ORDEM := ["tapete_grande", "capacho", "cadeira", "banquinho", "poltrona", "mesinha", "estante", "armario", "abajur", "quadro", "retrato",
-	"vaso", "planta", "banco", "caixote", "barril", "roda_carroca", "lampiao", "canteiro"]
+	"vaso", "planta", "banco", "caixote", "barril", "roda_carroca", "lampiao", "canteiro",
+	"trofeu_bronze", "trofeu_prata", "trofeu_ouro", "cuia_prata", "cuia_gigante", "barrica_erva", "pilao_antigo", "bandeira_mate"]
 const PASSO := .25          # a peça gruda numa grade de 25 cm
 const DIST := 1.0           # distância da peça à frente do Juca
 const MAX_POSTOS := 120     # teto de peças colocadas (cena leve no navegador)
@@ -355,7 +365,13 @@ func _modelo(id: String, pai: Node3D, x: float, z: float, giro: float, lugar: St
 		no.position = Vector3(x, 0, z)
 		no.rotation.y = deg_to_rad(giro)
 		pai.add_child(no)
-		_peca_codigo(no, info.codigo)
+		if info.has("erv"):   # peças da ervateira e do festival (blender/scripts/lugares/ervateira.py)
+			var mi := MeshInstance3D.new()
+			mi.mesh = jogo.lugares._malha_glb(info.erv)
+			mi.scale = info.esc
+			no.add_child(mi)
+		else:
+			_peca_codigo(no, info.codigo)
 	if info.get("luz", false) and lugar == "casa":
 		it._luz(no, Vector3(0, 1.2, 0), "#ffcf7a", 4.5, .9, 4.0)
 	return no
@@ -416,6 +432,14 @@ func _peca_codigo(no: Node3D, tipo: String) -> void:
 			_prim(no, _cx(.4, .05, .05), "#4a2f1b", Vector3(.15, 1.85, 0))
 			_prim(no, _cx(.2, .28, .2), "#ffcf6b", Vector3(.3, 1.68, 0), Vector3.ZERO, true)
 			_prim(no, _cx(.26, .05, .26), "#2b2b2e", Vector3(.3, 1.85, 0))
+		"cuia_prata":
+			_prim(no, _cx(.42, .5, .42), "#7a5433", Vector3(0, .25, 0))
+			_prim(no, _cx(.5, .06, .5), "#5e3d24", Vector3(0, .53, 0))
+			var bojo := SphereMesh.new(); bojo.radius = .17; bojo.height = .3
+			_prim(no, bojo, "#cfd6dd", Vector3(0, .71, 0))
+			_prim(no, _cil(.15, .1, .1), "#dfe5ea", Vector3(0, .86, 0))
+			_prim(no, _cil(.12, .12, .02), "#6f9a35", Vector3(0, .91, 0))
+			_prim(no, _cil(.012, .012, .34), "#e2b23c", Vector3(.06, 1.02, 0), Vector3(0, 0, -.35))
 		"canteiro":
 			_prim(no, _cx(1.2, .22, .5), "#7a5433", Vector3(0, .11, 0))
 			_prim(no, _cx(1.1, .06, .4), "#4a3622", Vector3(0, .22, 0))

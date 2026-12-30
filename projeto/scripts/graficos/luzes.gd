@@ -207,6 +207,8 @@ func _escolher(noite: float, mina: bool, salto: bool) -> void:
 		var l: OmniLight3D = e.l
 		if not l.is_inside_tree() or not (l.get_parent() as Node3D).is_visible_in_tree() or lerpf(e.dia, e.noite, noite) < .01:
 			continue
+		if not l.get_meta("acesa", true):   # forno sem fogo (ervateira)
+			continue
 		if l.get_viewport() != jogo.get_viewport():
 			e.quer = 1.0       # retrato ou cena à parte: fora do orçamento
 			continue

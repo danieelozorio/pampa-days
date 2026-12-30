@@ -76,6 +76,7 @@ var kit_rec: Node3D
 var paiol: HBoxContainer   # lenha, pedra, tábua, prego e corda (não ocupam a barra)
 var barra_energia: ColorRect
 var lbl_energia: Label
+var larg_painel := 560.0   # largura da janela aberta; o quadro da ervateira pede mais (volta em _limpar_painel)
 const LARG_ENERGIA := 64.0
 const LARG_FICHA := 540.0
 const TEMPO_DICA := 180.0   # segundos de jogo com a ajuda de teclas na tela
@@ -789,7 +790,7 @@ func atualizar_materiais() -> void:
 	for c in paiol.get_children():
 		paiol.remove_child(c)
 		c.queue_free()
-	for id in ["lenha", "pedra", "tabua", "prego", "corda", "trato"]:
+	for id in ["lenha", "pedra", "tabua", "prego", "corda", "trato", "embalagem"]:
 		var n: int = jogo.contar(id)
 		if n <= 0:
 			continue
@@ -908,6 +909,7 @@ func aviso(t: String) -> void:
 
 # ---------------------------------------------------------------- ícones (renderizados uma vez)
 func icone(id: String) -> Texture2D:
+	id = ItensErva.base(id)   # as versões de qualidade da erva têm o mesmo desenho
 	# ferramenta melhorada tem ícone próprio por nível: machado_2, picareta_2, picareta_3
 	var chave := id
 	if Itens.NIVEIS.has(id) and jogo.nivel_ferr(id) > 1:
@@ -974,6 +976,8 @@ func icone(id: String) -> Texture2D:
 	return icones[id]
 
 func _modelo_icone(n: Node3D, id: String) -> void:
+	if IconesErva.montar(n, id, jogo):
+		return
 	if id == "bicho_gato":
 		var og: Node3D = jogo.gato_patos._modelo_gato()
 		og.rotation.y = -.6
@@ -997,6 +1001,8 @@ func _modelo_icone(n: Node3D, id: String) -> void:
 		if oid != "campo" and oid != "irrigacao":
 			var nv: int = mini(jogo.obras.nivel(oid) + 1, Itens.AMPLIACOES[oid].size() + 1)
 			glb = "res://assets/modelos/sitio/%s_n%d.glb" % [oid, nv]
+			if oid == "ervateira" and not jogo.obras.feitos.has(oid):
+				glb = "res://assets/modelos/sitio/ervateira_ok.glb"
 		var ob := (load(glb) as PackedScene).instantiate() as Node3D
 		ob.rotation.y = -.5
 		n.add_child(ob)
@@ -1278,6 +1284,7 @@ func _fruto(n: Node3D, id: String) -> void:
 
 # ---------------------------------------------------------------- painéis
 func _limpar_painel(titulo: String) -> void:
+	larg_painel = 560.0
 	painel_com_pessoa = false
 	for c in p_corpo.get_children() + p_rodape.get_children():
 		c.get_parent().remove_child(c)
@@ -1383,7 +1390,7 @@ func _centralizar() -> void:
 		caixa_b.visible = not _compacto()
 		coluna.visible = not _compacto()   # a janela usa a largura toda do meio
 		grega.visible = not _compacto()
-	painel.custom_minimum_size.x = minf(560.0, raiz.size.x - 2 * MARGEM)
+	painel.custom_minimum_size.x = minf(larg_painel, raiz.size.x - 2 * MARGEM)
 	# o corpo rola quando não cabe na tela (janela baixa, loja cheia)
 	p_rolagem.custom_minimum_size.y = 0
 	dica_rolar.visible = false
@@ -1551,9 +1558,9 @@ func abrir_loja(aba: String = "sementes") -> void:
 					continue
 				var bl: String = jogo.obras.bloqueio(id)
 				var sub_o := "%s · %d pilas, %s\n%s" % [p.ganho, int(p.pilas), Itens.lista(p.custo),
-					("Conserte o %s primeiro." % nome_o.to_lower()) if bl != "" else "Vá até %s e aperte F." % ("a casa" if id == "casa" else "o " + nome_o.to_lower())]
+					(bl if id == "ervateira" else "Conserte o %s primeiro." % nome_o.to_lower()) if bl != "" else "Vá até %s e aperte F." % (("a " if id in ["casa", "ervateira"] else "o ") + nome_o.to_lower())]
 				var bo := _linha_item("obra_" + id, p.nome, sub_o, "Conserte antes" if bl != "" else "Pedir na obra", func(_l: Label):
-					aviso_l.text = "Vá até %s e aperte F." % ("a casa" if id == "casa" else "o " + nome_o.to_lower()))
+					aviso_l.text = "Vá até %s e aperte F." % (("a " if id in ["casa", "ervateira"] else "o ") + nome_o.to_lower()))
 				bo.disabled = bl != ""
 			# o campo do vizinho, ao sul: compra aqui mesmo
 			var cs: Dictionary = Itens.CAMPO_SUL
@@ -1596,6 +1603,8 @@ func linhas_decoracao(aviso_l: Label, atualizar_info: Callable) -> void:
 	_texto("Compre as peças aqui e aperte V (ou Jogo → Decorar) para colocar na casa e no pátio.", 14)
 	for id in jogo.decoracao.ORDEM:
 		var c: Dictionary = jogo.decoracao.CATALOGO[id]
+		if c.has("premio"):   # troféu e peça da feira do festival: não se compra aqui
+			continue
 		var onde: String = {"casa": "casa", "fora": "pátio", "ambos": "casa e pátio"}[c.onde]
 		_linha_item("decor_" + id, c.nome, "%d pilas · %s · você tem %d" % [int(c.preco), onde, jogo.decoracao.quantas(id)], "Comprar", func(l: Label):
 			aviso_l.text = jogo.decoracao.comprar(id)
@@ -1787,7 +1796,7 @@ func abrir_obra(id: String) -> void:
 		var precisa: int = p.custo[mid]
 		var onde: String = {"tabua": "Serre lenha na bancada do avô ou compre na caixa de remessa.",
 			"prego": "Compre na caixa de remessa.", "corda": "Compre na caixa de remessa.",
-			"pedra": "Quebre as pedras da lavoura com a picareta."}.get(mid, "")
+			"pedra": "Quebre as pedras da lavoura com a picareta.", "ferro": "Tire da mina, nas Missões."}.get(mid, "")
 		_linha_item(mid, "%s: %d de %d" % [Itens.nome(mid), mini(tem, precisa), precisa], ("Pronto. " if tem >= precisa else "") + onde, "", Callable())
 	var hb2 := HFlowContainer.new(); hb2.add_theme_constant_override("h_separation", 10); hb2.add_theme_constant_override("v_separation", 6); hb2.alignment = FlowContainer.ALIGNMENT_END
 	p_corpo.add_child(hb2)

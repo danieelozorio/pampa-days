@@ -34,12 +34,12 @@ const COLETA := {
 const LOJAS := {
 	"farmacia": {"nome": "Farmácia", "pessoa": "farmaceutica", "fala": "Bom dia, Juca! Tem chá para o cansaço, fortificante para o dia puxado e remédio para os bichos.", "vende": ["cha", "fortificante", "remedio"]},
 	"armazem": {"nome": "Bolicho do Ataliba", "pessoa": "bolicheiro", "fala": "Buenas! Aqui eu pago na hora, 10% a mais que a caixa de remessa.",
-		"vende": ["sem_cenoura", "sem_milho", "sem_abobora", "sem_tomate", "sem_morango", "sem_batata_doce", "sem_uva", "sem_erva_mate", "sem_trigo", "rapadura", "tabua", "prego", "corda", "foice", "vara"], "compra": ["colheita", "produto"], "taxa": 1.1},
+		"vende": ["sem_cenoura", "sem_milho", "sem_abobora", "sem_tomate", "sem_morango", "sem_batata_doce", "sem_uva", "sem_erva_mate", "sem_trigo", "rapadura", "tabua", "prego", "corda", "foice", "vara", "tesoura_poda"], "compra": ["colheita", "produto"], "taxa": 1.1},
 	"padaria": {"nome": "Padaria Pão Nosso", "pessoa": "padeira", "fala": "Saiu agora do forno! Leva um pão para a tua avó também.", "vende": ["pao", "cuca"]},
 	"pecuaria": {"nome": "Pecuária Campo Bom", "pessoa": "pecuarista", "fala": "Bicho bom é bicho bem tratado. Eu mando entregar no sítio no mesmo dia.", "vende": ["trato", "remedio"], "bichos": true},
 	"peixaria": {"nome": "Peixaria do Seu Lauro", "pessoa": "pescador", "fala": "Peixe eu pago 30% a mais que a caixa. Tainha e dourado, então, nem se fala!", "vende": ["vara"], "compra_ids": ["lambari", "jundia", "traira", "tainha", "dourado"], "taxa": 1.3},
 	"ervas": {"nome": "Ervas da Iara", "pessoa": "erveira", "fala": "O que a mata dá, a Iara compra: 40% a mais que a caixa. E tenho erva nova para a tua cuia.",
-		"vende": ["cha"], "compra_ids": ["pinhao", "marcela", "erva", "cogumelo"], "taxa": 1.4, "erva_nova": 25},
+		"vende": ["cha", "tesoura_poda"], "compra_ids": ["pinhao", "marcela", "erva", "cogumelo", "ramo_erva"], "taxa": 1.4, "erva_nova": 25},
 	"feira": {"nome": "Feira", "pessoa": "padeira", "fala": "Da nossa mão para a tua! E a tua colheita eu pago 20% a mais que a caixa de remessa.", "vende": ["cuca", "pao", "rapadura"], "compra": ["colheita", "produto"], "taxa": 1.2},
 	"doces": {"nome": "Doces", "pessoa": "prenda_rosa", "fala": "Rapadura de melado puro, feita no tacho de cobre.", "vende": ["rapadura", "cuca"]},
 }
@@ -153,6 +153,8 @@ func _na_mao() -> int:
 func conversar(n: Dictionary) -> void:
 	if jogo.historia.falar(n):
 		return
+	if n.nome == "Dona Iara" and jogo.ervateira.missoes.falar_iara(n):
+		return
 	var i := int(_falou.get(n.nome, 0))
 	_falou[n.nome] = i + 1
 	var bts: Array = []
@@ -168,6 +170,10 @@ func conversar(n: Dictionary) -> void:
 		for aviso in jogo.amizade.conversou(n.nome):
 			jogo.hud.aviso(aviso)
 		bts.append(["Dar presente", func(): jogo.paineis.presente(n)])
+		if jogo.ervateira.chimarrao.pode_dividir(n.nome):
+			bts.append(["Convidar para um mate", func(): jogo.ervateira.chimarrao.dividir(n.id, n.nome)])
+		if n.nome == "Dona Iara":
+			bts.append(["O segredo do mate", func(): _fala(n.id, n.nome, jogo.ervateira.missoes.lembrete())])
 		var A: Amizade = jogo.amizade
 		if p.candidata and A.par == "" and A.coracoes(p.id) >= 4:
 			bts.append(["Pedir em namoro", func(): _fala(n.id, n.nome, A.pedir_namoro(p.id, jogo.dia))])
@@ -222,6 +228,8 @@ func fazer(ac: String, nome := "", direto := false) -> bool:
 		var pi: Dictionary = jogo.amizade.pessoa("Cabo Isadora")
 		conversar({"id": "isadora", "nome": "Cabo Isadora", "falas": pi.falas, "acao": "isadora_nada"})
 		return true
+	if ac.begins_with("erv:"):
+		return jogo.ervateira.fazer(ac.substr(4))
 	if ac.begins_with("mina:"):
 		return mina.agir(ac.substr(5))
 	if ac.begins_with("loja:"):
@@ -473,6 +481,7 @@ func vender(loja: String, id: String, n: int) -> String:
 	var t := preco_de_compra(loja, id) * n
 	jogo.gastar(id, n)
 	jogo.pilas += t
+	jogo.ervateira.vendeu(id, n)
 	return "Vendeu %s por %d pilas." % [Itens.plural(id, n), t]
 
 ## Erva nova na cuia (Dona Iara): os mates do dia começam de novo.

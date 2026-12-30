@@ -34,6 +34,7 @@ var _montes := {}         # id -> montinhos de trato, um por cochinho
 ## (o bicho fica do lado da porta, olhando o cochinho). "n2": o que muda na construção ampliada.
 const ORIGEM := Vector2(150.0, 20.0)
 const SALAS := {
+	"ervateira": SalaErvateira.DADOS,   # scripts/ervateira/sala_ervateira.gd
 	"casa": {
 		"nome": "Casa", "w": 7.0, "d": 5.0, "porta": [3.0, 4.0], "origem": Vector2(150.0, 20.0),
 		"fora": Vector2(26.5, 11.2), "obra": "",
@@ -183,7 +184,11 @@ func sala(id := "") -> Dictionary:
 	var q: Dictionary = _dados(id if id != "" else dentro)
 	if nivel(id if id != "" else dentro) >= 2 and q.has("n2"):
 		q = q.duplicate()
-		q.merge(q.n2, true)
+		if nivel(id if id != "" else dentro) >= 3 and q.has("n3"):
+			q.merge(q.n2, true)
+			q.merge(q.n3, true)
+		else:
+			q.merge(q.n2, true)
 	return q
 
 ## Quantos lugares a sala tem (Itens.CAPACIDADE pelo nível).
@@ -750,6 +755,12 @@ func _janela(s: Node3D, x: float, y: float, larg: float, alt: float) -> void:
 	_caixa(s, x - .025, y, .07, x + .025, y + alt, .09, "#6b4a2e")
 	_caixa(s, x - larg / 2, y + alt / 2 - .025, .07, x + larg / 2, y + alt / 2 + .025, .09, "#6b4a2e")
 	_caixa(s, x - larg / 2 - .12, y - .1, .06, x + larg / 2 + .12, y - .05, .2, "#6b4a2e")
+
+func _montar_ervateira(s: Node3D) -> void:
+	var sl := SalaErvateira.new()
+	sl.montar(self, s)
+	if jogo.ervateira != null:
+		jogo.ervateira.sala = sl
 
 func _montar_casa(s: Node3D) -> void:
 	var q: Dictionary = SALAS.casa

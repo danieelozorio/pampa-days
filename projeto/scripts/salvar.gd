@@ -65,6 +65,7 @@ static func coletar(j: Node) -> Dictionary:
 		"gato_patos": j.gato_patos.coletar(),
 		"caes": j.caes.coletar(), "amizade": j.amizade.coletar(), "historia": j.historia.coletar(),
 		"decoracao": j.decoracao.coletar(),
+		"ervateira": j.ervateira.coletar(),
 	}
 
 static func _lista_q(d: Dictionary) -> Array:
@@ -205,7 +206,7 @@ static func _sanear(d: Dictionary) -> Dictionary:
 	d["obras"] = {"niveis": nv_ok, "campo_sul": _bool(ob.get("campo_sul"), false), "potreiro": _bool(ob.get("potreiro"), true),
 		"irrigacao": clampi(int(ob.get("irrigacao")), 0, 9) if _num(ob.get("irrigacao")) else 0}   # sem isto a irrigação sumia a cada carregar
 	# bichos do campo, abelhas, gato e patos: só valem como dicionário (o resto vira "sem nada")
-	for k in ["silvestres", "abelhas", "gato_patos"]:
+	for k in ["silvestres", "abelhas", "gato_patos", "ervateira"]:
 		if not (d.get(k) is Dictionary):
 			d[k] = {}
 	# bichos
@@ -350,6 +351,7 @@ static func aplicar(j: Node, d: Dictionary) -> void:
 	j.amizade.restaurar(d.get("amizade", {}) if d.get("amizade") is Dictionary else {})
 	j.atividades.restaurar(d.get("atividades", {}))
 	j.decoracao.restaurar(d.get("decoracao", {}))
+	j.ervateira.restaurar(d.get("ervateira", {}))
 	var roca: Node = j.roca
 	for a in d.arado:
 		var q := Vector2i(int(a[0]), int(a[1]))

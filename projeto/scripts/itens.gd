@@ -2,7 +2,9 @@ class_name Itens
 ## Catálogo de itens e culturas do Pampa Days (preços em pilas).
 ## Um saco de semente planta 3 × 3 quadrados: 9 pés, uma colheita por pé.
 
-const ITENS := {
+## Os itens de sempre. ITENS (abaixo) junta com os da ervateira (ervateira/itens_erva.gd): use sempre ITENS.
+static var ITENS: Dictionary = ItensErva.somar(BASE)
+const BASE := {
 	"pa": {"nome": "Enxada", "tipo": "ferramenta", "preco": 80, "dica": "Afofa a terra de 1 quadrado da lavoura"},
 	"balde": {"nome": "Regador", "tipo": "ferramenta", "preco": 60, "dica": "Rega 1 quadrado. Encha no poço ou no arroio"},
 	## Foice e vara de pesca (modelos do Gabriel, 2026-12-14): compra na caixa de remessa, aba Materiais.
@@ -44,7 +46,7 @@ const ITENS := {
 	"morango": {"nome": "Morango", "um": "1 morango", "varios": "%d morangos", "tipo": "colheita", "venda": 24, "energia": 10, "dica": "Vende na caixa de remessa, ou coma (F) para recuperar energia"},
 	"uva": {"nome": "Uva", "um": "1 cacho de uva", "varios": "%d cachos de uva", "tipo": "colheita", "venda": 55, "energia": 14, "dica": "Vende na caixa de remessa, ou coma (F) para recuperar energia"},
 	"batata_doce": {"nome": "Batata-doce", "um": "1 batata-doce", "varios": "%d batatas-doces", "tipo": "colheita", "venda": 32, "energia": 25, "dica": "Vende na caixa de remessa, ou coma (F) para recuperar energia"},
-	"erva_cancheada": {"nome": "Erva-mate cancheada", "um": "1 maço de erva cancheada", "varios": "%d maços de erva cancheada", "tipo": "colheita", "venda": 45, "dica": "Do erval da roça. Vende na caixa de remessa. Não dá para comer"},
+	"erva_cancheada": {"nome": "Erva-mate cancheada", "um": "1 maço de erva cancheada", "varios": "%d maços de erva cancheada", "tipo": "colheita", "venda": 45, "dica": "Do erval da roça. Vende na caixa, ceva na cuia ou vai moer na ervateira. Com a tesoura de poda colhe ramos"},
 	"trigo": {"nome": "Trigo", "um": "1 feixe de trigo", "varios": "%d feixes de trigo", "tipo": "colheita", "venda": 26, "dica": "Vende na caixa de remessa. Não dá para comer cru"},
 	"trato": {"nome": "Trato", "um": "1 porção de trato", "varios": "%d porções de trato", "tipo": "material", "preco": 40, "lote": 10,
 		"dica": "Ração dos bichos. Vai para o depósito de trato, ao lado do galinheiro. Pacote de 10"},
@@ -127,7 +129,7 @@ const CULTURAS := {
 
 ## Energia do Juca (cheia = 100). Quanto cada ação gasta.
 ## Colher, encher o balde, vender e andar não gastam.
-const ENERGIA := {"arar": 2, "regar": 1, "plantar": 1, "golpe": 2, "serrar": 1, "conserto": 15, "obra": 25, "trato": 1, "tirar": 1, "pescar": 2, "ceifar": 2, "descer": 3}
+const ENERGIA := {"arar": 2, "regar": 1, "plantar": 1, "golpe": 2, "serrar": 1, "conserto": 15, "obra": 25, "trato": 1, "tirar": 1, "pescar": 2, "ceifar": 2, "descer": 3, "podar": 1}
 
 ## Chimarrão: cada mate repõe energia; a erva rende uns mates por dia e é trocada ao acordar.
 const MATE := {"energia": 15, "por_dia": 4}
@@ -140,7 +142,7 @@ const PESCA_TARDE := 1.3   # das 16h às 19h as chances sobem 30%
 const SEMENTES_LOJA := ["sem_cenoura", "sem_milho", "sem_abobora", "sem_tomate", "sem_morango", "sem_batata_doce", "sem_uva", "sem_erva_mate", "sem_trigo"]
 const MATERIAIS_LOJA := ["tabua", "prego", "corda"]
 ## Ferramentas que se compram uma vez (aba Materiais).
-const FERRAMENTAS_LOJA := ["pa", "balde", "machado", "picareta", "cuia", "foice", "vara"]   # enxada, regador e machado também vêm no baú da casa
+const FERRAMENTAS_LOJA := ["pa", "balde", "machado", "picareta", "cuia", "foice", "tesoura_poda", "vara"]   # enxada, regador e machado também vêm no baú da casa
 
 ## Ferramentas que sobem de nível no ferreiro (a ferraria da Vila: paineis.ferreiro).
 ## Nível 2 quebra as toras grandes e os pedregulhos. Até lá eles ficam na fazenda,
@@ -243,10 +245,21 @@ const AMPLIACOES := {
 			"ganho": "Cavalos: 1 para 3 (o cavalo vem de presente do Valdomiro) e piquete maior.",
 			"feito": "Estábulo ampliado: cabem 3 cavalos e o piquete ficou maior."},
 	],
+	## O nível 1 da ervateira (levantar o barbaquá do avô) está em ItensErva.OBRA_1: obras.proxima() o devolve antes destes.
+	"ervateira": [
+		{"nome": "Erguer a pequena ervateira", "pilas": 6000, "custo": {"tabua": 100, "pedra": 40, "prego": 80, "ferro": 10},
+			"texto": "Galpão de tijolo com porta larga, tambor giratório no forno, soque de cinco hastes, moinho de pedra e mesa de embalar.",
+			"ganho": "Lotes de 30, moagem fina e grossa, misturas, pacotes, encomendas e a tua marca na fachada.",
+			"feito": "A pequena ervateira está de pé! Entre e crie a marca da família na aba Minha marca."},
+		{"nome": "Fazer a ervateira regional", "pilas": 18000, "custo": {"tabua": 200, "pedra": 80, "prego": 120, "ferro": 20},
+			"texto": "Dois andares de tijolo e madeira entalhada, torre de secagem, esteiras, depósito, área de expedição, escritório e jardim.",
+			"ganho": "Lotes de 72, máquinas mais rápidas, passagem automática entre etapas, erva premium e contratos da região.",
+			"feito": "A ervateira regional abriu as portas! As esteiras estão rodando e o letreiro se vê da estrada."},
+	],
 }
 ## Ordem em que aparecem na aba Obras da caixa de remessa.
-const OBRAS_LOJA := ["casa", "galinheiro", "chiqueiro", "celeiro", "estabulo"]
-const NOMES_OBRA := {"casa": "Casa", "galinheiro": "Galinheiro", "chiqueiro": "Chiqueiro", "celeiro": "Celeiro", "estabulo": "Estábulo"}
+const OBRAS_LOJA := ["casa", "galinheiro", "chiqueiro", "celeiro", "estabulo", "ervateira"]
+const NOMES_OBRA := {"casa": "Casa", "galinheiro": "Galinheiro", "chiqueiro": "Chiqueiro", "celeiro": "Celeiro", "estabulo": "Estábulo", "ervateira": "Ervateira"}
 
 ## Comprar o campo do vizinho, ao sul (croqui aprovado em 2026-12-12): açude, potreiro e
 ## mais 12 sacos de lavoura. Só depois de consertar tudo (ponte e as 4 construções).

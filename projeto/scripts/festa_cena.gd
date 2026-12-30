@@ -18,6 +18,7 @@ const TEMAS := {
 	"churrasco": {"cores": ["#c8372d", "#f2a33a", "#fff1d0"], "arranjo": "duas", "barracas": [0, 1], "fogos": 2, "mastros": 0, "assador": true, "danca": false},
 	"fandango": {"danca_centro": true, "cores": ["#7b3f8c", "#f2c230", "#fff1d0"], "arranjo": "duas", "barracas": [1], "fogos": 0, "mastros": 0, "assador": false, "danca": true, "brilho": 1.4},
 	"pesca": {"cores": ["#2f78c4", "#58b0a0", "#fff1d0"], "arranjo": "ret", "barracas": [0, 1], "fogos": 0, "mastros": 0, "assador": false, "danca": false},
+	"chimarrao": {"cores": ["#357a42", "#c83d32", "#f2c230", "#fff1d0"], "arranjo": "cruz", "barracas": [], "fogos": 1, "mastros": 2, "assador": false, "danca": true, "brilho": 1.4, "bancos": true},
 	"chula": {"danca_centro": true, "cores": ["#1f7a3b", "#c8372d", "#f2c230"], "arranjo": "cruz", "barracas": [1], "fogos": 2, "mastros": 9, "assador": true, "danca": true},
 	"natal": {"cores": ["#c8372d", "#1f7a3b", "#fff1d0"], "arranjo": "ret", "barracas": [0], "fogos": 0, "mastros": 0, "assador": false, "danca": true, "brilho": 2.0},
 	"virada": {"cores": ["#f2c230", "#fff1d0", "#3f5aa8"], "arranjo": "cruz", "barracas": [1], "fogos": 2, "mastros": 0, "assador": false, "danca": true, "brilho": 1.8},
@@ -393,6 +394,8 @@ func _central(festa: String, no: Node3D, o: Vector2, c: Array, cores: Array) -> 
 	var ouro := Color("#f2c230")
 	var madeira := Color("#8a5a2b")
 	match festa:
+		"chimarrao":
+			jogo.ervateira.cenario_festival(self, no, o)
 		"saco":   # faixa de chegada e os sacos da prova enfileirados
 			_cil(no, o, x - 2.6, 0, z, .07, 3.0, madeira)
 			_cil(no, o, x + 2.6, 0, z, .07, 3.0, madeira)
