@@ -1039,10 +1039,7 @@ func _por_coleta(no: Node3D, c: Dictionary, k: String) -> Dictionary:
 	if COLETA_GLB.has(c.tipo):
 		mi.mesh = _malha_glb(COLETA_GLB[c.tipo])
 		mi.scale = Vector3.ONE * {"reliquia": 1.3, "pinhao": 1.25}.get(c.tipo, 1.0)
-	elif c.tipo == "erva":
-		mi.mesh = load("res://assets/malhas/malha_natureza_arbusto1.res")
-		mi.material_override = load("res://assets/materiais/mat_natureza_misto.tres")
-	else:
+	elif c.tipo != "erva":
 		var i: Node3D = Node3D.new()
 		jogo.hud._modelo_icone(i, "concha" if c.tipo == "concha" else "achado")
 		i.scale = Vector3.ONE * .55
@@ -1064,6 +1061,8 @@ func _por_coleta(no: Node3D, c: Dictionary, k: String) -> Dictionary:
 	an.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	o.add_child(an)
 	no.add_child(o)
+	if c.tipo == "erva":
+		jogo.erva_mate.plantar_nativa(no, o, int(c.x) * 7 + int(c.z))
 	return {"c": c, "k": k, "o": o, "y": y}
 
 ## Anel no chão e uma seta que balança em cima. Nas saídas (lado) a seta aponta para fora, com o nome do vizinho.

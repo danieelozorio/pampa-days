@@ -31,6 +31,9 @@ const TIPOS := {
 	"capim":    [CAPIM, SOLIDO, 3, .7, .15, 1.5, .9, 6.5, 0.0, "#7f9a3a", 1.0, .12],
 	"palha":    [CAPIM, SOLIDO, 16, 1.0, .20, 1.9, 1.5, 5.0, 0.0, "#c9b450", 1.0, .9],
 	"folhinha": [FOLHA, SOLIDO, 7, .9, .13, 1.5, .9, 4.0, 0.0, "#6f9a3c", 1.0, .18],
+	"folha_erva": [FOLHA, SOLIDO, 13, 1.5, .15, 1.5, 1.15, 2.6, 0.0, "#3B9139", 1.0, .30],   # colheita da erva-mate
+	"po_erva":  [PONTO, SOLIDO, 16, 1.0, .045, 1.2, .9, 3.0, 0.0, "#8AA534", .9, .32],
+	"vapor":    [FUMACA, MACIO, 1, 1.6, .09, .28, .05, 0.0, 2.0, "#f7f7f2", .55, .015],       # da cuia
 	"madeira":  [LASCA, SOLIDO, 12, .9, .16, 3.0, 1.5, 9.0, 0.0, "#b98350", 1.0, .10],
 	"pedra":    [LASCA, SOLIDO, 12, .9, .15, 3.0, 1.6, 9.5, 0.0, "#a9a89a", 1.0, .10],
 	"faisca":   [BRILHO, FAISCA, 5, .32, .09, 2.2, 2.6, 5.0, 0.0, "#ffd080", 1.0, .04],
