@@ -82,7 +82,8 @@ caixa de remessa ou no depósito de trato: anda até lá e faz o mesmo que o F. 
 qualquer lugar: anda até lá e usa o que está na mão (num quadrado da lavoura, para do lado dele,
 Dentro das salas, clicar na porta (ou no vão da parede) leva o Juca até ela e ele sai sozinho (só até 0,8 m da porta, e bicho, móvel e item têm prioridade) (`interiores.porta_do_clique`, `teste_porta_clique.gd`). virado para ele). Shift corre, o teclado continua valendo e cancela o clique. O caminho é um A* numa
 grade de meio metro com a mesma colisão do teclado (`scripts/clique_mov.gd`); lá fora a grade do mapa
-é preenchida aos poucos e refeita quando a colisão muda. Marca amarela no chão onde clicou.
+é preenchida aos poucos e refeita quando a colisão muda. No chão onde clicou aparece uma marca clara e suave
+(`assets/shaders/marca_clique.gdshader`): uma onda abre no clique e o aro apaga quando o Juca vai chegando.
 Teste: `ferramentas/teste_clique.gd`; captura com clique de verdade: `ferramentas/captura_clique.gd`.
 
 ## O laço de plantar, colher e vender
