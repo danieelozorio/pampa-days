@@ -59,7 +59,7 @@ Renderizador: Compatibility (roda no navegador e no editor web).
 - Gráficos (scripts/graficos.gd e graficos_menu.gd; menu Jogo → Ajustar gráficos, ou Opções na tela inicial): presets Muito baixo, Baixo, Médio, Alto, Ultra e Cinematográfico (`TABELA`) e 18 opções soltas (vira Personalizado), salvos em user://graficos.cfg. Começa em Alto no Windows e Médio no navegador; sem escolha salva, desce um preset sozinho se ficar abaixo de 40 qps no começo ou de 25 depois. No Baixo e no Muito baixo não há MSAA, que é o que mais pesa.
   Cada efeito é um módulo em scripts/graficos/ com `iniciar`, `aplicar(cfg, completo)` e `atualizar(dt)`, na ordem de `MODULOS`; desligado, não custa nada. Todo shader tem que servir ao navegador (Compatibility, cores em sRGB: use `OUTPUT_IS_SRGB`) e ao Windows (Forward+).
   - Materiais: ruido.gd e ruido.gdshaderinc (cores e desgaste do chão; ferramentas/textura_desgaste.py), relevo.gd (mapas de normal; normais.py), micro.gd (altura e rachadura da terra; texturas_altura.py), rugosidade.gd (18 classes de material, molhado na chuva; rugosidade.py).
-  - Modelos e plantas: modelos.gd (natureza redesenhada, ../blender/scripts/graficos/natureza.py), vegetacao.gd (tufos e flores só visuais em Densa e Muito densa). ferramentas/medir_chamadas.gd mostra de onde vêm as chamadas de desenho.
+  - Modelos e plantas: modelos.gd (natureza redesenhada, ../blender/scripts/graficos/natureza.py), vegetacao.gd (vegetação rasteira só visual, por ambiente; veja "Vegetação" abaixo). ferramentas/medir_chamadas.gd mostra de onde vêm as chamadas de desenho.
     Também saem de natureza.py o umbu (tronco de gomos, raízes e copa em guarda-chuva) e os pinheiros. Peça nova entra em TROCAS; as cópias divididas com LOD não têm caminho de arquivo, e o teste_graficos.gd confere que nenhuma ficou com a malha antiga.
   - Chafariz da Vila: a pedra é do vila.py e a água é de graficos/chafariz.gd + assets/shaders/chafariz.gdshader (espelhos e fios numa malha só, sombra pela metade em cima da água). De perto ouve-se a água (lugares.agua_perto).
   - Minijogos das festas: mundo próprio (festa_mundo.gd), com chão em festa_chao.gdshader e água em festa_agua.gdshader. Fotos: ferramentas/captura_festas.gd (o lugar em festa) e captura_minijogos.gd. Pinheirinho de Natal: modelos.arvore_natal().
@@ -265,10 +265,21 @@ Abra `index.html?cena=<id>` (ex.: `?cena=vila_chegada`). Entre no jogo (Continua
 - Abertura (2026-12-25, 2ª parte): o Juca chega andando pela trilha e a avó sai de casa (passo `anda` em cena.gd, com `espera_anda`); a loja (aba Materiais) vende enxada, regador, machado e picareta nível 1. Capturas: `captura_abertura.gd`, `captura_bau.gd`.
 - Começo do jogo, 3ª parte (2026-12-25): o baú dá só enxada, regador, machado e 1 semente; picareta e cuia se compram na caixa de remessa (aba Materiais, 120 e 60 pilas, o dinheiro do começo paga as duas). O antigo "Primeiro canteiro" arado virou mato como o resto da lavoura de cá (gerar.py; capim novo com sorteio próprio `rnd4`); a horta da avó continua. Na abertura a mala fica presa à mão do Juca e os cães somem durante a cena.
 
+## Vegetação (2026-12-30)
+Só desenho: nada aqui muda colisão, colheita, limpeza de mato ou save.
+- Rasteira (`scripts/graficos/vegetacao.gd`, malhas em `assets/modelos/natureza/rasteira.glb`): capins, trevo, folha larga, gravatá, flores, samambaia, cogumelo, banhado, junco. Cada lugar escolhe a família pela distância da água, da cerca, da casa, da trilha e das árvores (`_distancias`, `FAMILIAS`): baixinha perto da casa, alta na cerca, de banhado no arroio, samambaia na sombra da mata, quase nada na trilha. Há três níveis de densidade, e só um fica aceso (opção "Vegetação").
+- Vento: `capim_vento`, `folhagem` e `planta_vento` usam a mesma onda, cada espécie com a sua força. O capim se deita em volta do Juca e dos 5 bichos, cães ou pessoas mais perto (`graficos._pisar_capim`).
+- Árvores e arbustos (`arvores.glb`): o `modelos.gd` troca as malhas antigas (`TROCAS`; lista vazia = esconde) sem mexer na posição. Salgueiro e parte das copas são de folha caduca: douram no outono, perdem folha no inverno e brotam na primavera (`DOURADO`, `QUEDA`, `BROTO`); a geada embranquece tudo.
+- Copa na frente do Juca: as folhas abrem um buraco macio em volta dele (`VER_JUCA`; desligado no navegador).
+- Horta da avó, vasos, canteiro e marcela: `jardim.glb`, trocados em `modelos.do_jardim()`.
+- Convenção das malhas: COLOR.a = altura (balanço), UV.x = cor própria ou sorteio da folha, UV.y ≥ 0,95 = pétala. `jardim.glb` sem LOD (peça pequena some); `rasteira.glb` com LOD (senão os triângulos dobram).
+- Fotos e medidas: `ferramentas/captura_vegetacao.gd -- <pasta> <cena,cena> <preset>`. O teste sem tela passa mesmo com shader quebrado: procure SHADER ERROR no log.
+
 ## Plantas do Pampa (2026-12-29)
 Butiá, espinilho, salgueiro (beira do açude), figueira (potreiro) e capim-dos-pampas, 3 variações cada, feitos em
 `blender/scripts/natureza/pampa.py` (`python3 pampa.py -- <saida> [--previa]`) e postos pelo `sitio/gerar.py`
 (bloco "plantas do Pampa", sorteio próprio). Para refazer: `malhas_natureza.gd` → `gerar.py` → `construir_sitio.gd`.
+No jogo, o desenho dessas plantas agora vem de `arvores.py` e `rasteira.py` (ver "Vegetação"); `pampa.py` continua dando a posição e o tamanho.
 A direção artística completa fica em `direcao-artistica.md` na pasta do projeto.
 
 ## Orvalho e paleta nova (2026-12-29)

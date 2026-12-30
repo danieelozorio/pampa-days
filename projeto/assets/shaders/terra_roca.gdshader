@@ -82,6 +82,8 @@ void fragment() {
 	// umidade fria no fundo, terra seca clara no alto
 	c = mix(c * vec3(0.5, 0.42, 0.34), c * vec3(0.17, 0.115, 0.08), molha);
 	c *= 1.0 - dados.w * 0.5 * (1.0 - smoothstep(0.05, 0.5, length(aqui * vec2(0.85, 1.0))));   // sombra de contato do pé
+	// no Forward+ o acabamento da imagem escurece e avermelha: a mesma terra, compensada
+	if (!OUTPUT_IS_SRGB) c *= mix(vec3(1.35, 1.62, 1.95), vec3(1.5, 1.45, 1.35), molha);
 	// farelo da beira: mais claro e puxado para o verde da grama
 	c = mix(c, c * vec3(0.86, 1.02, 0.7) + vec3(0.006, 0.014, 0.0), smoothstep(0.5, 1.5, b) * 0.6);
 	c = mix(c, vec3(0.62, 0.68, 0.74), geada * 0.55 * smoothstep(0.45, 0.95, altura + fino * 0.3));

@@ -11,6 +11,7 @@ import sys, os, math, json, random
 import numpy as np
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
+MATERIAIS = ('folha_g', 'casca', 'pedra_g')
 LADO = {'casca': 1.6, 'pedra_g': 1.8}   # metros por volta da textura
 
 
@@ -432,7 +433,7 @@ def medir_copas(arq):
 
 def exportar(pecas, arq):
     import bpy
-    bpy.ops.wm.read_factory_settings(use_empty=True); mats = {n: bpy.data.materials.new(n) for n in ('folha_g', 'casca', 'pedra_g')}; obs = []
+    bpy.ops.wm.read_factory_settings(use_empty=True); mats = {n: bpy.data.materials.new(n) for n in MATERIAIS}; obs = []
     for mt in mats.values(): mt.use_backface_culling = True
     for fn in pecas.values():
         m = fn(); me = bpy.data.meshes.new(m.nome); me.from_pydata(m.v, [], m.f); usa = [n for n in mats if n in m.m]

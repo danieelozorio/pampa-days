@@ -1,21 +1,29 @@
 extends Node
 ## Vegetação e cópias: capim mais denso, a cor do capim igual à do chão e menos chamadas de desenho.
 ##
-## 1. Densidade (opção "vegetacao"): em Densa e Muito densa nascem tufos e florezinhas por código, em
-##    moitas, só onde a máscara do chão diz que é grama, longe de lavoura, construção, porta e do que se
-##    usa. São só visuais (sem colisão, fora do nó Vegetacao: a roça e as borboletas não sabem delas) e
-##    saem sempre no mesmo lugar (semente fixa). Rala e Normal não criam nada.
+## 1. Plantio (opção "vegetacao"): por cima do que vem no mapa nascem, por código, as famílias de rasteira.glb,
+##    cada uma no seu ambiente: baixinho e limpo em volta da casa e da trilha, alto na cerca, planta de banhado
+##    na beira da água, samambaia na sombra das árvores, manchas de capim, palha e flor no campo aberto. Só onde a
+##    máscara do chão diz que é grama, longe de lavoura, construção, porta e do que se usa. São só visuais (sem
+##    colisão, fora do nó Vegetacao: a roça e as borboletas não sabem delas) e saem sempre no mesmo lugar (semente
+##    fixa). Cada nível tem as plantas do anterior e mais; a Rala não planta nada.
 ## 2. Cor: passa para o capim_vento.gdshader as cores do chão da estação e do lugar onde o Juca está.
 ## 3. Chamadas: ao chegar num lugar, junta as espécies que usam a mesma malha e, aos poucos,
 ##    troca a sombra de várias superfícies por uma malha só (a sombra não tem cor: dá no mesmo).
 ##
 ## Medir: ferramentas/medir_chamadas.gd.
 
-const PASSO := 0.35           # distância entre os candidatos a tufo, em metros
-## Chance de um candidato virar tufo no meio da moita e fora dela, em cada nível.
-const CHEIO := {2: 0.62, 3: 1.0}
-const VAZIO := {2: 0.16, 3: 0.42}
-const FLOR := 0.13            # parte dos tufos que é florezinha, onde a mancha é de flor
+const PASSO := 0.4            # distância entre os candidatos a planta, em metros
+## Chance de um candidato vingar no meio da moita e fora dela, em cada nível.
+const CHEIO := {1: 0.12, 2: 0.5, 3: 0.92}
+const VAZIO := {1: 0.012, 2: 0.07, 3: 0.24}
+## Família -> [variações, tamanho em que a malha foi feita (rasteira.py: FAMILIAS)].
+const FAMILIAS := {"capim_curto": [3, .44], "capim_medio": [2, .65], "capim_alto": [1, 1.0], "touceira_fina": [1, 1.0], "capim_seco": [1, 1.0],
+	"trevo": [2, .29], "folha_larga": [1, .19], "gravata": [2, .19], "flor_baixa": [4, .19], "flor_alta": [3, .195],
+	"samambaia": [2, .5], "cogumelo": [1, .27], "banhado": [3, 1.0]}
+## Verão, outono, inverno e primavera: quanto do campo está florido e quanto capim já virou palha.
+const FLORIDO := [0.7, 0.35, 0.1, 1.0]
+const PALHA := [0.34, 0.6, 0.72, 0.16]
 const CORES := ["grama_quente", "grama", "grama_fechada"]
 
 var jogo: Node
@@ -23,8 +31,6 @@ var graficos: Node
 var nivel := 1
 var _lugar := "?"             # último lugar tratado ("" é o sítio)
 var _capim: ShaderMaterial
-var _malha_tufo: ArrayMesh
-var _malha_flor: ArrayMesh
 var _feitos := {}             # "lugar/nivel" -> Node3D com as plantas
 var _otimizados := {}
 var _fila: Array = []         # nós à espera da sombra unida
@@ -71,13 +77,9 @@ func _cores() -> void:
 	for i in CORES.size():
 		if agora[i] != null:
 			_capim.set_shader_parameter(CORES[i], agora[i])
-	for k in _feitos:   # no inverno as florezinhas somem
-		_estacao_das_flores(_feitos[k])
-
-func _estacao_das_flores(no: Node3D) -> void:
-	for n in no.get_children():
-		if n.has_meta("flor"):
-			(n as Node3D).visible = Calendario.estacao_idx(jogo.dia) != 2
+	var e := Calendario.estacao_idx(jogo.dia)
+	_capim.set_shader_parameter("flores", FLORIDO[e])
+	_capim.set_shader_parameter("palha_quanto", PALHA[e])
 
 func _chegou(id: String) -> void:
 	var dentro := id != ""
@@ -91,23 +93,24 @@ func _chegou(id: String) -> void:
 		_otimizar(jogo.lugares.get_node("Lugar_" + id))
 	_mostrar()
 
-# ---------------------------------------------------------------- capim denso
+# ---------------------------------------------------------------- plantio por ambiente
 func _mostrar() -> void:
 	if _lugar == "?":
 		return
-	for n in [2, 3]:
+	for n in [1, 2, 3]:
 		var k := "%s/%d" % [_lugar, n]
-		if nivel >= n and not _feitos.has(k):
+		if nivel == n and not _feitos.has(k):
 			_feitos[k] = _plantar(n)
 		if _feitos.has(k):
-			(_feitos[k] as Node3D).visible = nivel >= n
+			(_feitos[k] as Node3D).visible = nivel == n
 
-## Planta o que o nível `n` acrescenta ao anterior no lugar onde o Juca está.
+## Planta o nível `n` inteiro no lugar onde o Juca está (o 3 tem as mesmas plantas do 2 e mais algumas). Um nível por
+## vez na tela: juntos, as mesmas malhas seriam desenhadas em mais chamadas.
 func _plantar(n: int) -> Node3D:
 	var fora := _lugar != ""
 	var pai: Node3D = jogo.lugares.get_node("Lugar_" + _lugar) if fora else jogo.mundo
 	var no := Node3D.new()
-	no.name = "CapimDenso%d" % n
+	no.name = "Rasteira%d" % n
 	pai.add_child(no)
 	var o: Vector2 = jogo.lugares.origem if fora else Vector2.ZERO
 	var tam := Vector2(jogo.lugares.W, jogo.lugares.H) if fora else Vector2(jogo.MW, jogo.MH)
@@ -125,24 +128,49 @@ func _plantar(n: int) -> Node3D:
 		var i := (int(z * escala.y) * w + int(x * escala.x)) * 4
 		return px[i] < 60 and px[i + 1] < 20 and px[i + 2] < 60 and px[i + 3] < 30
 	var proibido := _proibidos(fora)
+	var perto := _distancias(fora, tam, func(x: float, z: float) -> Color:
+		var i := (mini(int(z * escala.y), img.get_height() - 1) * w + mini(int(x * escala.x), w - 1)) * 4
+		return Color8(px[i], px[i + 1], px[i + 2], px[i + 3]))
+	var tom_mata: float = float(jogo.lugares.d.get("tom_mata", 0.0)) if fora else 0.0
 	var moita := _ruido(0.16, 15)
 	var campo := _ruido(0.035, 16)
 	var flores := _ruido(0.09, 17)
+	var especie := _ruido(0.055, 18)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 1515 + _lugar.length() * 97
-	var tufos := PackedFloat32Array()
-	var flor := PackedFloat32Array()
+	var mudas := {}      # malha -> cópias
 	for j in int(tam.y / PASSO):
 		for i in int(tam.x / PASSO):
-			# sorteia sempre o mesmo tanto por ponto: o nível 3 tem os mesmos tufos do 2 e mais alguns
+			# sorteia sempre o mesmo tanto por ponto: o nível 3 tem as mesmas plantas do 2 e mais algumas
 			var x := (i + rng.randf()) * PASSO
 			var z := (j + rng.randf()) * PASSO
 			var sorte := rng.randf()
 			var giro := rng.randf() * TAU
 			var cresce := rng.randf()
-			var eh_flor := rng.randf()
-			var mo := smoothstep(-0.12, 0.38, moita.get_noise_2d(x, z) + campo.get_noise_2d(x, z) * 0.55)
-			if sorte >= lerpf(VAZIO[n], CHEIO[n], mo) or (n == 3 and sorte < lerpf(VAZIO[2], CHEIO[2], mo)):
+			var qual := rng.randf()
+			var ca := campo.get_noise_2d(x, z)
+			var mo := smoothstep(-0.1, 0.4, moita.get_noise_2d(x, z) + ca * 0.55)
+			var treme := moita.get_noise_2d(z * 3.0, x * 3.0) * 0.8     # as divisas entre ambientes não são réguas
+			var k := (mini(int(z), int(tam.y) - 1) * int(tam.x) + mini(int(x), int(tam.x) - 1))
+			var agua: float = perto.agua[k] + treme
+			var cerca: float = perto.cerca[k] + treme * .5
+			var casa: float = perto.casa[k] + treme
+			var trilha: float = perto.trilha[k] + treme * .5
+			var sombra := maxf(tom_mata * .75, 1.0 - smoothstep(1.2, 3.4, perto.arvore[k] + treme))
+			# quanto nasce aqui
+			var dens := 1.0
+			if casa < 3.5:
+				dens = .45
+				mo *= .7
+			elif agua < 2.4 or cerca < 1.1:
+				mo = maxf(mo, .75)
+			elif trilha < 1.3:
+				dens = .4
+			elif sombra > .5:      # debaixo do mato o chão é tomado
+				dens = 1.4
+				mo = maxf(mo, .3)
+			var chance := dens * lerpf(VAZIO[n], CHEIO[n], mo)
+			if sorte >= chance:
 				continue
 			if not (livre.call(x, z) and livre.call(x + .3, z) and livre.call(x - .3, z) and livre.call(x, z + .3) and livre.call(x, z - .3)):
 				continue
@@ -153,31 +181,126 @@ func _plantar(n: int) -> Node3D:
 			var p := Vector2(x, z)
 			if proibido.any(func(r): return (r as Rect2).has_point(p)):
 				continue
+			# que planta é: cada ambiente tem as suas, e a flor vem em manchas de uma espécie só
+			var fl := flores.get_noise_2d(x, z)
+			var es := clampf(especie.get_noise_2d(x, z) * .9 + .5, 0.0, .999)
+			var destaque := sorte < dens * lerpf(VAZIO[1], CHEIO[1], mo)      # na camada leve quase só entra o que dá cara ao lugar
+			var fam := "capim_curto"
+			var tamanho := lerpf(.8, 1.2, cresce)
+			if casa < 3.5 or trilha < 1.3:
+				fam = "trevo" if qual < .3 else ("flor_baixa" if qual < .45 and fl > -.1 else "capim_curto")
+				tamanho *= .78
+			elif agua < 2.4:
+				fam = "banhado" if qual < (.55 if destaque else .22) else ("samambaia" if qual > .93 else ("capim_medio" if qual < .7 else "capim_curto"))
+			elif cerca < 1.1:
+				fam = "capim_alto" if qual < (.6 if destaque else .3) else ("capim_medio" if qual < .8 else ("flor_alta" if fl > 0.0 else "capim_curto"))
+			elif sombra > .5:
+				fam = "samambaia" if qual < (.45 if destaque else .16) else ("folha_larga" if qual < .3 else ("trevo" if qual < .5 else ("cogumelo" if qual > .97 else ("capim_medio" if qual > .72 else "capim_curto"))))
+				tamanho *= .95
+			elif fl > .12 and qual < (.6 if destaque else .2):
+				fam = "flor_alta" if es > .62 else "flor_baixa"
+			elif ca > .1:      # campo pobre: touceirinha dura, palha e gravatá
+				fam = "touceira_fina" if qual < .4 else ("capim_seco" if qual < .55 else ("gravata" if qual > .975 else "capim_curto"))
+			elif qual < .3 + .5 * mo * (.4 if ca < -.12 else 1.0):
+				fam = "capim_medio" if qual < .34 or destaque else "capim_curto"
+			elif qual > .93:
+				fam = "trevo"
+			var quantas: int = FAMILIAS[fam][0]
+			var qv := int(fposmod(es * 4.0 + (.35 if qual > .8 else 0.0), 1.0) * quantas) if fam.begins_with("flor") else int(fposmod(cresce * 13.0, 1.0) * quantas)
+			var malha := "%s_%d" % [fam, qv + 1]
 			var y: float = jogo.altura_chao(gx, gz) - 0.01
-			var e := lerpf(0.22, 0.36, cresce) * lerpf(0.75, 1.15, mo)
-			var alto := e * lerpf(0.85, 1.25, fposmod(cresce * 7.0, 1.0))
-			var destino := flor if eh_flor < FLOR and flores.get_noise_2d(x, z) > 0.0 else tufos
+			var e: float = FAMILIAS[fam][1] * tamanho * lerpf(.85, 1.1, mo)
+			var alto := e * lerpf(0.88, 1.18, fposmod(cresce * 7.0, 1.0))
 			var c := cos(giro)
 			var s := sin(giro)
-			destino.append_array([c * e, 0.0, s * e, x, 0.0, alto, 0.0, y, -s * e, 0.0, c * e, z])
-	if _malha_tufo == null:
-		_malha_tufo = _tufo(false)
-		_malha_flor = _tufo(true)
-	for q in [[tufos, _malha_tufo, false], [flor, _malha_flor, true]]:
-		if (q[0] as PackedFloat32Array).is_empty():
-			continue
+			if not mudas.has(malha):
+				mudas[malha] = []
+			(mudas[malha] as Array).append_array([c * e, 0.0, s * e, x, 0.0, alto, 0.0, y, -s * e, 0.0, c * e, z])
+	for malha in mudas:
 		var f := InstanciasFixas.new()
-		f.name = "Florezinhas" if q[2] else "Tufos"
+		f.name = malha
 		f.material_override = _capim
 		f.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		f.dados = q[0]
-		f.malha = q[1]
+		f.dados = PackedFloat32Array(mudas[malha])
+		f.malha = graficos.modulos.modelos.malha(malha)
 		no.add_child(f)
-		for d in f.dividir(jogo.PEDACO):
-			if q[2]:
-				(d as Node).set_meta("flor", true)
-	_estacao_das_flores(no)
+		f.dividir(jogo.PEDACO)
 	return no
+
+## Distância, em metros, de cada quadrado de 1 m à água, à cerca, à construção, à trilha e à árvore mais perto.
+func _distancias(fora: bool, tam: Vector2, chao: Callable) -> Dictionary:
+	var lx := int(tam.x)
+	var lz := int(tam.y)
+	var r := {}
+	for nome in ["agua", "cerca", "casa", "trilha", "arvore"]:
+		var a := PackedFloat32Array()
+		a.resize(lx * lz)
+		a.fill(99.0)
+		r[nome] = a
+	var marca := func(a: Array, x: float, z: float) -> void:
+		if x >= 0.0 and z >= 0.0 and x < lx and z < lz:
+			a.append(int(z) * lx + int(x))
+	var agua: Array = []
+	var trilha: Array = []
+	var cerca: Array = []
+	var casa: Array = []
+	var arvore: Array = []
+	for z in lz:
+		for x in lx:
+			var c: Color = chao.call(x + .5, z + .5)
+			if c.a > .5:
+				agua.append(z * lx + x)
+			elif c.r > .4 or c.b > .5 or (fora and c.g > .4):
+				trilha.append(z * lx + x)
+	var o: Vector2 = jogo.lugares.origem if fora else Vector2.ZERO
+	for q in jogo.predios:
+		for z in range(maxi(0, int(q.z - o.y)), mini(lz, ceili(q.z - o.y + q.d))):
+			for x in range(maxi(0, int(q.x - o.x)), mini(lx, ceili(q.x - o.x + q.w))):
+				casa.append(z * lx + x)
+	if fora:
+		var d: Dictionary = jogo.lugares.d
+		for q in d.get("pecas", []):
+			if String(q.n).begins_with("cerca") or String(q.n).begins_with("muro"):
+				marca.call(cerca, q.x, q.z)
+				var g := deg_to_rad(float(q.get("g", q.get("r", 0.0))))
+				for t in [-1.0, 1.0]:
+					marca.call(cerca, q.x + cos(g) * t, q.z - sin(g) * t)
+		for k in d.get("plantas", {}):
+			if k.begins_with("ar") and not k.begins_with("arb") or k.begins_with("pin") or k == "umbu" or k == "xaxim":
+				var l: Array = d.plantas[k]
+				for i in range(0, l.size(), 4):
+					marca.call(arvore, l[i], l[i + 1])
+	else:
+		for par in [["Cercas", cerca], ["Arvores", arvore]]:
+			var g: Node = jogo.mundo.find_child(par[0], false, false)
+			for f in (g.get_children() if g != null else []):
+				if f is InstanciasFixas:
+					var passo: int = 16 if f.usa_cor else 12
+					for i in range(0, f.dados.size() - passo + 1, passo):
+						marca.call(par[1], f.dados[i + 3], f.dados[i + 11])
+	for par in [["agua", agua], ["trilha", trilha], ["cerca", cerca], ["casa", casa], ["arvore", arvore]]:
+		var a: PackedFloat32Array = r[par[0]]
+		for i in par[1]:
+			a[i] = 0.0
+		# duas passadas: do alto para baixo e de volta, somando 1 no lado e 1,41 na diagonal
+		for z in lz:
+			for x in lx:
+				var i := z * lx + x
+				if x > 0: a[i] = minf(a[i], a[i - 1] + 1.0)
+				if z > 0:
+					a[i] = minf(a[i], a[i - lx] + 1.0)
+					if x > 0: a[i] = minf(a[i], a[i - lx - 1] + 1.41)
+					if x < lx - 1: a[i] = minf(a[i], a[i - lx + 1] + 1.41)
+		for z in range(lz - 1, -1, -1):
+			for x in range(lx - 1, -1, -1):
+				var i := z * lx + x
+				if x < lx - 1: a[i] = minf(a[i], a[i + 1] + 1.0)
+				if z < lz - 1:
+					a[i] = minf(a[i], a[i + lx] + 1.0)
+					if x < lx - 1: a[i] = minf(a[i], a[i + lx + 1] + 1.41)
+					if x > 0: a[i] = minf(a[i], a[i + lx - 1] + 1.41)
+		r[par[0]] = a
+	return r
 
 func _ruido(freq: float, semente: int) -> FastNoiseLite:
 	var r := FastNoiseLite.new()
@@ -213,55 +336,6 @@ func _proibidos(fora: bool) -> Array:
 	for lista in jogo.mundo.get_meta("escondidos", []):
 		r.append_array(lista)
 	return r
-
-## Tufo de nove lâminas (27 triângulos), ou três florezinhas de cabo fino com três lâminas em volta.
-## UV: ver capim_vento.gdshader.
-func _tufo(com_flor: bool) -> ArrayMesh:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 77
-	var v := PackedVector3Array()
-	var nr := PackedVector3Array()
-	var uv := PackedVector2Array()
-	var ix := PackedInt32Array()
-	for k in (6 if com_flor else 9):
-		var haste := com_flor and k < 3
-		var a := k * 2.4 + rng.randf() * .6
-		var dir := Vector3(cos(a), 0, sin(a))
-		var lado := Vector3(-dir.z, 0, dir.x)
-		var pe := dir * rng.randf_range(.04, .26)
-		var alto := rng.randf_range(.85, 1.15) if haste else rng.randf_range(.55, 1.15)
-		var cai := .15 if haste else rng.randf_range(.2, .55)
-		var larg := .02 if haste else rng.randf_range(.055, .085)
-		var meio := pe + dir * cai * .3 + Vector3(0, alto * .55, 0)
-		var ponta := pe + dir * cai + Vector3(0, alto, 0)
-		var b := v.size()
-		v.append_array([pe - lado * larg, pe + lado * larg, meio - lado * larg * .75, meio + lado * larg * .75, ponta])
-		uv.append_array([Vector2(.2, 1), Vector2(.2, 1), Vector2(.2, .42), Vector2(.2, .42), Vector2(.2, 0)])
-		for i in 5:
-			nr.append((dir * .4 + Vector3.UP).normalized())
-		ix.append_array([b, b + 1, b + 2, b + 1, b + 3, b + 2, b + 2, b + 3, b + 4])
-		if haste:   # cinco pétalas em leque e o miolo, virados para cima
-			var gira := rng.randf() * TAU
-			for q in 5:
-				var c0 := gira + q * TAU / 5.0
-				b = v.size()
-				v.append_array([ponta, ponta + Vector3(cos(c0 - .5) * .2, .05, sin(c0 - .5) * .2), ponta + Vector3(cos(c0 + .5) * .2, .05, sin(c0 + .5) * .2)])
-				uv.append_array([Vector2(.7, .4), Vector2(.7, 0), Vector2(.7, 0)])
-				nr.append_array([Vector3.UP, Vector3.UP, Vector3.UP])
-				ix.append_array([b, b + 1, b + 2])
-			b = v.size()
-			for q in 3:
-				v.append(ponta + Vector3(cos(q * TAU / 3.0) * .08, .055, sin(q * TAU / 3.0) * .08))
-				uv.append(Vector2(.95, 0))
-				nr.append(Vector3.UP)
-			ix.append_array([b, b + 1, b + 2])
-	var arr := []
-	arr.resize(Mesh.ARRAY_MAX)
-	arr[Mesh.ARRAY_VERTEX] = v; arr[Mesh.ARRAY_NORMAL] = nr; arr[Mesh.ARRAY_TEX_UV] = uv; arr[Mesh.ARRAY_INDEX] = ix
-	var m := ArrayMesh.new()
-	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
-	m.resource_name = "florezinha" if com_flor else "tufo"
-	return m
 
 # ---------------------------------------------------------------- menos chamadas de desenho
 func _otimizar(no: Node3D) -> void:

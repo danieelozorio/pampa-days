@@ -293,7 +293,10 @@ func _process(dt: float) -> void:
 			if jogo.hud != null:
 				jogo.hud.aviso("Gráficos em %s para o jogo não travar. Dá para mudar no menu Jogo." % NOMES[modo])
 
-## O capim se deita de leve onde o Juca pisa (uma só linha de uniform por quadro; sem custo por tufo).
+## O capim se deita de leve em volta de quem passa: o Juca e os bichos mais perto dele (uma linha de uniform por
+## quadro, sem custo por tufo). A cada 10 quadros refaz a lista dos cinco bichos.
+const PES := 6
+var _pes_de: Array = []
 func _pisar_capim() -> void:
 	if jogo == null or not ("pl" in jogo):
 		return
@@ -301,7 +304,35 @@ func _pisar_capim() -> void:
 		_capim_mat = load("res://assets/materiais/mat_capim_vento.tres") as ShaderMaterial
 		if _capim_mat == null:
 			return
-	_capim_mat.set_shader_parameter("pe", Vector3(jogo.pl.x, jogo.pl.z, 0.0 if capim_ralo() else 1.5))
+	var pes: Array = []
+	pes.resize(PES)
+	pes.fill(Vector3.ZERO)
+	if not capim_ralo():
+		pes[0] = Vector3(jogo.pl.x, jogo.pl.z, 1.4)
+		if Engine.get_process_frames() % 10 == 0:
+			_pes_de = _bichos_perto(Vector2(jogo.pl.x, jogo.pl.z))
+		for i in _pes_de.size():
+			var n = _pes_de[i]
+			if is_instance_valid(n) and (n as Node3D).is_inside_tree():
+				var p: Vector3 = (n as Node3D).global_position
+				pes[i + 1] = Vector3(p.x, p.z, 1.0)
+	_capim_mat.set_shader_parameter("pes", pes)
+
+## Bichos, cães e gente (listas de dicionários com o modelo em "o") a menos de 12 m, os mais perto primeiro.
+func _bichos_perto(aqui: Vector2) -> Array:
+	var todos: Array = jogo.animais.duplicate()
+	if jogo.caes != null:
+		todos.append_array(jogo.caes.caes)
+	todos.append_array(jogo.lugares.gente if jogo.lugares != null and jogo.lugares.ativo != "" else jogo.npcs)
+	var l: Array = []
+	for a in todos:
+		var o = a.get("o")
+		if is_instance_valid(o) and (o as Node3D).is_visible_in_tree():
+			var d := aqui.distance_squared_to(Vector2(o.global_position.x, o.global_position.z))
+			if d < 144.0:
+				l.append([d, o])
+	l.sort_custom(func(x, y): return x[0] < y[0])
+	return l.slice(0, PES - 1).map(func(x): return x[1])
 
 ## Sombra de contato: mancha escura e macia no chão sob quem anda, para não flutuar (um quadrilátero, sem custo de luz).
 ## A força, o tamanho e o lado são os mesmos para todas e mudam com o sol e com a opção Sombras (graficos/sombras.gd).

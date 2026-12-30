@@ -677,8 +677,18 @@ const MOVEIS_KAYKIT := "res://assets/modelos/moveis_kaykit/%s.gltf"
 func _kaykit(pai: Node3D, nome: String, x: float, z: float, giro: float, escala: Vector3, y := 0.0, na_parede := false) -> Node3D:
 	return _movel(pai, nome, x, z, giro, escala, y, MOVEIS_KAYKIT % nome, na_parede)
 
+## Vasos de planta: no lugar dos do Kenney entram os nossos (blender/scripts/natureza/jardim.py), do mesmo tamanho.
+const VASOS := {"pottedPlant": "vaso_1", "plantSmall2": "vasinho_1"}
+const NATUREZA := preload("res://scripts/graficos/modelos.gd")
 func _movel(pai: Node3D, nome: String, x: float, z: float, giro: float, escala: Vector3, y := 0.0, caminho := "", na_parede := false) -> Node3D:
-	var cena: Node3D = (load(caminho if caminho != "" else MOVEIS % nome) as PackedScene).instantiate()
+	var cena: Node3D
+	if caminho == "" and VASOS.has(nome):
+		cena = Node3D.new()
+		var vaso := MeshInstance3D.new()
+		vaso.mesh = NATUREZA.do_jardim(VASOS[nome])
+		cena.add_child(vaso)
+	else:
+		cena = (load(caminho if caminho != "" else MOVEIS % nome) as PackedScene).instantiate()
 	var ab := AABB()
 	var primeiro := true
 	for mi in cena.find_children("*", "MeshInstance3D", true, false):

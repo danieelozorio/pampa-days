@@ -37,7 +37,8 @@ void vertex() {
 	float tom = fract(sin(dot(floor(w.xz * 1.01), vec2(12.9898, 78.233))) * 43758.5453);
 	float mancha = 0.5 + 0.5 * sin(w.x * 0.37 + sin(w.z * 0.29) * 2.0);
 	cor = para_linear(clamp(COLOR.rgb, vec3(0.0), vec3(1.0))) * mix(vec3(0.88, 0.94, 0.95), vec3(1.12, 1.07, 0.96), tom * 0.65 + mancha * 0.35);
-	cor *= vec3(0.74, 0.76, 0.56);   // a luz do jogo é clara e a névoa puxa para o azul
+	// a luz do jogo é clara e a névoa puxa para o azul; o fruto lustroso fica com a cor cheia, para se ler de longe
+	cor *= mix(vec3(0.74, 0.76, 0.56), vec3(1.1, 1.0, 0.9), clamp(UV.x * 1.6, 0.0, 1.0));
 	cor *= 1.0 + brilho_rajada * rajada * mexe;
 	jeito = vec2(UV.x, VERTEX.y);
 }
@@ -45,7 +46,7 @@ void vertex() {
 void fragment() {
 	// a normal é a da massa de folhas: o verso recebe a mesma luz da frente
 	if (!FRONT_FACING) NORMAL = -NORMAL;
-	vec3 c = clamp(cor, vec3(0.0), vec3(1.0));
+	vec3 c = clamp(cor * (OUTPUT_IS_SRGB ? 1.0 : 1.22), vec3(0.0), vec3(1.0));
 	float gelo = geada * smoothstep(0.02, 0.25, jeito.y) * 0.6;
 	c = mix(c, vec3(0.66, 0.74, 0.82), gelo * 0.75);
 	BACKLIGHT = c * vec3(0.42, 0.45, 0.2) * (1.0 - clamp(jeito.x, 0.0, 1.0));
