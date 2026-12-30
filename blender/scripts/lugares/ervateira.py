@@ -8,6 +8,7 @@ import sys, os, math, random
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from kit_lugares import M, rgb
 from vila import rodar
+from mathutils import Vector
 from fazenda_vila import tabuas, cerca, mato
 
 TEL = ('telha', 'telha2', 'telha3', 'telha', 'telha')
@@ -461,13 +462,21 @@ def simples(nome, sem, fn):
 
 
 def ramos(m):
-    """Feixe de ramos frescos de erva-mate amarrado."""
-    for k in range(7): m.cil('#79553C', .014, .5, (-.1 + k * .03, 0, .02), (0, -24 + k * 8, m.r.uniform(-20, 20)), 'pintado', 5)
+    """Feixe de ramos frescos de erva-mate amarrado: hastes em leque, folhas dobradas na nervura, frente e verso com vértices próprios."""
     r = m.r; vs = []; fs = []; cs = []
-    for k in range(190):
-        z = r.uniform(.2, .66); l = .06 + (z - .1) * .42; px, py = r.uniform(-l, l), r.uniform(-.15, .15); a = r.random() * 6.28; t = r.uniform(.08, .13); c = rgb(r.choice(['#357A42', '#357A42', '#599447', '#599447', '#A4CC59'])) * r.uniform(.9, 1.1); i = len(vs)
-        e1 = (math.cos(a) * t, -.3 * t, abs(math.sin(a)) * t); e2 = (-math.sin(a) * t * .45, -.2 * t, math.cos(a) * t * .45); vs += [(px, py, z), (px + e1[0] * .6 + e2[0], py + e2[1], z + e1[2] * .6 + e2[2]), (px + e1[0] * 1.4, py + e1[1], z + e1[2] * 1.4), (px + e1[0] * .6 - e2[0], py - e2[1], z + e1[2] * .6 - e2[2])]; cs += [c * .8, c, c * 1.15, c]; fs += [[i, i + 1, i + 2, i + 3]]
-    m.bruto(vs, fs, [[(0, 0)] * 4] * len(fs), 'folha', 'pintado', 0, False, cs); m.torno('#c9ae7c', [(.075, .15), (.085, .17), (.075, .2)], (0, 0, 0), 'pintado', 10)
+    for k in range(9):
+        a = (k - 4) * 7; b = r.uniform(-14, 14); comp = r.uniform(.5, .62) - abs(k - 4) * .02
+        d = Vector((math.sin(math.radians(a)), math.sin(math.radians(b)) * .8, math.cos(math.radians(a)))).normalized(); base = Vector((d.x * .1, d.y * .1, .14))
+        m.cil('#79553C', .013, comp + .12, tuple(base - d * .14), (-math.degrees(math.asin(d.y)), math.degrees(math.atan2(d.x, d.z)), 0), 'pintado', 5)
+        for j in range(13):
+            q = .2 + .8 * j / 12; o = base + d * comp * q; g = j * 2.4 + k; t = r.uniform(.19, .24) * (1.12 - q * .35)
+            lado = (d.cross(Vector((0, 1, 0))).normalized() * math.cos(g) + d.cross(Vector((1, 0, 0))).normalized() * math.sin(g)); e = (lado * .85 + d * (.5 + q * .6)).normalized(); w = e.cross(d).normalized(); n = w.cross(e)
+            c = rgb('#A4CC59' if j > 10 else r.choice(['#357A42', '#4a8c45', '#599447'])) * r.uniform(.92, 1.08)
+            pts = [o, o + e * t * .45 + w * t * .3 + n * .012, o + e * t, o + e * t * .45 - w * t * .3 + n * .012, o + e * t * .5 - n * .008]
+            for verso in (0, 1):
+                i = len(vs); vs += [tuple(v - n * .003 * verso) for v in pts]; cs += [c * x * (.86 if verso else 1) for x in (.8, 1, 1.15, 1, .9)]
+                for f in ((0, 1, 4), (1, 2, 4), (2, 3, 4), (3, 0, 4)): fs.append([i + x for x in (f[::-1] if verso else f)])
+    m.bruto(vs, fs, [[(0, 0)] * 3] * len(fs), 'folha', 'pintado', 0, False, cs); m.torno('#c9ae7c', [(.075, .1), (.09, .13), (.09, .17), (.075, .2)], (0, 0, 0), 'pintado', 10)
 
 
 def tesoura_poda():

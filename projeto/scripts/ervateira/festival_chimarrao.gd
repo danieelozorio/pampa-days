@@ -155,8 +155,8 @@ func _cena_premio(id: String, n: float, l: Array, med: int) -> Array:
 	var c := o + PALCO
 	return [
 		{"t": "preto", "a": 1.0, "s": .6}, {"t": "vinheta", "a": .5, "s": 0.0},
-		{"t": "por", "quem": "juca", "x": c.x, "z": c.y + 2.6, "f": PI / 2 if med == 0 else -PI / 2},
-		{"t": "camera", "foco": c + Vector2(0, 1.0), "zoom": 1.7, "s": 0.0}, {"t": "preto", "a": 0.0, "s": .8},
+		{"t": "por", "quem": "juca", "x": c.x + [0.0, 1.1, -1.1, 0.0][med], "z": c.y + (.28 if med > 0 else 2.6), "f": PI / 2 if med == 0 else -PI / 2, "y": [0.0, .72, .86, 1.06][med]},
+		{"t": "camera", "foco": c + Vector2(0, .4), "zoom": 1.7, "s": 0.0}, {"t": "preto", "a": 0.0, "s": .8},
 		{"t": "fala", "nome": "Patrão Valdomiro", "texto": "Silêncio na praça, gauchada! Os jurados provaram, conversaram, provaram de novo. E de novo. Só para ter certeza."},
 		{"t": "fala", "nome": "Dona Iara, jurada", "texto": "Sobre a %s do Juca: %s" % [Itens.nome(ItensErva.base(id)).to_lower(), _comentario(id)]},
 		{"t": "fala", "nome": "Patrão Valdomiro", "texto": "Com %d pontos, em primeiro lugar... %s, da %s!" % [int(l[0][2]), "o Juca" if l[0][0] == "Juca" else str(l[0][0]), l[0][1]]},
@@ -165,7 +165,7 @@ func _cena_premio(id: String, n: float, l: Array, med: int) -> Array:
 			"Sobe aqui, Juca! %d pontos, troféu de ouro e a praça inteira querendo um pacote!"][med] % int(n)},
 		{"t": "vinheta", "a": 0.0, "s": .5},
 	]
-const PALCO := Vector2(39.0, 33.6)   # onde festa_cena põe o palco (x, z da Vila)
+const PALCO := Vector2(34.4, 40.3)   # onde festa_cena põe o palco (x, z da Vila)
 
 func _resultado(l: Array, med: int) -> void:
 	Som.tocar("comemorar" if med > 0 else "moeda")
@@ -353,7 +353,7 @@ func _desenhar() -> void:
 	var bomba: float = val.call(3)
 	var quente: float = val.call(4)
 	# --- cuia
-	var o := Vector2(larg * .36, 250)
+	var o := Vector2(larg * .36, 272)
 	var raio := 82.0
 	var giro := 0.0
 	if k == 1:
@@ -417,7 +417,7 @@ func _desenhar() -> void:
 	if k >= 3:
 		var desce := bomba
 		var pe := Vector2(18.0, lerpf(boca - 40.0, fundo - 5.0, desce))
-		var cima := pe + Vector2(64.0, -168.0)
+		var cima := pe + Vector2(50.0, -132.0)
 		c.draw_line(pe, cima, Color("#aeb6bd"), 7.0, true)
 		c.draw_line(pe + Vector2(-1.5, 0), cima + Vector2(-1.5, 0), Color("#eef2f5"), 2.0, true)
 		c.draw_circle(pe, 10.0, Color("#cfd6dd"))

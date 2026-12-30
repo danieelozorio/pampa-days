@@ -283,18 +283,15 @@ func _repor() -> void:
 		_produtos.queue_free()
 	_produtos = Node3D.new()
 	_s.add_child(_produtos)
-	# pacotes na prateleira: até 5 por tábua, uma variedade depois da outra
+	# pacotes na prateleira: até 5 por tábua, todas as variedades aparecem
 	if _n >= 2:
-		var fila: Array = []
-		for p in pac:
-			for k in mini(int(p[1]), 5):
-				fila.append(p[0])
 		var vagas: Array = []
 		for base in ([[13.4, 1.0]] if _n == 2 else [[14.35, 1.0], [16.03, .78]]):
 			for y in [1.4, .85, .3]:
 				for k in 5:
 					vagas.append([Vector3(base[0] + (-.84 + .42 * k) * base[1], (y + .03) * base[1], .34), base[1]])
-		for k in mini(fila.size(), vagas.size()):
+		var fila := repartir(pac, vagas.size())
+		for k in fila.size():
 			var mi: MeshInstance3D = dona.marca.pacote(fila[k])
 			mi.position = vagas[k][0]
 			mi.scale = Vector3.ONE * .47 * float(vagas[k][1])
@@ -314,6 +311,59 @@ func _repor() -> void:
 	for k in mini(3, anos.size()):
 		var pos: Vector3 = Vector3(8.45 + k * .3, .93, .3) if _n == 1 else (Vector3(13.7 + (k % 2) * .4, .8, 4.45 + k * .28) if _n == 2 else Vector3(16.15 + (k % 2) * .4, .8, 5.95 + k * .28))
 		_peca("trofeu_%d" % clampi(int(dona.trofeus[anos[-1 - k]]), 1, 3), pos.x, pos.z, 0.0, pos.y, .72, _produtos)
+
+## Divide as vagas da prateleira entre as variedades ([[variedade, quantos], ...]), uma por vez, e devolve em ordem.
+static func repartir(pac: Array, vagas: int) -> Array:
+	var tem := {}
+	var falta := vagas
+	var andou := true
+	while falta > 0 and andou:
+		andou = false
+		for p in pac:
+			if falta > 0 and int(tem.get(p[0], 0)) < int(p[1]):
+				tem[p[0]] = int(tem.get(p[0], 0)) + 1
+				falta -= 1
+				andou = true
+	var fila: Array = []
+	for v in ItensErva.ORDEM:
+		for k in int(tem.get(v, 0)):
+			fila.append(v)
+	return fila
+
+## Bolicho do Ataliba (Vila): a prateleira dos produtores mostra os pacotes que o Juca vendeu lá.
+static func vitrine(it: Node, s: Node3D) -> void:
+	var d: Node = it.jogo.ervateira
+	var chave := str(d.vitrine) + str(d.marca.dados.hash())
+	if str(s.get_meta("vitrine", "")) == chave:
+		return
+	s.set_meta("vitrine", chave)
+	var velho := s.get_node_or_null("Vitrine")
+	if velho != null:
+		velho.free()
+	var cheia: bool = not d.vitrine.is_empty()
+	for c in s.get_children():   # a estante de secos da direita dá lugar à dos produtores
+		if String(c.name).contains("estante_secos") and absf((c as Node3D).position.x - 6.75) < .1:
+			(c as Node3D).visible = not cheia
+	if not cheia:
+		return
+	var no := Node3D.new()
+	no.name = "Vitrine"
+	no.position = Vector3(6.75, 0, .32)
+	no.scale = Vector3.ONE * 1.02
+	s.add_child(no)
+	var est := MeshInstance3D.new()
+	est.mesh = it.jogo.lugares._malha_glb("erv_prateleira")
+	no.add_child(est)
+	var pac: Array = []
+	for v in ItensErva.ORDEM:
+		if int(d.vitrine.get(v, 0)) > 0:
+			pac.append([v, int(d.vitrine[v])])
+	var fila := repartir(pac, 15)
+	for k in fila.size():
+		var mi: MeshInstance3D = d.marca.pacote(fila[k])
+		mi.position = Vector3(-.84 + .42 * (k % 5), [1.43, .88, .33][k / 5], .04)
+		mi.scale = Vector3.ONE * .47
+		no.add_child(mi)
 
 # ---------------------------------------------------------------- todo quadro
 func atualizar(dt: float) -> void:

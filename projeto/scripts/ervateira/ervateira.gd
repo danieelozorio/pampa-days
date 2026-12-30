@@ -49,6 +49,7 @@ var festival: Node
 var sala: RefCounted
 var rep := 0.0
 var vendidos := {}          # id base -> unidades vendidas
+var vitrine := {}           # variedade -> pacotes na prateleira dos produtores do bolicho da Vila
 var trofeus := {}           # ano do festival -> 1 bronze, 2 prata, 3 ouro
 var _no: Node3D
 var _vida: Node3D           # fumaça, lampiões, letreiro e pilhas do pátio (refeito a cada nível)
@@ -197,8 +198,8 @@ func refazer_fora() -> void:
 	else:
 		_brasa = LUZES.criar("fogueira", Vector3(51.25, 1.2, [0, 0, 26.6, 26.9][n]), {"energia": 3.4, "alcance": 4.5, "dia": .3})
 		_vida.add_child(_brasa)
-	for q in [[], [Vector3(51.85, 1.62, 24.75)], [Vector3(50.05, 1.95, 26.25), Vector3(52.55, 1.95, 26.25)], [Vector3(50.05, 3.0, 26.55), Vector3(54.35, 3.0, 26.55)]][n]:
-		var l := LUZES.criar("lampiao", q, {"energia": 4.0, "alcance": 7.0})
+	for q in [[], [Vector3(51.85, 1.62, 24.75)], [Vector3(50.05, 1.95, 26.25), Vector3(52.55, 1.95, 26.25)], [Vector3(50.05, 3.0, 26.75), Vector3(54.35, 3.0, 26.75)]][n]:
+		var l := LUZES.criar("lampiao", q, {"energia": 2.2, "alcance": 7.0})
 		_vida.add_child(l)
 	if n >= 2:
 		_vida.add_child(marca.letreiro(n))
@@ -273,6 +274,10 @@ func nova_manha() -> Array:
 			p.append("%d de %s" % [soma[id], ItensErva.nome(id).to_lower()])
 		linhas.append("A ervateira trabalhou de noite: %s." % Itens.juntar(p))
 	linhas.append_array(encomendas.nova_manha())
+	for v in vitrine.keys():
+		vitrine[v] = int(vitrine[v]) - 1
+		if vitrine[v] <= 0:
+			vitrine.erase(v)
 	chimarrao.nova_manha()
 	return linhas
 
@@ -307,6 +312,14 @@ func vendeu(id: String, n: int) -> void:
 	var por_um: float = .08 * ItensErva.qualidade(id) * (1.5 if Itens.ITENS[id].has("pacote") else 1.0)
 	ganhar_rep(minf(12.0, por_um * n))
 	missoes.conferir()
+
+## Pacote vendido no bolicho vai para a prateleira dos produtores; os fregueses levam alguns por dia.
+const VITRINE_CABE := 15
+func abasteceu(id: String, n: int) -> void:
+	if not ItensErva.pronta(id) or not Itens.ITENS[id].has("pacote"):
+		return
+	var v := ItensErva.variedade(id)
+	vitrine[v] = mini(VITRINE_CABE, int(vitrine.get(v, 0)) + n)
 
 func total_vendido() -> int:
 	var t := 0
@@ -364,6 +377,12 @@ func abrir_painel(aba := "") -> void:
 func fazer(ac: String) -> bool:
 	if ac == "cuia":
 		chimarrao.escolher()
+	elif ac == "vitrine":
+		var n := 0
+		for v in vitrine:
+			n += int(vitrine[v])
+		jogo.hud.aviso("A prateleira dos produtores está vazia. O Ataliba expõe aqui os pacotes de erva que tu venderes para ele." if n == 0 else
+			"%d pacote%s da %s na prateleira do bolicho. Os fregueses levam um de cada por dia." % [n, "" if n == 1 else "s", str(marca.dados.nome)])
 	elif ac == "trofeus":
 		jogo.hud.aviso("A prateleira dos troféus ainda espera o Festival do Chimarrão." if trofeus.is_empty() else "Os troféus do Festival do Chimarrão, polidos todo sábado.")
 	else:
@@ -402,7 +421,7 @@ func liberar_estoque() -> Array:
 
 func coletar() -> Dictionary:
 	return {"nivel": nivel(), "producao": producao.coletar(), "marca": marca.coletar(), "encomendas": encomendas.coletar(), "missoes": missoes.coletar(),
-		"chimarrao": chimarrao.coletar(), "rep": rep, "vendidos": vendidos, "trofeus": trofeus, "festival": festival.coletar()}
+		"chimarrao": chimarrao.coletar(), "rep": rep, "vendidos": vendidos, "vitrine": vitrine, "trofeus": trofeus, "festival": festival.coletar()}
 
 ## Save antigo chega aqui com {}: tudo no padrão (tapera fechada, missão 1 por começar).
 func restaurar(d: Dictionary) -> void:
@@ -419,7 +438,8 @@ func restaurar(d: Dictionary) -> void:
 	rep = clampf(float(r), 0.0, 2000.0) if (r is int or r is float) else 0.0
 	vendidos = {}
 	trofeus = {}
-	for par in [["vendidos", vendidos], ["trofeus", trofeus]]:
+	vitrine = {}
+	for par in [["vendidos", vendidos], ["trofeus", trofeus], ["vitrine", vitrine]]:
 		var x = d.get(par[0])
 		if x is Dictionary:
 			for k in x:
@@ -433,9 +453,9 @@ func cenario_festival(fc: Node, no: Node3D, o: Vector2) -> void:
 	var c := FestivalChimarrao.PALCO
 	fc._peca(no, o, "erv_palco", c.x, c.y, 0.0)
 	fc._peca(no, o, "erv_cuia_festa", 44.8, 27.0, 0.0)
-	for b in [["erv_barraca_a", 32.0, 27.2], ["erv_barraca_b", 35.0, 26.4], ["erv_barraca_a", 32.6, 36.8], ["erv_barraca_b", 45.6, 36.6]]:
+	for b in [["erv_barraca_a", 32.0, 27.2], ["erv_barraca_b", 35.0, 26.4], ["erv_barraca_a", 45.4, 37.2], ["erv_barraca_b", 29.0, 38.6]]:
 		fc._peca(no, o, b[0], b[1], b[2], 0.0)
-	for s in [["erv_saco_aberto", 33.5, 27.7], ["erv_saco", 33.9, 26.9], ["erv_saco_aberto", 36.6, 26.9], ["erv_saco", 34.1, 37.3], ["erv_caixa", 44.1, 37.0], ["erv_saco_aberto", 43.6, 37.3], ["erv_lenha", 36.4, 30.0]]:
+	for s in [["erv_saco_aberto", 33.5, 27.7], ["erv_saco", 33.9, 26.9], ["erv_saco_aberto", 36.6, 26.9], ["erv_saco", 43.9, 37.6], ["erv_caixa", 27.4, 39.0], ["erv_saco_aberto", 30.4, 38.9], ["erv_lenha", 36.4, 30.0]]:
 		fc._peca(no, o, s[0], s[1], s[2], float(s[1]) * 1.7)
 	# exposição: mesa com térmicas e troféus
 	fc._peca(no, o, "mesa_campo", 41.9, 27.4, 0.0)

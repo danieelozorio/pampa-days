@@ -323,6 +323,11 @@ func _reputacao() -> void:
 	_ok(e.nome_reputacao() == "Pequeno produtor", "sobe de nome")
 	e.vendeu("pac_fina_q5", 4)
 	_ok(e.rep > 61 and int(e.vendidos.pac_fina) >= 4, "venda dá fama e conta no caderno")
+	m.guardar("pac_fina_q5", 3)
+	m.atividades.vender("armazem", "pac_fina_q5", 3)
+	_ok(int(e.vitrine.get("fina", 0)) == 3, "pacote vendido no bolicho vai para a prateleira")
+	e.nova_manha()
+	_ok(int(e.vitrine.get("fina", 0)) == 2, "os fregueses levam um por dia")
 	var r: float = e.rep
 	e.vendeu("cenoura", 50)
 	_ok(e.rep == r, "vender cenoura não dá fama de erveiro")

@@ -10,6 +10,7 @@ var saida := "/tmp/erv"
 var fila: Array = []
 var quadros := 0
 var espera := 0
+var olho = null   # Vector3: centro da foto, no lugar de seguir o Juca
 var atual := ""
 
 func _initialize() -> void:
@@ -25,6 +26,11 @@ func _initialize() -> void:
 	m = (load("res://cenas/Main.tscn") as PackedScene).instantiate()
 	m.set_meta("sem_abertura", true)
 	root.add_child(m)
+	RenderingServer.frame_pre_draw.connect(func():
+		if olho != null and m.cam != null:
+			var tr: Transform3D = m.cam.global_transform
+			tr.origin += olho - m.alvo
+			RenderingServer.camera_set_transform(m.cam.get_camera_rid(), tr))
 
 func _process(_dt: float) -> bool:
 	quadros += 1
@@ -63,7 +69,7 @@ func _process(_dt: float) -> bool:
 		m.hud.placa_aviso.modulate.a = 0
 	if espera <= 0:
 		root.get_texture().get_image().save_png("%s/%s.png" % [saida, atual])
-		print("ok ", atual)
+		print("ok ", atual, " f=", m.pl.f, " rot=", m.jogador.rotation.y)
 		atual = ""
 	return false
 
@@ -72,6 +78,9 @@ func _marca_da_casa() -> void:
 	e.marca.mudou()
 
 func _arruma() -> void:
+	olho = null
+	for k in load("res://scripts/historia_dados.gd").CENAS.map(func(c): return c.id):   # sem a apresentação de quem ainda não conhece o Juca
+		m.historia.vistas[k] = true
 	m.hud.fechar_painel()
 	m.hud.raiz.visible = OS.get_environment("HUD") != "0"
 	if m.interiores.dentro != "":
@@ -82,7 +91,7 @@ func _arruma() -> void:
 	m.dormindo = false
 	m.chuva = false
 
-func _juca(x: float, z: float, f := PI / 2, zoom := 1.2) -> void:
+func _juca(x: float, z: float, f := -PI / 2, zoom := 1.2) -> void:
 	m.pl.x = x; m.pl.z = z; m.pl.f = f
 	m.jogador.rotation.y = f
 	m.alvo = Vector3(x, 0, z)
@@ -134,23 +143,23 @@ func _canteiro(larg: int, alt: int) -> Vector2i:
 func _f_erval() -> void:
 	var q := _canteiro(6, 5)
 	_erval(q.x, q.y, 6, 5)
-	_juca(q.x + 3, q.y + 5.8, PI / 2, 2.0)
+	_juca(q.x + 3, q.y + 5.8, -PI / 2, 2.0)
 
 func _f_estagios() -> void:
 	var q := _canteiro(8, 3)
 	for k in 4:
 		_erval(q.x + k * 2, q.y, 1, 1, [0, 1, 2, 3][k])
-	_juca(q.x + 3.5, q.y + 2.2, PI / 2, 2.4)
+	_juca(q.x + 3.5, q.y + 2.2, -PI / 2, 2.4)
 
 func _f_erval_grande() -> void:
 	var q := _canteiro(10, 6)
 	_erval(q.x, q.y, 14, 9)
-	_juca(q.x + 5, q.y + 6.5, PI / 2, .95)
+	_juca(q.x + 5, q.y + 6.5, -PI / 2, .95)
 
 func _f_poda() -> int:
 	var q := _canteiro(6, 5)
 	_erval(q.x, q.y, 6, 4)
-	_juca(q.x + 2.5, q.y + 4.4, PI / 2, 2.4)
+	_juca(q.x + 2.5, q.y + 4.4, -PI / 2, 2.4)
 	m.dar("tesoura_poda")
 	for i in m.mochila.size():
 		if m.mochila[i] != null and m.mochila[i].id == "tesoura_poda":
@@ -164,23 +173,28 @@ func _f_tapera() -> void:
 	# a tapera só existe antes da obra: põe o modelo de volta para a foto
 	m.obras._trocar_modelo("Ervateira", "res://assets/modelos/sitio/ervateira.glb")
 	e._vida.visible = false
-	_juca(51.5, 28.6, PI / 2, 1.6)
+	_juca(51.0, 27.4, -PI / 2, 1.9)
+	olho = Vector3(51.6, 0, 24.6)
 
 func _f_barbaqua() -> void:
 	_nivel(1); _rodar_tudo()
-	_juca(51.0, 27.4, 0, 2.0)
+	_juca(50.4, 27.0, -PI / 2, 2.0)
+	olho = Vector3(51.6, 0, 24.6)
 
 func _f_nivel1() -> void:
 	_nivel(1); _rodar_tudo()
-	_juca(51.0, 27.2, PI / 2, 1.5)
+	_juca(51.0, 27.2, -PI / 2, 1.5)
+	olho = Vector3(49.2, 0, 24.4)
 
 func _f_nivel2() -> void:
 	_nivel(2); _rodar_tudo()
-	_juca(51.2, 28.2, PI / 2, 1.35)
+	_juca(51.2, 28.2, -PI / 2, 1.4)
+	olho = Vector3(47.8, 0, 24.0)
 
 func _f_nivel3() -> void:
 	_nivel(3); _rodar_tudo()
-	_juca(51.1, 28.3, PI / 2, 1.25)
+	_juca(51.1, 28.3, -PI / 2, 1.25)
+	olho = Vector3(47.4, 0, 23.2)
 
 func _dentro(n: int, x: float, z: float) -> void:
 	_nivel(n); _rodar_tudo()
@@ -199,14 +213,26 @@ func _f_maquinas() -> int:
 	return 60
 
 func _f_prateleiras() -> void:
-	_dentro(3, 14.3, 2.2)
-	m.set_zoom(2.2)
+	_dentro(3, 12.6, 2.9)
+	m.set_zoom(2.4)
+	var o: Vector2 = m.interiores.origem()
+	olho = Vector3(o.x + 14.6, .5, o.y + 1.6)
+
+func _f_bolicho() -> int:
+	m.lugares.viajar("vila", true)
+	e.vitrine = {"tradicional": 5, "fina": 4, "nativa": 3, "marcela": 2, "premium": 3}
+	m.interiores.entrar("armazem", true)
+	var o: Vector2 = m.interiores.origem()
+	m.pl.x = o.x + 6.0; m.pl.z = o.y + 2.6; m.pl.f = -PI / 2
+	m.set_zoom(2.0)
+	return 60
 
 func _f_noite() -> int:
 	_nivel(3)
 	m.clock_m = 20.8 * 60.0
 	_rodar_tudo()
-	_juca(51.1, 28.3, PI / 2, 1.3)
+	_juca(51.1, 28.3, -PI / 2, 1.25)
+	olho = Vector3(47.4, 0, 23.2)
 	return 90
 
 func _f_noite_dentro() -> int:
@@ -250,7 +276,7 @@ func _f_embalagens() -> void:
 			p.position = Vector3(24.4 + k * .84, .56, 13.2 + t * .8)
 			p.scale = Vector3.ONE * .85
 			no.add_child(p)
-	_juca(26.5, 16.9, PI / 2, 2.4)
+	_juca(26.5, 16.9, -PI / 2, 2.4)
 	m.alvo = Vector3(26.5, 0, 14.4)
 
 func _f_chimarrao() -> int:
@@ -260,9 +286,11 @@ func _f_chimarrao() -> int:
 	e.chimarrao.na_cuia = "pac_premium_q4"
 	m.mates = 0
 	m.energia = 40
-	_juca(26.5, 13.6, -PI / 2, 2.4)
+	_nivel(3); _rodar_tudo()
+	_juca(50.6, 29.2, -PI / 2, 2.4)
+	olho = Vector3(50.6, 0, 27.6)
 	m.tomar_mate()
-	return 22
+	return 44
 
 func _f_escolher() -> void:
 	_dentro(3, 15.2, 6.4)
@@ -296,13 +324,13 @@ func _vila() -> void:
 func _f_festival() -> int:
 	_vila()
 	var o: Vector2 = m.lugares.INFO["vila"].origem
-	_juca(o.x + 37.5, o.y + 36.6, PI / 2, .95)
+	_juca(o.x + 37.5, o.y + 36.6, -PI / 2, .95)
 	return 90
 
 func _f_festival_perto() -> int:
 	_vila()
 	var o: Vector2 = m.lugares.INFO["vila"].origem
-	_juca(o.x + 34.5, o.y + 28.6, PI / 2, 1.7)
+	_juca(o.x + 32.6, o.y + 28.4, -PI / 2, 1.7)
 	return 90
 
 func _f_festival_painel() -> int:
@@ -326,8 +354,13 @@ func _f_concurso() -> int:
 	m.guardar("pac_premium_q5", 1)
 	e.producao.por("pac_premium_q5", 1, 95)
 	e.festival.preparo[str(m.dia)] = 92.0
+	m.cena.auto = .2   # passa os balões sozinho; a foto é no "Sobe aqui, Juca!"
+	m.cena.balao_pronto.connect(func(t: String):
+		if t.begins_with("Sobe aqui"):
+			m.cena.auto = 60.0
+			espera = 24)
 	e.festival.concorrer("pac_premium_q5")
-	return 170
+	return 4000
 
 func _f_feira() -> int:
 	_f_festival()
@@ -338,7 +371,7 @@ func _f_geral() -> void:
 	_nivel(3); _rodar_tudo()
 	var q := _canteiro(10, 6)
 	_erval(q.x, q.y, 14, 9)
-	_juca(42.0, 21.0, PI / 2, .5)
+	_juca(42.0, 21.0, -PI / 2, .5)
 
 func _f_icones() -> void:
 	m.hud._limpar_painel("Ícones")

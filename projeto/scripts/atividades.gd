@@ -482,6 +482,8 @@ func vender(loja: String, id: String, n: int) -> String:
 	jogo.gastar(id, n)
 	jogo.pilas += t
 	jogo.ervateira.vendeu(id, n)
+	if loja == "armazem":
+		jogo.ervateira.abasteceu(id, n)
 	return "Vendeu %s por %d pilas." % [Itens.plural(id, n), t]
 
 ## Erva nova na cuia (Dona Iara): os mates do dia começam de novo.

@@ -28,7 +28,7 @@ O `main` é o ponto de encontro: o que um faz tem que chegar logo ao `main` para
 ## Ferramentas na nuvem
 O ambiente instala tudo com `preparar_nuvem.sh` (veja o README). Se faltar algo, rode `bash preparar_nuvem.sh`.
 - Godot: `godot --headless --path projeto --script res://ferramentas/teste_<x>.gd` roda os testes sem tela
-  (teste_salvar, teste_bichos, teste_limpeza, teste_obras, teste_estacoes, teste_movimento, teste_liberar, teste_colisao, teste_interiores, teste_cuia, teste_tesoura, teste_clique, teste_porta_clique, teste_predios, teste_pesca, teste_lugares, teste_vida, teste_festas, teste_som, teste_cavalo, teste_painel, teste_telas, teste_mina, teste_abelhas, teste_silvestres, teste_gato_patos, teste_pa, teste_regador, teste_acampamento, teste_mocas, teste_proporcao, teste_graficos, teste_relevo, teste_rugosidade, teste_oclusao, teste_luzes, teste_atmosfera, teste_reflexos, teste_particulas, teste_volumetrica, teste_desfoque, teste_cor).
+  (teste_salvar, teste_bichos, teste_limpeza, teste_obras, teste_estacoes, teste_movimento, teste_liberar, teste_colisao, teste_interiores, teste_cuia, teste_tesoura, teste_clique, teste_porta_clique, teste_predios, teste_pesca, teste_lugares, teste_vida, teste_festas, teste_som, teste_cavalo, teste_painel, teste_telas, teste_mina, teste_abelhas, teste_silvestres, teste_gato_patos, teste_pa, teste_regador, teste_acampamento, teste_mocas, teste_proporcao, teste_graficos, teste_relevo, teste_rugosidade, teste_oclusao, teste_luzes, teste_atmosfera, teste_reflexos, teste_particulas, teste_volumetrica, teste_desfoque, teste_cor, teste_ervateira).
   Ao criar algo novo que se destrava no jogo, inclua em `main.liberar_tudo()` (botão Jogo → Liberar tudo, que só aparece no modo de teste: web com ?teste, --teste no Windows, ou o executável do preset "Windows teste").
 - Exportar: `godot --headless --path projeto --export-release "Windows" ../build/windows/PampaDays.exe`
   (presets Web, Windows, Linux e "Windows teste", com o modo de teste ligado, em `projeto/export_presets.cfg`). `build/` fica fora do git.
@@ -41,6 +41,7 @@ O ambiente instala tudo com `preparar_nuvem.sh` (veja o README). Se faltar algo,
 ## Onde está cada coisa
 - `projeto/` — jogo Godot (leia `projeto/LEIAME.md`: controles, laço da roça, bichos, consertos).
 - `projeto/scripts/graficos/` — um módulo por efeito gráfico (presets em `scripts/graficos.gd`; veja "Gráficos" no LEIAME).
+- `projeto/scripts/ervateira/` — expansão "Do Erval ao Chimarrão" (leia `projeto/ERVATEIRA.md`).
 - `blender/` — scripts que geram os modelos (.glb) e prévias.
 - `sitio/gerar.py` → `kit.json` → `projeto/ferramentas/construir_sitio.gd` monta `cenas/Mundo.tscn`.
 - `sitio/lugares.py` → `projeto/dados/lugar_<id>.json`: Vila, CTG, mata, lagoa, Missões e Acampamento Farroupilha (`lugares.gd`, `acampamento.gd`, `atividades.gd`, `paineis.gd`, `salas_lugares.gd`).

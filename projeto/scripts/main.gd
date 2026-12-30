@@ -1044,6 +1044,8 @@ func _ponte_quebrada() -> bool:
 	return false
 
 ## Altura do piso das pontes (0 fora delas). Ponte quebrada não tem piso.
+var palanque := 0.0   # altura do palco embaixo do Juca durante uma cena (cena.gd, passo "por" com "y")
+var palanque_em := Vector2.ZERO
 func deck_y(x: float, z: float) -> float:
 	if interiores != null and interiores.dentro != "":
 		return 0.0
@@ -1231,7 +1233,9 @@ func _process(delta: float) -> void:
 		pl.mv = false
 	_luz_do_dia(fmod(clock_m / 60.0, 24.0))
 	Som.atualizar(dt, hora, Calendario.estacao_idx(dia), chuva, interiores.dentro != "", pl.mv and not parado, correndo, _tipos_bichos(), _agua_perto(), _musica_festa())
-	jogador.position = Vector3(pl.x, deck_y(pl.x, pl.z), pl.z)
+	if palanque > 0.0 and (not cena.ativa or palanque_em.distance_to(Vector2(pl.x, pl.z)) > .3):
+		palanque = 0.0
+	jogador.position = Vector3(pl.x, deck_y(pl.x, pl.z) + palanque, pl.z)
 	mov.corpo(jogador, pl.f, energia <= 10.0, dt)
 	cavalgada.atualizar(dt)
 	if acao_t > 0:

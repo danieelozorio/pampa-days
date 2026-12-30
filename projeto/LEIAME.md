@@ -106,6 +106,10 @@ Teste: `ferramentas/teste_clique.gd`; captura com clique de verdade: `ferramenta
 - Cuia de chimarrão (desde 2026-12-14): vem na mochila (save antigo ganha ao carregar, main.dar_cuia). Com ela na barra, F toma um mate: +15 de energia, até 4 por dia; depois "a erva lavou" e só no dia seguinte (Itens.MATE, main.tomar_mate, conta salva em "mates"). Gesto usar_item com a cuia de pé na mão. Teste: ferramentas/teste_cuia.gd; captura: captura_mao.gd (xvfb).
 - Estação e lavoura: cada cultura pega só em algumas estações (cenoura o ano todo, milho primavera e verão, abóbora verão e outono, trigo outono e inverno; Itens.CULTURAS.estacoes). Na virada da estação o pé que não serve mais murcha e some (roca.nova_manha). Avisos: ao plantar tarde demais, ao olhar o pé e nos últimos 3 dias da estação. Teste: ferramentas/teste_estacoes.gd.
 
+## Ervateira: do erval ao chimarrão (2026-12-30)
+Poda, sapeco, secagem, moagem, marca própria, encomendas, Dona Iara e o Festival do Chimarrão (primavera, dia 10). Guia, arquivos
+e o que falta: [ERVATEIRA.md](ERVATEIRA.md). Scripts em `scripts/ervateira/`.
+
 ## Limpar e consertar o sítio
 - Machado tira tocos (3 feixes de lenha) e troncos (4); picareta quebra pedras (3 pedras). Dois golpes cada.
 - Nível 2, maiores e mais escuros: tora grande (8 lenha) e pedregulho (8 pedras). Só 6 no mapa (3 de cada lado do arroio), fora das trilhas. Só saem com o machado ou a picareta de aço, feitos pelo Germano, na ferraria da Vila (Itens.MELHORIA: 250 pilas e material cada).
