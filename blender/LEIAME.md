@@ -51,6 +51,10 @@ O gaúcho (gaucho.glb) ficou guardado para virar NPC.
 - No Godot: assets/modelos/natureza/*.glb → ferramentas/malhas_natureza.gd grava as malhas em assets/malhas/malha_natureza_*.res; sitio/kit.json tem as entradas Misto/* e Arvores/Umbu; sitio/gerar.py usa nos tocos e pedras das lavouras, no capão e em volta do umbu (grupo Natureza, com sombra).
 - scripts/graficos/natureza.py: natureza redesenhada (araucárias, umbu, pinheiros, copas, arbustos, xaxim, pedras, tocos, toras, canteiro, hortênsia), uso python3 natureza.py -- ../../../projeto/assets/modelos/natureza/graficos.glb; quem troca no jogo é projeto/scripts/graficos/modelos.gd.
 
+## Culturas da roça (2026-12-29)
+- scripts/culturas/culturas.py: oito culturas por código (cenoura, milho, trigo, tomate, morango, abóbora, batata-doce, uva), sete fases e três variações de cada, mais as miudezas da terra. Uso: python3 culturas.py -- ../../../projeto/assets/modelos/culturas [cultura,cultura]; depois `godot --headless --path projeto --import`.
+- scripts/culturas/planta.py: a oficina (folhas de contorno recortado, lâminas arqueadas, folha composta, caule, fruto de torno, flor, palha) e a convenção da malha: uma superfície, cor de vértice em sRGB, alfa = vento, UV.x = brilho, UV.y = flexibilidade.
+
 ## Ferramentas na mão do Juca (2026-12-09)
 - scripts/ferramentas.py: pá, machado, martelo, serrote, picareta e balde da KayKit RPG Tools Bits (CC0, Kay Lousberg), escala 38 a 50%, metal azulado puxado para cinza neutro. Saída modelos/ferramentas.glb → projeto/assets/modelos/ferramentas/.
 - No jogo (main.gd, seção "ferramentas"): BoneAttachment3D no osso handslot.r do Juca; tecla F escolhe pela situação: toco → machado (golpe), pedra → picareta (golpe), canteiro arado → balde (regar), mato da lavoura → pá (cavando), ponte → serrote (serrar), lugar para consertar → martelo (martelar). Por enquanto é só o gesto; o efeito (tirar toco etc.) entra com o ciclo da roça.

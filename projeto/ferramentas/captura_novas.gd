@@ -28,8 +28,10 @@ func _process(_dt: float) -> bool:
 		var cult: String = CULT[k % CULT.size()]
 		if passo == p0:
 			for q in m.roca.plantas.keys():
-				m.roca.plantas[q].no.queue_free()
+				if m.roca.plantas[q].no:
+					m.roca.plantas[q].no.queue_free()
 			m.roca.plantas.clear()
+			m.roca.remontar()
 			for z in 3:
 				for x in 3:
 					var q := Vector2i(20 + x, 18 + z)

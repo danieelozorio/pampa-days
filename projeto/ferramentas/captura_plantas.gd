@@ -1,5 +1,6 @@
 extends SceneTree
-## Cada cultura em cada fase (colunas: semente, crescendo, pronta, sem fruto; linhas: culturas),
+## Cada cultura em cada fase do desenho (colunas: recém-plantada, broto, jovem, em desenvolvimento, pronta,
+## colhida, rebrotando; linhas: culturas),
 ## numa placa de terra em frente ao Juca, vista pela câmera do jogo. Salva /tmp/capt/folha_<zoom>.png.
 ## xvfb-run -a godot --rendering-driver opengl3 --path projeto --script res://ferramentas/captura_plantas.gd
 var m: Node
@@ -30,7 +31,7 @@ func _process(_dt: float) -> bool:
 		var centro := Vector3(m.pl.x, 1.5, m.pl.z) + dir_c * 0.2
 		var chao := MeshInstance3D.new()
 		var box := BoxMesh.new()
-		box.size = Vector3(7.0, .06, CULT.size() * 1.6 + .4)
+		box.size = Vector3(11.2, .06, CULT.size() * 1.6 + .4)
 		chao.mesh = box
 		var mat := StandardMaterial3D.new()
 		mat.albedo_color = Color("5a3a24")
@@ -39,15 +40,22 @@ func _process(_dt: float) -> bool:
 		chao.rotation.y = atan2(dir_d.x, dir_d.z) - PI / 2
 		m.add_child(chao)
 		for z in CULT.size():
-			for e in 4:
-				var c: String = CULT[z]
-				if e == 3 and not Itens.CULTURAS[c].has("rebrota"):
+			var c: String = CULT[z]
+			var com: bool = m.roca.tem_modelo(c)   # sem modelo próprio: o desenho antigo, por estágio
+			for e in (7 if com else 4):
+				if e >= (5 if com else 3) and not Itens.CULTURAS[c].has("rebrota"):
 					continue
 				var n := Node3D.new()
-				n.position = centro + dir_d * (e - 1.5) * 1.5 + dir_c * (z - (CULT.size() - 1) / 2.0) * 1.55
-				n.scale = Vector3.ONE * (m.roca.ESCALA_PE if e < 2 else m.roca.ESCALA_ADULTO)
+				n.position = centro + dir_d * (e - 3) * 1.5 + dir_c * ((CULT.size() - 1) / 2.0 - z) * 1.55
 				m.add_child(n)
-				m.roca.montar_cultura(n, c, e)
+				if com:
+					var mi := MeshInstance3D.new()
+					mi.mesh = m.roca._malhas_de(c, e)[0]
+					mi.material_override = m.roca.material_de(c)
+					n.add_child(mi)
+				else:
+					n.scale = Vector3.ONE * (m.roca.ESCALA_PE if e < 2 else m.roca.ESCALA_ADULTO)
+					m.roca.montar_cultura(n, c, e)
 	for k in ZOOMS.size():
 		if passo == 8 + k * 8:
 			m.set_zoom(ZOOMS[k])

@@ -4,15 +4,18 @@ extends Node3D
 
 const M := "res://assets/malhas/malha_%s.res"
 const MAT := "res://assets/materiais/%s.tres"
+const GLB := "res://assets/modelos/culturas/%s.glb"
+
+## Um pé pronto foi colhido: quadrado, cultura, a malha que estava lá e onde (para efeitos de colheita).
+signal colhido(q: Vector2i, cultura: String, malha: Mesh, onde: Transform3D)
 
 var jogo: Node
 var arado := {}      # Vector2i -> true
 var molhado := {}    # Vector2i -> true
 var plantas := {}    # Vector2i -> {cultura, dias, estagio, no}
-var tiles := {}      # Vector2i -> MeshInstance3D
+var tiles := {}      # Vector2i -> true (o desenho é das cópias em _terra)
 var mato := {}       # Vector2i -> [[MultiMesh, índice], ...]
 
-var malha_tile: ArrayMesh
 var mats := {}
 
 func iniciar(j: Node) -> void:
@@ -28,79 +31,18 @@ func iniciar(j: Node) -> void:
 					_afofar(Vector2i(x, z))
 
 func _preparar_materiais() -> void:
-	var cores := {"talo": "#6F9A35"}
-	for k in cores:
-		var m := StandardMaterial3D.new()
-		m.albedo_color = Color(cores[k])
-		m.roughness = 1.0
-		mats[k] = m
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color("#6F9A35")
+	m.roughness = 1.0
+	mats["talo"] = m
 	# terra afofada: textura de torrões feita aqui (sem arquivo), presa ao mundo
 	# para os quadrados vizinhos emendarem sem costura; molhada fica escura e brilha um pouco
 	var tex := _texturas_terra()
-	for k in ["seco", "molhado"]:
-		var m := StandardMaterial3D.new()
-		m.albedo_texture = tex[0]
-		m.normal_enabled = true
-		m.normal_texture = tex[1]
-		m.normal_scale = 1.2
-		m.vertex_color_use_as_albedo = true
-		m.uv1_triplanar = true
-		m.uv1_world_triplanar = true
-		m.uv1_scale = Vector3.ONE * .8     # a textura cobre 1,25 m
-		m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
-		if k == "seco":
-			m.roughness = 1.0
-		else:
-			m.albedo_color = Color(.6, .48, .42)
-			m.roughness = .72
-			m.normal_scale = .8
-		mats[k] = m
-	malha_tile = _malha_leiras()
-
-## Quadrado afofado: duas leiras arredondadas por metro (sulcos a cada 0,5 m, como o
-## canteiro pintado no chão). Topo das leiras mais claro, fundo do sulco mais escuro.
-func _malha_leiras() -> ArrayMesh:
-	const N := 32            # fatias ao longo de z
-	const ALTO := .06       # altura da leira acima do sulco
-	const FUNDO := -.012     # até onde descem as bordas
-	var alt := func(z: float) -> float:
-		var c := .5 + .5 * cos(TAU * 2.0 * (z - .25))   # 1 no topo (z = ±0,25), 0 no sulco
-		return ALTO * pow(c, .8)
-	var cor := func(h: float) -> Color:
-		var t := h / ALTO
-		return Color(.5, .47, .45).lerp(Color(1.12, 1.08, 1.04), t)
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for i in N:
-		var za := -.5 + float(i) / N
-		var zb := -.5 + float(i + 1) / N
-		var ha: float = alt.call(za)
-		var hb: float = alt.call(zb)
-		var na := Vector3(0, 1, -(alt.call(za + .002) - alt.call(za - .002)) / .004).normalized()
-		var nb := Vector3(0, 1, -(alt.call(zb + .002) - alt.call(zb - .002)) / .004).normalized()
-		# topo
-		for v in [[-.5, za, ha, na], [.5, za, ha, na], [.5, zb, hb, nb], [-.5, za, ha, na], [.5, zb, hb, nb], [-.5, zb, hb, nb]]:
-			st.set_normal(v[3]); st.set_color(cor.call(v[2]))
-			st.add_vertex(Vector3(v[0], v[2], v[1]))
-		# bordas leste e oeste (aparecem quando o vizinho não está afofado)
-		for lado in [-.5, .5]:
-			var n := Vector3(signf(lado), 0, 0)
-			var q := [[za, FUNDO], [za, ha], [zb, hb], [za, FUNDO], [zb, hb], [zb, FUNDO]]
-			if lado < 0:
-				q = [q[0], q[2], q[1], q[3], q[5], q[4]]
-			for v in q:
-				st.set_normal(n); st.set_color(cor.call(maxf(v[1], 0.0)) * .8)
-				st.add_vertex(Vector3(lado, v[1], v[0]))
-	# pontas norte e sul (no sulco, altura 0)
-	for z in [-.5, .5]:
-		var n := Vector3(0, 0, signf(z))
-		var q := [[-.5, FUNDO], [.5, FUNDO], [.5, 0.0], [-.5, FUNDO], [.5, 0.0], [-.5, 0.0]]
-		if z < 0:
-			q = [q[0], q[2], q[1], q[3], q[5], q[4]]
-		for v in q:
-			st.set_normal(n); st.set_color(Color(.5, .48, .46))
-			st.add_vertex(Vector3(v[0], v[1], z))
-	return st.commit()
+	mat_terra = ShaderMaterial.new()
+	mat_terra.shader = load("res://assets/shaders/terra_roca.gdshader")
+	mat_terra.set_shader_parameter("cor_terra", tex[0])
+	mat_terra.set_shader_parameter("normal_terra", tex[1])
+	mat_terra.set_shader_parameter("ruido", load("res://assets/texturas/terreno_ruido.png"))
 
 ## Textura de terra revolvida (256 px, emenda nas bordas): torrões, grãos claros e
 ## pontinhos de palha. Devolve [cor, normal].
@@ -114,7 +56,7 @@ func _texturas_terra() -> Array:
 	var torrao := FastNoiseLite.new()
 	torrao.seed = 11
 	torrao.noise_type = FastNoiseLite.TYPE_CELLULAR
-	torrao.frequency = .1
+	torrao.frequency = .07
 	torrao.cellular_return_type = FastNoiseLite.RETURN_DISTANCE2_SUB
 	torrao.fractal_type = FastNoiseLite.FRACTAL_NONE
 	var img_r := ruido.get_seamless_image(T, T)
@@ -136,7 +78,7 @@ func _texturas_terra() -> Array:
 			var r := img_r.get_pixel(x, y).r            # manchas grandes
 			var t := clampf(img_t.get_pixel(x, y).r * 1.5, 0.0, 1.0)   # 0 entre torrões, 1 no meio
 			var g := img_g.get_pixel(x, y).r               # terra solta, miúda
-			var h := t * .55 + g * .25 + r * .2
+			var h := t * .3 + g * .42 + r * .28
 			var c := escuro.lerp(medio, smoothstep(.05, .45, h)).lerp(claro, smoothstep(.55, .95, h))
 			c = c.lerp(Color("#5A3A28"), (r - .5) * .5)
 			c = c * (.92 + rng.randf() * .16)
@@ -242,13 +184,8 @@ func arar(q: Vector2i) -> void:
 
 func _afofar(q: Vector2i) -> void:
 	arado[q] = true
-	var t := MeshInstance3D.new()
-	t.mesh = malha_tile
-	t.position = Vector3(q.x + .5, .012, q.y + .5)
-	t.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(t)
-	tiles[q] = t
-	_pintar_tile(q)
+	tiles[q] = true
+	_suja_terra()
 
 func regar(q: Vector2i) -> bool:
 	if not arado.has(q) or molhado.has(q):
@@ -257,10 +194,8 @@ func regar(q: Vector2i) -> bool:
 	_pintar_tile(q)
 	return true
 
-func _pintar_tile(q: Vector2i) -> void:
-	var t: MeshInstance3D = tiles[q]
-	var w := "molhado" if molhado.has(q) else "seco"
-	t.set_surface_override_material(0, mats[w])
+func _pintar_tile(_q: Vector2i) -> void:
+	_suja_terra()
 
 ## Planta um saco em volta do quadrado (3 × 3). Devolve quantos pés pegaram.
 func plantar_saco(centro: Vector2i, cultura: String) -> int:
@@ -290,6 +225,9 @@ func colher(q: Vector2i) -> String:
 		return ""
 	var p: Dictionary = plantas[q]
 	var c: Dictionary = Itens.CULTURAS[p.cultura]
+	var malha := malha_de(q)
+	if malha != null:
+		colhido.emit(q, p.cultura, malha, lugar_do_pe(q))
 	if c.has("rebrota"):
 		# fica o pé sem fruta (estágio 3) e volta a dar fruta depois de alguns dias regados
 		p.estagio = 3
@@ -299,6 +237,7 @@ func colher(q: Vector2i) -> String:
 		if p.no:
 			p.no.queue_free()
 		plantas.erase(q)
+		_suja_pes()
 	return c.item
 
 ## Virada do dia: o que foi regado cresce um dia; a terra seca; com chuva, tudo amanhece molhado.
@@ -350,11 +289,233 @@ func nova_manha(chuva: bool, virou: int = -1, geada_forte := false) -> Dictionar
 	if chuva:
 		for q in arado:
 			molhado[q] = true
-	for q in tiles:
-		_pintar_tile(q)
+	_suja_terra()
+	_suja_pes()   # as fases do meio (broto, em desenvolvimento) mudam com os dias
 	return {"prontas": prontas, "secas": secas, "murchas": murchas, "queimadas": queimadas}
 
 # ---------------------------------------------------------------- modelos das plantas
+## Cada cultura tem um .glb (blender/scripts/culturas) com uma malha por fase e variação: <cultura>_<fase>_<a|b|c>.
+## Fases do desenho (as regras só conhecem os estágios 0 a 3 e os dias): 0 recém-plantada, 1 broto, 2 jovem,
+## 3 em desenvolvimento, 4 pronta, 5 colhida, 6 rebrotando, 7 (opcional) copa se refazendo.
+static func fase_de(cultura: String, estagio: int, dias: int, tem_7 := false) -> int:
+	match estagio:
+		0:
+			return 0 if dias == 0 else 1
+		1:
+			return 3 if dias * 3 >= int(Itens.CULTURAS[cultura].dias) * 2 else 2
+		2:
+			return 4
+	var brota := maxi((int(Itens.CULTURAS[cultura].get("rebrota", 2)) - 1) / 2, 1)
+	if dias < brota:
+		return 5
+	return 7 if tem_7 and dias > brota else 6
+
+## O jeito de cada uma no vento: metros do balanço, metros que deita na rajada, ritmo, altura.
+const VENTO := {
+	"cenoura": [.05, .07, 2.3, .4], "milho": [.07, .17, 1.05, 1.4], "trigo": [.07, .26, 1.7, .8],
+	"tomate": [.035, .05, 1.6, .9], "morango": [.025, .035, 2.2, .2], "abobora": [.03, .05, 1.3, .35],
+	"batata_doce": [.025, .04, 1.9, .22], "uva": [.03, .045, 1.4, 1.1], "erva_mate": [.035, .07, 1.3, .9],
+}
+static var _malhas := {}     # cultura -> {fase: [malhas]}
+static var _mats_planta := {}
+
+static func tem_modelo(cultura: String) -> bool:
+	return not _malhas_da(cultura).is_empty()
+
+static func _malhas_da(cultura: String) -> Dictionary:
+	if not _malhas.has(cultura):
+		var r := {}
+		if ResourceLoader.exists(GLB % cultura):
+			var c: Node = (load(GLB % cultura) as PackedScene).instantiate()
+			for mi in c.find_children("*", "MeshInstance3D", true, false):
+				var nome := String(mi.name).trim_prefix(cultura + "_")   # "4_a", ou uma peça avulsa ("fim")
+				var k: Variant = int(nome.left(1)) if nome.left(1).is_valid_int() else nome
+				if not r.has(k):
+					r[k] = []
+				r[k].append((mi as MeshInstance3D).mesh)
+			c.free()
+		_malhas[cultura] = r
+	return _malhas[cultura]
+
+static func _malhas_de(cultura: String, fase: int) -> Array:
+	var r := _malhas_da(cultura)
+	while fase > 0 and not r.has(fase):
+		fase -= 1
+	return r[fase]
+
+## Material da cultura (um só para todos os pés). Também serve à horta da avó e às plantas dos lugares.
+static func material_de(cultura: String) -> ShaderMaterial:
+	if not _mats_planta.has(cultura):
+		var m := ShaderMaterial.new()
+		m.shader = load("res://assets/shaders/planta_vento.gdshader")
+		var v: Array = VENTO.get(cultura, [.04, .06, 1.6, .6])
+		m.set_shader_parameter("forca", v[0])
+		m.set_shader_parameter("curva_rajada", v[1])
+		m.set_shader_parameter("ritmo", v[2])
+		m.set_shader_parameter("altura_ref", v[3])
+		m.set_shader_parameter("brilho_rajada", .22 if cultura == "trigo" else .06)
+		_mats_planta[cultura] = m
+	return _mats_planta[cultura]
+
+func _fase_em(q: Vector2i) -> int:
+	var p: Dictionary = plantas[q]
+	return fase_de(p.cultura, p.estagio, p.dias, _malhas_da(p.cultura).has(7))
+
+## A malha que está no quadrado (null se não há pé ou se a cultura não tem modelo próprio).
+func malha_de(q: Vector2i) -> Mesh:
+	if not plantas.has(q) or not tem_modelo(plantas[q].cultura):
+		return null
+	var l := _malhas_de(plantas[q].cultura, _fase_em(q))
+	return l[absi(hash(q * 7 + Vector2i(3, 1))) % l.size()]
+
+const TOPO := .08   # altura do alto do camalhão, onde o pé nasce
+
+## Lugar do pé: sempre o mesmo para o mesmo quadrado, com um pouco de giro, tamanho, inclinação e desvio,
+## para a fileira ficar alinhada sem parecer carimbo. A parreira não se mexe: os arames têm de emendar.
+func lugar_do_pe(q: Vector2i) -> Transform3D:
+	var o := Vector3(q.x + .5, TOPO, q.y + .5)
+	if plantas.has(q) and plantas[q].cultura == "uva":
+		return Transform3D(Basis.IDENTITY, o)
+	var h := absi(hash(q))
+	var s := func(k: int) -> float: return float((h >> k) & 255) / 255.0 - .5
+	var b := Basis(Vector3.UP, s.call(1) * .55)
+	b = Basis(Vector3(s.call(9), 0, s.call(5)).normalized() if h & 6 else Vector3.RIGHT, s.call(12) * .11) * b
+	var e: float = 1.0 + s.call(17) * .17
+	return Transform3D(b * Basis.from_scale(Vector3(e, e * (1.0 + s.call(20) * .12), e)), o + Vector3(s.call(3) * .09, 0, s.call(14) * .07))
+
+# ---- desenho em lotes: os pés iguais de um pedaço do mapa saem numa chamada só
+const LOTE := 16.0
+var mat_terra: ShaderMaterial
+var _nos := {}               # chave -> MultiMeshInstance3D
+var _pes_sujos := false
+var _terra_suja := false
+
+func _suja_pes() -> void:
+	if not _pes_sujos:
+		_pes_sujos = true
+		_refazer_pes.call_deferred()
+	_suja_terra()   # a sombra no pé de cada planta mora na terra
+
+func _suja_terra() -> void:
+	if not _terra_suja:
+		_terra_suja = true
+		_refazer_terra.call_deferred()
+
+## Para quem muda `plantas` por fora (capturas).
+func remontar() -> void:
+	_suja_pes()
+
+func _por(lotes: Dictionary, malha: Mesh, mat: Material, sombra: bool, q: Vector2i, t: Transform3D, extra := []) -> void:
+	var k := [malha, Vector2i((Vector2(q) / LOTE).floor())]
+	if not lotes.has(k):
+		lotes[k] = [PackedFloat32Array(), mat, sombra]
+	var b := t.basis
+	lotes[k][0].append_array([b.x.x, b.y.x, b.z.x, t.origin.x, b.x.y, b.y.y, b.z.y, t.origin.y, b.x.z, b.y.z, b.z.z, t.origin.z] + extra)
+
+func _desenhar(grupo: String, lotes: Dictionary, com_dados := false) -> void:
+	var velhos: Dictionary = _nos.get(grupo, {})
+	var novos := {}
+	for k in lotes:
+		var n: MultiMeshInstance3D = velhos.get(k)
+		if n == null:
+			n = MultiMeshInstance3D.new()
+			n.multimesh = MultiMesh.new()
+			n.multimesh.transform_format = MultiMesh.TRANSFORM_3D
+			n.multimesh.use_custom_data = com_dados
+			n.multimesh.mesh = k[0]
+			n.material_override = lotes[k][1]
+			n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if lotes[k][2] else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			n.extra_cull_margin = .4
+			add_child(n)
+		var d: PackedFloat32Array = lotes[k][0]
+		n.multimesh.instance_count = d.size() / (16 if com_dados else 12)
+		n.multimesh.buffer = d
+		novos[k] = n
+	for k in velhos:
+		if not novos.has(k):
+			velhos[k].queue_free()
+	_nos[grupo] = novos
+
+func _refazer_pes() -> void:
+	_pes_sujos = false
+	var lotes := {}
+	for q in plantas:
+		var c: String = plantas[q].cultura
+		if not tem_modelo(c):
+			continue
+		var t := lugar_do_pe(q)
+		_por(lotes, malha_de(q), material_de(c), _fase_em(q) >= 2 or c == "uva", q, t)
+		if c == "uva" and (not plantas.has(q + Vector2i(1, 0)) or plantas[q + Vector2i(1, 0)].cultura != "uva"):
+			_por(lotes, _malhas_da("uva").fim[0], material_de("uva"), true, q, t)
+	_desenhar("pes", lotes)
+
+const VIZ := [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1), Vector2i(1, 1), Vector2i(-1, 1), Vector2i(1, -1), Vector2i(-1, -1)]
+
+func _refazer_terra() -> void:
+	_terra_suja = false
+	if _malha_da_terra == null:
+		_malha_da_terra = _malha_terra()
+	var lotes := {}
+	var soltos := {}
+	var miudezas := _malhas_da("terra")
+	for q in tiles:
+		var viz := 0
+		var molha := 0
+		for i in 8:
+			if arado.has(q + VIZ[i]):
+				viz |= 1 << i
+				if molhado.has(q + VIZ[i]):
+					molha |= 1 << i
+			elif molhado.has(q):
+				molha |= 1 << i   # para a grama a terra molhada não clareia
+		var sombra: float = [0.0, .15, .45, .75, 1.0, .7, .9, 1.0][_fase_em(q)] if plantas.has(q) else 0.0
+		_por(lotes, _malha_da_terra, mat_terra, false, q, Transform3D(Basis.IDENTITY, Vector3(q.x + .5, .012, q.y + .5)),
+			[1.0 if molhado.has(q) else 0.0, viz / 255.0, molha / 255.0, sombra])
+		# torrões, palha e folha seca: poucos no meio, mais na beira
+		if miudezas.is_empty():
+			continue
+		var h := absi(hash(q * 13))
+		for k in (1 if viz == 255 else 3):
+			var tipo: String = ["torrao", "torrao", "folha", "palha", "torrao", "folha"][(h >> (k * 3)) % 6]
+			var g := float((h >> (k * 5)) & 63) / 63.0 * TAU
+			var r := .3 + .22 * float((h >> (k * 4 + 7)) & 15) / 15.0
+			var p := Vector3(cos(g) * r, 0, clampf(sin(g) * r * 1.3, -.5, .5))
+			p.y = .012 + .085 * pow(.5 + .5 * cos(p.z * TAU), .8) * (1.0 if viz == 255 else .5)
+			_por(soltos, miudezas[tipo][0], material_de("terra"), false, q, Transform3D(Basis(Vector3.UP, g * 3.0) * Basis.from_scale(Vector3.ONE * (.8 + .5 * float((h >> k) & 7) / 7.0)), p + Vector3(q.x + .5, 0, q.y + .5)))
+	_desenhar("terra", lotes, true)
+	_desenhar("soltos", soltos)
+
+var _malha_da_terra: ArrayMesh
+## Quadrado de 1 m com saia de 0,2 m, plano: quem levanta o camalhão é o terra_roca.gdshader.
+func _malha_terra() -> ArrayMesh:
+	var xs := [-.7, -.6, -.5, -.3, -.1, .1, .3, .5, .6, .7]
+	var zs := [-.7, -.6, -.5, -.42, -.34, -.26, -.18, -.09, 0.0, .09, .18, .26, .34, .42, .5, .6, .7]
+	var v := PackedVector3Array()
+	var n := PackedVector3Array()
+	var uv := PackedVector2Array()
+	var ix := PackedInt32Array()
+	for z in zs:
+		for x in xs:
+			v.append(Vector3(x, 0, z)); n.append(Vector3.UP); uv.append(Vector2.ZERO)
+	var w := xs.size()
+	for j in zs.size() - 1:
+		for i in w - 1:
+			var a := j * w + i
+			ix.append_array([a, a + 1, a + w + 1, a, a + w + 1, a + w])
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = v; arr[Mesh.ARRAY_NORMAL] = n; arr[Mesh.ARRAY_TEX_UV] = uv; arr[Mesh.ARRAY_INDEX] = ix
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	m.custom_aabb = AABB(Vector3(-.7, -.05, -.7), Vector3(1.4, .25, 1.4))
+	return m
+
+## Geada da manhã nas lavouras (main._aplicar_geada).
+func gear(g: float) -> void:
+	mat_terra.set_shader_parameter("geada", g)
+	for c in _mats_planta:
+		_mats_planta[c].set_shader_parameter("geada", g)
+
 func _peca(pai: Node3D, malha: String, mat, pos := Vector3.ZERO, esc := 1.0, rot := 0.0) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
 	mi.mesh = load(M % malha)
@@ -365,34 +526,17 @@ func _peca(pai: Node3D, malha: String, mat, pos := Vector3.ZERO, esc := 1.0, rot
 	pai.add_child(mi)
 	return mi
 
-## Modelo pronto do kit de comida da Kenney (assets/modelos/comida).
-func _comida(pai: Node3D, nome: String, pos := Vector3.ZERO, esc := 1.0, rot := 0.0, incl := 0.0) -> void:
-	var no: Node3D = (load("res://assets/modelos/comida/%s.glb" % nome) as PackedScene).instantiate()
-	no.position = pos
-	no.scale = Vector3.ONE * esc
-	no.rotation = Vector3(incl, rot, 0)
-	pai.add_child(no)
-
-## Fruta do kit de comida da Kenney (malha com o material de comida).
-func _fruta(pai: Node3D, malha: String, pos: Vector3, esc: float, rot: float, tom := Color(1.0, .55, .55)) -> void:
-	var mi := MeshInstance3D.new()
-	mi.mesh = load(M % malha)
-	# a cor do kit sai desbotada à luz do jogo: escurece para o vermelho aparecer
-	var mat := (load("res://assets/materiais/mat_bancafeira_apple.tres") as Material).duplicate() as StandardMaterial3D
-	mat.albedo_color = tom
-	mi.material_override = mat
-	mi.position = pos
-	mi.scale = Vector3.ONE * esc
-	mi.rotation.y = rot
-	pai.add_child(mi)
-
 func _montar_planta(q: Vector2i) -> void:
 	var p: Dictionary = plantas[q]
 	if p.no:
 		p.no.queue_free()
+		p.no = null
+	if tem_modelo(p.cultura):
+		_suja_pes()
+		return
 	var n := Node3D.new()
 	n.position = Vector3(q.x + .5, .04, q.y + .5)
-	n.rotation.y = 0.0 if p.cultura == "uva" else float(hash(q) % 628) / 100.0   # parreira sempre de leste a oeste
+	n.rotation.y = float(hash(q) % 628) / 100.0
 	n.scale = Vector3.ONE * (ESCALA_PE if p.estagio < 2 else ESCALA_ADULTO)
 	add_child(n)
 	p.no = n
@@ -402,15 +546,8 @@ func _montar_planta(q: Vector2i) -> void:
 const ESCALA_PE := 1.5          # semente e broto
 const ESCALA_ADULTO := 1.2      # pé adulto: menor, para dar para ver cada pé num 3 × 3 inteiro
 
-## Cores das folhas de cada cultura: [base, ponta]. Cada uma tem tom e forma próprios já no broto.
+## Cores das folhas de quem ainda não tem modelo próprio: [base, ponta].
 const FOLHAS := {
-	"cenoura": ["#4f9a2a", "#a8de5c"],   # verde-claro, rendado
-	"milho": ["#2f7a22", "#79b843"],     # lâmina estreita e comprida
-	"abobora": ["#25602a", "#4f9a3c"],   # folha larga, verde-escuro
-	"tomate": ["#2a6a45", "#5fae6a"],    # verde-azulado, recortado
-	"morango": ["#3a9a3a", "#9cd75e"],   # trevo redondo, verde vivo
-	"batata_doce": ["#4a3a6a", "#86c85a"],   # folha redonda, pé roxeado
-	"uva": ["#3f7a2a", "#9acb4a"],       # folha de videira, verde-limão
 	"erva_mate": ["#1f5a30", "#4c9a50"], # verde bem escuro e grosso
 	"erva_mate_novo": ["#6fa83a", "#c2e86a"],   # brotos novos
 }
@@ -421,7 +558,7 @@ func _folha(cultura: String, escuro := false) -> ShaderMaterial:
 	var chave := "%s%s" % [cultura, escuro]
 	if not _folhas.has(chave):
 		var m := ShaderMaterial.new()
-		m.shader = load("res://assets/shaders/planta_vento.gdshader")
+		m.shader = load("res://assets/shaders/planta_lisa.gdshader")
 		var f: Array = FOLHAS[cultura]
 		var k := .62 if escuro else 1.0
 		m.set_shader_parameter("base", Color(f[0]) * Color(k, k, k))
@@ -460,13 +597,6 @@ func _folha_longa(pai: Node3D, mat, pos: Vector3, comp: float, rot: float, incl:
 	mi.position = pos + b * Vector3(comp * .5, 0, 0)
 	pai.add_child(mi)
 
-func _peca_incl(pai: Node3D, malha: String, mat, pos: Vector3, esc: float, rot: float, incl: float, dir: float) -> void:
-	var mi := _peca(pai, malha, mat, pos, esc, 0.0)
-	# inclina a folha para fora: gira para a direção, inclina, e o giro de volta é do próprio eixo
-	mi.rotation = Vector3(0, 0, 0)
-	mi.basis = Basis(Vector3.UP, rot) * Basis(Vector3(0, 0, -1), incl)
-	mi.scale = Vector3.ONE * esc
-
 func _flor(pai: Node3D, pos: Vector3, cor: Color, esc: float) -> void:
 	var mi := MeshInstance3D.new()
 	mi.mesh = load(M % "esfera_baixa")
@@ -480,12 +610,11 @@ func _flor(pai: Node3D, pos: Vector3, cor: Color, esc: float) -> void:
 
 ## Também usado nos ícones da barra. rebrotando: pé colhido a um dia de dar fruto (ganha flor).
 func montar_cultura(n: Node3D, cultura: String, estagio: int, rebrotando := false) -> void:
-	if cultura == "trigo":
-		_montar_trigo(n, estagio)
-		return
-	if cultura == "cenoura" and estagio == 2:
-		_comida(n, "carrot", Vector3(0, -.24, 0), 1.6)
-		_peca(n, "crop_carrot", _folha("cenoura"), Vector3(0, .05, 0), .8)
+	if tem_modelo(cultura):
+		var mi := MeshInstance3D.new()
+		mi.mesh = _malhas_de(cultura, 6 if estagio == 3 and rebrotando else [1, 3, 4, 5][estagio])[0]
+		mi.material_override = material_de(cultura)
+		n.add_child(mi)
 		return
 	var f := _folha(cultura, estagio == 3)
 	if estagio == 0:
@@ -493,106 +622,6 @@ func montar_cultura(n: Node3D, cultura: String, estagio: int, rebrotando := fals
 	# tamanho do pé: semente (broto minúsculo), crescendo, adulto
 	var t := .5 if estagio == 0 else (.75 if estagio == 1 else 1.0)
 	match cultura:
-		"cenoura":
-			for k in 3:
-				_peca(n, "crop_carrot", f, Vector3(cos(k * 2.1) * .1, 0, sin(k * 2.1) * .1), (.6 if estagio else .5) * (1.0 - k * .12), k * 2.1)
-		"milho":
-			var qt := 1 if estagio == 0 else 2
-			for k in qt:
-				var pos := Vector3(-.17, 0, -.1) if k == 0 else Vector3(.17, 0, .12)
-				_peca(n, "crops_cornstaged", f, pos, .45 if estagio == 0 else (.7 if estagio == 1 else 1.2), k * 2.5)
-				if estagio == 2:
-					_comida(n, "corn", pos + Vector3(0, .62, 0), 1.2, k * 2.5 + .6, .5)
-					_comida(n, "corn", pos + Vector3(0, .9, 0), 1.05, k * 2.5 + 3.7, .5)
-				elif estagio == 3:
-					# palha onde estavam as espigas e, perto de rebrotar, as sedas novas
-					for h in [.62, .9]:
-						_flor(n, pos + Vector3(0.04, h, 0), Color("#b59a52") if not rebrotando else Color("#e8d27a"), .05)
-		"abobora":
-			for k in 3:
-				var ang := k * 2.1 + .4
-				_peca(n, "plant_1_big", f, Vector3(cos(ang) * .18 * t, 0, sin(ang) * .18 * t), .3 * t + .05, ang)
-			if estagio >= 2:
-				# ramas compridas rastejando pelo chão, com folhas ao longo
-				for k in 4:
-					var ang := k * 1.57 + .8
-					var comp := .55 if estagio == 2 else .75
-					_cil(n, Vector3(cos(ang) * comp / 2, .03, sin(ang) * comp / 2), .018, comp, "#3f6b2a", Vector3(0, -ang, PI / 2))
-					_peca(n, "plant_1_big", f, Vector3(cos(ang) * comp, 0, sin(ang) * comp), .1, ang)
-			if estagio == 2:
-				_fruta(n, "pumpkin", Vector3(.05, 0, -.05), 2.0, float(hash(n.position) % 628) / 100.0, Color(1.0, .5, .22))
-			elif estagio == 3 and rebrotando:
-				_flor(n, Vector3(.05, .3, -.05), Color("#ffc21a"), .1)
-				_fruta(n, "pumpkin", Vector3(.12, 0, .1), .7, 1.0, Color(.5, .7, .3))
-		"tomate":
-			_peca(n, "crops_cornstaged", f, Vector3.ZERO, .2 if estagio == 0 else (.45 if estagio == 1 else .8), .7)
-			if estagio >= 1:
-				# estaca de madeira com amarrilho: o tomate se reconhece de longe, com ou sem fruto
-				var alt := .55 if estagio == 1 else 1.05
-				_cil(n, Vector3(.12, alt / 2, .1), .018, alt, "#8a5a2e")
-				for h in ([.3] if estagio == 1 else [.35, .62, .88]):
-					_cil(n, Vector3(.12, h, .1), .045, .04, "#efe2b0")
-			if estagio >= 1:
-				for k in 4:
-					var ang := k * 1.57 + .5
-					_peca(n, "fern_1", f, Vector3(cos(ang) * .1, .12 + k * .13, sin(ang) * .1) * t, .1 * t + .06, ang)
-			if estagio == 2:
-				for k in 5:
-					var ang := k * 1.26
-					_fruta(n, "tomato", Vector3(cos(ang) * .2, .18 + k * .1, sin(ang) * .2), 2.8, ang)
-			elif estagio == 3:
-				for k in 3:
-					var ang := k * 2.1
-					# cabinhos secos onde havia tomate; perto de rebrotar, flor amarela e tomatinho verde
-					_flor(n, Vector3(cos(ang) * .17, .25 + k * .12, sin(ang) * .17), Color("#ffd23a") if rebrotando else Color("#6b5a2e"), .05)
-				if rebrotando:
-					_fruta(n, "tomato", Vector3(.15, .3, .1), 1.2, 0.0, Color(.55, .8, .35))
-		"morango":
-			if estagio >= 1:
-				_cil(n, Vector3(0, .015, 0), .28, .03, "#bf9640")   # palhinha em volta
-			var qt := 1 if estagio == 0 else 4
-			for k in qt:
-				var ang := k * 1.57
-				_peca(n, "clover_1", f, Vector3(cos(ang) * .1 * t, 0, sin(ang) * .1 * t), .3 * t + .08, ang)
-			if estagio == 2:
-				for k in 5:
-					var ang := k * 1.26
-					_fruta(n, "strawberry", Vector3(cos(ang) * .3, .1, sin(ang) * .3), 3.2, ang)
-			elif estagio == 3 and rebrotando:
-				for k in 3:
-					var ang := k * 2.1
-					_flor(n, Vector3(cos(ang) * .24, .12, sin(ang) * .24), Color("#fff6e0"), .06)
-		"batata_doce":
-			# ramas roxas rastejando com folhas redondas; pronta, as batatas roxas aparecem na terra
-			var qr := 2 if estagio == 0 else (3 if estagio == 1 else 5)
-			for k in qr:
-				var ang := k * 6.283 / qr + .3
-				var comp := .34 if estagio == 0 else (.5 if estagio == 1 else .6)
-				_cil(n, Vector3(cos(ang) * comp / 2, .03, sin(ang) * comp / 2), .014, comp, "#7a3f8f", Vector3(0, -ang, PI / 2))
-				_peca(n, "clover_1", f, Vector3(cos(ang) * comp, 0, sin(ang) * comp), (.3 * t + .06) * (1.5 if estagio < 2 else 1.0), ang)
-			if estagio == 2:
-				for k in 3:
-					var ang := k * 2.1 + .5
-					_flor(n, Vector3(cos(ang) * .16, .05, sin(ang) * .16), Color("#8d3a8f"), .22)
-		"uva":
-			# parreira: dois mourões com arame; a videira sobe pelo arame e os cachos pendem
-			var alt := .6 if estagio == 1 else 1.0
-			if estagio >= 1:
-				for s in [-1, 1]:
-					_cil(n, Vector3(s * .42, alt / 2, 0), .035, alt, "#6a4a2a")
-				for h in ([.5] if estagio == 1 else [.45, .9]):
-					_cil(n, Vector3(0, h, 0), .008, .84, "#cfcfcf", Vector3(0, 0, PI / 2))
-			_cil(n, Vector3(0, .17 if estagio else .1, 0), .03, .34 if estagio else .2, "#5a4028")   # tronco
-			var folhas := 2 if estagio == 0 else (4 if estagio == 1 else 7)
-			for k in folhas:
-				var x := (k - (folhas - 1) / 2.0) * (.7 / maxf(folhas - 1, 1)) if estagio else 0.0
-				_peca(n, "plant_1_big", f, Vector3(x, .2 if estagio == 0 else (.38 + (k % 2) * .3) * (alt if estagio else 1.0), .03 * (k % 3 - 1)), .12 if estagio == 0 else .17, k * 1.3)
-			if estagio == 2:
-				for k in 5:
-					_fruta(n, "grapes", Vector3((k - 2) * .17, .72 if k % 2 == 0 else .55, .1), 1.15, k * .8, Color(.55, .38, .75))
-			elif estagio == 3 and rebrotando:
-				for k in 3:
-					_fruta(n, "grapes", Vector3((k - 1) * .25, .6, .1), .6, k * .8, Color(.5, .75, .35))
 		"erva_mate":
 			# erveira: tronquinho claro, copa podada em camadas, folhas compridas e brilhantes
 			var porte := .35 if estagio == 0 else (.6 if estagio == 1 else 1.0)
@@ -631,14 +660,3 @@ func montar_cultura(n: Node3D, cultura: String, estagio: int, rebrotando := fals
 					for k in 5:
 						var ang := k * 1.26
 						_folha_longa(n, _folha("erva_mate_novo"), Vector3(cos(ang) * .08, .62, sin(ang) * .08), .12, ang, .7)
-
-func _montar_trigo(n: Node3D, estagio: int) -> void:
-	if estagio == 0:
-		_peca(n, "crop_carrot", mats.talo, Vector3.ZERO, .45)
-		return
-	# pronto: três touceiras douradas, para o canteiro parecer cheio
-	var e := .6 if estagio == 1 else 1.1
-	var lugares := [Vector3.ZERO] if estagio == 1 else [Vector3(-.18, 0, -.12), Vector3(.2, 0, -.05), Vector3(0, 0, .2)]
-	for k in lugares.size():
-		_peca(n, "crops_wheatstageb", mats.talo if estagio == 1 else "mat_lavouras_crops_wheatstageb", lugares[k], e, k * 2.1)
-		_peca(n, "crops_wheatstageb_2", mats.talo if estagio == 1 else "mat_lavouras_crops_wheatstageb_2", lugares[k], e, k * 2.1)
