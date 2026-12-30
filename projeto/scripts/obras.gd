@@ -50,14 +50,16 @@ const GEOMETRIA := {
 		"linhas": [[51.0, 13.0, 54.8, 13.0], [54.8, 8.3, 54.8, 13.0], [53.4, 8.3, 54.8, 8.3]],
 		"esconder": [[50.6, 3.9, 53.7, 8.4], [51.7, 8.2, 52.3, 12.8], [51.8, 12.7, 55.1, 13.3], [54.5, 8.0, 55.1, 13.3]],
 		"zonas": {"Estábulo": [46, 4.5, 7.5, 4.5], "Piquete": [46, 9.5, 8.8, 3.5]}, "cavalo": [46, 9.5, 54.5, 13]},
+	# a ervateira muda de planta em cada nível: solta o pátio inteiro e marca de novo (medidas em ervateira/ervateira.gd)
+	"ervateira_1": Ervateira.PLANTA[1], "ervateira_2": Ervateira.PLANTA[2], "ervateira_3": Ervateira.PLANTA[3],
 }
 ## Nó em Mundo/Construcoes de cada construção.
 ## Construções feitas no kit da Vila (materiais do lugares.gd; blender/scripts/lugares/celeiro_vila.py, fazenda_vila.py e casa_vila.py).
-const ESTILO_VILA := ["Casa", "Celeiro", "Galinheiro", "Chiqueiro", "Estabulo"]
-const NOS := {"casa": "Casa", "galinheiro": "Galinheiro", "chiqueiro": "Chiqueiro", "celeiro": "Celeiro", "estabulo": "Estabulo"}
+const ESTILO_VILA := ["Casa", "Celeiro", "Galinheiro", "Chiqueiro", "Estabulo", "Ervateira"]
+const NOS := {"casa": "Casa", "galinheiro": "Galinheiro", "chiqueiro": "Chiqueiro", "celeiro": "Celeiro", "estabulo": "Estabulo", "ervateira": "Ervateira"}
 ## Áreas (nome da zona) onde o F oferece a reforma.
 const ZONAS_OBRA := {"Casa": "casa", "Galinheiro": "galinheiro", "Chiqueiro": "chiqueiro", "Celeiro": "celeiro",
-	"Mangueira": "celeiro", "Estábulo": "estabulo", "Piquete": "estabulo"}
+	"Mangueira": "celeiro", "Estábulo": "estabulo", "Piquete": "estabulo", "Velho barbaquá": "ervateira", "Ervateira": "ervateira"}
 
 func iniciar(j: Node) -> void:
 	jogo = j
@@ -189,7 +191,7 @@ func mostrar_nivel(p: int) -> String:
 	_desencalhar()
 	if p == 0:
 		return "As construções voltaram a ser como estão no seu jogo."
-	return "Vendo as construções no nível %d (a casa vai até o 3, as outras até o 2), com a colisão desse nível. Nada muda no jogo salvo." % p
+	return "Vendo as construções no nível %d (a casa e a ervateira vão até o 3, as outras até o 2), com a colisão desse nível. Nada muda no jogo salvo." % p
 
 ## Colisão do sítio com cada construção no nível pedido (id -> n): parte do nível 1 e
 ## refaz as ampliações em ordem, o depósito de trato e o campo do sul.
@@ -197,7 +199,7 @@ func colisao_nos_niveis(alvo: Dictionary) -> PackedByteArray:
 	var guardada: PackedByteArray = jogo.colisao
 	jogo.colisao = _colisao_base.duplicate()
 	for id in alvo:
-		for n in range(2, int(alvo[id]) + 1):
+		for n in range(1, int(alvo[id]) + 1):
 			_aplicar_colisao(GEOMETRIA.get("%s_%d" % [id, n], {}))
 	jogo.bichos.marcar_deposito()
 	jogo.bichos.abrir_porteiras()
@@ -245,6 +247,8 @@ func nivel(id: String) -> int:
 
 ## Próximo passo de reforma da construção (vazio se já fez tudo).
 func proxima(id: String) -> Dictionary:
+	if id == "ervateira" and not feitos.has(id):
+		return ItensErva.OBRA_1
 	var passos: Array = Itens.AMPLIACOES.get(id, [])
 	var n := nivel(id)
 	return passos[n - 1] if n - 1 < passos.size() else {}
@@ -253,6 +257,8 @@ func proxima(id: String) -> Dictionary:
 func bloqueio(id: String) -> String:
 	if proxima(id).is_empty():
 		return "Já está do tamanho máximo."
+	if id == "ervateira" and not feitos.has(id):
+		return "" if jogo.ervateira.liberada() else "Fale antes com a Dona Iara, na Mata da Cascata."
 	if id != "casa" and not feitos.has(id):
 		return "Conserte primeiro."
 	return ""
@@ -268,6 +274,9 @@ func obra_da_zona(nome_zona: String) -> String:
 func ampliar(id: String) -> void:
 	if previa != 0:
 		mostrar_nivel(0)
+	if id == "ervateira" and not feitos.has(id):
+		jogo.ervateira.levantar()
+		return
 	var n := nivel(id) + 1
 	niveis[id] = n
 	_trocar_modelo(NOS[id], "res://assets/modelos/sitio/%s_n%d.glb" % [id, n])
@@ -289,7 +298,9 @@ func ampliar(id: String) -> void:
 		jogo.ENERGIA_MAX = float(p.energia)
 	# o prédio ficou maior: a transparência (quando o Juca passa atrás) cobre a parte nova
 	var sol: Array = g.get("solido", [])
-	if not sol.is_empty():
+	if id == "ervateira":
+		jogo.ervateira.mudou_de_nivel()
+	elif not sol.is_empty():
 		jogo.aumentar_predio(NOS[id], sol[0])
 
 func _linha_solida(x1: float, z1: float, x2: float, z2: float) -> void:

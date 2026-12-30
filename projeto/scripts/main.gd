@@ -99,6 +99,7 @@ var erva_mate: Node3D   # erva_mate.gd: erveira da mata, efeito da colheita e va
 var limpeza: Node3D   # tocos e pedras da lavoura (limpeza.gd)
 var irrigacao: Node3D   # valas, roda d'água e cata-vento (irrigacao.gd)
 var decoracao: Node3D   # peças de enfeite da casa e do pátio (decoracao.gd)
+var ervateira: Ervateira   # erval, ervateira, marca e Festival do Chimarrão (scripts/ervateira/)
 var obras: Node3D     # bancada do avô, ponte e consertos (obras.gd)
 var graficos: Node    # qualidade dos gráficos: alto ou leve (graficos.gd)
 var bichos: Node3D    # galinhas, porcos, vacas e ovelhas (bichos.gd)
@@ -197,6 +198,10 @@ func _ready() -> void:
 	add_child(erva_mate)
 	erva_mate.iniciar(self)
 	marcar_solido(LUGARES.PLACA.x - .25, LUGARES.PLACA.y - .25, LUGARES.PLACA.x + .2, LUGARES.PLACA.y + .2)   # antes das obras: elas guardam a colisão
+	ervateira = Ervateira.new()
+	ervateira.name = "Ervateira"
+	add_child(ervateira)
+	ervateira.montar_predio(self)   # também antes das obras, pela colisão
 	obras = OBRAS.new()
 	obras.name = "Obras"
 	add_child(obras)
@@ -267,6 +272,7 @@ func _ready() -> void:
 	clique.name = "CliqueMov"
 	add_child(clique)
 	clique.iniciar(self)
+	ervateira.iniciar(self)
 	sorteio.randomize()
 	mochila.resize(VAGAS)
 	var salvo := Salvar.ler()
@@ -467,6 +473,8 @@ static func sortear_peixe(r: float, hora: float, peixes: Array = Itens.PEIXES) -
 
 ## Tomar um mate na cuia (F com a cuia na mão): repõe energia, uns mates por dia.
 func tomar_mate() -> void:
+	if ervateira.chimarrao.tomar():
+		return
 	if mates >= int(Itens.MATE.por_dia):
 		hud.aviso("A erva já lavou: amanhã cedo o Juca ceva um mate novo.")
 		return
@@ -1043,6 +1051,8 @@ func _ponte_quebrada() -> bool:
 	return false
 
 ## Altura do piso das pontes (0 fora delas). Ponte quebrada não tem piso.
+var palanque := 0.0   # altura do palco embaixo do Juca durante uma cena (cena.gd, passo "por" com "y")
+var palanque_em := Vector2.ZERO
 func deck_y(x: float, z: float) -> float:
 	if interiores != null and interiores.dentro != "":
 		return 0.0
@@ -1230,7 +1240,9 @@ func _process(delta: float) -> void:
 		pl.mv = false
 	_luz_do_dia(fmod(clock_m / 60.0, 24.0))
 	Som.atualizar(dt, hora, Calendario.estacao_idx(dia), chuva, interiores.dentro != "", pl.mv and not parado, correndo, _tipos_bichos(), _agua_perto(), _musica_festa())
-	jogador.position = Vector3(pl.x, deck_y(pl.x, pl.z), pl.z)
+	if palanque > 0.0 and (not cena.ativa or palanque_em.distance_to(Vector2(pl.x, pl.z)) > .3):
+		palanque = 0.0
+	jogador.position = Vector3(pl.x, deck_y(pl.x, pl.z) + palanque, pl.z)
 	mov.corpo(jogador, pl.f, energia <= 10.0, dt)
 	cavalgada.atualizar(dt)
 	if acao_t > 0:
@@ -1253,6 +1265,7 @@ func _process(delta: float) -> void:
 	borboletas.atualizar(dt, tm)
 	silvestres.atualizar(dt, tm)
 	abelhas.atualizar(dt, tm)
+	ervateira.atualizar(dt)
 	gato_patos.atualizar(dt, tm)
 	_atualizar_cursor()
 	hud.atualizar(zona_em(pl.x, pl.z))
@@ -1635,8 +1648,11 @@ const VARA_GLB := "res://assets/modelos/ferramentas/vara.glb"
 ## Enxada e regador (blender/scripts/enxada_regador/enxada_regador.py). O balde do Gabriel fica só para ordenhar.
 const ENXADA_GLB := "res://assets/modelos/ferramentas/enxada.glb"
 const REGADOR_GLB := "res://assets/modelos/ferramentas/regador.glb"
+## Tesoura de poda do erval (blender/scripts/lugares/ervateira.py): cabos de madeira e lâminas de aço.
+const PODA_GLB := "res://assets/modelos/ferramentas/tesoura_poda.glb"
 ## Modelo de cada item que não vem do kit da KayKit (mão do Juca e ícone da barra).
-const GLB_ITEM := {"cuia": CUIA_GLB, "tesoura": TESOURA_GLB, "pa": ENXADA_GLB, "balde": REGADOR_GLB, "foice": FOICE_GLB, "vara": VARA_GLB}
+const GLB_ITEM := {"cuia": CUIA_GLB, "tesoura": TESOURA_GLB, "pa": ENXADA_GLB, "balde": REGADOR_GLB, "foice": FOICE_GLB, "vara": VARA_GLB,
+	"tesoura_poda": PODA_GLB}
 var mao_ferr := {}
 ## O osso handslot.r fica no punho, na beira da mão: o cabo vai no eixo da mão fechada (scripts/punho.gd).
 var ENCAIXE := Punho.eixo()
@@ -1665,7 +1681,7 @@ func _preparar_ferramentas() -> void:
 	mao.name = "MaoDireita"
 	mao.bone_name = "handslot.r"
 	esq[0].add_child(mao)
-	for glb in [FERRAMENTAS_GLB, CUIA_GLB, TESOURA_GLB, BALDE_GLB, FOICE_GLB, VARA_GLB, ENXADA_GLB, REGADOR_GLB]:
+	for glb in [FERRAMENTAS_GLB, CUIA_GLB, TESOURA_GLB, BALDE_GLB, FOICE_GLB, VARA_GLB, ENXADA_GLB, REGADOR_GLB, PODA_GLB]:
 		var kit := (load(glb) as PackedScene).instantiate()
 		for mi in kit.find_children("*", "MeshInstance3D", true, false):
 			if glb == FERRAMENTAS_GLB and mi.name == "Balde":
@@ -1769,6 +1785,8 @@ func usar() -> void:
 				familia.conversar()
 				return
 	if id == "cuia":
+		if interiores.dentro == "" and lugares.ativo == "" and ervateira.missoes.no_umbu():
+			return
 		tomar_mate()
 		return
 	# caixa de remessa: vende o que está na mão, ou abre o pedido de sementes
@@ -1845,6 +1863,8 @@ func usar() -> void:
 		if zn[0] == obras.ZONA_BANCADA.nome:
 			hud.abrir_bancada()
 			return
+		if ervateira.usar_fora(zn[0]):
+			return
 		var cid: String = obras.conserto_da_zona(zn[0])
 		if cid != "":
 			hud.abrir_conserto(cid)
@@ -1869,12 +1889,19 @@ func usar() -> void:
 			hud.aviso("Chegue perto de um toco ou de uma pedra da lavoura.")
 		elif id == "tesoura":
 			hud.aviso("Chegue perto de uma ovelha com a lã pronta (a cada 3 dias de trato).")
+		elif id == "tesoura_poda":
+			hud.aviso("Chegue perto do erval: a tesoura poda os pés de erva-mate no ponto em volta.")
+		elif ItensErva.pronta(id):
+			ervateira.chimarrao.por_na_cuia(id)
 		elif id == "foice":
 			hud.aviso("Chegue perto da lavoura: a foice colhe de uma vez os pés prontos em volta.")
 		return
 	# toco ou pedra: machado ou picareta
 	if limpeza.tem(q):
 		_golpear(limpeza.em(q), id)
+		return
+	if id == "tesoura_poda":
+		ervateira.podar(q)
 		return
 	# foice: colhe de uma vez os pés prontos em volta (3 × 3)
 	if id == "foice":
@@ -2064,7 +2091,7 @@ func melhorar_ferramenta(ferr: String) -> String:
 ## consertos (ponte e construções), reformas até o fim, campo do sul, ferramentas de aço,
 ## cercados cheios de bichos e o filhote de pastor. Devolve o resumo do que mudou.
 func liberar_tudo() -> String:
-	var feito: Array = []
+	var feito: Array = ervateira.liberar()
 	for cid in Itens.CONSERTOS:
 		if not obras.feitos.has(cid):
 			obras.consertar(cid)
@@ -2119,9 +2146,10 @@ func liberar_tudo() -> String:
 		feito.append("cuia de chimarrão")
 	if dar_tesoura():
 		feito.append("tesoura de tosquia")
-	for it in ["foice", "vara"]:
+	for it in ["foice", "vara", "tesoura_poda"]:
 		if dar(it):
 			feito.append(Itens.nome(it).to_lower())
+	feito.append_array(ervateira.liberar_estoque())
 	feito.append_array(atividades.liberar())
 	decoracao.dar_amostra()
 	energia = ENERGIA_MAX
@@ -2323,6 +2351,7 @@ func _virar_dia(desmaiou: bool, por_cansaco: bool = false) -> void:
 	else:
 		energia = ENERGIA_MAX
 	mates = 0
+	ervateira.antes_da_manha()
 	var total := na_caixa()
 	if total > 0:
 		var itens: Array = []
@@ -2378,6 +2407,7 @@ func _virar_dia(desmaiou: bool, por_cansaco: bool = false) -> void:
 	if aviso_fim != "":
 		linhas.append(aviso_fim)
 	atividades.nova_manha()
+	linhas.append_array(ervateira.nova_manha())
 	linhas.append_array(metas.nova_manha())
 	linhas.append_array(atividades.festas.linhas_manha())
 	if lugares.ativo != "":

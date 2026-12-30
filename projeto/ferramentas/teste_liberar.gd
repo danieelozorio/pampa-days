@@ -22,7 +22,7 @@ func _process(_dt: float) -> bool:
 	if recarregou >= 0:
 		if quadros < recarregou + 5:
 			return false
-		_ok(m.obras.campo_sul and m.obras.feitos.size() == Itens.CONSERTOS.size(), "obras voltaram do save")
+		_ok(m.obras.campo_sul and Itens.CONSERTOS.keys().all(func(c): return m.obras.feitos.has(c)) and m.ervateira.nivel() == 3, "obras voltaram do save")
 		_ok(m.bichos.lista.size() == n_bichos, "bichos voltaram do save (%d)" % m.bichos.lista.size())
 		_ok(m.nivel_ferr("machado") == 2 and not m.caes.pastor().is_empty(), "aço e filhote voltaram do save")
 		print("FALHAS: %d" % falhas)

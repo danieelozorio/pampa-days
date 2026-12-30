@@ -16,8 +16,8 @@ const SALAS := {
 	"armazem": {"nome": "Bolicho do Ataliba", "lugar": "vila", "w": 8.4, "d": 5.6, "porta": [3.7, 4.7], "zoom": 1.45,
 		"solido": [[.4, 0, 8.0, .6], [2.8, 1.75, 5.65, 2.5], [.1, 3.0, 1.0, 5.2], [6.8, 3.2, 8.2, 4.6]],
 		"gente": [["bolicheiro", "Seu Ataliba", 4.3, 1.25, S, "parado_pe", ""]],
-		"coisas": [["Balcão do bolicho", 4.2, 2.1, 1.5, "O Ataliba compra a colheita na hora e paga melhor que a caixa de remessa.", "Comprar e vender (F)"], ["Porta", 4.2, 5.4, .7, "A rua do comércio.", "Sair"]],
-		"acoes": {"Balcão do bolicho": "loja:armazem"},
+		"coisas": [["Balcão do bolicho", 4.2, 2.1, 1.5, "O Ataliba compra a colheita na hora e paga melhor que a caixa de remessa.", "Comprar e vender (F)"], ["Prateleira dos produtores", 6.75, .9, .9, "Aqui o Ataliba expõe a erva de quem produz na região.", "Olhar (F)"], ["Porta", 4.2, 5.4, .7, "A rua do comércio.", "Sair"]],
+		"acoes": {"Balcão do bolicho": "loja:armazem", "Prateleira dos produtores": "erv:vitrine"},
 		"descricao": "Tem de tudo: semente, prego, corda, rapadura e uma boa prosa.", "no_jogo": "Vender a colheita na hora e comprar sementes e materiais"},
 	"padaria": {"nome": "Padaria Pão Nosso", "lugar": "vila", "w": 7.4, "d": 5.4, "porta": [3.2, 4.2], "zoom": 1.55,
 		"solido": [[.1, 0, 2.4, 1.7], [2.7, 0, 7.3, .6], [2.5, 1.8, 5.35, 2.6], [5.6, 3.3, 7.0, 4.7]],
@@ -231,6 +231,8 @@ static func montar(it: Node, id: String, s: Node3D) -> void:
 
 ## Quem aparece agora: no sábado de noite o baile enche o galpão e os pares rodam.
 static func atualizar(it: Node, id: String, s: Node3D) -> void:
+	if id == "armazem":
+		it.jogo.ervateira.sala.vitrine(it, s)
 	var baile: bool = it.jogo.atividades.tem_baile()
 	for e in s.get_meta("gente", []):
 		var o: Node3D = e.o

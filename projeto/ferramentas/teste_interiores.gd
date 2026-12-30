@@ -87,6 +87,7 @@ func _process(dt: float) -> bool:
 			# abrigos dos bichos: fechados antes do conserto
 			_ok(it.porta_perto(16.3, 7.6) == "", "galinheiro quebrado não abre a porta")
 			m.liberar_tudo()
+			m.gastar("tesoura_poda", 1)   # com todas as ferramentas a mochila fica cheia; as porções precisam de uma vaga
 			for id in it.SALAS:
 				if id == "casa":
 					continue

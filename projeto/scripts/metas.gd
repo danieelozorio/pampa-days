@@ -150,7 +150,9 @@ func _possiveis() -> Array:
 	return r
 
 func _obras_feitas() -> int:
-	var n: int = jogo.obras.feitos.size()
+	var n := 0
+	for id in Itens.CONSERTOS:
+		n += 1 if jogo.obras.feitos.has(id) else 0
 	for id in jogo.obras.niveis:
 		n += int(jogo.obras.niveis[id]) - 1
 	return n
@@ -218,6 +220,7 @@ func _carinhos_hoje() -> int:
 func ganhou(id: String, n: int) -> void:
 	if jogo == null or n <= 0:
 		return
+	id = ItensErva.base(id)   # as estrelas da erva dividem um cartão só
 	if not album.has(id):
 		album[id] = 0
 		var nome: String = Itens.ITENS.get(id, {}).get("nome", id)
@@ -299,7 +302,7 @@ func _abrir_o_que_ja_foi() -> void:
 func total_album() -> int:
 	var n := 0
 	for id in Itens.ITENS:
-		if Itens.ITENS[id].get("tipo", "") != "ferramenta" and id != "cuia":
+		if Itens.ITENS[id].get("tipo", "") != "ferramenta" and id != "cuia" and not Itens.ITENS[id].has("base"):
 			n += 1
 	return n
 
@@ -450,7 +453,7 @@ func abrir_album() -> void:
 	g.add_theme_constant_override("v_separation", 8)
 	hud.p_corpo.add_child(g)
 	for id in Itens.ITENS:
-		if Itens.ITENS[id].get("tipo", "") == "ferramenta" or id == "cuia":
+		if Itens.ITENS[id].get("tipo", "") == "ferramenta" or id == "cuia" or Itens.ITENS[id].has("base"):
 			continue
 		var tem := album.has(id)
 		var p := PanelContainer.new()

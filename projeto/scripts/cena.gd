@@ -464,6 +464,8 @@ func _por(p: Dictionary) -> void:
 			jogo.pl.x = x; jogo.pl.z = z; jogo.pl.f = f
 			jogo.jogador.rotation.y = f
 			jogo.alvo = Vector3(x, 0, z)
+			jogo.palanque = float(p.get("y", 0.0))   # em cima de um palco; volta ao chão quando ele sai dali
+			jogo.palanque_em = Vector2(x, z)
 		"mae":
 			for n in jogo.npcs:
 				if n.kind == "mae":

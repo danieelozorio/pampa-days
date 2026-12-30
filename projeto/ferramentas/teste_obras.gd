@@ -69,6 +69,8 @@ func _process(_dt: float) -> bool:
 			m.fazer_conserto(cid); _fim_acao()
 		_ok(m.obras.feitos.size() == 5, "5 consertos")
 		for id in Itens.OBRAS_LOJA:
+			if id == "ervateira":   # abre por missão e tem teste próprio (teste_ervateira.gd)
+				continue
 			var n := 0
 			while m.obras.obra_da_zona({"casa": "Casa", "galinheiro": "Galinheiro", "chiqueiro": "Chiqueiro", "celeiro": "Celeiro", "estabulo": "Estábulo"}[id]) != "":
 				_material(500)

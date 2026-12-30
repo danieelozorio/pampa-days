@@ -154,6 +154,8 @@ func luto_festa(id: String) -> String:
 
 ## F na avó, no sítio: cena nova ou uma fala da estação da vida dela.
 func falar_mae() -> void:
+	if jogo.ervateira.missoes.falar_mae():   # "Um mate para a avó" (missoes_erva.gd)
+		return
 	if tentar("mae"):
 		return
 	if not _livre():

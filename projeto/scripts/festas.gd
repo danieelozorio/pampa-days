@@ -54,6 +54,9 @@ const FESTAS := [
 	{"id": "pesca", "nome": "Torneio de pesca", "est": 2, "dia": 21, "lugar": "lagoa", "onde": "na Lagoa", "h": [7, 18], "jogo": "barra", "modo": "reacao",
 		"regra": "Cinco peixes. Espere a boia afundar e só então puxe (Espaço, F ou clique). Puxar cedo espanta o peixe; puxar tarde, ele escapa.",
 		"riv": []},
+	{"id": "chimarrao", "nome": "Festival do Chimarrão", "est": 3, "dia": 10, "lugar": "vila", "onde": "na praça da Vila", "h": [10, 20], "jogo": "chimarrao",
+		"regra": "Concurso da melhor erva, cevadura, roda de mate e feira dos produtores (ervateira/festival_chimarrao.gd).",
+		"riv": []},
 	{"id": "chula", "nome": "Semana Farroupilha: chula", "est": 3, "dia": 20, "lugar": "ctg", "onde": "no CTG", "h": [18, 24], "jogo": "ritmo", "modo": "chula",
 		"regra": "Vinte de setembro! A chula é rápida: bata o pé na coluna certa quando a bolinha chegar na linha. ←  ↓  ↑  → (ou A S W D).",
 		"riv": []},
@@ -185,6 +188,9 @@ func _info(f: Dictionary) -> void:
 	hud.perguntar("Festas do ano", t, [["Fechar", func(): pass]])
 
 func _intro(f: Dictionary) -> void:
+	if f.jogo == "chimarrao":   # tem painel próprio, com várias coisas para fazer
+		jogo.ervateira.festival.abrir()
+		return
 	var n := _tentativas(f.id)
 	hud._limpar_painel(f.nome)
 	hud._texto(String(f.regra), 16)
@@ -201,6 +207,9 @@ func _intro(f: Dictionary) -> void:
 
 # ---------------------------------------------------------------- o jogo rolando
 func _comecar(f: Dictionary) -> void:
+	if f.jogo == "chimarrao":
+		jogo.ervateira.festival.abrir()
+		return
 	_tentativas(f.id)
 	_tent[f.id] = int(_tent.get(f.id, 0)) + 1
 	hud._limpar_painel(f.nome)

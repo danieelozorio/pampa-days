@@ -22,6 +22,8 @@ func _initialize() -> void:
 	for n in ["celeiro", "chiqueiro", "estabulo", "galinheiro"]:
 		for s in ["", "_ok", "_n2"]:
 			pecas[n + s] = SITIO % (n + s)
+	for s in ["", "_ok", "_n2", "_n3"]:
+		pecas["ervateira" + s] = SITIO % ("ervateira" + s)
 	pecas["bancada"] = "res://assets/modelos/conserto/bancada.glb"
 	for l in LUGARES:
 		var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://dados/lugar_%s.json" % l))
