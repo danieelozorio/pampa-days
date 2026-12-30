@@ -14,6 +14,7 @@ func _initialize() -> void:
 	TelaInicial.vista = true   # pula o menu inicial
 	Salvar.apagar()
 	m = (load("res://cenas/Main.tscn") as PackedScene).instantiate()
+	m.set_meta("sem_abertura", true)
 	root.add_child(m)
 
 func _process(_dt: float) -> bool:

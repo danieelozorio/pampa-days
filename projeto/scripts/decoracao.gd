@@ -417,15 +417,9 @@ func _peca_codigo(no: Node3D, tipo: String) -> void:
 			_prim(no, _cx(.2, .28, .2), "#ffcf6b", Vector3(.3, 1.68, 0), Vector3.ZERO, true)
 			_prim(no, _cx(.26, .05, .26), "#2b2b2e", Vector3(.3, 1.85, 0))
 		"canteiro":
-			_prim(no, _cx(1.2, .22, .5), "#7a5433", Vector3(0, .11, 0))
-			_prim(no, _cx(1.1, .06, .4), "#4a3622", Vector3(0, .22, 0))
-			var cores := ["#e8d44a", "#e2554a", "#f0f0f0", "#c46ac9", "#e8d44a", "#e2554a", "#f0f0f0", "#c46ac9"]
-			for k in cores.size():
-				var fx := -.5 + k * .143
-				var fz := -.1 if k % 2 == 0 else .1
-				_prim(no, _cil(.012, .012, .3), "#4f8a3a", Vector3(fx, .37, fz))
-				var flor := SphereMesh.new(); flor.radius = .07; flor.height = .14
-				_prim(no, flor, cores[k], Vector3(fx, .54, fz))
+			var mi := MeshInstance3D.new()
+			mi.mesh = preload("res://scripts/graficos/modelos.gd").do_jardim("canteiro_caixa_1")
+			no.add_child(mi)
 
 # ---------------------------------------------------------------- fantasma
 func _apagar_fantasma() -> void:

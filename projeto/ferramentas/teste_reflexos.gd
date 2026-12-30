@@ -40,7 +40,7 @@ func _process(_dt: float) -> bool:
 		30:
 			_ok(r.ligado and absf(r._agua.y + .42) < .01, "liga no arroio, no nível da água")
 			_ok(m.jogador.find_children("*", "MeshInstance3D", true, false).any(func(g): return g.layers & r.CAMADA != 0), "o Juca na margem reflete")
-			_ok(m.mundo.find_child("Vegetacao", true, false).get_children().all(func(g): return not (g is VisualInstance3D) or g.layers & r.CAMADA == 0), "o capim fica fora")
+			_ok(m.mundo.find_child("Vegetacao", true, false).get_children().all(func(g): return not (g is GeometryInstance3D) or g.material_override != load("res://assets/materiais/mat_capim_vento.tres") or g.layers & r.CAMADA == 0), "o capim fica fora")
 			_conta(r)
 			m.graficos.escolher_opcao("reflexos", 3)
 			m.lugares.viajar("lagoa", true)

@@ -138,12 +138,12 @@ class Pe:
         t = (1 + 5 ** .5) / 2; V = [uni(v) for v in [(-1, t, 0), (1, t, 0), (-1, -t, 0), (1, -t, 0), (0, -1, t), (0, 1, t), (0, -1, -t), (0, 1, -t), (t, 0, -1), (t, 0, 1), (-t, 0, -1), (-t, 0, 1)]]
         F = [(0, 11, 5), (0, 5, 1), (0, 1, 7), (0, 7, 10), (0, 10, 11), (1, 5, 9), (5, 11, 4), (11, 10, 2), (10, 7, 6), (7, 1, 8), (3, 9, 4), (3, 4, 2), (3, 2, 6), (3, 6, 8), (3, 8, 9), (4, 9, 5), (2, 4, 11), (6, 2, 10), (8, 6, 7), (9, 8, 1)]
         c = np.array(c, float); s.soma([c + v * r * np.array(esc) for v in V], V, [cor(tom) * (1 - luz + luz * 1.6 * (v[2] * .5 + .5)) for v in V], F, vento, brilho, flex)
-    def flor(s, p, n, tam, petala, miolo='#f2c230', qtas=5, vento=.6, flex=.8, fundo=.18):
+    def flor(s, p, n, tam, petala, miolo='#f2c230', qtas=5, vento=.6, flex=.8, fundo=.18, brilho=.1):
         n = uni(n); a = uni(np.cross(n, (.3, .9, .2))); b = np.cross(n, a); g0 = s.r.random() * 6; p = np.array(p, float); pt = cor(petala)
         for k in range(qtas):
             g = g0 + k * math.tau / qtas; d = a * math.cos(g) + b * math.sin(g); l = a * -math.sin(g) + b * math.cos(g); L = tam * s.u(.92, 1.08); w = tam * 2.6 / qtas
-            s.soma([p, p + d * L * .62 - l * w * .5 + n * L * fundo, p + d * L + n * L * fundo * 1.3, p + d * L * .62 + l * w * .5 + n * L * fundo], [n + d * .2 + CIMA * .4] * 4, [pt * .84, pt, pt * 1.06, pt], [(0, 1, 2), (0, 2, 3)], vento, .1, flex)
-        q = tam * .3; m = cor(miolo); s.soma([p + n * q * .9] + [p + (a * math.cos(k * 1.2566) + b * math.sin(k * 1.2566)) * q + n * q * .35 for k in range(5)], [n] * 6, [m * 1.1] + [m * .88] * 5, [(0, k + 1, (k + 1) % 5 + 1) for k in range(5)], vento, .1, flex)
+            s.soma([p, p + d * L * .62 - l * w * .5 + n * L * fundo, p + d * L + n * L * fundo * 1.3, p + d * L * .62 + l * w * .5 + n * L * fundo], [n + d * .2 + CIMA * .4] * 4, [pt * .84, pt, pt * 1.06, pt], [(0, 1, 2), (0, 2, 3)], vento, brilho, flex)
+        q = tam * .3; m = cor(miolo); s.soma([p + n * q * .9] + [p + (a * math.cos(k * 1.2566) + b * math.sin(k * 1.2566)) * q + n * q * .35 for k in range(5)], [n] * 6, [m * 1.1] + [m * .88] * 5, [(0, k + 1, (k + 1) % 5 + 1) for k in range(5)], vento, brilho, flex)
     def sepalas(s, p, eixo, tam, c0='#4f8a34', c1='#86b84c', qtas=5, vento=.3, brilho=.1, abre=.9):
         e = uni(eixo); a = uni(np.cross(e, (.2, .9, .3))); b = np.cross(e, a); p = np.array(p, float); g0 = s.r.random() * 6
         for k in range(qtas):

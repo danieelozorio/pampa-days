@@ -7,6 +7,4 @@
 resource_name = "mat_capim_vento"
 shader = ExtResource("1_s")
 shader_parameter/ruido = ExtResource("2_t")
-shader_parameter/forca = 0.07
-shader_parameter/velocidade = 1.6
-shader_parameter/direcao = Vector2(0.8, 0.35)
+shader_parameter/forca = 1.0

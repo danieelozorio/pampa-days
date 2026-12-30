@@ -59,7 +59,7 @@ func _process(_dt: float) -> bool:
 		if malha == null:
 			continue
 		var arq: String = mod._caminho(malha).get_slice("::", 0).get_file()
-		if mod.TROCAS.has(arq):
+		if mod.TROCAS.has(arq) and n.visible:   # a segunda malha das flores antigas fica no nó, escondida
 			velhas[arq] = true
 		elif malha in mod._novas.values():
 			novas += 1
