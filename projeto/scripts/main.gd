@@ -72,6 +72,7 @@ var quadrado_sel := Vector2i(-1, -1)
 
 # roça, mochila, caixa de remessa e tempo
 const ROCA := preload("res://scripts/roca.gd")
+const ERVA_MATE := preload("res://scripts/erva_mate.gd")
 const LIMPEZA := preload("res://scripts/limpeza.gd")
 const OBRAS := preload("res://scripts/obras.gd")
 const IRRIGACAO := preload("res://scripts/irrigacao.gd")
@@ -94,6 +95,7 @@ const CAIXA := Vector2(51.5, 16.3)
 const HORA_DESMAIO := 26.0 * 60.0   # 2h da madrugada do dia seguinte
 const VAGAS := 10
 var roca: Node3D
+var erva_mate: Node3D   # erva_mate.gd: erveira da mata, efeito da colheita e vapor da cuia
 var limpeza: Node3D   # tocos e pedras da lavoura (limpeza.gd)
 var irrigacao: Node3D   # valas, roda d'água e cata-vento (irrigacao.gd)
 var decoracao: Node3D   # peças de enfeite da casa e do pátio (decoracao.gd)
@@ -190,6 +192,10 @@ func _ready() -> void:
 	add_child(limpeza)
 	limpeza.iniciar(self)
 	roca.iniciar(self)
+	erva_mate = ERVA_MATE.new()
+	erva_mate.name = "ErvaMate"
+	add_child(erva_mate)
+	erva_mate.iniciar(self)
 	marcar_solido(LUGARES.PLACA.x - .25, LUGARES.PLACA.y - .25, LUGARES.PLACA.x + .2, LUGARES.PLACA.y + .2)   # antes das obras: elas guardam a colisão
 	obras = OBRAS.new()
 	obras.name = "Obras"
@@ -475,6 +481,7 @@ func tomar_mate() -> void:
 		var resta: int = int(Itens.MATE.por_dia) - mates
 		hud.aviso("Tomou um mate. +%d de energia. %s" % [int(ganho),
 			"A erva lavou: só amanhã de novo." if resta == 0 else "A erva ainda rende %d mate%s hoje." % [resta, "" if resta == 1 else "s"]]))
+	erva_mate.fumegar(acao_t)
 
 ## Comer uma colheita da mão: repõe energia.
 func _oferecer_comer(id: String) -> void:

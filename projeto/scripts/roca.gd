@@ -2,8 +2,6 @@ extends Node3D
 ## A roça: quadrados de 1 m afofados, molhados e plantados, e o crescimento das culturas.
 ## Cada pé ocupa 1 quadrado; um saco de semente planta 3 × 3.
 
-const M := "res://assets/malhas/malha_%s.res"
-const MAT := "res://assets/materiais/%s.tres"
 const GLB := "res://assets/modelos/culturas/%s.glb"
 
 ## Um pé pronto foi colhido: quadrado, cultura, a malha que estava lá e onde (para efeitos de colheita).
@@ -378,13 +376,15 @@ func lugar_do_pe(q: Vector2i) -> Transform3D:
 		return Transform3D(Basis.IDENTITY, o)
 	var h := absi(hash(q))
 	var s := func(k: int) -> float: return float((h >> k) & 255) / 255.0 - .5
-	var b := Basis(Vector3.UP, s.call(1) * .55)
+	# a erveira é redonda: gira à vontade, e as três silhuetas viram muitas
+	var b := Basis(Vector3.UP, s.call(1) * (TAU if plantas.has(q) and plantas[q].cultura == "erva_mate" else .55))
 	b = Basis(Vector3(s.call(9), 0, s.call(5)).normalized() if h & 6 else Vector3.RIGHT, s.call(12) * .11) * b
 	var e: float = 1.0 + s.call(17) * .17
 	return Transform3D(b * Basis.from_scale(Vector3(e, e * (1.0 + s.call(20) * .12), e)), o + Vector3(s.call(3) * .09, 0, s.call(14) * .07))
 
 # ---- desenho em lotes: os pés iguais de um pedaço do mapa saem numa chamada só
 const LOTE := 16.0
+const LOD_ERVA := 2.0   # a folha da erveira guarda o desenho por mais tempo (o LOD a deixa pontuda de perto)
 var mat_terra: ShaderMaterial
 var _nos := {}               # chave -> MultiMeshInstance3D
 var _pes_sujos := false
@@ -426,6 +426,8 @@ func _desenhar(grupo: String, lotes: Dictionary, com_dados := false) -> void:
 			n.material_override = lotes[k][1]
 			n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if lotes[k][2] else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			n.extra_cull_margin = .4
+			if n.material_override == _mats_planta.get("erva_mate"):
+				n.lod_bias = LOD_ERVA
 			add_child(n)
 		var d: PackedFloat32Array = lotes[k][0]
 		n.multimesh.instance_count = d.size() / (16 if com_dados else 12)
@@ -516,147 +518,13 @@ func gear(g: float) -> void:
 	for c in _mats_planta:
 		_mats_planta[c].set_shader_parameter("geada", g)
 
-func _peca(pai: Node3D, malha: String, mat, pos := Vector3.ZERO, esc := 1.0, rot := 0.0) -> MeshInstance3D:
-	var mi := MeshInstance3D.new()
-	mi.mesh = load(M % malha)
-	mi.material_override = mat if mat is Material else load(MAT % mat)
-	mi.position = pos
-	mi.scale = Vector3.ONE * esc
-	mi.rotation.y = rot
-	pai.add_child(mi)
-	return mi
-
-func _montar_planta(q: Vector2i) -> void:
-	var p: Dictionary = plantas[q]
-	if p.no:
-		p.no.queue_free()
-		p.no = null
-	if tem_modelo(p.cultura):
-		_suja_pes()
-		return
-	var n := Node3D.new()
-	n.position = Vector3(q.x + .5, .04, q.y + .5)
-	n.rotation.y = float(hash(q) % 628) / 100.0
-	n.scale = Vector3.ONE * (ESCALA_PE if p.estagio < 2 else ESCALA_ADULTO)
-	add_child(n)
-	p.no = n
-	montar_cultura(n, p.cultura, p.estagio, p.estagio == 3 and p.dias >= int(Itens.CULTURAS[p.cultura].rebrota) - 1)
-
-## Os pés ficam um terço maiores que o modelo base, para lerem bem na câmera do jogo.
-const ESCALA_PE := 1.5          # semente e broto
-const ESCALA_ADULTO := 1.2      # pé adulto: menor, para dar para ver cada pé num 3 × 3 inteiro
-
-## Cores das folhas de quem ainda não tem modelo próprio: [base, ponta].
-const FOLHAS := {
-	"erva_mate": ["#1f5a30", "#4c9a50"], # verde bem escuro e grosso
-	"erva_mate_novo": ["#6fa83a", "#c2e86a"],   # brotos novos
-}
-var _folhas := {}
-
-## Material de folha com vento. escuro: pé já colhido (folha mais escura e cansada).
-func _folha(cultura: String, escuro := false) -> ShaderMaterial:
-	var chave := "%s%s" % [cultura, escuro]
-	if not _folhas.has(chave):
-		var m := ShaderMaterial.new()
-		m.shader = load("res://assets/shaders/planta_lisa.gdshader")
-		var f: Array = FOLHAS[cultura]
-		var k := .62 if escuro else 1.0
-		m.set_shader_parameter("base", Color(f[0]) * Color(k, k, k))
-		m.set_shader_parameter("ponta", Color(f[1]) * Color(k, k, k))
-		m.set_shader_parameter("altura_ref", .5 if cultura != "milho" else 1.0)
-		if cultura.begins_with("erva_mate"):
-			m.set_shader_parameter("rugosidade", .4)
-		_folhas[chave] = m
-	return _folhas[chave]
-
-func _cil(pai: Node3D, pos: Vector3, raio: float, alt: float, cor: String, rot := Vector3.ZERO) -> void:
-	var mi := MeshInstance3D.new()
-	var cm := CylinderMesh.new()
-	cm.top_radius = raio
-	cm.bottom_radius = raio
-	cm.height = alt
-	cm.radial_segments = 8
-	cm.rings = 1
-	mi.mesh = cm
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(cor)
-	mat.roughness = 1.0
-	mi.material_override = mat
-	mi.position = pos
-	mi.rotation = rot
-	pai.add_child(mi)
-
-## Folha comprida e lustrosa (elipse achatada) saindo para fora; incl: quanto sobe (0 = deitada).
-func _folha_longa(pai: Node3D, mat, pos: Vector3, comp: float, rot: float, incl: float) -> void:
-	var mi := MeshInstance3D.new()
-	mi.mesh = load(M % "esfera_baixa")
-	mi.material_override = mat
-	# eixo x da elipse aponta para fora; o centro da folha fica meio comprimento adiante
-	var b := Basis(Vector3.UP, -rot) * Basis(Vector3(0, 0, 1), incl)
-	mi.basis = b.scaled(Vector3(comp, comp * .11, comp * .38))
-	mi.position = pos + b * Vector3(comp * .5, 0, 0)
-	pai.add_child(mi)
-
-func _flor(pai: Node3D, pos: Vector3, cor: Color, esc: float) -> void:
-	var mi := MeshInstance3D.new()
-	mi.mesh = load(M % "esfera_baixa")
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = cor
-	mat.roughness = .8
-	mi.material_override = mat
-	mi.position = pos
-	mi.scale = Vector3.ONE * esc
-	pai.add_child(mi)
+## O pé mudou de fase: redesenha os lotes no fim do quadro.
+func _montar_planta(_q: Vector2i) -> void:
+	_suja_pes()
 
 ## Também usado nos ícones da barra. rebrotando: pé colhido a um dia de dar fruto (ganha flor).
 func montar_cultura(n: Node3D, cultura: String, estagio: int, rebrotando := false) -> void:
-	if tem_modelo(cultura):
-		var mi := MeshInstance3D.new()
-		mi.mesh = _malhas_de(cultura, 6 if estagio == 3 and rebrotando else [1, 3, 4, 5][estagio])[0]
-		mi.material_override = material_de(cultura)
-		n.add_child(mi)
-		return
-	var f := _folha(cultura, estagio == 3)
-	if estagio == 0:
-		_cil(n, Vector3(0, .02, 0), .2, .07, "#2c1a10")   # montinho de terra escura sobre a semente
-	# tamanho do pé: semente (broto minúsculo), crescendo, adulto
-	var t := .5 if estagio == 0 else (.75 if estagio == 1 else 1.0)
-	match cultura:
-		"erva_mate":
-			# erveira: tronquinho claro, copa podada em camadas, folhas compridas e brilhantes
-			var porte := .35 if estagio == 0 else (.6 if estagio == 1 else 1.0)
-			if estagio == 3:
-				porte = .75
-			_cil(n, Vector3(0, .22 * porte + .03, 0), .04, .44 * porte + .06, "#d8c79c")   # tronco claro
-			var camadas := 1 if estagio < 2 else (2 if estagio == 3 else 3)
-			for c in camadas:
-				var y := (.42 + c * .2) * porte + .06
-				var raio := (.34 - c * .08) * porte + .04
-				var topo := MeshInstance3D.new()
-				topo.mesh = load(M % "esfera_baixa")
-				topo.material_override = f
-				topo.position = Vector3(0, y, 0)
-				topo.scale = Vector3(raio * 2, .13 * porte + .03, raio * 2)
-				n.add_child(topo)
-				# folhas compridas saindo da copa, para cima e para fora
-				var qf := 4 if estagio < 2 else 7 - c
-				for k in qf:
-					var ang := k * 6.283 / qf + c * .5
-					_folha_longa(n, f, Vector3(cos(ang) * raio * .7, y, sin(ang) * raio * .7), (.17 * porte + .05), ang, .5 - c * .1)
-			if estagio == 2:
-				for k in 6:
-					var ang := k * 1.05
-					_folha_longa(n, _folha("erva_mate_novo"), Vector3(cos(ang) * .08, .85, sin(ang) * .08), .18, ang, .7)   # brotos claros no topo
-				for k in 7:
-					var ang := k * .9 + .3
-					var cacho := Vector3(cos(ang) * .3, .48 + (k % 3) * .17, sin(ang) * .3)
-					for b in 3:
-						_flor(n, cacho + Vector3(b * .045 - .045, (b % 2) * .03, 0), Color("#d6281f"), .065)   # frutinhas vermelhas
-			elif estagio == 3:
-				for j in 4:
-					var ang := j * 1.57 + .4
-					_cil(n, Vector3(cos(ang) * .12, .62, sin(ang) * .12), .02, .1, "#9a7a4a")   # cotocos da poda
-				if rebrotando:
-					for k in 5:
-						var ang := k * 1.26
-						_folha_longa(n, _folha("erva_mate_novo"), Vector3(cos(ang) * .08, .62, sin(ang) * .08), .12, ang, .7)
+	var mi := MeshInstance3D.new()
+	mi.mesh = _malhas_de(cultura, 6 if estagio == 3 and rebrotando else [1, 3, 4, 5][estagio])[0]
+	mi.material_override = material_de(cultura)
+	n.add_child(mi)

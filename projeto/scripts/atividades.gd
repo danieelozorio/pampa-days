@@ -133,6 +133,8 @@ func colher(e: Dictionary) -> void:
 	jogo._acao("colher", "", func(): _colheu(e, info))
 
 func _colheu(e: Dictionary, info: Dictionary) -> void:
+	if e.c.tipo == "erva":
+		jogo.erva_mate.colheu_nativa(e.o)
 	(e.o as Node3D).visible = false
 	match e.c.tipo:
 		"reliquia":

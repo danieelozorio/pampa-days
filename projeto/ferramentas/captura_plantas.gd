@@ -54,8 +54,7 @@ func _process(_dt: float) -> bool:
 					mi.material_override = m.roca.material_de(c)
 					n.add_child(mi)
 				else:
-					n.scale = Vector3.ONE * (m.roca.ESCALA_PE if e < 2 else m.roca.ESCALA_ADULTO)
-					m.roca.montar_cultura(n, c, e)
+						m.roca.montar_cultura(n, c, e)
 	for k in ZOOMS.size():
 		if passo == 8 + k * 8:
 			m.set_zoom(ZOOMS[k])
