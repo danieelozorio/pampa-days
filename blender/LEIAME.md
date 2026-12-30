@@ -83,6 +83,19 @@ O gaúcho (gaucho.glb) ficou guardado para virar NPC.
 - No Godot a cuia vai no handslot.r sem o giro de 90° das ferramentas: fica de pé no Y do osso, que aponta para cima no
   gesto usar_item. O bruto (white_mesh) não está no repositório; está em /mnt/project-files/cuia/ do projeto.
 
+- scripts/cuia/erva_da_cuia.py -- <cuia.glb> <saida.glb>: troca só a erva da cuia pronta por um barranco inclinado de erva
+  moída, com a água e a espuma do outro lado. Cuia e bomba ficam iguais; pode rodar de novo no próprio resultado.
+
+## Erva-mate (2026-12-30)
+- scripts/erva_mate/planta.py: as peças (folha serrilhada com nervura, galho, cachinho de fruto, torrão, copa) e a paleta.
+- scripts/erva_mate/erva.py -- <saida>: erva_mate.glb (`erva_mate_<0..7>_<a|b|c>`) → projeto/assets/modelos/culturas/ e
+  erva_nativa.glb (`erva_nativa_<cheia|colhida>_<a|b|c>`) → projeto/assets/modelos/lugares/.
+- scripts/erva_mate/itens.py -- <saida>: erva_itens.glb (Muda, Maco, Saco) → projeto/assets/modelos/ e os ícones
+  sem_erva_mate.png, erva.png e erva_cancheada.png → projeto/assets/icones/ (`--so-modelos` pula os ícones).
+- Uma superfície por malha, sem textura: cor no vértice, alfa = quanto balança no vento, UV.x = brilho, UV.y = flexibilidade
+  (1 no broto, 0 na madeira). Adulta com uns 5 mil triângulos, nativa com uns 10 mil; o Godot faz os LODs ao importar.
+- As cores saem mais saturadas do que a planta de verdade porque a luz do jogo escurece e azula a folha na sombra.
+
 ## Balde, foice e vara de pesca do Gabriel (2026-12-14)
 - scripts/itens_gabriel/itens_gabriel.py -- <balde.glb> <foice.glb> <vara.glb> <saida>: modelos com textura (120 mil
   triângulos e textura 2048 cada) reduzidos (balde 2,5 mil, foice e vara 6 mil: menos que isso a UV das peças finas

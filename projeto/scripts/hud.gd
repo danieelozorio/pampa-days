@@ -975,6 +975,9 @@ func icone(id: String) -> Texture2D:
 	icones[id] = vp.get_texture()
 	return icones[id]
 
+## Malhas de erva_itens.glb (blender/scripts/erva_mate/itens.py).
+const ITENS_ERVA := {"sem_erva_mate": "Muda", "erva": "Maco", "erva_cancheada": "Saco"}
+
 func _modelo_icone(n: Node3D, id: String) -> void:
 	if IconesErva.montar(n, id, jogo):
 		return
@@ -1020,6 +1023,14 @@ func _modelo_icone(n: Node3D, id: String) -> void:
 		_peca(n, disco, Color("#e8b93a"), Vector3(0, .34, 0), Vector3.ONE, Vector3(1.25, 0, 0))
 		var pedra := SphereMesh.new(); pedra.radius = .11; pedra.height = .14
 		_peca(n, pedra, Color("#b8322c"), Vector3(0, .36, .05))
+		return
+	if ITENS_ERVA.has(id):
+		var kit := (load("res://assets/modelos/erva_itens.glb") as PackedScene).instantiate()
+		var pe := kit.find_child(ITENS_ERVA[id], true, false) as MeshInstance3D
+		var me := MeshInstance3D.new()
+		me.mesh = pe.mesh
+		kit.free()
+		n.add_child(me)
 		return
 	var tipo: String = Itens.ITENS[id].tipo
 	match tipo:
@@ -1162,16 +1173,13 @@ func _produto(n: Node3D, id: String) -> void:
 			for k in 5:
 				var a := k * 1.35
 				_peca(n, esf, Color(["#8a4526", "#a1552f", "#7a3a20"][k % 3]), Vector3(cos(a) * .16, .14 + (k % 2) * .1, sin(a) * .13), Vector3(.17, .38, .17), Vector3(.5 * sin(a), 0, .9 * cos(a)))
-		"marcela", "erva":
+		"marcela":
 			var haste := CylinderMesh.new(); haste.top_radius = .015; haste.bottom_radius = .02; haste.height = .6
 			for k in 7:
 				var a := k * .9
 				var t := Vector3(cos(a) * .14, .62, sin(a) * .14)
 				_peca(n, haste, Color("#6f8f3a"), Vector3(t.x * .5, .3, t.z * .5), Vector3.ONE, Vector3(sin(a) * .25, 0, -cos(a) * .25))
-				if id == "marcela":
-					_peca(n, esf, Color("#f0c53a" if k % 2 == 0 else "#dba92c"), t, Vector3(.17, .12, .17))
-				else:
-					_peca(n, esf, Color("#4f8a35" if k % 2 == 0 else "#3e7429"), t - Vector3(0, .06 * (k % 3), 0), Vector3(.24, .1, .15), Vector3(0, a, .4))
+				_peca(n, esf, Color("#f0c53a" if k % 2 == 0 else "#dba92c"), t, Vector3(.17, .12, .17))
 			var laco := TorusMesh.new(); laco.inner_radius = .05; laco.outer_radius = .09
 			_peca(n, laco, Color("#c99a5a"), Vector3(0, .2, 0))
 		"concha":
@@ -1265,15 +1273,6 @@ func _fruto(n: Node3D, id: String) -> void:
 				mb.position = Vector3(0, .15 + k * .0, (k - .5) * .3)
 				mb.material_override = _mat(Color("#8d3a8f"))
 				n.add_child(mb)
-		"erva_cancheada":
-			for k in 3:
-				var me := MeshInstance3D.new()
-				var sp := SphereMesh.new()
-				sp.radius = .16; sp.height = .22
-				me.mesh = sp
-				me.position = Vector3((k - 1) * .16, .12 + (k % 2) * .08, 0)
-				me.material_override = _mat(Color("#5f8f3a"))
-				n.add_child(me)
 		"milho", "abobora", "tomate", "morango":
 			var mi := MeshInstance3D.new()
 			mi.mesh = load("res://assets/malhas/malha_%s.res" % {"milho": "corn", "abobora": "pumpkin", "tomate": "tomato", "morango": "strawberry"}[id])

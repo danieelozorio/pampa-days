@@ -65,7 +65,7 @@ func _process(_dt: float) -> bool:
 	espera -= 1
 	# sem placa de vídeo cada quadro custa caro: só desenha os 14 últimos antes da foto (rode com --fixed-fps 60)
 	RenderingServer.render_loop_enabled = espera <= 14
-	if m.hud.placa_aviso.modulate.a > 0 and not atual in ["poda", "chimarrao"]:
+	if m.hud.placa_aviso.modulate.a > 0 and atual != "chimarrao":
 		m.hud.placa_aviso.modulate.a = 0
 	if espera <= 0:
 		root.get_texture().get_image().save_png("%s/%s.png" % [saida, atual])
@@ -114,7 +114,7 @@ func _rodar_tudo() -> void:
 	pr.lotes.append({"etapa": "secagem", "receita": "secagem", "id_sai": "seca", "n": 24, "p": 58.0, "ini": a + 756, "fim": a + 1000, "capricho": false, "usou": {}})
 
 var _q0 := Vector2i(-1, -1)
-func _erval(cx: int, cz: int, larg: int, alt: int, estagio := 2) -> void:
+func _erval(cx: int, cz: int, larg: int, alt: int, estagio := 2, dias := 9) -> void:
 	for x in range(cx, cx + larg):
 		for z in range(cz, cz + alt):
 			var q := Vector2i(x, z)
@@ -125,7 +125,7 @@ func _erval(cx: int, cz: int, larg: int, alt: int, estagio := 2) -> void:
 			if m.roca.plantas.has(q):
 				if m.roca.plantas[q].no:
 					m.roca.plantas[q].no.queue_free()
-			m.roca.plantas[q] = {"cultura": "erva_mate", "dias": 9, "estagio": estagio, "no": null}
+			m.roca.plantas[q] = {"cultura": "erva_mate", "dias": dias, "estagio": estagio, "no": null}
 			m.roca._montar_planta(q)
 
 ## Canto de uma lavoura com espaço larg x alt.
@@ -144,12 +144,18 @@ func _f_erval() -> void:
 	var q := _canteiro(6, 5)
 	_erval(q.x, q.y, 6, 5)
 	_juca(q.x + 3, q.y + 5.8, -PI / 2, 2.0)
+	olho = Vector3(q.x + 3, 0, q.y + 3.6)
 
+## As 8 fases em fila: de recém-plantada a pronta, e de podada a copa refeita.
 func _f_estagios() -> void:
 	var q := _canteiro(8, 3)
-	for k in 4:
-		_erval(q.x + k * 2, q.y, 1, 1, [0, 1, 2, 3][k])
-	_juca(q.x + 3.5, q.y + 2.2, -PI / 2, 2.4)
+	for v in m.roca.plantas.keys():
+		m.roca.plantas.erase(v)
+	var fases := [[0, 0], [0, 2], [1, 3], [1, 6], [2, 9], [3, 0], [3, 2], [3, 4]]
+	for k in 8:
+		_erval(q.x + k, q.y + 1, 1, 1, fases[k][0], fases[k][1])
+	_juca(q.x - 1.2, q.y + 2.2, -PI / 2, 2.2)
+	olho = Vector3(q.x + 3.4, 0, q.y + 1.9)
 
 func _f_erval_grande() -> void:
 	var q := _canteiro(10, 6)
@@ -159,15 +165,16 @@ func _f_erval_grande() -> void:
 func _f_poda() -> int:
 	var q := _canteiro(6, 5)
 	_erval(q.x, q.y, 6, 4)
-	_juca(q.x + 2.5, q.y + 4.4, -PI / 2, 2.4)
+	_juca(q.x + 1.5, q.y - .7, -PI / 2, 2.6)
+	olho = Vector3(q.x + 1.6, 0, q.y - .1)
 	m.dar("tesoura_poda")
 	for i in m.mochila.size():
 		if m.mochila[i] != null and m.mochila[i].id == "tesoura_poda":
 			m.sel = i
 	m.guardar("ramo_erva", 1) if m.cabe("ramo_erva") else null
-	var alvo := q + Vector2i(2, 3)
+	var alvo := q + Vector2i(1, 1)
 	e.podar(alvo)
-	return 38
+	return 24
 
 func _f_tapera() -> void:
 	# a tapera só existe antes da obra: põe o modelo de volta para a foto
@@ -276,8 +283,8 @@ func _f_embalagens() -> void:
 			p.position = Vector3(24.4 + k * .84, .56, 13.2 + t * .8)
 			p.scale = Vector3.ONE * .85
 			no.add_child(p)
-	_juca(26.5, 16.9, -PI / 2, 2.4)
-	m.alvo = Vector3(26.5, 0, 14.4)
+	_juca(26.5, 17.0, -PI / 2, 2.2)
+	olho = Vector3(26.5, .5, 14.4)
 
 func _f_chimarrao() -> int:
 	m.guardar("cuia", 1)
@@ -288,9 +295,10 @@ func _f_chimarrao() -> int:
 	m.energia = 40
 	_nivel(3); _rodar_tudo()
 	_juca(50.6, 29.2, -PI / 2, 2.4)
-	olho = Vector3(50.6, 0, 27.6)
+	olho = Vector3(50.2, 0, 27.9)
+	m.sel = 0
 	m.tomar_mate()
-	return 44
+	return 35
 
 func _f_escolher() -> void:
 	_dentro(3, 15.2, 6.4)
