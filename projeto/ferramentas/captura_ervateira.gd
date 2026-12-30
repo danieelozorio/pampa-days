@@ -298,7 +298,7 @@ func _f_chimarrao() -> int:
 	olho = Vector3(50.2, 0, 27.9)
 	m.sel = 0
 	m.tomar_mate()
-	return 35
+	return 27
 
 func _f_escolher() -> void:
 	_dentro(3, 15.2, 6.4)

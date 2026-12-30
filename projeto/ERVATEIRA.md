@@ -55,4 +55,4 @@ Erva de sempre 405 pilas; ramos frescos 450; erva tradicional a granel 704; em p
 ## Falta ou pode melhorar
 - [ ] Medir o quadro por segundo em placa de vídeo real, com o nível 3 e o erval cheio
 - [ ] Rever preços depois de o Gabriel jogar alguns dias
-- [ ] Refazer as fotos do erval quando os modelos novos do pé entrarem
+
